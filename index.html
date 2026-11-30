@@ -98,5 +98,21 @@
       </div>
     </form>
   </dialog>
+  <dialog id="remove-dialog" class="dialog" role="alertdialog" aria-labelledby="remove-dialog-title" aria-describedby="remove-dialog-desc remove-warning">
+    <div class="dialog-inner">
+      <div class="dialog-top">
+        <div><span class="label-overline">CATÁLOGO</span><h2 id="remove-dialog-title">Excluir produto?</h2></div>
+        <button type="button" class="close-btn" data-close="remove-dialog" aria-label="Fechar">✕</button>
+      </div>
+      <p id="remove-dialog-desc" class="dialog-text"></p>
+      <p id="remove-warning" class="form-warning" hidden></p>
+      <p id="remove-alert" class="form-alert" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="remove-cancel-btn" class="button ghost" data-close="remove-dialog">Cancelar</button>
+        <button type="button" id="remove-confirm-btn" class="button danger">Excluir produto</button>
+        <button type="button" id="remove-close-btn" class="button primary hidden" data-close="remove-dialog">Fechar</button>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

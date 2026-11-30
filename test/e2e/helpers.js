@@ -86,6 +86,23 @@ function dialogoAberto(page) {
   return page.$eval('#movement-dialog', (el) => el.hasAttribute('open'));
 }
 
+// Exclusão com confirmação (issue #4): abre o diálogo da linha e confirma.
+// Pré-condição: aba Produtos aberta.
+async function abrirExclusao(page, id) {
+  await page.click(`#product-table [data-remove="${id}"]`);
+  await page.waitForSelector('#remove-dialog[open]');
+}
+async function confirmarExclusao(page) {
+  await page.click('#remove-confirm-btn');
+  await page.waitForSelector('#remove-dialog:not([open])', {
+    state: 'attached',
+  });
+}
+async function excluirProduto(page, id) {
+  await abrirExclusao(page, id);
+  await confirmarExclusao(page);
+}
+
 module.exports = {
   URL_APP,
   carregarPlaywright,
@@ -98,4 +115,7 @@ module.exports = {
   situacaoDe,
   linhasHistorico,
   dialogoAberto,
+  abrirExclusao,
+  confirmarExclusao,
+  excluirProduto,
 };

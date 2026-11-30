@@ -7,7 +7,8 @@ Versão documentada: StockLab v1.4 (app.js 65 linhas, index.html 54 linhas, styl
 > **Nota de versão (v1.5).** Este documento descreve a v1.4, exceto onde marcado "v1.5". A issue #1 corrigiu D1: R15 e R17 e o fluxo da
 > seção 3.3 foram atualizados. A issue #2 corrigiu D3: R22 e a seção D3 foram atualizadas (o card "Valor em estoque" agora soma preço × quantidade
 > com `calcularValorEmEstoque`, em `regras.js`). A issue #3 corrigiu D2 e D6: R06 e R11, as seções D2 e D6 e a seção 6 foram atualizadas (a edição grava o
-> preço; o preço é validado por `validarPreco`, em `regras.js`; produto excluído em outra aba mostra "Produto não encontrado" sem gravar). As referências `Lnn` são da v1.4 original (commit `ceb1b68`), pois o `app.js` foi reformatado com Prettier.
+> preço; o preço é validado por `validarPreco`, em `regras.js`; produto excluído em outra aba mostra "Produto não encontrado" sem gravar). A issue #4 corrigiu D4: R12 e as seções D4,
+> D5 e D6 foram atualizadas ("Excluir" abre uma confirmação; o aviso de movimentações usa `contarMovimentacoes`, em `regras.js`). As referências `Lnn` são da v1.4 original (commit `ceb1b68`), pois o `app.js` foi reformatado com Prettier.
 
 Este documento é o ponto único de verdade das regras de negócio e dos defeitos do StockLab v1.4. Os demais
 documentos de `docs/codigo/` apenas referenciam os IDs `R..` (regras) e `D..` (defeitos) definidos aqui.
@@ -41,13 +42,13 @@ formato `app.js L53` e `index.html L51`; para o CSS (uma linha só) usa-se o sel
 | Status | Quantidade | Regras |
 |---|---|---|
 | Correto | 19 | R01, R05, R06, R07, R11, R13, R14, R15, R16, R17, R20, R21, R22, R23, R25, R26, R27, R28, R29 |
-| Defeituoso | 2 | R12, R18 |
-| Limitação | 7 | R02, R03, R04, R08, R10, R19, R24 |
+| Defeituoso | 1 | R18 |
+| Limitação | 8 | R02, R03, R04, R08, R10, R12, R19, R24 |
 | Ausente | 1 | R09 |
 | **Total** | **29** | |
 
 Observações de classificação: R26 carrega ressalva ("correto / limitação por D12") e foi contada como Correto.
-Na v1.5 (issue #1), R15 passou a efetiva e R17 passou de Defeituoso a Correto (D1 corrigido). Na v1.5 (issue #2), R22 passou de Defeituoso a Correto (D3 corrigido). Na v1.5 (issue #3), R06 passou de Limitação a Correto e R11 passou de Defeituoso a Correto (D2 e D6 corrigidos).
+Na v1.5 (issue #1), R15 passou a efetiva e R17 passou de Defeituoso a Correto (D1 corrigido). Na v1.5 (issue #2), R22 passou de Defeituoso a Correto (D3 corrigido). Na v1.5 (issue #3), R06 passou de Limitação a Correto e R11 passou de Defeituoso a Correto (D2 e D6 corrigidos). Na v1.5 (issue #4), R12 passou de Defeituoso a Limitação (D4 corrigido; D5 continua pendente, issue #5).
 
 Defeitos com cartão no plano v1.5 (ver [plano-v1.5.md](../plano-v1.5.md)):
 
@@ -56,7 +57,7 @@ Defeitos com cartão no plano v1.5 (ver [plano-v1.5.md](../plano-v1.5.md)):
 | D1 | Saída não reduz o estoque | #1 (**corrigido na v1.5**) |
 | D2 | Edição não grava o preço | #3 (**corrigido na v1.5**) |
 | D3 | "Valor em estoque" soma só os preços unitários | #2 (**corrigido na v1.5**) |
-| D4 | Exclusão de produto sem confirmação | #4 |
+| D4 | Exclusão de produto sem confirmação | #4 (**corrigido na v1.5**) |
 | D5 | Movimentação referencia o produto pelo nome | #5 |
 
 D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D7 a D14 não têm cartão (o plano os deixa fora do escopo ou não os menciona).
@@ -240,22 +241,30 @@ if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}
 > `app.js` L50: `if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}` — não havia `p.price=price`.
 > Efeito: o usuário alterava o preço, via "Produto atualizado." e o valor antigo permanecia. Corrigido na v1.5, cartão #3.
 
-### R12 — Exclusão imediata, sem confirmação, sem tocar nas movimentações
+### R12 — Exclusão com confirmação; movimentações mantidas no histórico pelo nome
 
-**Regra implementada:** clicar em "Excluir" remove o produto na hora, persiste e re-renderiza. As movimentações não são alteradas.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #4) — D4: a exclusão agora pede confirmação.** "Excluir" abre o diálogo `#remove-dialog` (`removeProduct`, em `app.js`); só "Excluir produto" / "Excluir mesmo assim" (`confirmRemoveProduct`) apaga. As movimentações continuam não sendo alteradas (D5, issue #5).
 
-**Código:** `app.js` L51 e L59.
+**Regra implementada (v1.5):** clicar em "Excluir" abre a confirmação "Excluir produto?" com a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita.". Se o produto tem movimentações, o diálogo mostra um aviso âmbar com a contagem e o botão passa a "Excluir mesmo assim". Ao abrir e ao confirmar, o código sincroniza com o armazenamento (`syncFromStorage`) antes de decidir; se o produto não existe mais, mostra "Produto não encontrado" e não grava nada. A mensagem "Produto excluído." só aparece depois de `persist()` retornar `true`; se a gravação falhar, o produto volta à lista (rollback em memória). As movimentações não são alteradas e continuam no histórico com o nome gravado nelas.
+
+**Código:** `removeProduct`, `confirmRemoveProduct`, `restoreRemoveFocus` (`app.js`) e `contarMovimentacoes` (`regras.js`).
+
+**Status:** Limitação (v1.5). **Defeito relacionado:** D4 (corrigido), D5. **UC afetado:** UC-06.
+
+> [!NOTE]
+> **Limitação da contagem (até a issue #5).** `contarMovimentacoes(movimentos, produto)` conta as movimentações com `m.product === produto.name` (igualdade exata). Logo: (a) dois produtos com o mesmo nome mostram a mesma contagem; (b) um produto renomeado conta 0 para as movimentações gravadas com o nome antigo; (c) um produto novo com o nome de um excluído "herda" o histórico dele. O texto do aviso foi escrito para ser verdadeiro hoje (o histórico mostra o nome); o "Produto removido" do protótipo depende da #5. Detalhes e textos literais em D4.
+
+**Histórico (v1.4):** clicar em "Excluir" removia o produto na hora, persistia e re-renderizava. As movimentações não eram alteradas. Código `app.js` L51 e L59 (v1.4). Status na v1.4: Defeituoso.
 
 ```js
 function removeProduct(id){data.products=data.products.filter(p=>p.id!==id);persist();render();notify('Produto excluído.');}
 ```
 
-**Status:** Defeituoso. **Defeito relacionado:** D4, D5. **UC afetado:** UC-06.
-
 > [!WARNING]
-> **Comportamento atual / defeito conhecido — D4: Exclusão de produto sem confirmação**
-> `app.js` L51 e L59: `removeProduct(Number(remove.dataset.remove))` é chamado direto no clique, sem `confirm` nem diálogo.
-> Efeito: um clique acidental apaga o produto de forma irreversível. Tratado no plano v1.5, cartão #4.
+> **Histórico (v1.4) — D4: Exclusão de produto sem confirmação**
+> `app.js` L51 e L59: `removeProduct(Number(remove.dataset.remove))` era chamado direto no clique, sem `confirm` nem diálogo.
+> Efeito: um clique acidental apagava o produto de forma irreversível. Corrigido na v1.5, cartão #4.
 
 ### 3.3 Movimentação
 
@@ -634,7 +643,25 @@ $('metric-value').textContent=money(data.products.reduce((sum,p)=>sum+p.price,0)
 **Correção (v1.5):** `calcularValorEmEstoque(produtos)` soma `Math.round(price * 100) * stock` em centavos inteiros e divide por 100 no fim (sem erro de ponto flutuante), ignorando itens inválidos. `render` usa `money(calcularValorEmEstoque(data.products))`.
 **Testes:** `test/unit/regras.test.js` (V1–V16, U20) e `test/e2e/valor.e2e.test.js` (EV1–EV13). Pendência relacionada: editar só o preço ainda não altera o card, porque a edição não grava o preço (D2, issue #3) (resolvida na v1.5 pela issue #3).
 
-### D4 — Exclusão de produto sem confirmação
+### D4 — Exclusão de produto sem confirmação (corrigido na v1.5, issue #4)
+
+> [!NOTE]
+> **Corrigido na v1.5 (issue #4) — D4.** "Excluir" não apaga mais na hora: abre o diálogo de confirmação `#remove-dialog`.
+
+**Correção (v1.5, issue #4):**
+
+- **Diálogo** (`role="alertdialog"`): título "Excluir produto?"; descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita."; botões "Cancelar" e "Excluir produto" (vermelho, destrutivo). Nome e SKU entram por `textContent` (nunca `innerHTML`).
+- **Produto com movimentações:** aviso âmbar, singular "Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto." ou plural "Este produto tem N movimentações registradas. Elas continuarão no histórico de movimentações, com o nome do produto."; o botão passa a "Excluir mesmo assim". Sem movimentações, não há aviso.
+- **Sincronização:** `syncFromStorage()` ao abrir e ao confirmar, antes de decidir. Os dados gravados por outra aba não são sobrescritos.
+- **Produto não encontrado** (excluído em outra aba, ao abrir ou ao confirmar): alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." com só o botão "Fechar"; nada é gravado e não aparece "Produto excluído.".
+- **Gravação:** `persist()` é checado; se falhar, o produto volta à lista (rollback em memória), o aviso de falha de `persist` fica e não há "Produto excluído.".
+- **Foco e teclado:** o foco inicial vai para "Cancelar" (o botão seguro); Esc cancela sem excluir; ao fechar (`restoreRemoveFocus`), o foco volta ao "Excluir" da mesma linha, ou ao da linha que ocupou o lugar dela, ou ao campo de busca se não restar linha.
+- **Contagem por nome** (`contarMovimentacoes`, `regras.js`): vínculo por `m.product === produto.name` até a issue #5, com 3 limitações: nome repetido (supercontagem), produto renomeado (subcontagem) e produto novo que herda o histórico pelo nome.
+- **Nota para a issue #5:** quando o histórico passar a vincular por id e mostrar "Produto removido", a #5 deve trocar a 2ª frase do aviso por `Depois de excluído, o histórico passará a mostrar "Produto removido".` (texto do protótipo), trocar o critério de `contarMovimentacoes` e atualizar os testes EX4, EX5, C4 e C5.
+- **Pergunta ao cliente (aberta):** excluir ou inativar produto que tem histórico? Se o cliente quiser inativar (`ativo: false`), vira nova demanda; a #4 entrega só a confirmação.
+- **Testes:** `test/unit/regras.test.js` (C1–C9, U20) e `test/e2e/exclusao.e2e.test.js` (EX1–EX18); EV4, EV7 e EP8 foram adaptados ao diálogo.
+
+**Histórico (v1.4):**
 
 - **Onde:** `app.js` L51 e L59. **Gravidade:** Média. **Plano v1.5:** cartão #4.
 - **Código:**
@@ -663,6 +690,7 @@ product:p.name,type,quantity,note,date:new Date().toISOString()
   2. Exclua o produto: a movimentação continua no histórico com o nome antigo, sem produto correspondente.
   3. Cadastre um novo produto chamado "Monitor LED 24": as movimentações antigas passam a parecer dele, pois o vínculo é só o texto.
 - **Efeito:** histórico desatualizado, órfão ou ambíguo.
+- **v1.5 (issue #4):** o diálogo de exclusão avisa quantas movimentações o produto tem, contadas pelo nome (`contarMovimentacoes`). O vínculo por nome continua pendente (issue #5).
 
 ### D6 — "Produto atualizado." mesmo se o id não for encontrado (corrigido na v1.5, issue #3)
 
@@ -687,7 +715,7 @@ const p=data.products.find(x=>x.id===id);if(p){...}}else{...}persist();render();
 - `saveProduct` chama `syncFromStorage()` antes de decidir (o mesmo padrão de `saveMovement`, issue #1) e só então procura o produto com `find`. Se não achar: `render()` (a linha some da tabela) e `showProductNotFound()`, sem `persist()` e sem toast de sucesso. Sem esse sincronismo, a aba que ainda não tinha processado o evento `storage` regravaria os dados inteiros e **recriaria** o produto excluído.
 - Texto do alerta (`#product-form-alert`, `role="alert"`, no topo do diálogo): `Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.`. Os campos e os botões Cancelar e "Salvar produto" ficam ocultos; resta só o botão "Fechar" (`#product-close-btn`), que recebe o foco. Ao abrir o diálogo de novo, `resetProductDialog()` restaura o estado normal.
 - **Observação:** o cenário **é alcançável com duas abas** (T3.5): numa aba abre-se a edição do produto e, em outra, exclui-se o produto; ao salvar na primeira, aparece o alerta. Não depende só do DevTools, como se supunha na v1.4.
-- Não coberto aqui: o diálogo aberto não é fechado nem avisado quando o produto some (o handler do evento `storage` não foi alterado), e a exclusão ainda não sincroniza antes de agir (issue #4).
+- Não coberto aqui: o diálogo aberto não é fechado nem avisado quando o produto some (o handler do evento `storage` não foi alterado), e a exclusão ainda não sincroniza antes de agir (issue #4) (resolvido na v1.5 pela issue #4).
 - **Testes:** `test/e2e/produto.e2e.test.js` (EP8 com duas abas, EP9 sem evento `storage`, EP10).
 
 ### D7 — Tipo de movimentação não validado; divergência entre painel e histórico
@@ -803,7 +831,7 @@ const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 | R09 | D8 | UC-04, UC-05 | `app.js` L50 |
 | R10 | D10 | UC-04, UC-07 | `app.js` L50, L53 |
 | R11 | D2, D6 (corrigidos) | UC-05 | `saveProduct` (`app.js`); v1.4: `app.js` L50 |
-| R12 | D4, D5 | UC-06 | `app.js` L51, L59 |
+| R12 | D4 (corrigido), D5 | UC-06 | `removeProduct`, `confirmRemoveProduct` (`app.js`) e `contarMovimentacoes` (`regras.js`); v1.4: `app.js` L51, L59 |
 | R13 | — | UC-07 | `app.js` L52 |
 | R14 | — | UC-07 | `app.js` L53 |
 | R15 | D1 | UC-07 | `app.js` L53 |

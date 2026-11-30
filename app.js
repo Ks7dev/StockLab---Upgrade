@@ -10,9 +10,15 @@
     document.body.prepend(aviso);
     return;
   }
-  const { aplicarMovimentacao, calcularValorEmEstoque, validarPreco } =
-    window.StockLabRegras;
+  const {
+    aplicarMovimentacao,
+    calcularValorEmEstoque,
+    validarPreco,
+    contarMovimentacoes,
+  } = window.StockLabRegras;
   const KEY = 'stocklab.demo.v14';
+  const PRODUTO_NAO_ENCONTRADO =
+    'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.';
   const initialData = () => ({
     products: [
       {
@@ -149,6 +155,7 @@
     }
   };
   let currentTab = 'inicio';
+  let removeTarget = null; // { id, index } do produto no diálogo de exclusão
   let notificationTimer;
   function notify(message) {
     const el = $('toast');
@@ -279,8 +286,7 @@
   }
   // Produto sumiu (excluído em outra aba): só o aviso e o botão Fechar.
   function showProductNotFound() {
-    $('product-form-alert').textContent =
-      'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.';
+    $('product-form-alert').textContent = PRODUTO_NAO_ENCONTRADO;
     $('product-form-alert').hidden = false;
     for (const el of [
       'product-fields',
@@ -363,11 +369,93 @@
     $('product-dialog').close();
     if (gravado) notify(id ? 'Produto atualizado.' : 'Produto cadastrado.');
   }
+  const movementWarning = (n) =>
+    n === 1
+      ? 'Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto.'
+      : `Este produto tem ${number(n)} movimentações registradas. Elas continuarão no histórico de movimentações, com o nome do produto.`;
+  function resetRemoveDialog() {
+    $('remove-dialog-desc').textContent = '';
+    $('remove-dialog-desc').hidden = false;
+    $('remove-warning').textContent = '';
+    $('remove-warning').hidden = true;
+    $('remove-alert').textContent = '';
+    $('remove-alert').hidden = true;
+    $('remove-confirm-btn').textContent = 'Excluir produto';
+    for (const el of ['remove-cancel-btn', 'remove-confirm-btn'])
+      $(el).classList.remove('hidden');
+    $('remove-close-btn').classList.add('hidden');
+  }
+  // Produto sumiu (excluído em outra aba): só o aviso e o botão Fechar.
+  function showRemoveNotFound() {
+    $('remove-dialog-desc').textContent = '';
+    $('remove-dialog-desc').hidden = true;
+    $('remove-warning').textContent = '';
+    $('remove-warning').hidden = true;
+    $('remove-alert').textContent = PRODUTO_NAO_ENCONTRADO;
+    $('remove-alert').hidden = false;
+    for (const el of ['remove-cancel-btn', 'remove-confirm-btn'])
+      $(el).classList.add('hidden');
+    $('remove-close-btn').classList.remove('hidden');
+    $('remove-close-btn').focus();
+  }
+  // "Excluir" só abre a confirmação; nada é apagado aqui.
   function removeProduct(id) {
+    // Outra aba pode ter excluído o produto ou registrado movimentações.
+    syncFromStorage();
+    const botoes = [...$('product-table').querySelectorAll('[data-remove]')];
+    removeTarget = {
+      id,
+      index: botoes.findIndex((b) => Number(b.dataset.remove) === id),
+    };
+    resetRemoveDialog();
+    const p = data.products.find((x) => x.id === id);
+    if (!p) {
+      render();
+      $('remove-dialog').showModal();
+      showRemoveNotFound();
+      return;
+    }
+    const n = contarMovimentacoes(data.movements, p);
+    $('remove-dialog-desc').textContent =
+      `Excluir ${p.name} (${p.sku})? Esta ação não pode ser desfeita.`;
+    if (n > 0) {
+      $('remove-warning').textContent = movementWarning(n);
+      $('remove-warning').hidden = false;
+      $('remove-confirm-btn').textContent = 'Excluir mesmo assim';
+    }
+    $('remove-dialog').showModal();
+    $('remove-cancel-btn').focus();
+  }
+  function confirmRemoveProduct() {
+    if (!removeTarget) return;
+    const { id } = removeTarget;
+    // Decide sobre o que está gravado: não sobrescreve o que outra aba gravou.
+    syncFromStorage();
+    if (!data.products.some((p) => p.id === id)) {
+      render();
+      showRemoveNotFound();
+      return;
+    }
+    const antes = data.products;
     data.products = data.products.filter((p) => p.id !== id);
-    persist();
+    const gravado = persist();
+    // Nada foi gravado: a tela continua mostrando o produto, como o armazenamento.
+    if (!gravado) data.products = antes;
     render();
-    notify('Produto excluído.');
+    $('remove-dialog').close();
+    if (gravado) notify('Produto excluído.');
+  }
+  // Ao fechar (Cancelar, ✕, Esc, Fechar ou depois de excluir): o foco volta à
+  // linha; se ela sumiu, à linha que ocupou o lugar; sem linhas, à busca.
+  function restoreRemoveFocus() {
+    if (!removeTarget) return;
+    const botoes = [...$('product-table').querySelectorAll('[data-remove]')];
+    const alvo =
+      botoes.find((b) => Number(b.dataset.remove) === removeTarget.id) ??
+      botoes[Math.min(Math.max(removeTarget.index, 0), botoes.length - 1)] ??
+      $('search-input');
+    removeTarget = null;
+    alvo.focus();
   }
   function openMovement() {
     if (!data.products.length) {
@@ -488,6 +576,8 @@
     if (edit) openProduct(Number(edit.dataset.edit));
     if (remove) removeProduct(Number(remove.dataset.remove));
   });
+  $('remove-confirm-btn').addEventListener('click', confirmRemoveProduct);
+  $('remove-dialog').addEventListener('close', restoreRemoveFocus);
   $('search-input').addEventListener('input', renderProducts);
   $('category-filter').addEventListener('change', renderProducts);
   $('move-btn').addEventListener('click', openMovement);

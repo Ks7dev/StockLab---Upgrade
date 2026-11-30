@@ -14,3 +14,11 @@
 .form-alert{margin:0 0 20px;padding:12px 14px;border:1px solid var(--red);border-radius:8px;background:#fff0ee;color:var(--red);font-size:13px;font-weight:700;line-height:1.45}
 .button:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
 .button.primary:disabled:hover{background:var(--violet)}
+/* Issue #4 - diálogo de exclusão: botão destrutivo, aviso de movimentações (âmbar AA) e foco visível nos diálogos */
+:root{--amber:#8a5a12;--amber-bg:#fff6e5;--amber-line:#e6b765}
+.dialog-text{margin:0 0 20px;font-size:14px;line-height:1.55;color:var(--text);overflow-wrap:anywhere}
+.form-warning{margin:0 0 20px;padding:12px 14px;border:1px solid var(--amber-line);border-left-width:4px;border-radius:8px;background:var(--amber-bg);color:var(--amber);font-size:13px;font-weight:600;line-height:1.45}
+.button.danger{color:#fff;background:var(--red);box-shadow:0 3px 8px #be4a422a}
+.button.danger:hover{background:#a63e37}
+.dialog .button:focus-visible,.dialog .close-btn:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.form-alert{background:#fff7f6}

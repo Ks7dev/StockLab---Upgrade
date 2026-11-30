@@ -73,13 +73,13 @@ test('EV3 entrada de 12 da Caneta (T2.3)', () =>
 
 test('EV4 excluir todos os produtos (T2.4): R$ 0,00 sem sinal', () =>
   comApp(async ({ page }) => {
-    page.on('dialog', (d) => d.accept());
     await irParaProdutos(page);
     const botoes = page.locator('#product-table [data-remove]');
     let restantes = await botoes.count();
     assert.equal(restantes, 8);
     while (restantes > 0) {
-      await botoes.first().click();
+      const id = await botoes.first().getAttribute('data-remove');
+      await h.excluirProduto(page, id);
       restantes -= 1;
       await page.waitForFunction(
         (n) =>
@@ -117,9 +117,8 @@ test('EV6 edição do estoque do Mouse de 3 para 5', () =>
 
 test('EV7 exclusão do Notebook', () =>
   comApp(async ({ page }) => {
-    page.on('dialog', (d) => d.accept());
     await irParaProdutos(page);
-    await page.click('[data-remove="1"]');
+    await h.excluirProduto(page, 1);
     assert.equal(await valor(page), 'R$ 4.772,70');
   }));
 

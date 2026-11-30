@@ -214,9 +214,9 @@ test('EP8 duas abas: produto excluído em outra aba (T3.5)', async () => {
     await abrirEdicao(abaB, 2);
     await abaB.fill('#input-price', '99.9');
 
-    abaA.on('dialog', (d) => d.accept());
     await irParaProdutos(abaA);
-    await abaA.click('[data-remove="2"]');
+    await h.excluirProduto(abaA, 2);
+    assert.equal(await h.texto(abaA, '#toast'), 'Produto excluído.');
 
     await abaB.waitForFunction(
       () => !document.querySelector('#product-table [data-edit="2"]'),

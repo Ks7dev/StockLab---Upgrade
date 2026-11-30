@@ -140,11 +140,13 @@ Textos de crumb, título e descrição: objeto `titles` em `app.js` L33. Os valo
 
 Ver UC-02 em [casos-de-uso.md](casos-de-uso.md). Um nome de aba inexistente em `tab()` é o defeito D11 (não ocorre com este HTML, pois os valores de `data-tab` e `data-open-tab` são os quatro acima).
 
-## 4. Todos os ids (44)
+## 4. Todos os ids (52)
 
 > **Atualizado na v1.5 (issue #3).** O diálogo de produto ganhou 6 ids (38 → 44): `product-form-alert`, `product-fields`, `input-price-error`, `product-cancel-btn`, `product-save-btn` e `product-close-btn`. Eles estão listados no fim da tabela, fora da numeração da v1.4. As linhas `Lnn` da tabela são da v1.4 (o diálogo de produto passou a ocupar várias linhas).
 
-Contagem conferida no HTML da v1.4: 38 atributos `id` (v1.5: 44). Todos são hooks de JavaScript; não há seletor `#id` no CSS. Coluna JS: quem lê ou escreve no `app.js`.
+> **Atualizado na v1.5 (issue #4).** O diálogo de exclusão ganhou 8 ids (44 → 52), listados no fim da tabela: `remove-dialog`, `remove-dialog-title`, `remove-dialog-desc`, `remove-warning`, `remove-alert`, `remove-cancel-btn`, `remove-confirm-btn` e `remove-close-btn`.
+
+Contagem conferida no HTML da v1.4: 38 atributos `id` (v1.5: 52). Todos são hooks de JavaScript; não há seletor `#id` no CSS. Coluna JS: quem lê ou escreve no `app.js`.
 
 | # | id | Elemento | Linha | Conteúdo inicial | Uso no `app.js` |
 |---|---|---|---|---|---|
@@ -192,6 +194,14 @@ Contagem conferida no HTML da v1.4: 38 atributos `id` (v1.5: 44). Todos são hoo
 | v1.5 | `product-cancel-btn` | `button.button.ghost[type=button][data-close]` "Cancelar" | diálogo de produto | visível | `showProductNotFound` adiciona `.hidden`; `resetProductDialog` remove |
 | v1.5 | `product-save-btn` | `button.button.primary[type=submit]` "Salvar produto" | diálogo de produto | habilitado | `showPriceError` desabilita; `clearPriceError` reabilita; `.hidden` no estado "não encontrado" |
 | v1.5 | `product-close-btn` | `button.button.primary.hidden[type=button][data-close]` "Fechar" | diálogo de produto | oculto | `showProductNotFound` remove `.hidden` e dá foco; `resetProductDialog` adiciona `.hidden` |
+| v1.5 | `remove-dialog` | `dialog.dialog[role=alertdialog][aria-labelledby][aria-describedby]` | fim do `body` | fechado | `removeProduct` abre (`showModal`); evento `close` -> `restoreRemoveFocus` |
+| v1.5 | `remove-dialog-title` | `h2` "Excluir produto?" | diálogo de exclusão | estático | nome acessível do diálogo (`aria-labelledby`) |
+| v1.5 | `remove-dialog-desc` | `p.dialog-text` | diálogo de exclusão | vazio | `removeProduct` preenche "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita." (`textContent`); `resetRemoveDialog` esvazia; `showRemoveNotFound` esvazia e oculta |
+| v1.5 | `remove-warning` | `p.form-warning[hidden]` | diálogo de exclusão | vazio, oculto | `removeProduct` preenche e mostra se há movimentações (`movementWarning`); esvaziado e oculto nos demais estados |
+| v1.5 | `remove-alert` | `p.form-alert[role=alert][hidden]` | diálogo de exclusão | vazio, oculto | `showRemoveNotFound` preenche e mostra; `resetRemoveDialog` esvazia e oculta |
+| v1.5 | `remove-cancel-btn` | `button.button.ghost[type=button][data-close]` "Cancelar" | diálogo de exclusão | visível | recebe o foco inicial; `showRemoveNotFound` adiciona `.hidden`; `resetRemoveDialog` remove |
+| v1.5 | `remove-confirm-btn` | `button.button.danger[type=button]` "Excluir produto" | diálogo de exclusão | visível | `click` -> `confirmRemoveProduct`; o texto vira "Excluir mesmo assim" quando há movimentações; `.hidden` no estado "não encontrado" |
+| v1.5 | `remove-close-btn` | `button.button.primary.hidden[type=button][data-close]` "Fechar" | diálogo de exclusão | oculto | `showRemoveNotFound` remove `.hidden` e dá foco; `resetRemoveDialog` adiciona `.hidden` |
 
 As seções `#tab-*` (7, 14, 20, 23) não são buscadas por `getElementById`: o `app.js` só compara o `id` delas com `tab-${name}` (L33).
 
@@ -206,8 +216,9 @@ As seções `#tab-*` (7, 14, 20, 23) não são buscadas por `getElementById`: o 
 | `data-open-tab` | `movimentacoes` | `button.text-button` "Ver todas →" | index.html L37 | estático | `app.js` L56 -> `tab(b.dataset.openTab)` |
 | `data-close` | `product-dialog` | `button.close-btn` "✕" e `button.ghost` "Cancelar" (v1.5: mais `button.primary` "Fechar", `#product-close-btn`, oculto até o alerta "Produto não encontrado") | index.html L51 (2 botões; v1.5: 3) | estático | `app.js` L57 -> `$(b.dataset.close).close()` |
 | `data-close` | `movement-dialog` | `button.close-btn` "✕" e `button.ghost` "Cancelar" | index.html L52 (2 botões) | estático | `app.js` L57 |
+| `data-close` | `remove-dialog` (v1.5, issue #4) | `button.close-btn` "✕", `button.ghost` "Cancelar" (`#remove-cancel-btn`) e `button.primary` "Fechar" (`#remove-close-btn`, oculto até o alerta "Produto não encontrado") | diálogo de exclusão (3 botões) | estático | `app.js` L57 -> `$(b.dataset.close).close()` |
 | `data-edit` | id numérico do produto (`${p.id}`) | `button` "Editar" | gerado em `app.js` L47 | dinâmico | delegação em `#product-table`, `app.js` L59 -> `openProduct(Number(...))` |
-| `data-remove` | id numérico do produto (`${p.id}`) | `button.danger` "Excluir" | gerado em `app.js` L47 | dinâmico | delegação em `#product-table`, `app.js` L59 -> `removeProduct(Number(...))` |
+| `data-remove` | id numérico do produto (`${p.id}`) | `button.danger` "Excluir" | gerado em `app.js` L47 | dinâmico | delegação em `#product-table`, `app.js` L59 -> `removeProduct(Number(...))` (v1.5: abre `#remove-dialog`) |
 
 Os listeners de `data-tab`, `data-open-tab` e `data-close` são registrados uma vez, na carga (`querySelectorAll`, L55–L57), nos elementos que já existem. `data-edit` e `data-remove` pertencem a elementos recriados a cada `renderProducts()`, por isso usam delegação no `tbody` (L59, via `e.target.closest(...)`).
 
@@ -277,6 +288,39 @@ Observações:
 
 Comparação de busca e categoria: `filtered()` (`app.js` L46). Ver UC-03 e D9 em [casos-de-uso.md](casos-de-uso.md).
 
+### 6.4 Exclusão (`#remove-dialog`, v1.5)
+
+> **Novo na v1.5 (issue #4).** Diálogo de confirmação, sem `<form>` (não há campo; todos os botões são `type="button"`, então Enter não submete nada). Fica depois do `#movement-dialog`, no fim do `body`.
+
+```html
+<dialog id="remove-dialog" class="dialog" role="alertdialog" aria-labelledby="remove-dialog-title" aria-describedby="remove-dialog-desc remove-warning">
+  <div class="dialog-inner">
+    <div class="dialog-top">
+      <div><span class="label-overline">CATÁLOGO</span><h2 id="remove-dialog-title">Excluir produto?</h2></div>
+      <button type="button" class="close-btn" data-close="remove-dialog" aria-label="Fechar">✕</button>
+    </div>
+    <p id="remove-dialog-desc" class="dialog-text"></p>
+    <p id="remove-warning" class="form-warning" hidden></p>
+    <p id="remove-alert" class="form-alert" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button type="button" id="remove-cancel-btn" class="button ghost" data-close="remove-dialog">Cancelar</button>
+      <button type="button" id="remove-confirm-btn" class="button danger">Excluir produto</button>
+      <button type="button" id="remove-close-btn" class="button primary hidden" data-close="remove-dialog">Fechar</button>
+    </div>
+  </div>
+</dialog>
+```
+
+| Estado | O que aparece |
+|---|---|
+| Normal (sem movimentações) | Descrição, "Cancelar" e "Excluir produto" (vermelho). `#remove-warning` oculto e vazio. |
+| Com movimentações | Além do normal: aviso âmbar (singular ou plural) e botão "Excluir mesmo assim". |
+| Produto não encontrado | Só o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." e o botão "Fechar" (mais o ✕); sem descrição, aviso, "Cancelar" ou confirmar. |
+
+- **Nome e descrição:** `aria-labelledby` aponta para o `h2`; `aria-describedby` lê a descrição e o aviso. Como `aria-describedby` lê elementos ocultos, `#remove-warning` fica sempre vazio quando oculto.
+- **Foco:** ao abrir, no "Cancelar" (botão seguro; `focus()` explícito logo após `showModal()`, sem `autofocus`); no estado "não encontrado", no "Fechar". Ao fechar, o foco volta ao botão "Excluir" da linha (ver 10).
+- Os 8 ids estão na seção 4; os textos, na seção 9.
+
 ## 7. Mapa botão para função
 
 Eventos registrados no `app.js` L55–L63. Todos os botões abaixo ficam fora de `<form>`, exceto os de submit e os de fechar do diálogo (que têm `type="button"` ou `type="submit"` explícito, L51, L52).
@@ -291,7 +335,10 @@ Eventos registrados no `app.js` L55–L63. Todos os botões abaixo ficam fora de
 | (campo de busca) | `#search-input` | L41 | `input` | `renderProducts` (L60) | UC-03 |
 | (filtro de categoria) | `#category-filter` | L41 | `change` | `renderProducts` (L60) | UC-03 |
 | Editar (gerado) | `[data-edit]` em `#product-table` | gerado em `app.js` L47 | `click` (delegação) | `openProduct(Number(id))` (L59) | UC-05 |
-| Excluir (gerado) | `[data-remove]` em `#product-table` | gerado em `app.js` L47 | `click` (delegação) | `removeProduct(Number(id))` (L59) | UC-06 |
+| Excluir (gerado) | `[data-remove]` em `#product-table` | gerado em `app.js` L47 | `click` (delegação) | `removeProduct(Number(id))` (L59); v1.5: abre `#remove-dialog`, não exclui | UC-06 |
+| Excluir produto / Excluir mesmo assim (v1.5) | `#remove-confirm-btn` | diálogo de exclusão | `click` | `confirmRemoveProduct` | UC-06 |
+| Cancelar (v1.5) | `#remove-cancel-btn` (`[data-close]`) | diálogo de exclusão | `click` | `$('remove-dialog').close()` (laço de `[data-close]`); o evento `close` chama `restoreRemoveFocus` | UC-06 |
+| Fechar (v1.5, exclusão) | `#remove-close-btn` (`[data-close]`) | diálogo de exclusão | `click` | idem; visível só no alerta "Produto não encontrado" | UC-06 |
 | ＋ Registrar movimentação | `#move-btn` | L45 | `click` | `openMovement` (L61) | UC-07 |
 | Salvar produto | submit de `#product-form` (v1.5: botão `#product-save-btn`) | L51 | `submit` | `saveProduct` (L58) | UC-04 / UC-05 |
 | Fechar (v1.5) | `#product-close-btn` (`[data-close]`) | diálogo de produto | `click` | `$('product-dialog').close()` (laço de `[data-close]`); visível só no alerta "Produto não encontrado" | UC-05 |
@@ -299,10 +346,13 @@ Eventos registrados no `app.js` L55–L63. Todos os botões abaixo ficam fora de
 | Registrar movimentação (no diálogo) | submit de `#movement-form` | L52 | `submit` | `saveMovement` (L61) | UC-07 |
 | ✕ e Cancelar (v1.5: e Fechar) | `[data-close]` | L51, L52 | `click` | `$(b.dataset.close).close()` (L57) | UC-11 |
 
+> [!NOTE]
+> **Corrigido na v1.5 (issue #4) — D4: Exclusão de produto sem confirmação.** O clique em "Excluir" abre `#remove-dialog` (`removeProduct`); só `#remove-confirm-btn` (`confirmRemoveProduct`) exclui. As movimentações do produto continuam não sendo alteradas (ver D5). Ainda não há desfazer.
+
 > [!WARNING]
-> **Comportamento atual / defeito conhecido — D4: Exclusão de produto sem confirmação**
-> `app.js` L59 despacha o clique de "Excluir" direto para `removeProduct`, e `app.js` L51 filtra o produto fora de `data.products`, grava e mostra "Produto excluído." Não há `confirm` nem desfazer (o único `confirm` do arquivo está em L63, no "Restaurar dados").
-> Efeito: um clique acidental apaga o produto na hora. As movimentações do produto não são alteradas (ver D5). Tratado no plano v1.5, cartão #4.
+> **Histórico (v1.4) — D4: Exclusão de produto sem confirmação**
+> `app.js` L59 despachava o clique de "Excluir" direto para `removeProduct`, e `app.js` L51 filtrava o produto fora de `data.products`, gravava e mostrava "Produto excluído." Não havia `confirm` nem desfazer (o único `confirm` do arquivo está em L63, no "Restaurar dados").
+> Efeito: um clique acidental apagava o produto na hora. Corrigido na v1.5, cartão #4.
 
 ```mermaid
 flowchart LR
@@ -464,6 +514,8 @@ Textos dos cartões de métrica (L31–L34): "Produtos cadastrados / Itens no ca
 
 Textos novos do diálogo de produto (v1.5, issue #3): botão "Fechar" (`#product-close-btn`, oculto por padrão) e, preenchidos por JS, o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." (`#product-form-alert`) e os erros do preço "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais." (`#input-price-error`).
 
+Textos novos do diálogo de exclusão (v1.5, issue #4): título "Excluir produto?" (`#remove-dialog-title`), overline "CATÁLOGO", botões "Cancelar", "Excluir produto" e "Fechar" (oculto por padrão), ✕ com `aria-label="Fechar"`. Preenchidos por JS: a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita.", o botão "Excluir mesmo assim" (com movimentações), o aviso "Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto." (plural: "Este produto tem N movimentações registradas. Elas continuarão no histórico de movimentações, com o nome do produto.") e o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.".
+
 Cabeçalhos de tabela: produtos (L42) Produto, Categoria, Valor unitário, Em estoque, Situação, Ações; movimentações (L45) Data, Produto, Operação, Quantidade, Observação.
 
 O texto "Dados neste navegador" corresponde ao armazenamento em `localStorage` (`app.js` L27, L29); ver [modelo-de-dados.md](modelo-de-dados.md).
@@ -482,12 +534,14 @@ Presentes no HTML:
 - Os diálogos são abertos com `showModal()` (`app.js` L49, L52).
 - (v1.5, issue #3) No diálogo de produto: `label[for="input-price"]` explícito; `aria-describedby="input-price-error"` no preço; `role="alert"` em `#input-price-error` e em `#product-form-alert`; `aria-invalid="true"` no preço enquanto há erro; o foco vai para o preço com erro e, no estado "Produto não encontrado", para o botão "Fechar".
 
+- (v1.5, issue #4) No diálogo de exclusão: `role="alertdialog"` (confirmação destrutiva), nome pelo `h2` (`aria-labelledby`) e descrição pelo texto e pelo aviso (`aria-describedby="remove-dialog-desc remove-warning"`); foco inicial no "Cancelar", o botão seguro; Esc cancela sem excluir (comportamento nativo do `<dialog>`); ao fechar, `restoreRemoveFocus` devolve o foco ao "Excluir" da linha (ou da linha vizinha, ou à busca); anel de foco visível (`:focus-visible`, 3 px violeta) nos botões e no ✕ dos diálogos (ver [css.md](css.md)); `role="alert"` em `#remove-alert`.
+
 Ausências observáveis (sem juízo adicional):
 
 - Botões fora de formulário não têm atributo `type` (L17–L20, L27, L37, L40, L45); como não estão dentro de um `form`, não submetem nada. Os botões dentro dos diálogos têm `type` explícito (L51, L52), assim como "Editar" e "Excluir" gerados (`app.js` L47).
 - A aba ativa não recebe `aria-current` nem `aria-selected`; só a classe `active` (`app.js` L33).
 - Os ícones tipográficos (⌕ L41; ▦ ▤ ⇅ ⓘ L17–L20; ▤ ◈ R$ ! L31–L34; ↻ ＋ ⇩ nos botões; ● L25) estão em texto comum, sem `aria-hidden`.
-- Os `dialog` não têm `aria-label` nem `aria-labelledby` (L51, L52).
+- Os `dialog` de produto e de movimentação não têm `aria-label` nem `aria-labelledby` (L51, L52). O de exclusão (v1.5) tem.
 - As tabelas não usam `scope` nos `th` (L42, L45).
 - Os campos `input-price` (v1.4) e `input-stock` não têm texto de ajuda associado. Na v1.5 o preço tem o erro associado por `aria-describedby`, mas continua sem texto de ajuda permanente.
 

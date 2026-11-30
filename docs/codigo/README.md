@@ -120,7 +120,7 @@ Os seis primeiros defeitos catalogados são os seguintes. Lista completa D1 a D1
 | D1 | Saída não reduz o estoque | `app.js` L53 | cartão #1 |
 | D2 | Edição não grava o preço (**corrigido na v1.5**) | `app.js` L50 (v1.4) | cartão #3 |
 | D3 | "Valor em estoque" soma só os preços unitários (**corrigido na v1.5**) | `app.js` L38 (v1.4) | cartão #2 |
-| D4 | Exclusão de produto sem confirmação | `app.js` L51, L59 | cartão #4 |
+| D4 | Exclusão de produto sem confirmação (**corrigido na v1.5**, issue #4) | `app.js` L51, L59 (v1.4) | cartão #4 |
 | D5 | Movimentação referencia o produto pelo nome | `app.js` L53, L51 | cartão #5 |
 | D6 | "Produto atualizado." exibido mesmo se o id não for encontrado (**corrigido na v1.5**) | `app.js` L50 (v1.4) | cartão #3 (citado) |
 

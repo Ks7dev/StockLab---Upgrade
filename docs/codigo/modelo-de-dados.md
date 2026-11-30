@@ -264,7 +264,7 @@ A única forma de o estoque diminuir na v1.4 é a edição manual do campo "Quan
 
 | Entidade | Criar | Ler | Atualizar | Excluir |
 |---|---|---|---|---|
-| Product | sim: `saveProduct` sem id (`app.js` L50) | sim: tabela (L47), painel (L36–L41), CSV (L54) | sim: `saveProduct` com id altera nome, SKU, categoria, estoque e, desde a v1.5 (issue #3), o preço (v1.4: parcial, não o preço; L50) | sim, sem confirmação (`removeProduct`, `app.js` L51) |
+| Product | sim: `saveProduct` sem id (`app.js` L50) | sim: tabela (L47), painel (L36–L41), CSV (L54) | sim: `saveProduct` com id altera nome, SKU, categoria, estoque e, desde a v1.5 (issue #3), o preço (v1.4: parcial, não o preço; L50) | sim, com confirmação desde a v1.5 (issue #4: `removeProduct` abre o diálogo e `confirmRemoveProduct` exclui e grava); v1.4: sem confirmação (`removeProduct`, `app.js` L51). `movements` continua intocada; o modelo e a chave `stocklab.demo.v14` não mudaram |
 | Movement | sim: `saveMovement` (`app.js` L53) | sim: histórico (L48) e painel (L42–L43) | não | não: só "Restaurar demonstração" apaga o histórico, substituindo todo `data` (`app.js` L63) |
 
 ## 9. Integridade e restrições ausentes

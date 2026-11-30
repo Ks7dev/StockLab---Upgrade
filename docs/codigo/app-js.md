@@ -8,7 +8,9 @@ Versão documentada: StockLab v1.4 (app.js 65 linhas, index.html 54 linhas, styl
 > Prettier da v1.5 os números de linha mudaram. Seções atualizadas na v1.5: 4.6 (`persist`, issue #3), 4.7 (mensagens), 4.10 (`render`, `#metric-value`, issue #2), 4.14 e 4.15
 > (`openProduct` e `saveProduct`, issue #3, com as funções auxiliares do diálogo de produto), 4.17, 4.18,
 > 5 (eventos do diálogo de movimentação e `#input-price`), 7.2 (nota), 7.3 e a subseção `regras.js` (4.22, com `aplicarMovimentacao`,
-> `calcularValorEmEstoque` e `validarPreco`). A regra de movimentação e o cálculo do valor em estoque saíram do `app.js` e vivem em `regras.js` (a seção 1 continua
+> `calcularValorEmEstoque` e `validarPreco`). A issue #4 (exclusão com confirmação) acrescentou a constante `PRODUTO_NAO_ENCONTRADO`, o estado `removeTarget`, as
+> funções `movementWarning`, `resetRemoveDialog`, `showRemoveNotFound`, `confirmRemoveProduct` e `restoreRemoveFocus`, mudou `removeProduct` (4.16, agora só abre
+> a confirmação) e acrescentou `contarMovimentacoes` à seção 4.22, aos listeners (5) e ao fluxo 7.4. A regra de movimentação e o cálculo do valor em estoque saíram do `app.js` e vivem em `regras.js` (a seção 1 continua
 > válida para o restante: `app.js` não exporta nada nem escreve em `window`; apenas lê `window.StockLabRegras`).
 
 Este documento descreve o que o `app.js` faz hoje, função por função, com a linha do código em cada afirmação.
@@ -63,7 +65,9 @@ A estrutura dos dados está em [modelo-de-dados.md](modelo-de-dados.md), os ids 
 | Nome | Linha | Tipo | Valor / papel |
 |---|---|---|---|
 | `KEY` | L4 | `const string` | `'stocklab.demo.v14'`, chave do `localStorage` (R01) |
-| `data` | L26 | `let { products: Product[], movements: Movement[] }` | Estado único da aplicação. Atribuído na carga (L27–L28) e reatribuído em `removeProduct` (L51) e no reset (L63) |
+| `data` | L26 | `let { products: Product[], movements: Movement[] }` | Estado único da aplicação. Atribuído na carga (L27–L28) e reatribuído em `removeProduct` (L51) e no reset (L63). v1.5: a exclusão reatribui `data.products` em `confirmRemoveProduct` (com rollback se `persist()` falhar) |
+| `PRODUTO_NAO_ENCONTRADO` | v1.5 | `const string` | `'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.'`; usada por `showProductNotFound` (issue #3) e `showRemoveNotFound` (issue #4) |
+| `removeTarget` | v1.5 | `let { id, index } \| null` | Produto do diálogo de exclusão e posição da linha na tabela (lida antes de qualquer `render`); zerada em `restoreRemoveFocus` |
 | `currentTab` | L30 | `let string` | Inicia em `'inicio'` e é atribuída em `tab` (L33). **Variável escrita e não lida**: a busca no arquivo encontra apenas L30 e L33, nenhuma leitura |
 | `notificationTimer` | L31 | `let number` | Id do `setTimeout` do toast, usado em L32 para reiniciar o tempo |
 | `titles` | L33 | `const` local de `tab` | Objeto `{nome: [crumb, título, descrição]}` para as 4 abas (tabela na seção 4.8) |
@@ -162,7 +166,7 @@ movimentação (L43, L48) e observação (L48). Os pontos que entram no HTML sem
 - **Assinatura:** `persist(): boolean` (v1.5; na v1.4 era `void`)
 - **Lê:** `data`, `KEY`.
 - **Escreve / efeitos:** `localStorage.setItem(KEY, JSON.stringify(data))`. Se lançar exceção, chama `notify('O navegador não conseguiu salvar os dados localmente.')`; a alteração fica só em memória (R04). Desde a v1.5 (issue #3) retorna `true` se gravou e `false` se a gravação falhou.
-- **Chamada por:** `saveProduct` (L50), `removeProduct` (L51), `saveMovement` (L53) e o reset (L63).
+- **Chamada por:** `saveProduct` (L50), `removeProduct` (L51), `saveMovement` (L53) e o reset (L63). v1.5: no lugar de `removeProduct`, quem chama é `confirmRemoveProduct`.
 - **Chama:** `notify`.
 
 ```js
@@ -177,7 +181,9 @@ const persist = () => {try {localStorage.setItem(KEY,JSON.stringify(data));}catc
 
 > [!NOTE]
 > **Atualizado na v1.5 (issue #3).** `persist` retorna `true`/`false` e `saveProduct` só mostra "Produto atualizado." ou "Produto cadastrado." quando o retorno é `true`; se a gravação falha,
-> fica só o toast "O navegador não conseguiu salvar os dados localmente.". Os outros chamadores (`removeProduct`, `saveMovement` e o reset) ignoram o retorno e continuam como na v1.4 (o sucesso falso descrito acima ainda vale para eles).
+> fica só o toast "O navegador não conseguiu salvar os dados localmente.". Os outros chamadores (`saveMovement` e o reset) ignoram o retorno e continuam como na v1.4 (o sucesso falso descrito acima ainda vale para eles).
+>
+> **Atualizado na v1.5 (issue #4).** `confirmRemoveProduct` também checa o retorno de `persist`: se for `false`, desfaz a exclusão em memória (`data.products` volta ao valor anterior), a tela continua mostrando o produto e não aparece "Produto excluído.".
 
 ### 4.7 `notify`
 
@@ -199,7 +205,7 @@ Mensagens enviadas a `notify` em todo o arquivo:
 |---|---|
 | L29 | "O navegador não conseguiu salvar os dados localmente." |
 | L50 | "Revise os campos do produto." / "Produto atualizado." / "Produto cadastrado." (v1.5: "Produto atualizado." e "Produto cadastrado." só depois de gravar; o preço inválido não usa toast: o erro aparece no campo, ver `validarPreco`) |
-| L51 | "Produto excluído." |
+| L51 | "Produto excluído." (v1.5: só depois de gravar, em `confirmRemoveProduct`) |
 | L52 | "Cadastre um produto antes de movimentar." |
 | L53 | "Verifique os dados da movimentação." / "A quantidade solicitada supera o estoque disponível." / "Movimentação registrada com sucesso." |
 | L54 | "Exportação concluída." |
@@ -207,6 +213,8 @@ Mensagens enviadas a `notify` em todo o arquivo:
 > [!NOTE]
 > **Mensagens novas na v1.5 (issue #3), fora de `notify`.** Erros do preço no campo `#input-price-error`: "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais.".
 > Alerta no topo do diálogo de produto (`#product-form-alert`): "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.".
+>
+> **Mensagens novas na v1.5 (issue #4), fora de `notify`.** Aviso de movimentações no diálogo de exclusão (`#remove-warning`, por `movementWarning`): "Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto." (singular) e "Este produto tem N movimentações registradas. Elas continuarão no histórico de movimentações, com o nome do produto." (plural, N formatado com `number`). Alerta `#remove-alert`: o mesmo texto de `PRODUTO_NAO_ENCONTRADO`.
 | L63 | "Dados da demonstração restaurados." |
 
 ### 4.8 `tab`
@@ -451,6 +459,39 @@ impedem o envio com campos vazios, de modo que `Number('') === 0` (que passaria 
 
 ### 4.16 `removeProduct`
 
+> [!NOTE]
+> **Corrigido na v1.5 (issue #4) — D4.** `removeProduct(id)` não exclui mais: abre o diálogo de confirmação `#remove-dialog`. Quem exclui é `confirmRemoveProduct`, depois do clique em "Excluir produto" / "Excluir mesmo assim". O texto da v1.4 está em "Histórico (v1.4)" abaixo.
+
+**v1.5:**
+
+- **Assinatura:** `removeProduct(id: number): void`
+- **Lê:** `data.products`, `data.movements`, as linhas `[data-remove]` de `#product-table`.
+- **Escreve / efeitos (na ordem):** (1) `syncFromStorage()`; (2) grava `removeTarget = { id, index }`, com o índice da linha lido antes de qualquer `render()`; (3) `resetRemoveDialog()`; (4) se o produto não existe mais: `render()`, `showModal()` e `showRemoveNotFound()`, e termina; (5) senão preenche a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita." por `textContent`, conta as movimentações com `contarMovimentacoes(data.movements, p)` e, se `n > 0`, mostra o aviso (`movementWarning`) e troca o botão para "Excluir mesmo assim"; (6) `showModal()` e foco em `#remove-cancel-btn`. Não grava nada.
+- **Chamada por:** delegação de `#product-table` (com `Number(remove.dataset.remove)`; texto do listener inalterado).
+- **Chama:** `syncFromStorage`, `resetRemoveDialog`, `render`, `showRemoveNotFound`, `contarMovimentacoes`, `movementWarning`.
+
+Funções novas da v1.5 (issue #4):
+
+| Função | O que faz |
+|---|---|
+| `movementWarning(n)` | Texto do aviso: singular se `n === 1`; plural com `number(n)` nos demais casos. |
+| `resetRemoveDialog()` | Estado normal do diálogo: descrição e aviso/alerta vazios (aviso e alerta com `hidden`, porque `aria-describedby` lê o aviso mesmo oculto); botão "Excluir produto"; mostra Cancelar e confirmar; esconde "Fechar". |
+| `showRemoveNotFound()` | Estado "não encontrado": alerta `PRODUTO_NAO_ENCONTRADO` visível; descrição e aviso vazios e ocultos; esconde Cancelar e confirmar; mostra "Fechar" e dá foco nele. |
+| `confirmRemoveProduct()` | Listener de `click` de `#remove-confirm-btn`. Se não há `removeTarget`, sai. `syncFromStorage()` antes de decidir; se o produto sumiu, `render()`, `showRemoveNotFound()` e sai (sem gravar). Senão: filtra `data.products`, `gravado = persist()`, rollback se `!gravado`, `render()`, fecha o diálogo e só então, `if (gravado)`, `notify('Produto excluído.')`. |
+| `restoreRemoveFocus()` | Listener do evento `close` de `#remove-dialog` (vale para Cancelar, ✕, Esc, "Fechar" e depois de excluir): foco no "Excluir" da mesma linha; senão no da linha que ocupou a posição (ou da última); senão em `#search-input`; zera `removeTarget`. O evento `close` é assíncrono. |
+
+```js
+function removeProduct(id) {
+  syncFromStorage();
+  /* removeTarget = { id, index }; resetRemoveDialog(); produto ausente -> showRemoveNotFound() */
+  /* descrição, contarMovimentacoes, aviso, "Excluir mesmo assim" */
+  $('remove-dialog').showModal();
+  $('remove-cancel-btn').focus();
+}
+```
+
+**Histórico (v1.4):**
+
 - **Linha:** L51.
 - **Assinatura:** `removeProduct(id: number): void`
 - **Parâmetros:** `id`, id do produto.
@@ -464,14 +505,14 @@ function removeProduct(id){data.products=data.products.filter(p=>p.id!==id);pers
 ```
 
 > [!WARNING]
-> **Comportamento atual / defeito conhecido — D4: exclusão sem confirmação**
-> `app.js` L51 e L59: o clique em "Excluir" chama `removeProduct` diretamente; não há `confirm` (o único `confirm` do arquivo está em L63, no reset).
-> Efeito: um clique acidental apaga o produto imediatamente e persiste a remoção. Tratado no plano v1.5, cartão #4.
+> **Histórico (v1.4) — D4: exclusão sem confirmação**
+> `app.js` L51 e L59: o clique em "Excluir" chamava `removeProduct` diretamente; não havia `confirm` (o único `confirm` do arquivo está em L63, no reset).
+> Efeito: um clique acidental apagava o produto imediatamente e persistia a remoção. Corrigido na v1.5, cartão #4.
 
 > [!WARNING]
 > **Comportamento atual / defeito conhecido — D5: movimentações órfãs**
 > `app.js` L51 e L53: a exclusão não toca em `data.movements`, e as movimentações guardam `product: p.name` (nome, não id).
-> Efeito: o histórico continua exibindo o nome do produto excluído; após renomear um produto (edição, L50) o histórico mantém o nome antigo; produtos com nomes repetidos se confundem no histórico. Tratado no plano v1.5, cartão #5.
+> Efeito: o histórico continua exibindo o nome do produto excluído; após renomear um produto (edição, L50) o histórico mantém o nome antigo; produtos com nomes repetidos se confundem no histórico. Tratado no plano v1.5, cartão #5. Na v1.5 (issue #4) o diálogo de exclusão avisa a contagem, feita pelo nome (`contarMovimentacoes`).
 
 ### 4.17 `openMovement`
 
@@ -573,6 +614,9 @@ const csv=[header,...lines].map(a=>a.map(value=>'"'+String(value).replace(/"/g,'
 $('product-table').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]'),remove=e.target.closest('[data-remove]');if(edit)openProduct(Number(edit.dataset.edit));if(remove)removeProduct(Number(remove.dataset.remove));});
 ```
 
+> [!NOTE]
+> **Atualizado na v1.5 (issue #4).** O texto do listener não mudou, mas o efeito de `removeProduct` sim: abre o diálogo de confirmação (seção 4.16).
+
 A delegação existe porque os botões são recriados a cada `renderProducts` (L47); o listener fica no `<tbody>`, que é estável. São dois `if` independentes
 (não `else if`), mas um clique só atinge um dos botões por vez.
 
@@ -591,9 +635,9 @@ if(confirm('Restaurar os dados iniciais da demonstração? ...')){data=initialDa
 
 Não muda de aba (`tab` não é chamada) e não fecha diálogos (R27). Como `#reset-btn` fica no bloco `hero` do `index.html` (L27), fora das seções `.tab-content`, o botão está disponível em todas as abas; o mesmo vale para `#add-btn`.
 
-### 4.22 `regras.js`: `aplicarMovimentacao`, `calcularValorEmEstoque` e `validarPreco` (v1.5)
+### 4.22 `regras.js`: `aplicarMovimentacao`, `calcularValorEmEstoque`, `validarPreco` e `contarMovimentacoes` (v1.5)
 
-`regras.js` (raiz do projeto) contém a regra de movimentação como função pura, sem DOM, sem `Date` e sem `localStorage`. É um UMD mínimo (IIFE): no navegador publica `window.StockLabRegras`; no Node, `module.exports`. É carregado por `<script defer src="regras.js">` antes de `app.js`, e `app.js` faz `const { aplicarMovimentacao, calcularValorEmEstoque, validarPreco } = window.StockLabRegras;` logo após `'use strict'`. Sem `import`/`export` (não funcionam via `file://`). O objeto exportado é congelado e expõe só `aplicarMovimentacao`, `calcularValorEmEstoque` e `validarPreco` (nesta ordem).
+`regras.js` (raiz do projeto) contém a regra de movimentação como função pura, sem DOM, sem `Date` e sem `localStorage`. É um UMD mínimo (IIFE): no navegador publica `window.StockLabRegras`; no Node, `module.exports`. É carregado por `<script defer src="regras.js">` antes de `app.js`, e `app.js` faz `const { aplicarMovimentacao, calcularValorEmEstoque, validarPreco } = window.StockLabRegras;` logo após `'use strict'`. Sem `import`/`export` (não funcionam via `file://`). O objeto exportado é congelado e expõe só `aplicarMovimentacao`, `calcularValorEmEstoque`, `validarPreco` e `contarMovimentacoes` (nesta ordem; v1.5, issue #4: a desestruturação em `app.js` ganhou `contarMovimentacoes`).
 
 `aplicarMovimentacao(produto, tipo, quantidade)` não altera `produto` e valida nesta ordem: produto, tipo, quantidade, saldo.
 
@@ -634,6 +678,15 @@ Função pura que valida o preço unitário (em reais) de um produto. Chamada po
 - Todo valor em centavos de R$ 0,01 a R$ 1.000.000,00 é aceito (sem falso negativo por ponto flutuante).
 - Cobertura: `test/unit/regras.test.js` (P1–P9 e U20, que agora exige a lista exata de três funções) e `test/e2e/produto.e2e.test.js` (EP1–EP17).
 
+#### `contarMovimentacoes(movimentos, produto)` (issue #4)
+
+Função pura que conta as movimentações de um produto; usada por `removeProduct` para o aviso do diálogo de exclusão. Recebe o **produto** (não o nome) para que a issue #5 troque só o critério, sem mudar a assinatura nem o chamador.
+
+- **Critério atual:** `m.product === produto.name` (igualdade exata, sem `trim`, sensível a maiúsculas). Limitações até a #5: nomes repetidos somam as mesmas movimentações; produto renomeado não conta as gravadas com o nome antigo; produto novo com o nome de um excluído herda o histórico.
+- **Entradas inválidas valem 0:** `movimentos` que não é array; `produto` que não é objeto ou sem `name` texto não vazio. Itens inválidos de `movimentos` (`null`, não objeto, `product` de outro tipo) são ignorados. Nunca lança nem altera as entradas.
+- **Retorno:** inteiro `>= 0`.
+- Cobertura: `test/unit/regras.test.js` (C1–C9 e U20, que agora exige a lista exata de quatro funções) e `test/e2e/exclusao.e2e.test.js` (EX1–EX18).
+
 ## 5. Listeners (L55–L63)
 
 | Linha | Seletor | Evento | Ação | UC |
@@ -644,7 +697,9 @@ Função pura que valida o preço unitário (em reais) de um produto. Chamada po
 | L58 | `#add-btn` | `click` | `openProduct()` | UC-04 |
 | L58 | `#product-form` | `submit` | `saveProduct` | UC-04, UC-05 |
 | v1.5 | `#input-price` | `input` | `clearPriceError` | UC-04, UC-05 |
-| L59 | `#product-table` (delegação) | `click` | `openProduct(Number(...))` ou `removeProduct(Number(...))` | UC-05, UC-06 |
+| L59 | `#product-table` (delegação) | `click` | `openProduct(Number(...))` ou `removeProduct(Number(...))` (v1.5: abre a confirmação) | UC-05, UC-06 |
+| v1.5 | `#remove-confirm-btn` | `click` | `confirmRemoveProduct` | UC-06 |
+| v1.5 | `#remove-dialog` | `close` | `restoreRemoveFocus` | UC-06 |
 | L60 | `#search-input` | `input` | `renderProducts` | UC-03 |
 | L60 | `#category-filter` | `change` | `renderProducts` | UC-03 |
 | L61 | `#move-btn` | `click` | `openMovement` | UC-07 |
@@ -783,12 +838,35 @@ flowchart TD
 
 ### 7.4 Excluir produto
 
-O clique em "Excluir" vai direto de `removeProduct` ao `filter`, sem confirmação (D4). As movimentações do produto permanecem como estão (D5).
+> [!NOTE]
+> **Atualizado na v1.5 (issue #4) — D4 corrigido.** "Excluir" só abre a confirmação; a exclusão acontece em `confirmRemoveProduct`, com sincronização antes de decidir e `persist()` checado. O diagrama da v1.4 segue abaixo, como histórico.
+
+```mermaid
+flowchart TD
+  A["click em data-remove"] --> B["removeProduct(id): syncFromStorage, removeTarget, resetRemoveDialog"]
+  B --> P{"produto existe?"}
+  P -- "não" --> NF["showRemoveNotFound (só Fechar)"]
+  P -- "sim" --> W["descrição + contarMovimentacoes: aviso e Excluir mesmo assim se n > 0"]
+  W --> F["showModal, foco em Cancelar"]
+  F --> X{"Cancelar, ✕ ou Esc?"}
+  X -- "sim" --> CL["close: restoreRemoveFocus"]
+  X -- "confirmar" --> C2["confirmRemoveProduct: syncFromStorage"]
+  C2 --> Q{"produto ainda existe?"}
+  Q -- "não" --> NF
+  Q -- "sim" --> G["filter, gravado = persist()"]
+  G --> R{"gravado?"}
+  R -- "não" --> RB["rollback de data.products; sem toast de sucesso"]
+  R -- "sim" --> OK["render, close, notify Produto excluído."]
+  RB --> CL
+  OK --> CL
+```
+
+**Histórico (v1.4):** o clique em "Excluir" ia direto de `removeProduct` ao `filter`, sem confirmação (D4). As movimentações do produto permanecem como estão (D5).
 
 ```mermaid
 flowchart LR
   A["click em data-remove (L59)"] --> B["removeProduct(id) (L51)"]
-  B --> C["data.products filter por id diferente (sem confirm - D4)"]
+  B --> C["data.products filter por id diferente (sem confirm - D4, v1.4)"]
   C --> D["persist()"]
   D --> E["render()"]
   E --> F["notify Produto excluído."]

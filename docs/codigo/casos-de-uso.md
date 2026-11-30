@@ -117,7 +117,7 @@ Casos de uso com borda vermelha têm ao menos um defeito conhecido associado (D1
 flowchart LR
   UC01(("UC-01 Painel: D3 corrigido"))
   UC05(("UC-05 Editar: D2, D6 corrigidos"))
-  UC06(("UC-06 Excluir: D4, D5"))
+  UC06(("UC-06 Excluir: D4 corrigido, D5"))
   UC07(("UC-07 Movimentar: D1, D5, D7"))
   classDef defeito stroke:#c14440,stroke-width:3px
   class UC06,UC07 defeito
@@ -345,34 +345,50 @@ atualizado; movimentações já gravadas continuam com o nome antigo (ver D5).
 
 ### UC-06 — Excluir produto
 
+> [!NOTE]
+> **Corrigido na v1.5 (issue #4) — D4.** O fluxo abaixo é o da v1.5: "Excluir" abre uma confirmação e só então exclui. O fluxo da v1.4 (exclusão imediata) está em "Histórico (v1.4)", no fim deste caso de uso.
+
 - **Atores:** Gestor.
-- **Objetivo:** remover um produto do catálogo.
-- **Gatilho:** botão "Excluir" (`class="danger"`, `data-remove`, `app.js` L47), por delegação (`app.js` L59).
+- **Objetivo:** remover um produto do catálogo, depois de confirmar.
+- **Gatilho:** botão "Excluir" (`class="danger"`, `data-remove`, gerado em `renderProducts`), por delegação em `#product-table`.
 - **Pré-condições:** produto exibido na tabela.
 
-**Fluxo principal**
+**Fluxo principal (v1.5)**
 
-1. O Gestor clica em "Excluir"; o listener localiza `[data-remove]` e chama `removeProduct(Number(id))` (`app.js` L59).
-2. O sistema substitui `data.products` por todos os produtos de id diferente (`app.js` L51).
-3. O sistema chama `persist()` (UC-12) e `render()` (`app.js` L51).
-4. O sistema exibe o toast "Produto excluído." (`app.js` L51).
+1. O Gestor clica em "Excluir"; o listener localiza `[data-remove]` e chama `removeProduct(Number(id))`.
+2. O sistema sincroniza com o armazenamento (`syncFromStorage`), conta as movimentações do produto (`contarMovimentacoes`) e abre o diálogo "Excluir produto?" com "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita.". O foco vai para "Cancelar".
+3. O Gestor clica em "Excluir produto" (ou "Excluir mesmo assim", se há movimentações).
+4. `confirmRemoveProduct` sincroniza de novo antes de decidir, remove o produto de `data.products` e chama `persist()` (UC-12).
+5. Se gravou, o sistema atualiza a tela (`render()`), fecha o diálogo, devolve o foco à tabela e exibe o toast "Produto excluído.".
 
-**Fluxos alternativos / de exceção**
+**Fluxos alternativos / de exceção (v1.5)**
 
-- A1. Não há. Nenhuma confirmação é pedida e não há como desfazer; a única recuperação é UC-10 (que apaga também todas as outras alterações).
-- A2. Falha ao gravar: toast de erro de UC-12, logo substituído por "Produto excluído." (`app.js` L29, L51).
+- A1. Cancelar, ✕ ou Esc: o diálogo fecha, nada é excluído nem gravado e o foco volta ao "Excluir" da mesma linha.
+- A2. Falha ao gravar: o produto volta à lista (rollback em memória), fica só o toast de erro de UC-12 ("O navegador não conseguiu salvar os dados localmente.") e não aparece "Produto excluído.".
+- A3. Produto não encontrado (excluído em outra aba, ao abrir ou ao confirmar): o diálogo mostra "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." com só o botão "Fechar"; nada é gravado e a tabela é redesenhada sem o produto.
+- A4. Produto com movimentações: o diálogo mostra o aviso âmbar ("Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto." ou o plural) e o botão passa a "Excluir mesmo assim". A contagem é feita pelo nome (limitações em D4).
 
-**Pós-condições:** o produto some de `data.products`, da tabela, das métricas e do alerta; `data.movements` não muda,
-então as movimentações do produto excluído continuam exibindo o nome gravado.
+**Pós-condições:** o produto some de `data.products`, da tabela, das métricas e do alerta; `data.movements` não muda, então as movimentações do produto excluído continuam exibindo o nome gravado (D5, issue #5). Não há desfazer; a recuperação continua sendo UC-10.
 
 **Regras de negócio:** R12, R18; ver também R10.
 
-**Rastreabilidade:** `removeProduct` L51; `persist` L29; listener L59; botão L47.
+**Rastreabilidade:** `removeProduct`, `confirmRemoveProduct`, `restoreRemoveFocus` (`app.js`); `contarMovimentacoes` (`regras.js`); `#remove-dialog` (`index.html`); testes `test/e2e/exclusao.e2e.test.js` (EX1–EX18).
+
+**Histórico (v1.4):**
+
+- **Gatilho:** botão "Excluir" (`app.js` L47), por delegação (`app.js` L59).
+- **Fluxo principal:** (1) o Gestor clica em "Excluir" e o listener chama `removeProduct(Number(id))` (L59); (2) o sistema substitui `data.products` por todos os produtos de id diferente (L51); (3) chama `persist()` e `render()` (L51); (4) exibe o toast "Produto excluído." (L51).
+- **A1.** Não havia confirmação nem desfazer; a única recuperação era UC-10 (que apaga também todas as outras alterações).
+- **A2.** Falha ao gravar: o toast de erro de UC-12 era logo substituído por "Produto excluído." (L29, L51).
+- **Rastreabilidade:** `removeProduct` L51; `persist` L29; listener L59; botão L47.
+
+> [!NOTE]
+> **Corrigido na v1.5 (issue #4) — D4: Exclusão de produto sem confirmação.** O clique abre `#remove-dialog`; a exclusão fica em `confirmRemoveProduct`.
 
 > [!WARNING]
-> **Comportamento atual / defeito conhecido — D4: Exclusão de produto sem confirmação**
-> `app.js` L51 e L59: o clique chama `removeProduct` diretamente; não existe `confirm` (que só é usado em L63).
-> Efeito: um clique errado apaga o produto imediatamente. Tratado no plano v1.5, cartão #4.
+> **Histórico (v1.4) — D4: Exclusão de produto sem confirmação**
+> `app.js` L51 e L59: o clique chamava `removeProduct` diretamente; não existia `confirm` (que só é usado em L63).
+> Efeito: um clique errado apagava o produto imediatamente. Corrigido na v1.5, cartão #4.
 
 > [!WARNING]
 > **Comportamento atual / defeito conhecido — D5: movimentação referencia o produto pelo nome**
@@ -652,12 +668,47 @@ sequenceDiagram
   U->>UI: Clica em Excluir na linha do produto
   UI->>JS: listener de product-table (delegação)
   JS->>JS: removeProduct(id)
-  Note over JS: Não há confirmação - D4
+  Note over JS: Não há confirmação - D4 (v1.4)
   JS->>JS: data.products = produtos com id diferente
   Note over JS: data.movements não é alterado - D5
   JS->>LS: persist() - setItem(stocklab.demo.v14)
   JS->>UI: render()
   JS-->>U: toast "Produto excluído."
+```
+
+> [!NOTE]
+> **Atualizado na v1.5 (issue #4).** O diagrama acima é o da v1.4 (histórico). Na v1.5 o clique só abre a confirmação:
+
+```mermaid
+sequenceDiagram
+  actor U as Gestor
+  participant UI as index.html
+  participant JS as app.js
+  participant LS as localStorage
+  U->>UI: Clica em Excluir na linha do produto
+  UI->>JS: removeProduct(id)
+  JS->>LS: syncFromStorage()
+  JS->>UI: abre remove-dialog (descrição, aviso se há movimentações), foco em Cancelar
+  alt Cancelar, ✕ ou Esc
+    U->>UI: fecha o diálogo
+    UI->>JS: evento close - restoreRemoveFocus
+  else Confirma
+    U->>UI: Clica em Excluir produto / Excluir mesmo assim
+    UI->>JS: confirmRemoveProduct()
+    JS->>LS: syncFromStorage()
+    alt produto não existe mais
+      JS->>UI: alerta "Produto não encontrado" e botão Fechar (nada gravado)
+    else existe
+      JS->>LS: persist()
+      alt gravou
+        JS->>UI: render(), fecha o diálogo
+        JS-->>U: toast "Produto excluído."
+      else falhou
+        JS->>JS: rollback de data.products
+        JS->>UI: render(), fecha o diálogo (só o toast de erro de persist)
+      end
+    end
+  end
 ```
 
 ## 7. Diagrama de estados dos diálogos
@@ -689,7 +740,7 @@ Notas:
 | UC-03 Buscar e filtrar produtos | `filtered`, `renderProducts` | L46, L47, L60 | R20, R24, R25, R28 | D9 | - |
 | UC-04 Cadastrar produto | `openProduct`, `saveProduct` | L49, L50, L58 | R05, R06, R07, R08, R09, R10 | D8, D10 | - |
 | UC-05 Editar produto | `openProduct`, `saveProduct` | L49, L50, L59 | R05, R06, R07, R08, R11, R18 | D2, D6 (corrigidos) | #3 |
-| UC-06 Excluir produto | `removeProduct` | L51, L59 | R12, R18 | D4, D5 | #4, #5 |
+| UC-06 Excluir produto | `removeProduct`, `confirmRemoveProduct` (v1.5); v1.4: `removeProduct` | v1.4: L51, L59 | R12, R18 | D4 (corrigido), D5 | #4, #5 |
 | UC-07 Registrar movimentação | `openMovement`, `saveMovement` | L52, L53, L61 | R10, R13, R14, R15, R16, R17, R18, R19 | D1, D5, D7 | #1, #5 |
 | UC-08 Consultar histórico | `renderMovements` | L48 | R18, R19, R23, R28 | D7 | - |
 | UC-09 Exportar CSV | `exportCsv`, `filtered` | L46, L54, L62 | R25, R26 | D12 | - |

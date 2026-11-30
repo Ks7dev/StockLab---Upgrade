@@ -6,7 +6,8 @@ Voltar ao [README](README.md).
 
 > **Nota de versão (v1.5).** Este documento descreve a v1.4, exceto onde marcado "v1.5". A issue #2 acrescentou ao fim do `styles.css` (depois das
 > regras da issue #1) uma regra de fonte responsiva para os números dos cards de indicadores (seção 6.4); por isso o arquivo deixou de ser uma linha única
-> e passou a ter linhas de comentário e de regras acrescentadas na v1.5. A issue #3 acrescentou mais três regras ao fim (depois do bloco da issue #2), para o diálogo de produto (seções 6.9 e 7).
+> e passou a ter linhas de comentário e de regras acrescentadas na v1.5. A issue #3 acrescentou mais três regras ao fim (depois do bloco da issue #2), para o diálogo de produto (seções 6.9 e 7). A issue #4 acrescentou ao fim, depois do bloco da issue #3, um segundo `:root` com três variáveis do aviso âmbar
+> (`--amber`, `--amber-bg`, `--amber-line`) e mais 6 regras (`.dialog-text`, `.form-warning`, `.button.danger`, `.button.danger:hover`, o foco visível dos diálogos e o fundo novo de `.form-alert`), para o diálogo de exclusão (seções 2, 3.4, 3.5, 6.3, 6.9, 7 e 9.5).
 
 Como o `styles.css` tem uma única linha minificada, todas as referências deste documento usam o **seletor**
 no formato `styles.css .toast.visible`. Referências a `app.js` e `index.html` usam número de linha.
@@ -39,6 +40,12 @@ Estão declaradas 12 variáveis em `styles.css :root`. Não existem variáveis d
 | `--green` | `#167e59` | **sem uso** |
 | `--red` | `#be4a42` | **sem uso** |
 | `--shadow` | `0 7px 24px rgba(24,37,68,.045)` | `.stat-card,.panel` (`box-shadow`) |
+| `--amber` (v1.5) | `#8a5a12` | `.form-warning` (texto); 5,51:1 sobre `--amber-bg` |
+| `--amber-bg` (v1.5) | `#fff6e5` | `.form-warning` (fundo) |
+| `--amber-line` (v1.5) | `#e6b765` | `.form-warning` (borda) |
+
+> [!NOTE]
+> **Atualizado na v1.5 (issue #4).** As 3 variáveis âmbar vêm de um segundo bloco `:root` no fim do `styles.css` (válido: o arquivo só acrescenta). Com elas são 15 variáveis. `--red` agora é usado também por `.button.danger` (e já era por `.form-alert` e `.field-error`).
 
 > [!NOTE]
 > **Comportamento atual** — Quatro variáveis são declaradas e nunca referenciadas por `var(...)`: `--purple`, `--white`, `--green`, `--red` (`styles.css :root`). Fazem parte do item D14. Não alteram a renderização; apenas indicam um sistema de variáveis incompleto, em que a maioria das cores é literal (seção 3).
@@ -96,6 +103,10 @@ A maior parte das cores está escrita como literal hexadecimal dentro das regras
 | `#fff3e6` / `#bb7b28` | `.qty-tag` |
 | `#fff3e1` / `#bd7c25` | `.state-badge.low` |
 | `#fff3eb` / `#bd7951` | `.movement-type.saida` |
+| `--amber-bg` / `--amber` (v1.5) | `.form-warning` (aviso de movimentações no diálogo de exclusão); borda `--amber-line` |
+
+> [!NOTE]
+> **Atualizado na v1.5 (issue #4).** Os âmbares antigos não servem para texto pequeno: `#bb7b28` sobre `#fff3e6` (`.qty-tag`) mede cerca de 3,2:1 e `#bd7c25` sobre `#fff3e1` (`.state-badge.low`) cerca de 3,15:1, abaixo dos 4,5:1 do AA para 13px. Por isso o aviso usa tokens novos (`#8a5a12` sobre `#fff6e5` = 5,51:1). Os âmbares antigos não foram alterados.
 
 ### 3.5 Erro (vermelho)
 
@@ -103,6 +114,7 @@ A maior parte das cores está escrita como literal hexadecimal dentro das regras
 |---|---|
 | `#fff0ee` / `#c14440` | `.state-badge.zero` (fundo / texto) |
 | `#c75c59` | `.table-actions button.danger` |
+| `--red` `#be4a42` (v1.5) | `.button.danger` (fundo; texto branco 4,94:1); hover `#a63e37` (branco 6,24:1) |
 
 ### 3.6 Cinzas de texto
 
@@ -270,6 +282,7 @@ A coluna "Gerado por" indica se a classe vem do HTML estático (`index.html`) ou
 | `.button.primary` | Violeta com sombra; `:hover` escurece para `#5145c6` | HTML |
 | `.button.ghost` | Branco com borda `--line`; `:hover` fundo `#f8f9fe` | HTML |
 | `.button.compact` | Padding reduzido (`10px 12px`) | HTML (L40, L45) |
+| `.button.danger` (v1.5) | Botão destrutivo do diálogo de exclusão: texto branco, fundo `var(--red)`, sombra vermelha suave; `:hover` escurece para `#a63e37`. Não confundir com `.table-actions button.danger` (link "Excluir" da tabela) | HTML (`#remove-confirm-btn`) |
 
 ### 6.4 Cartões de métrica
 
@@ -363,6 +376,27 @@ Observação: a linha de "nenhum resultado" usa estilo inline, sem classe (`app.
 
 O erro do campo Preço **não** tem CSS novo: o preço fica em `div.field` e reaproveita `.form-grid .field`, `.field-error` e `.form-grid input[aria-invalid="true"]` da issue #1. O botão "Fechar" e `#product-fields` são escondidos com a classe `.hidden` (`display:none!important`), pois `.button` e `.form-grid` definem `display` e o atributo `hidden` não os esconderia.
 
+**Diálogo de exclusão (v1.5, issue #4).** Bloco no fim de `styles.css`, depois de uma linha de comentário "Issue #4":
+
+```css
+:root{--amber:#8a5a12;--amber-bg:#fff6e5;--amber-line:#e6b765}
+.dialog-text{margin:0 0 20px;font-size:14px;line-height:1.55;color:var(--text);overflow-wrap:anywhere}
+.form-warning{margin:0 0 20px;padding:12px 14px;border:1px solid var(--amber-line);border-left-width:4px;border-radius:8px;background:var(--amber-bg);color:var(--amber);font-size:13px;font-weight:600;line-height:1.45}
+.button.danger{color:#fff;background:var(--red);box-shadow:0 3px 8px #be4a422a}
+.button.danger:hover{background:#a63e37}
+.dialog .button:focus-visible,.dialog .close-btn:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.form-alert{background:#fff7f6}
+```
+
+| Seletor | Papel visual | Gerado por |
+|---|---|---|
+| `.dialog-text` (v1.5) | Descrição do diálogo de exclusão: 14px, `var(--text)` (15,8:1 sobre branco), `overflow-wrap:anywhere` (nome longo sem espaços não estoura a 390px). Não define `display`, então `hidden` funciona | HTML (`#remove-dialog-desc`) |
+| `.form-warning` (v1.5) | Aviso de movimentações: caixa âmbar (`--amber-bg`, texto `--amber`, borda `--amber-line` com 4px à esquerda), 13px, peso 600. A borda é decorativa; o texto carrega a informação. Não define `display` | HTML (`#remove-warning`); `app.js` (`removeProduct`) |
+| `.dialog .button:focus-visible`, `.dialog .close-btn:focus-visible` (v1.5) | Anel de foco de teclado de 3px `var(--violet)` (5,26:1 sobre branco) a 2px do botão, em todos os diálogos (produto, movimentação e exclusão); o mouse não dispara | navegador |
+| `.form-alert` (v1.5, ajuste) | O fundo passou de `#fff0ee` para `#fff7f6`; o texto continua `var(--red)`. O contraste subiu de 4,46:1 (abaixo do AA) para 4,68:1. Vale para `#product-form-alert` e `#remove-alert` | HTML |
+
+O botão "Fechar" do diálogo de exclusão e os botões "Cancelar" e "Excluir produto" no estado "não encontrado" usam `.hidden`, pelo mesmo motivo do diálogo de produto.
+
 O `dialog` não declara `display`: abrir e fechar dependem do comportamento padrão do navegador (`showModal()` e `close()`).
 
 ### 6.10 Toast
@@ -389,6 +423,8 @@ O `dialog` não declara `display`: abrir e fechar dependem do comportamento padr
 | `::backdrop` | `styles.css .dialog::backdrop` | fundo `rgba(9,18,37,.56)` | navegador, com `showModal()` |
 | foco | `styles.css .form-grid input,.form-grid select` | só `outline-color:#8275dd`; mantém o contorno padrão do navegador | navegador |
 | foco | `styles.css .searchbox input` | `outline:none` | navegador |
+| foco visível (v1.5, issue #4) | `styles.css .dialog .button:focus-visible,.dialog .close-btn:focus-visible` | anel de 3px `var(--violet)` com `outline-offset:2px`, nos botões e no ✕ dos três diálogos | navegador (só foco por teclado) |
+| destrutivo (v1.5, issue #4) | `styles.css .button.danger` e `.button.danger:hover` | botão vermelho `var(--red)`; hover `#a63e37` | HTML (`#remove-confirm-btn`) |
 | desabilitado (v1.5) | `styles.css .button:disabled` | opacidade .5, cursor `not-allowed`, sem sombra; no primário, o hover não muda o fundo (`.button.primary:disabled:hover`) | `app.js` (`showPriceError` e `clearPriceError`, em `#product-save-btn`) |
 | inválido (v1.5) | `styles.css .form-grid input[aria-invalid="true"]` e `.field-error` | borda vermelha e mensagem sob o campo Preço (reaproveita a issue #1) | `app.js` (`showPriceError`, `clearPriceError`) |
 | variantes | `.tag.blue`, `.stat-icon.warn`, `.pill.demo`, `.state-badge.good/low/zero`, `.movement-type.saida`, `.table-actions button.danger` | cores alternativas por significado | HTML ou JS conforme seção 6 |
@@ -397,7 +433,7 @@ O `dialog` não declara `display`: abrir e fechar dependem do comportamento padr
 > **Comportamento atual / defeito conhecido — D14: Foco da busca sem indicador**
 > `styles.css .searchbox input{...outline:none...}` remove o contorno de foco do campo `#search-input` (`index.html` L41) e nenhuma outra regra o substitui (o `.searchbox` não tem `:focus-within`). Efeito: quem navega pelo teclado não vê onde está o foco na busca. As variáveis sem uso da seção 2 completam o D14. Sem cartão no plano v1.5.
 
-Ausências confirmadas no arquivo (v1.4; desde a v1.5 existe `:disabled`, só em `.button`): `:focus-visible`, `:disabled`, `:invalid`, `:required`, `:checked`, `[open]` para `dialog`, `transition`, `animation` e `@keyframes`. Os botões e campos não têm aparência própria para desabilitado ou inválido; a validação visual fica por conta do navegador.
+Ausências confirmadas no arquivo (v1.4; desde a v1.5 existe `:disabled`, só em `.button`, e `:focus-visible`, só nos botões dos diálogos): `:focus-visible`, `:disabled`, `:invalid`, `:required`, `:checked`, `[open]` para `dialog`, `transition`, `animation` e `@keyframes`. Os botões e campos não têm aparência própria para desabilitado ou inválido; a validação visual fica por conta do navegador.
 
 ## 8. Breakpoints
 
@@ -477,3 +513,5 @@ Nenhum seletor `#id` no CSS. Todos os ids do HTML servem de gancho para o JavaSc
 | ID | Descrição | Onde |
 |---|---|---|
 | D14 | Foco da busca sem indicador e quatro variáveis sem uso | `styles.css .searchbox input`, `styles.css :root` |
+| Pendência (v1.5, issue #4) | `.load-error` (aviso da #1) usa o mesmo par de cores que `.form-alert` tinha (`#be4a42` sobre `#fff0ee`) e continua com 4,46:1, abaixo do AA; não foi alterado (fora do diálogo de exclusão) | `styles.css .load-error` |
+| Pendência (v1.5, issue #4) | `.table-actions button.danger` (`#c75c59` sobre branco) mede 4,11:1, abaixo do AA; pré-existente | `styles.css .table-actions button.danger` |

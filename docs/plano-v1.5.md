@@ -4,6 +4,8 @@
 
 > Observação: a atividade pede 3 demandas na 1ª entrega. A equipe optou por planejar as 5 que estão em *Priorizado*; se o prazo apertar, o corte recomendado é descartar os cartões 4 e 5 (ver "Plano B").
 
+**Situação em 2026-11-30:** as 5 demandas estão integradas em `develop` (último merge: 85a1e89, PR #33). O Plano B não foi acionado. Status, decisões, estimado × realizado, riscos remanescentes e próximas versões estão nas seções 8 a 11.
+
 ## 1. Escopo
 
 **Entra (5 demandas):**
@@ -79,8 +81,18 @@ Atividade A (fundação + cálculos)   →   Atividade B (dados e exclusão)   �
 
 **Plano B:** se faltar tempo, #4 e #5 voltam para *Ideias/pendências* e a entrega fica com #1, #2 e #3.
 
+**Situação:** não acionado — #4 e #5 integradas (PR #32 e #33).
+
+**Situação dos riscos (2026-11-30):**
+- **Dados antigos no navegador (risco principal):** tratado pela migração automática v14 → v15 da #5. A cópia `stocklab.demo.v14` é preservada e nunca apagada (ver `LEIA-ME.txt`, seção "HISTORICO POR PRODUTO E MIGRACAO DOS DADOS").
+- **`app.js` em poucas linhas:** formatado com Prettier em commit separado (3d65f94, antes da #1), como previsto.
+- **Cliente sem resposta:** premissas adotadas e registradas; as perguntas ainda não foram enviadas (issue #10).
+- **Prazo:** o Plano B não foi necessário.
+
 ## 5. Recursos
 4 integrantes; Chrome/Edge com DevTools; VS Code; Git (uma branch por cartão); Trello; Prettier; LEIA-ME e dados de exemplo da v1.4 como massa de teste. Armazenamento: `localStorage` do navegador (sem banco, sem servidor).
+
+**Usados de fato na execução:** Node.js 22+ (`node --test`), Playwright + Chromium headless para os testes e2e, Prettier 3.10.1, GitHub (issues, PRs, milestones e etiquetas) e agentes de IA (Claude Code) na implementação e na validação.
 
 ## 6. Esforço por integrante
 
@@ -96,4 +108,107 @@ Atividade A (fundação + cálculos)   →   Atividade B (dados e exclusão)   �
 Premissa de custo (opcional): 35 h × R$ 40/h = R$ 1.400 (valor ilustrativo de hora de estágio/júnior).
 
 ## 7. Definition of Done (por cartão)
-Mudança implementada • documentação atualizada (LEIA-ME/notas da versão) • demonstração validada pela equipe.
+- Mudança implementada no arquivo correto.
+- **Testes automatizados passando** (`npm test`: unitários + e2e).
+- **Teste que prova a correção:** fica vermelho quando o defeito é reintroduzido (mutantes).
+- **Validação independente** antes de abrir o PR e repetida na `develop` após o merge: critérios de aceite, regressão acumulada dos cartões anteriores e ataques de segurança.
+- Documentação atualizada (LEIA-ME/docs).
+- **Review formal** registrado no PR (a partir do cartão 07).
+- Demonstração validada pela equipe.
+
+Para cartões só de documentação, "testes automatizados passando" significa que `npm test` continua verde.
+
+## 8. Status das demandas 1–5 (2026-11-30)
+
+Datas e horas do GitHub em UTC. A coluna de testes mostra a suíte da `develop` logo após cada merge (unitários · e2e).
+
+| Demanda | Issue | Branch | PR | Merge (UTC, commit) | Testes na `develop` após o merge (unit · e2e) | Pendências |
+|---|---|---|---|---|---|---|
+| 1 Saída reduz o saldo | #1 | `fix/1-saida-reduz-saldo` | #6 (aberto 2026-11-27 23:49) | 2026-11-28 00:42, 521398e | 42 · 17 | Firefox e celular real; demonstração pela equipe |
+| 2 Valor em estoque | #2 | `fix/2-valor-em-estoque` | #7 (aberto 2026-11-28 01:03) | 2026-11-30 12:18, 2f673b0 | 58 · 36 | Firefox e celular real; demonstração pela equipe |
+| 3 Edição salva o preço | #3 | `fix/3-edicao-salva-preco` | #31 (aberto 2026-11-30 12:46) | 2026-11-30 14:24, 36be054 | 67 · 61 | Firefox e celular real; demonstração pela equipe |
+| 4 Exclusão com confirmação | #4 | `feat/4-confirmar-exclusao` | #32 (aberto 2026-11-30 17:00) | 2026-11-30 17:25, 019c08e | 76 · 80 | Firefox e celular real; leitor de tela; demonstração pela equipe |
+| 5 Movimentação por id | #5 | `fix/5-movimentacao-por-id` | #33 (aberto 2026-11-30 18:22) | 2026-11-30 18:42, 85a1e89 | 103 · 96 | Firefox e celular real; migração com dados reais de um usuário e fechar as abas da v1.4 antes de abrir a v1.5; demonstração pela equipe |
+
+Antes de cada PR, e de novo após cada merge, houve validação independente: scripts de navegador, regressão acumulada dos cartões anteriores e ataques de segurança (17/17). O resultado está no comentário "Validação do cartão" de cada issue. Todas as issues registram mutantes (defeito reintroduzido, testes falham). A revisão de segurança da #1 teve 3 achados, corrigidos antes do merge (ver [revisao-seguranca-issue-1.md](revisao-seguranca-issue-1.md)).
+
+Os PRs #6, #7, #31, #32 e #33 não têm review formal registrado no GitHub; a aprovação do responsável foi feita fora do GitHub. A partir do cartão 07 a aprovação passa a ser registrada com o botão de review (ver [fluxo-de-trabalho.md](fluxo-de-trabalho.md)).
+
+### 8.1 Decisões tomadas na execução
+
+- **Saldo nunca negativo:** saída maior que o saldo é bloqueada (`aplicarMovimentacao`, `regras.js`). É a premissa da pergunta 1 da issue #10, a confirmar com o cliente.
+- **Teto de saldo e leitura antes de gravar:** entrada é recusada se o novo saldo passar do maior inteiro seguro (`regras.js`), e `saveMovement` relê o `localStorage` antes de decidir (`app.js`). Corrigem os achados 1 e 2 da revisão de segurança (issue #1).
+- **Preço:** maior que zero, até R$ 1.000.000,00 e no máximo 2 casas decimais (`regras.js`, `validarPreco`); preço com 3 casas é recusado, não arredondado. Teto e número de casas a confirmar com o cliente (issue #3). Quando o produto some em outra aba, aparece "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." (`app.js`).
+- **Card "Valor em estoque":** soma preço × quantidade; legenda "Soma de preço × quantidade em estoque." (`index.html`).
+- **Exclusão:** diálogo com foco inicial em Cancelar; Esc cancela; quando há movimentações, aparece um aviso e o botão passa a "Excluir mesmo assim" (`app.js`). O produto é excluído, não inativado — premissa da pergunta 8 da issue #10, a confirmar. O texto do aviso mudou na #5 (ver `testes-v1.5.md`, linha T4).
+- **Histórico por id:** a movimentação guarda `produtoId`; os dados passam para a chave `stocklab.demo.v15`; a migração da v1.4 é automática, única e mostra um aviso; a cópia `stocklab.demo.v14` é mantida; dados ilegíveis vão para `stocklab.demo.v15.corrompido`; movimentação sem produto aparece como "Produto removido" ou "Produto não identificado"; ids não são reaproveitados (`regras.js`, `app.js`, `LEIA-ME.txt`).
+- **Campos da movimentação:** os nomes da v1.4 foram mantidos (`type`, `quantity`, `note`, `date`), mais `produtoId` e `produtoNome` (usado na migração). Gravar `saldoApos` **não** foi implementado. Nomes de campos e `saldoApos` aguardam decisão do PO (issue #5).
+
+## 9. Estimado × realizado
+
+| Item | Estimado | Realizado |
+|---|---|---|
+| Esforço total | 35 h | não medido |
+| Integrante 1 (formatar `app.js` + #1) | 6 h | — (a preencher pela equipe) |
+| Integrante 2 (#2 + #5) | 8 h | — (a preencher pela equipe) |
+| Integrante 3 (#3 + testes de regressão) | 6 h | — (a preencher pela equipe) |
+| Integrante 4 (#4 + LEIA-ME, documento e demo) | 7 h | — (a preencher pela equipe) |
+| Todos (planejamento, Trello e apresentação) | 8 h | — (a preencher pela equipe) |
+| Prazo | cronograma sugerido de 3 semanas | demandas 1–5 integradas entre 2026-11-27 (PR #6 aberto 23:49 UTC) e 2026-11-30 (merge do PR #33 às 18:42 UTC), cerca de 3 dias corridos |
+| Atividade C (testes de regressão, LEIA-ME, documento e apresentação) | 7 h | em andamento: cartões 09, 17 e 10 |
+
+As horas reais não foram registradas. Como a implementação teve apoio de agentes de IA, o prazo realizado não serve de base para estimar trabalho manual. A equipe deve preencher a coluna com as horas reais antes da entrega (cartão 10).
+
+## 10. Riscos remanescentes
+
+| Risco | Situação / mitigação |
+|---|---|
+| Firefox e celular real não testados | Só há Chromium no ambiente de testes. Execução manual prevista no cartão 09 (issue #11) |
+| Leitor de tela não testado (#4) | Diálogo usa `role="alertdialog"`; falta teste manual com leitor de tela |
+| Migração não testada com dados reais de usuário | Testada com uso real da v1.4 em Chromium (issue #5); falta um usuário real |
+| Aba da v1.4 aberta continua gravando na chave v14 | Fechar as abas antigas antes de abrir a v1.5 (aviso no `LEIA-ME.txt`) |
+| Decisões sem confirmação do cliente | As 14 perguntas ainda não foram enviadas (issue #10); valem as premissas adotadas |
+| Aprovações sem registro no GitHub; `develop` sem proteção de branch | A API retorna 404 "Branch not protected" para `develop`. Review formal passa a ser registrada a partir do cartão 07; exigir aprovação na `develop` fica como sugestão para a equipe decidir |
+| `docs/entrega-v1.5.pdf` desatualizado | Será regenerado no cartão 10 (issue #12) |
+| Remanescentes da revisão de segurança | Sem Content-Security-Policy no `index.html`. A validação de carga do `localStorage` cobre só a forma mínima dos dados (ver comentário de `regras.js`); demais itens em [revisao-seguranca-issue-1.md](revisao-seguranca-issue-1.md) |
+
+## 11. Próximas versões
+
+Só títulos e issues, sem detalhar. A ordem segue o plano do backlog. Cada item: cartão — issue — título da issue.
+
+### v1.5 — Entrega e documentação (restante)
+Objetivo: fechar a v1.5 com plano, testes de regressão, LEIA-ME/CHANGELOG, documento e apresentação; concluída quando a `develop` for aprovada e integrada em `master`.
+
+1. cartão 07 — issue #9 — 07 - Doc - Plano da versão 1.5: escopo, atividades, riscos e esforço
+2. cartão 09 — issue #11 — 09 - QA - Testes de regressão da 1ª entrega: roteiro e execução
+3. cartão 17 — issue #19 — 17 - Doc - LEIA-ME e CHANGELOG: atualizar para a v1.5
+4. cartão 10 — issue #12 — 10 - Doc - Documento da entrega e apresentação de 3 minutos
+5. Release `develop` → `master`.
+
+Em paralelo: cartão 08 — issue #10 — 08 - Doc - Perguntas pendentes ao cliente: 14 dúvidas de requisito.
+
+### v1.6 — Qualidade, UX e acessibilidade
+Objetivo: ainda no navegador (`localStorage`), refatorar o `app.js`, validar o cadastro, calcular o estoque mínimo, melhorar busca, CSV, mensagens e textos, e cuidar do CSS (tokens, acessibilidade, responsivo).
+
+1. cartão 27 — issue #29 — 27 - Front - Refatoração do app.js: eliminar código duplicado e separar regra da tela
+2. cartão 21 — issue #23 — 21 - Back - Cadastro de produto: SKU único e validações
+3. cartão 11 — issue #13 — 11 - Back - Estoque mínimo: calcular por consumo médio e prazo de reposição
+4. cartão 23 — issue #25 — 23 - Front - Busca de produtos: ignorar maiúsculas e acentos
+5. cartão 25 — issue #27 — 25 - UX - Mensagens de erro: específicas por campo e sem sobrescrever o aviso
+6. cartão 24 — issue #26 — 24 - Back - Exportação CSV: formato pt-BR, respeitar filtros e evitar injeção de fórmula
+7. cartão 22 — issue #24 — 22 - Back - Ajuste de quantidade: editar o estoque gera movimentação de ajuste *(bloqueado: pergunta 9)*
+8. cartão 26 — issue #28 — 26 - UX - Glossário: padronizar textos e botões por aba *(bloqueado: perguntas 6 e 14)*
+9. cartão 18 — issue #20 — 18 - UI - Estrutura do CSS: organizar seções, tokens e nomenclatura
+10. cartão 19 — issue #21 — 19 - UI - Acessibilidade do CSS: contraste, foco visível e status além da cor
+11. cartão 20 — issue #22 — 20 - UI - CSS responsivo: abordagem mobile-first e tabela no celular
+
+### v2.0 — Node.js com dados em arquivo
+Objetivo: migrar para Node.js sem banco: decisão e formato do arquivo de dados, back-end em camadas, API REST, front via `fetch`, README técnico e avaliação de login e perfis.
+
+1. cartão 12 — issue #14 — 12 - Back - Dados em arquivo: registrar a decisão de usar data/dados.js sem banco
+2. cartão 13 — issue #15 — 13 - Back - Back-end Node.js: estruturar em camadas (rotas, serviços e repositório)
+3. cartão 14 — issue #16 — 14 - Back - API REST: definir e implementar os endpoints
+4. cartão 15 — issue #17 — 15 - Front - Integração com a API: trocar o armazenamento local por fetch
+5. cartão 16 — issue #18 — 16 - Doc - README técnico: instalar e rodar com Node.js
+
+Avaliação (depende da resposta da pergunta 12): cartão 28 — issue #30 — 28 - Back - Login e perfis: avaliar autenticação e permissões por perfil.

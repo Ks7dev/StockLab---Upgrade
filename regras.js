@@ -99,5 +99,45 @@
     return centavos / 100;
   }
 
-  return Object.freeze({ aplicarMovimentacao, calcularValorEmEstoque });
+  // Teto do preço unitário: R$ 1.000.000,00 (1e8 centavos, inteiro seguro com folga).
+  const PRECO_MAXIMO = 1000000;
+
+  /**
+   * Valida o preço unitário de um produto (em reais), sem coerção de tipo.
+   * Ordem: número finito maior que zero; até R$ 1.000.000,00; no máximo 2 casas decimais.
+   * Não arredonda: preço aceito já é um valor exato em centavos, o que mantém
+   * Math.round(price * 100) de calcularValorEmEstoque sem perda.
+   * @param {number} preco
+   * @returns {{ok: true, preco: number} | {ok: false, campo: 'preco', erro: string}}
+   */
+  function validarPreco(preco) {
+    if (typeof preco !== 'number' || !Number.isFinite(preco) || preco <= 0) {
+      return {
+        ok: false,
+        campo: 'preco',
+        erro: 'Informe um preço maior que zero.',
+      };
+    }
+    if (preco > PRECO_MAXIMO) {
+      return {
+        ok: false,
+        campo: 'preco',
+        erro: 'Informe um preço de até R$ 1.000.000,00.',
+      };
+    }
+    if (Number(preco.toFixed(2)) !== preco) {
+      return {
+        ok: false,
+        campo: 'preco',
+        erro: 'Informe o preço com no máximo 2 casas decimais.',
+      };
+    }
+    return { ok: true, preco };
+  }
+
+  return Object.freeze({
+    aplicarMovimentacao,
+    calcularValorEmEstoque,
+    validarPreco,
+  });
 });

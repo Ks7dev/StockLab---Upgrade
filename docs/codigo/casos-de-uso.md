@@ -111,16 +111,16 @@ X = associação direta, H = herdado (Gestor herda do Operador), - = sem associa
 
 ### 3.2 Visão dos casos de uso afetados por defeitos
 
-Casos de uso com borda vermelha têm ao menos um defeito conhecido associado (D1 a D12 conforme a tabela final).
+Casos de uso com borda vermelha têm ao menos um defeito conhecido associado (D1 a D12 conforme a tabela final). Os já corrigidos na v1.5 (UC-01, D3; UC-05, D2 e D6) aparecem sem borda.
 
 ```mermaid
 flowchart LR
   UC01(("UC-01 Painel: D3 corrigido"))
-  UC05(("UC-05 Editar: D2, D6"))
+  UC05(("UC-05 Editar: D2, D6 corrigidos"))
   UC06(("UC-06 Excluir: D4, D5"))
   UC07(("UC-07 Movimentar: D1, D5, D7"))
   classDef defeito stroke:#c14440,stroke-width:3px
-  class UC01,UC05,UC06,UC07 defeito
+  class UC06,UC07 defeito
 ```
 
 Observação: UC-02 (D11), UC-03 (D9), UC-04 (D8, D10), UC-08 (D7) e UC-09 (D12) também têm itens de menor gravidade;
@@ -272,6 +272,12 @@ Valores com os dados de demonstração: 8 produtos, 61 unidades, "Valor em estoq
 
 **Regras de negócio:** R05, R06, R07, R08, R09, R10 (ver [regras-de-negocio.md](regras-de-negocio.md)).
 
+> [!NOTE]
+> **Atualizado na v1.5 (issue #3) — regra de preço.** O texto acima é da v1.4. Na v1.5 o formulário tem `novalidate`; o preço é validado por `validarPreco` (`regras.js`): maior que zero, até R$ 1.000.000,00 e com no máximo 2 casas decimais (R06). Preço inválido não dispara o toast do passo 7:
+> o erro aparece sob o campo Preço ("Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." ou "Informe o preço com no máximo 2 casas decimais."), o campo recebe foco e "Salvar produto" fica desabilitado até o usuário digitar de novo.
+> Nome, SKU e quantidade inválidos ou vazios (o navegador não bloqueia mais) caem no toast "Revise os campos do produto.". Antes de gravar, `saveProduct` sincroniza com o armazenamento (`syncFromStorage`), e o id novo é calculado sobre os dados sincronizados.
+> O toast "Produto cadastrado." só aparece se a gravação deu certo (a A4 abaixo vale para a v1.4).
+
 **Rastreabilidade:** `openProduct` L49; `saveProduct` L50; `persist` L29; listener L58; HTML L27, L51.
 
 > [!NOTE]
@@ -308,23 +314,34 @@ Valores com os dados de demonstração: 8 produtos, 61 unidades, "Valor em estoq
 - A3. Id não encontrado em `data.products` (por exemplo produto removido por outro caminho): nada é alterado, mas o fluxo segue e exibe "Produto atualizado." (`app.js` L50). Na prática só ocorreria se o produto fosse excluído com o diálogo aberto.
 - A4. Cancelar: ver UC-11.
 
-**Pós-condições:** campos nome, SKU, categoria e estoque atualizados; **preço permanece o valor anterior**; localStorage
+**Pós-condições (v1.4):** campos nome, SKU, categoria e estoque atualizados; **preço permanece o valor anterior**; localStorage
 atualizado; movimentações já gravadas continuam com o nome antigo (ver D5).
 
 **Regras de negócio:** R05, R06, R07, R08, R11, R18 (efeito sobre o histórico).
 
+> [!NOTE]
+> **Atualizado na v1.5 (issue #3) — fluxo de UC-05.** O fluxo principal e as alternativas acima são os da v1.4 (histórico). Na v1.5:
+>
+> - **Passo 4:** o formulário tem `novalidate`; o navegador não valida mais `required`, `min` nem `step` antes do `submit`.
+> - **Passo 5 (novo):** `saveProduct` valida o preço com `validarPreco` (maior que zero, até R$ 1.000.000,00, no máximo 2 casas) e nome, SKU e quantidade pela regra antiga. Se algo falhar, nada é gravado e o diálogo fica aberto.
+> - **Passo 6 (novo):** `syncFromStorage()` relê o armazenamento antes de decidir. Com o produto encontrado, o sistema atribui nome, SKU, categoria, **preço** e estoque.
+> - **Passo 7:** `persist()` retorna se gravou; o diálogo fecha e "Produto atualizado." só aparece se a gravação deu certo.
+> - **A3 (nova) — produto excluído em outra aba:** o produto não existe mais após sincronizar; nada é gravado, não há toast de sucesso e o diálogo mostra o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.", sem campos nem Salvar, só o botão "Fechar" (com foco). A tabela é redesenhada sem a linha.
+>   **Histórico (v1.4), A3 antiga:** id não encontrado: nada era alterado, mas o fluxo seguia e exibia "Produto atualizado.".
+> - **A4 (nova) — preço inválido:** erro no próprio campo Preço (`#input-price-error`), foco no campo e "Salvar produto" desabilitado até digitar de novo no preço. O toast só aparece se nome, SKU ou quantidade também forem inválidos. (A "A4. Cancelar" da v1.4 passa a ser a A6; Cancelar continua descrito em UC-11.)
+> - **A5 (nova) — falha ao gravar:** só o toast "O navegador não conseguiu salvar os dados localmente."; não há mensagem de sucesso.
+> - **Pós-condições (v1.5):** nome, SKU, categoria, **preço** e estoque atualizados; o card "Valor em estoque" e o CSV refletem o novo preço.
+
 **Rastreabilidade:** `openProduct` L49; `saveProduct` L50; listener L59; HTML L51.
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D2: Edição não grava o preço**
-> `app.js` L50: `if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}` — não há `p.price=price`.
-> Efeito: o campo de preço é preenchido (L49), exigido pelo HTML e validado (`Number.isFinite(price)`, L50), mas o valor
-> digitado é descartado; o usuário vê "Produto atualizado." e a tabela continua com o preço antigo. Tratado no plano v1.5, cartão #3.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #3) — D2: Edição não grava o preço.** Histórico (v1.4): `app.js` L50: `if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}` — não havia `p.price=price`.
+> Efeito na v1.4: o campo de preço era preenchido (L49), exigido pelo HTML e validado (`Number.isFinite(price)`, L50), mas o valor
+> digitado era descartado; o usuário via "Produto atualizado." e a tabela continuava com o preço antigo. Na v1.5 `saveProduct` grava o preço.
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D6: "Produto atualizado." mesmo se o id não for encontrado**
-> `app.js` L50: `if(p){...}` sem `else`; depois `persist();render();close();notify(id?'Produto atualizado.':...)`.
-> Efeito: mensagem de sucesso sem alteração. Citado no plano v1.5, cartão #3.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #3) — D6: "Produto atualizado." mesmo se o id não for encontrado.** Histórico (v1.4): `app.js` L50: `if(p){...}` sem `else`; depois `persist();render();close();notify(id?'Produto atualizado.':...)`.
+> Efeito na v1.4: mensagem de sucesso sem alteração. Na v1.5 o alerta "Produto não encontrado" substitui o sucesso (A3 nova acima).
 
 ### UC-06 — Excluir produto
 
@@ -671,7 +688,7 @@ Notas:
 | UC-02 Navegar entre seções | `tab` | L33, L55, L56 | R25 | D11 | - |
 | UC-03 Buscar e filtrar produtos | `filtered`, `renderProducts` | L46, L47, L60 | R20, R24, R25, R28 | D9 | - |
 | UC-04 Cadastrar produto | `openProduct`, `saveProduct` | L49, L50, L58 | R05, R06, R07, R08, R09, R10 | D8, D10 | - |
-| UC-05 Editar produto | `openProduct`, `saveProduct` | L49, L50, L59 | R05, R06, R07, R08, R11, R18 | D2, D6 | #3 |
+| UC-05 Editar produto | `openProduct`, `saveProduct` | L49, L50, L59 | R05, R06, R07, R08, R11, R18 | D2, D6 (corrigidos) | #3 |
 | UC-06 Excluir produto | `removeProduct` | L51, L59 | R12, R18 | D4, D5 | #4, #5 |
 | UC-07 Registrar movimentação | `openMovement`, `saveMovement` | L52, L53, L61 | R10, R13, R14, R15, R16, R17, R18, R19 | D1, D5, D7 | #1, #5 |
 | UC-08 Consultar histórico | `renderMovements` | L48 | R18, R19, R23, R28 | D7 | - |

@@ -6,7 +6,8 @@ Versão documentada: StockLab v1.4 (app.js 65 linhas, index.html 54 linhas, styl
 
 > **Nota de versão (v1.5).** Este documento descreve a v1.4, exceto onde marcado "v1.5". A issue #1 corrigiu D1: R15 e R17 e o fluxo da
 > seção 3.3 foram atualizados. A issue #2 corrigiu D3: R22 e a seção D3 foram atualizadas (o card "Valor em estoque" agora soma preço × quantidade
-> com `calcularValorEmEstoque`, em `regras.js`). As referências `Lnn` são da v1.4 original (commit `ceb1b68`), pois o `app.js` foi reformatado com Prettier.
+> com `calcularValorEmEstoque`, em `regras.js`). A issue #3 corrigiu D2 e D6: R06 e R11, as seções D2 e D6 e a seção 6 foram atualizadas (a edição grava o
+> preço; o preço é validado por `validarPreco`, em `regras.js`; produto excluído em outra aba mostra "Produto não encontrado" sem gravar). As referências `Lnn` são da v1.4 original (commit `ceb1b68`), pois o `app.js` foi reformatado com Prettier.
 
 Este documento é o ponto único de verdade das regras de negócio e dos defeitos do StockLab v1.4. Os demais
 documentos de `docs/codigo/` apenas referenciam os IDs `R..` (regras) e `D..` (defeitos) definidos aqui.
@@ -39,26 +40,26 @@ formato `app.js L53` e `index.html L51`; para o CSS (uma linha só) usa-se o sel
 
 | Status | Quantidade | Regras |
 |---|---|---|
-| Correto | 17 | R01, R05, R07, R13, R14, R15, R16, R17, R20, R21, R22, R23, R25, R26, R27, R28, R29 |
-| Defeituoso | 3 | R11, R12, R18 |
-| Limitação | 8 | R02, R03, R04, R06, R08, R10, R19, R24 |
+| Correto | 19 | R01, R05, R06, R07, R11, R13, R14, R15, R16, R17, R20, R21, R22, R23, R25, R26, R27, R28, R29 |
+| Defeituoso | 2 | R12, R18 |
+| Limitação | 7 | R02, R03, R04, R08, R10, R19, R24 |
 | Ausente | 1 | R09 |
 | **Total** | **29** | |
 
 Observações de classificação: R26 carrega ressalva ("correto / limitação por D12") e foi contada como Correto.
-Na v1.5 (issue #1), R15 passou a efetiva e R17 passou de Defeituoso a Correto (D1 corrigido). Na v1.5 (issue #2), R22 passou de Defeituoso a Correto (D3 corrigido).
+Na v1.5 (issue #1), R15 passou a efetiva e R17 passou de Defeituoso a Correto (D1 corrigido). Na v1.5 (issue #2), R22 passou de Defeituoso a Correto (D3 corrigido). Na v1.5 (issue #3), R06 passou de Limitação a Correto e R11 passou de Defeituoso a Correto (D2 e D6 corrigidos).
 
 Defeitos com cartão no plano v1.5 (ver [plano-v1.5.md](../plano-v1.5.md)):
 
 | Defeito | Título | Cartão |
 |---|---|---|
 | D1 | Saída não reduz o estoque | #1 (**corrigido na v1.5**) |
-| D2 | Edição não grava o preço | #3 |
+| D2 | Edição não grava o preço | #3 (**corrigido na v1.5**) |
 | D3 | "Valor em estoque" soma só os preços unitários | #2 (**corrigido na v1.5**) |
 | D4 | Exclusão de produto sem confirmação | #4 |
 | D5 | Movimentação referencia o produto pelo nome | #5 |
 
-D6 é citado no cartão #3. D7 a D14 não têm cartão (o plano os deixa fora do escopo ou não os menciona).
+D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D7 a D14 não têm cartão (o plano os deixa fora do escopo ou não os menciona).
 
 ## 3. Regras por domínio
 
@@ -141,18 +142,27 @@ const name=$('input-name').value.trim(),sku=$('input-sku').value.trim(), ... if(
 
 **Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-04, UC-05.
 
-### R06 — Preço: número finito
+### R06 — Preço: maior que zero, até R$ 1.000.000,00 e com no máximo 2 casas
 
-**Regra implementada:** o preço precisa ser um número finito. O HTML exige `min="0" step="0.01" required` (`index.html` L51), mas o JS
-não repete o limite inferior: zero ou negativo passam se o HTML for contornado (por exemplo, pelo DevTools).
+> [!NOTE]
+> **Corrigido na v1.5 (issue #3) — D2.** O preço passou a ser validado pela função pura `validarPreco` (`regras.js`), chamada por `saveProduct` (`app.js`) no cadastro **e** na edição.
+> Ordem das verificações (a primeira que falha vence): número finito maior que zero (`Informe um preço maior que zero.`); até R$ 1.000.000,00, inclusive (`Informe um preço de até R$ 1.000.000,00.`);
+> no máximo 2 casas decimais (`Informe o preço com no máximo 2 casas decimais.`). Não há coerção de tipo e valores com mais de 2 casas são **recusados**, não arredondados (ver D2). O erro aparece no próprio campo (`#input-price-error`).
 
-**Código:** `app.js` L50.
+**Regra implementada (v1.5):** o preço precisa ser um número finito maior que zero, de no máximo R$ 1.000.000,00 e com no máximo 2 casas decimais. O campo vazio ou não numérico cai na primeira mensagem.
+O HTML do preço usa `min="0.01" max="1000000" step="0.01"` apenas como dica (o formulário tem `novalidate`); a regra efetiva é a do JS.
+
+**Código:** `validarPreco` (`regras.js`), usada em `saveProduct` (`app.js`).
 
 ```js
-price=Number($('input-price').value) ... !Number.isFinite(price)
+const preco = validarPreco(precoBruto === '' ? NaN : Number(precoBruto));
+if (!preco.ok) showPriceError(preco.erro);
 ```
 
-**Status:** Limitação. **Defeito relacionado:** nenhum. **UC afetado:** UC-04 (no UC-05 o preço é validado, mas descartado: ver R11 e D2).
+**Status:** Correto (v1.5). **Defeito relacionado:** D2. **UC afetado:** UC-04, UC-05.
+
+**Histórico (v1.4):** o preço precisava ser um número finito. O HTML exigia `min="0" step="0.01" required` (`index.html` L51), mas o JS
+não repetia o limite inferior: zero ou negativo passavam se o HTML fosse contornado (por exemplo, pelo DevTools). Código (`app.js` L50): `price=Number($('input-price').value) ... !Number.isFinite(price)`. Status na v1.4: Limitação.
 
 ### R07 — Estoque: inteiro maior ou igual a zero
 
@@ -200,22 +210,35 @@ id:Math.max(0,...data.movements.map(m=>m.id))+1
 
 **Status:** Limitação. **Defeito relacionado:** D10. **UC afetado:** UC-04, UC-07.
 
-### R11 — Edição não grava o preço
+### R11 — Edição grava todos os campos, inclusive o preço
 
-**Regra implementada:** na edição, o código atualiza nome, SKU, categoria e estoque. O preço é lido e validado, mas não é copiado para o produto.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #3) — D2.** Em `saveProduct` (`app.js`), a edição passou a atribuir também `p.price = preco.preco` (valor já validado por `validarPreco`). Se o produto não existe mais, nada é gravado e o diálogo mostra o alerta "Produto não encontrado" (D6).
 
-**Código:** `app.js` L50.
+**Regra implementada (v1.5):** na edição, o código atualiza nome, SKU, categoria, **preço** e estoque do produto encontrado após sincronizar com o armazenamento. A mensagem "Produto atualizado." só aparece depois de `persist()` retornar `true`.
+
+**Código:** `saveProduct` (`app.js`).
+
+```js
+p.name = name;
+p.sku = sku;
+p.category = category;
+p.price = preco.preco;
+p.stock = stock;
+```
+
+**Status:** Correto (v1.5). **Defeito relacionado:** D2, D6. **UC afetado:** UC-05.
+
+**Histórico (v1.4):** na edição, o código atualizava nome, SKU, categoria e estoque. O preço era lido e validado, mas não era copiado para o produto. Status na v1.4: Defeituoso.
 
 ```js
 if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}
 ```
 
-**Status:** Defeituoso. **Defeito relacionado:** D2. **UC afetado:** UC-05.
-
 > [!WARNING]
-> **Comportamento atual / defeito conhecido — D2: Edição não grava o preço**
-> `app.js` L50: `if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}` — não há `p.price=price`.
-> Efeito: o usuário altera o preço, vê "Produto atualizado." e o valor antigo permanece. Tratado no plano v1.5, cartão #3.
+> **Histórico (v1.4) — D2: Edição não grava o preço**
+> `app.js` L50: `if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}` — não havia `p.price=price`.
+> Efeito: o usuário alterava o preço, via "Produto atualizado." e o valor antigo permanecia. Corrigido na v1.5, cartão #3.
 
 ### R12 — Exclusão imediata, sem confirmação, sem tocar nas movimentações
 
@@ -543,7 +566,12 @@ if(type==='saida'&&quantity>p.stock){notify('A quantidade solicitada supera o es
 - **Testes:** `test/unit/regras.test.js` (regra pura, `npm run test:unit`) e `test/e2e/movimentacao.e2e.test.js` (T1.1 a T1.6 no navegador, `npm run test:e2e`).
 - **Atenção:** saldos já gravados no navegador pela v1.4 (chave `stocklab.demo.v14`) permanecem inflados; usar "Restaurar dados" (ver `LEIA-ME.txt`). Não há migração (escopo da issue #5).
 
-### D2 — Edição não grava o preço
+### D2 — Edição não grava o preço (corrigido na v1.5, issue #3)
+
+> [!NOTE]
+> **Corrigido na v1.5 (issue #3) — D2.** A edição de produto grava o preço, recusa preço inválido com erro no campo e só mostra "Produto atualizado." depois de gravar. Ver "Correção (v1.5, issue #3)" abaixo.
+
+**Histórico (v1.4):**
 
 - **Onde:** `app.js` L50. **Gravidade:** Alta. **Plano v1.5:** cartão #3.
 - **Código:**
@@ -558,6 +586,17 @@ if(id){const p=data.products.find(x=>x.id===id);if(p){p.name=name;p.sku=sku;p.ca
   2. Mude o preço para 99,90 e clique em "Salvar produto".
   3. Aparece o toast "Produto atualizado." e a tabela continua mostrando R$ 89,90.
 - **Efeito:** edição de preço é perdida em silêncio; o painel (R22) e o CSV também seguem com o preço antigo.
+
+**Correção (v1.5, issue #3):**
+
+- `regras.js` expõe a função pura `validarPreco(preco)`, sem coerção de tipo, que retorna `{ ok: true, preco }` ou `{ ok: false, campo: 'preco', erro }`. Mensagens, na ordem de verificação: `Informe um preço maior que zero.` (vazio, não numérico, zero ou negativo), `Informe um preço de até R$ 1.000.000,00.` e `Informe o preço com no máximo 2 casas decimais.`.
+- Fluxo de `saveProduct` (`app.js`): (1) lê os campos, converte campo vazio de preço e de quantidade em `NaN` e valida o preço com `validarPreco`; (2) se o preço for inválido, mostra o erro no campo (`#input-price-error`, `aria-invalid`, foco no campo, botão "Salvar produto" desabilitado até o usuário digitar de novo) e, se nome, SKU ou quantidade forem inválidos, mostra o toast `Revise os campos do produto.`; em qualquer erro nada é sincronizado nem gravado e o diálogo continua aberto;
+  (3) `syncFromStorage()` relê o armazenamento antes de decidir; (4) edição: atribui nome, SKU, categoria, **preço** e estoque (ou, se o produto não existe, vai para D6); cadastro: o `id` é calculado sobre os dados sincronizados; (5) `persist()` agora retorna `true`/`false`; (6) o toast de sucesso (`Produto atualizado.` ou `Produto cadastrado.`) só aparece se a gravação deu certo. Se o navegador não conseguir gravar, fica só o aviso de `persist` ("O navegador não conseguiu salvar os dados localmente.").
+- **Decisão registrada: recusar mais de 2 casas, não arredondar.** (a) É a mesma regra que o `step="0.01"` nativo já impunha; com `novalidate`, a recusa passa ao JS. (b) Arredondar seria perda silenciosa de dado, justamente o defeito desta issue. (c) Contrato com `calcularValorEmEstoque`, que usa `Math.round(price * 100)`: com todo preço gravado exato em centavos, essa conta é identidade, e tabela, card e CSV mostram o mesmo número.
+- **Teto de R$ 1.000.000,00 (inclusivo):** 1e8 centavos, bem abaixo do maior inteiro seguro; é uma constante interna (`PRECO_MAXIMO`) e fica registrada como decisão a confirmar com o cliente.
+- O CSV continua exportando o valor bruto (D12); o card "Valor em estoque" (D3) passa a refletir a edição do preço.
+- Dados antigos já gravados com preço fora do domínio (zero, 3 casas ou acima do teto) continuam sendo exibidos como antes; ao editar o produto, o usuário precisa informar um preço válido. Saneamento de dados é escopo da issue #5.
+- **Testes:** `test/unit/regras.test.js` (P1–P9, U20) e `test/e2e/produto.e2e.test.js` (EP1–EP17).
 
 ### D3 — "Valor em estoque" soma só os preços unitários (corrigido na v1.5, issue #2)
 
@@ -593,7 +632,7 @@ $('metric-value').textContent=money(data.products.reduce((sum,p)=>sum+p.price,0)
 - **Efeito:** o valor exibido não muda ao entrar ou sair estoque e subestima o patrimônio da demonstração em cerca de 83%.
 
 **Correção (v1.5):** `calcularValorEmEstoque(produtos)` soma `Math.round(price * 100) * stock` em centavos inteiros e divide por 100 no fim (sem erro de ponto flutuante), ignorando itens inválidos. `render` usa `money(calcularValorEmEstoque(data.products))`.
-**Testes:** `test/unit/regras.test.js` (V1–V16, U20) e `test/e2e/valor.e2e.test.js` (EV1–EV13). Pendência relacionada: editar só o preço ainda não altera o card, porque a edição não grava o preço (D2, issue #3).
+**Testes:** `test/unit/regras.test.js` (V1–V16, U20) e `test/e2e/valor.e2e.test.js` (EV1–EV13). Pendência relacionada: editar só o preço ainda não altera o card, porque a edição não grava o preço (D2, issue #3) (resolvida na v1.5 pela issue #3).
 
 ### D4 — Exclusão de produto sem confirmação
 
@@ -625,7 +664,12 @@ product:p.name,type,quantity,note,date:new Date().toISOString()
   3. Cadastre um novo produto chamado "Monitor LED 24": as movimentações antigas passam a parecer dele, pois o vínculo é só o texto.
 - **Efeito:** histórico desatualizado, órfão ou ambíguo.
 
-### D6 — "Produto atualizado." mesmo se o id não for encontrado
+### D6 — "Produto atualizado." mesmo se o id não for encontrado (corrigido na v1.5, issue #3)
+
+> [!NOTE]
+> **Corrigido na v1.5 (issue #3) — D6.** Se o produto não existe mais na hora de salvar, a edição não grava nada, não mostra sucesso e exibe o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.".
+
+**Histórico (v1.4):**
 
 - **Onde:** `app.js` L50. **Gravidade:** Baixa. **Plano v1.5:** citado no cartão #3 ("Produto não encontrado").
 - **Código:**
@@ -637,6 +681,14 @@ const p=data.products.find(x=>x.id===id);if(p){...}}else{...}persist();render();
 - **Comportamento atual:** se `find` não achar o produto, nada é alterado, mas o fluxo segue, grava e mostra o toast de sucesso.
 - **Cenário de reprodução:** pela interface normal não é alcançável (o id vem de uma linha existente, e o diálogo é modal); só com alteração manual do campo oculto `#product-id` (`index.html` L51) por DevTools.
 - **Efeito:** mensagem de sucesso enganosa.
+
+**Correção (v1.5, issue #3):**
+
+- `saveProduct` chama `syncFromStorage()` antes de decidir (o mesmo padrão de `saveMovement`, issue #1) e só então procura o produto com `find`. Se não achar: `render()` (a linha some da tabela) e `showProductNotFound()`, sem `persist()` e sem toast de sucesso. Sem esse sincronismo, a aba que ainda não tinha processado o evento `storage` regravaria os dados inteiros e **recriaria** o produto excluído.
+- Texto do alerta (`#product-form-alert`, `role="alert"`, no topo do diálogo): `Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.`. Os campos e os botões Cancelar e "Salvar produto" ficam ocultos; resta só o botão "Fechar" (`#product-close-btn`), que recebe o foco. Ao abrir o diálogo de novo, `resetProductDialog()` restaura o estado normal.
+- **Observação:** o cenário **é alcançável com duas abas** (T3.5): numa aba abre-se a edição do produto e, em outra, exclui-se o produto; ao salvar na primeira, aparece o alerta. Não depende só do DevTools, como se supunha na v1.4.
+- Não coberto aqui: o diálogo aberto não é fechado nem avisado quando o produto some (o handler do evento `storage` não foi alterado), e a exclusão ainda não sincroniza antes de agir (issue #4).
+- **Testes:** `test/e2e/produto.e2e.test.js` (EP8 com duas abas, EP9 sem evento `storage`, EP10).
 
 ### D7 — Tipo de movimentação não validado; divergência entre painel e histórico
 
@@ -745,12 +797,12 @@ const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 | R03 | — | UC-01, UC-12 | `app.js` L64 |
 | R04 | — | UC-12 | `app.js` L29 |
 | R05 | — | UC-04, UC-05 | `app.js` L50; `index.html` L51 |
-| R06 | — | UC-04 | `app.js` L50; `index.html` L51 |
+| R06 | D2 (corrigido) | UC-04, UC-05 | `validarPreco` (`regras.js`) e `saveProduct` (`app.js`); v1.4: `app.js` L50; `index.html` L51 |
 | R07 | — | UC-04, UC-05 | `app.js` L50; `index.html` L51 |
 | R08 | — | UC-03, UC-04, UC-05 | `app.js` L49, L50; `index.html` L41, L51 |
 | R09 | D8 | UC-04, UC-05 | `app.js` L50 |
 | R10 | D10 | UC-04, UC-07 | `app.js` L50, L53 |
-| R11 | D2, D6 | UC-05 | `app.js` L50 |
+| R11 | D2, D6 (corrigidos) | UC-05 | `saveProduct` (`app.js`); v1.4: `app.js` L50 |
 | R12 | D4, D5 | UC-06 | `app.js` L51, L59 |
 | R13 | — | UC-07 | `app.js` L52 |
 | R14 | — | UC-07 | `app.js` L53 |
@@ -782,4 +834,6 @@ Defeitos sem regra própria: D11 (`app.js` L33, UC-02), D13 (`app.js` L7–L19, 
 | Duração do toast | 3500 ms | `app.js` L32 | |
 | Movimentações recentes no painel | 4 | `app.js` L42 | `slice(0,4)` |
 | Nome do arquivo CSV | `stocklab-produtos.csv` | `app.js` L54 | |
+| Teto de preço unitário | R$ 1.000.000,00 | `regras.js` (`PRECO_MAXIMO`) | Inclusivo; decisão a confirmar com o cliente. |
+| Casas decimais do preço | 2 | `regras.js` (`validarPreco`) | Mais de 2 casas é recusado, não arredondado. |
 | Chave do armazenamento | `stocklab.demo.v14` | `app.js` L4 | O plano v1.5 (cartão #5) prevê nova chave `stocklab.demo.v15`. |

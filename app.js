@@ -10,7 +10,8 @@
     document.body.prepend(aviso);
     return;
   }
-  const { aplicarMovimentacao, calcularValorEmEstoque } = window.StockLabRegras;
+  const { aplicarMovimentacao, calcularValorEmEstoque, validarPreco } =
+    window.StockLabRegras;
   const KEY = 'stocklab.demo.v14';
   const initialData = () => ({
     products: [
@@ -141,8 +142,10 @@
   const persist = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
+      return true;
     } catch {
       notify('O navegador não conseguiu salvar os dados localmente.');
+      return false;
     }
   };
   let currentTab = 'inicio';
@@ -261,8 +264,48 @@
           .join('')
       : '<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>';
   }
+  function clearPriceError() {
+    $('input-price-error').textContent = '';
+    $('input-price-error').hidden = true;
+    $('input-price').removeAttribute('aria-invalid');
+    $('product-save-btn').disabled = false;
+  }
+  function showPriceError(message) {
+    $('input-price-error').textContent = message;
+    $('input-price-error').hidden = false;
+    $('input-price').setAttribute('aria-invalid', 'true');
+    $('product-save-btn').disabled = true;
+    $('input-price').focus();
+  }
+  // Produto sumiu (excluído em outra aba): só o aviso e o botão Fechar.
+  function showProductNotFound() {
+    $('product-form-alert').textContent =
+      'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.';
+    $('product-form-alert').hidden = false;
+    for (const el of [
+      'product-fields',
+      'product-cancel-btn',
+      'product-save-btn',
+    ])
+      $(el).classList.add('hidden');
+    $('product-close-btn').classList.remove('hidden');
+    $('product-close-btn').focus();
+  }
+  function resetProductDialog() {
+    $('product-form-alert').textContent = '';
+    $('product-form-alert').hidden = true;
+    for (const el of [
+      'product-fields',
+      'product-cancel-btn',
+      'product-save-btn',
+    ])
+      $(el).classList.remove('hidden');
+    $('product-close-btn').classList.add('hidden');
+    clearPriceError();
+  }
   function openProduct(id) {
     $('product-form').reset();
+    resetProductDialog();
     const p = data.products.find((x) => x.id === id);
     $('product-dialog-title').textContent = p
       ? 'Editar produto'
@@ -281,40 +324,44 @@
     const name = $('input-name').value.trim(),
       sku = $('input-sku').value.trim(),
       category = $('input-category').value,
-      price = Number($('input-price').value),
-      stock = Number($('input-stock').value);
-    if (
-      !name ||
-      !sku ||
-      !Number.isFinite(price) ||
-      !Number.isInteger(stock) ||
-      stock < 0
-    ) {
-      notify('Revise os campos do produto.');
-      return;
-    }
+      precoBruto = $('input-price').value,
+      estoqueBruto = $('input-stock').value;
+    // Com novalidate, campo vazio chega como '': não pode virar 0.
+    const stock = estoqueBruto === '' ? NaN : Number(estoqueBruto);
+    const preco = validarPreco(precoBruto === '' ? NaN : Number(precoBruto));
+    const demaisValidos =
+      Boolean(name) && Boolean(sku) && Number.isInteger(stock) && stock >= 0;
+    if (!preco.ok) showPriceError(preco.erro);
+    if (!demaisValidos) notify('Revise os campos do produto.');
+    if (!preco.ok || !demaisValidos) return;
+    // Outra aba pode ter excluído ou criado produtos: decide sobre o que está gravado.
+    syncFromStorage();
     if (id) {
       const p = data.products.find((x) => x.id === id);
-      if (p) {
-        p.name = name;
-        p.sku = sku;
-        p.category = category;
-        p.stock = stock;
+      if (!p) {
+        render();
+        showProductNotFound();
+        return;
       }
+      p.name = name;
+      p.sku = sku;
+      p.category = category;
+      p.price = preco.preco;
+      p.stock = stock;
     } else {
       data.products.push({
         id: Math.max(0, ...data.products.map((p) => p.id)) + 1,
         name,
         sku,
         category,
-        price,
+        price: preco.preco,
         stock,
       });
     }
-    persist();
+    const gravado = persist();
     render();
     $('product-dialog').close();
-    notify(id ? 'Produto atualizado.' : 'Produto cadastrado.');
+    if (gravado) notify(id ? 'Produto atualizado.' : 'Produto cadastrado.');
   }
   function removeProduct(id) {
     data.products = data.products.filter((p) => p.id !== id);
@@ -434,6 +481,7 @@
     );
   $('add-btn').addEventListener('click', () => openProduct());
   $('product-form').addEventListener('submit', saveProduct);
+  $('input-price').addEventListener('input', clearPriceError);
   $('product-table').addEventListener('click', (e) => {
     const edit = e.target.closest('[data-edit]'),
       remove = e.target.closest('[data-remove]');

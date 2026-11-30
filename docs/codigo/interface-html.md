@@ -75,6 +75,8 @@ dialog#product-dialog.dialog (L51)      [fora de .layout, filho direto de body]
    ├─ input#product-id[type=hidden]
    ├─ div.form-grid (5 campos visíveis)
    └─ div.dialog-actions (button.ghost "Cancelar" + button.primary[type=submit])
+   (v1.5, issue #3: form com novalidate; entre .dialog-top e #product-id entrou p#product-form-alert; o div.form-grid virou #product-fields, com o preço em div.field;
+    div.dialog-actions ganhou o botão "Fechar" #product-close-btn, oculto por padrão)
 
 dialog#movement-dialog.dialog (L52)
 └─ form#movement-form.dialog-inner[method=dialog]
@@ -138,9 +140,11 @@ Textos de crumb, título e descrição: objeto `titles` em `app.js` L33. Os valo
 
 Ver UC-02 em [casos-de-uso.md](casos-de-uso.md). Um nome de aba inexistente em `tab()` é o defeito D11 (não ocorre com este HTML, pois os valores de `data-tab` e `data-open-tab` são os quatro acima).
 
-## 4. Todos os ids (38)
+## 4. Todos os ids (44)
 
-Contagem conferida no HTML: 38 atributos `id`. Todos são hooks de JavaScript; não há seletor `#id` no CSS. Coluna JS: quem lê ou escreve no `app.js`.
+> **Atualizado na v1.5 (issue #3).** O diálogo de produto ganhou 6 ids (38 → 44): `product-form-alert`, `product-fields`, `input-price-error`, `product-cancel-btn`, `product-save-btn` e `product-close-btn`. Eles estão listados no fim da tabela, fora da numeração da v1.4. As linhas `Lnn` da tabela são da v1.4 (o diálogo de produto passou a ocupar várias linhas).
+
+Contagem conferida no HTML da v1.4: 38 atributos `id` (v1.5: 44). Todos são hooks de JavaScript; não há seletor `#id` no CSS. Coluna JS: quem lê ou escreve no `app.js`.
 
 | # | id | Elemento | Linha | Conteúdo inicial | Uso no `app.js` |
 |---|---|---|---|---|---|
@@ -182,6 +186,12 @@ Contagem conferida no HTML: 38 atributos `id`. Todos são hooks de JavaScript; n
 | 36 | `move-type` | `select` | L52 | "Entrada" (`value="entrada"`) | lê (L53) |
 | 37 | `move-quantity` | `input[type=number]` | L52 | `value="1"` | lê (L53) |
 | 38 | `move-note` | `input` | L52 | vazio | lê (L53) |
+| v1.5 | `product-form-alert` | `p.form-alert[role=alert][hidden]` | diálogo de produto | vazio, oculto | `showProductNotFound` preenche e mostra; `resetProductDialog` esvazia e oculta |
+| v1.5 | `product-fields` | `div.form-grid` | diálogo de produto | visível | `showProductNotFound` adiciona `.hidden`; `resetProductDialog` remove |
+| v1.5 | `input-price-error` | `p.field-error[role=alert][hidden]` | diálogo de produto (dentro de `div.field`) | vazio, oculto | `showPriceError` preenche e mostra; `clearPriceError` esvazia e oculta |
+| v1.5 | `product-cancel-btn` | `button.button.ghost[type=button][data-close]` "Cancelar" | diálogo de produto | visível | `showProductNotFound` adiciona `.hidden`; `resetProductDialog` remove |
+| v1.5 | `product-save-btn` | `button.button.primary[type=submit]` "Salvar produto" | diálogo de produto | habilitado | `showPriceError` desabilita; `clearPriceError` reabilita; `.hidden` no estado "não encontrado" |
+| v1.5 | `product-close-btn` | `button.button.primary.hidden[type=button][data-close]` "Fechar" | diálogo de produto | oculto | `showProductNotFound` remove `.hidden` e dá foco; `resetProductDialog` adiciona `.hidden` |
 
 As seções `#tab-*` (7, 14, 20, 23) não são buscadas por `getElementById`: o `app.js` só compara o `id` delas com `tab-${name}` (L33).
 
@@ -194,7 +204,7 @@ As seções `#tab-*` (7, 14, 20, 23) não são buscadas por `getElementById`: o 
 | `data-tab` | `movimentacoes` | `button.nav-link` "Movimentações" | index.html L19 | estático | `app.js` L55 |
 | `data-tab` | `sobre` | `button.nav-link` "Sobre o sistema" | index.html L20 | estático | `app.js` L55 |
 | `data-open-tab` | `movimentacoes` | `button.text-button` "Ver todas →" | index.html L37 | estático | `app.js` L56 -> `tab(b.dataset.openTab)` |
-| `data-close` | `product-dialog` | `button.close-btn` "✕" e `button.ghost` "Cancelar" | index.html L51 (2 botões) | estático | `app.js` L57 -> `$(b.dataset.close).close()` |
+| `data-close` | `product-dialog` | `button.close-btn` "✕" e `button.ghost` "Cancelar" (v1.5: mais `button.primary` "Fechar", `#product-close-btn`, oculto até o alerta "Produto não encontrado") | index.html L51 (2 botões; v1.5: 3) | estático | `app.js` L57 -> `$(b.dataset.close).close()` |
 | `data-close` | `movement-dialog` | `button.close-btn` "✕" e `button.ghost` "Cancelar" | index.html L52 (2 botões) | estático | `app.js` L57 |
 | `data-edit` | id numérico do produto (`${p.id}`) | `button` "Editar" | gerado em `app.js` L47 | dinâmico | delegação em `#product-table`, `app.js` L59 -> `openProduct(Number(...))` |
 | `data-remove` | id numérico do produto (`${p.id}`) | `button.danger` "Excluir" | gerado em `app.js` L47 | dinâmico | delegação em `#product-table`, `app.js` L59 -> `removeProduct(Number(...))` |
@@ -203,11 +213,19 @@ Os listeners de `data-tab`, `data-open-tab` e `data-close` são registrados uma 
 
 ## 6. Formulários
 
-Os dois formulários usam `<form method="dialog">` (index.html L51, L52). O `app.js` chama `event.preventDefault()` no início de `saveProduct` (L50) e `saveMovement` (L53), então o fechamento nativo nunca ocorre: o diálogo só fecha pelo `close()` do JS quando a validação passa (L50, L53). Em caso de erro de validação do JS, o diálogo permanece aberto e aparece um toast. As restrições do HTML (`required`, `min`, `maxlength`) são verificadas pelo navegador antes do evento `submit`.
+Os dois formulários usam `<form method="dialog">` (index.html L51, L52). O `app.js` chama `event.preventDefault()` no início de `saveProduct` (L50) e `saveMovement` (L53), então o fechamento nativo nunca ocorre: o diálogo só fecha pelo `close()` do JS quando a validação passa (L50, L53). Em caso de erro de validação do JS, o diálogo permanece aberto e aparece um toast. As restrições do HTML (`required`, `min`, `maxlength`) são verificadas pelo navegador antes do evento `submit`. (Na v1.5 isso vale só para a v1.4 do produto e para o `maxlength`: `#product-form` ganhou `novalidate` na issue #3 e `#movement-form` na issue #1; ver as notas "Atualizado na v1.5" nas seções 6.1 e 6.2.)
 
 ### 6.1 Produto (`#product-form`, index.html L51)
 
-Título do diálogo `#product-dialog-title`: estático "Novo produto" no HTML; `openProduct` troca para "Editar produto" ou "Novo produto" (`app.js` L49). Overline "CATÁLOGO". Botões: "Cancelar" (`type="button"`, `data-close`) e "Salvar produto" (`type="submit"`).
+> [!NOTE]
+> **Atualizado na v1.5 (issue #3).** O diálogo foi reescrito em várias linhas e as linhas citadas nesta seção são da v1.4. Mudanças: `#product-form` ganhou `novalidate` (a validação é feita pelo JS, com a mesma mensagem em Chrome e Firefox);
+> logo abaixo de `.dialog-top` entrou `p#product-form-alert.form-alert[role="alert"][hidden]`, usado só para "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva."; o `div.form-grid` ganhou `id="product-fields"`;
+> o campo Preço ficou em `div.field` com `label[for="input-price"]`, o input com `min="0.01" max="1000000" step="0.01" inputmode="decimal"` e `aria-describedby="input-price-error"`, e logo abaixo `p#input-price-error.field-error[role="alert"][hidden]` (fora do `<label>`);
+> os botões ganharam ids (`product-cancel-btn`, `product-save-btn`) e entrou o botão "Fechar" (`#product-close-btn`, `class="button primary hidden"`, `data-close="product-dialog"`), que só aparece no estado "não encontrado". Os demais ids, textos, `maxlength` e opções foram preservados.
+> **Consequência do `novalidate`:** nome, SKU e quantidade perdem o balão nativo do navegador; quando vazios (ou, na quantidade, inválidos), o JS mostra o toast já existente "Revise os campos do produto." (mensagens por campo para eles ficam para a issue #27). A quantidade vazia continua recusada: `saveProduct` converte `''` em `NaN`.
+> O erro do preço aparece no campo (`aria-invalid="true"`, foco no campo, "Salvar produto" desabilitado até o usuário digitar de novo). Os atributos `min`, `max` e `step` do preço servem só de dica (teclado numérico, setas); a regra efetiva é `validarPreco` (ver [regras-de-negocio.md](regras-de-negocio.md), R06 e D2).
+
+Título do diálogo `#product-dialog-title`: estático "Novo produto" no HTML; `openProduct` troca para "Editar produto" ou "Novo produto" (`app.js` L49). Overline "CATÁLOGO". Botões: "Cancelar" (`type="button"`, `data-close`) e "Salvar produto" (`type="submit"`); na v1.5, mais "Fechar" (`type="button"`, `data-close`, oculto por padrão).
 
 | id | Rótulo | Tipo | required | min | maxlength | step | Valor inicial (`openProduct`, L49) | Opções | Validação adicional no JS (L50) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -215,7 +233,7 @@ Título do diálogo `#product-dialog-title`: estático "Novo produto" no HTML; `
 | `input-name` | Nome do produto (`label.full`) | texto (padrão) | sim | — | 70 | — | nome ou vazio | — | `trim()`; vazio é rejeitado |
 | `input-sku` | Código (SKU) | texto (padrão) | sim | — | 20 | — | SKU ou vazio | — | `trim()`; vazio é rejeitado |
 | `input-category` | Categoria | `select` | não | — | — | — | categoria ou `'Informática'` | Informática, Escritório, Acessórios | nenhuma (sem checagem contra a lista) |
-| `input-price` | Preço unitário (R$) | `number` | sim | 0 | — | 0.01 | preço ou vazio | — | `Number.isFinite(price)` |
+| `input-price` | Preço unitário (R$) (v1.5: `label[for]` em `div.field`) | `number` | sim | 0 (v1.5: 0.01; `max` 1000000) | — | 0.01 | preço ou vazio | — | `Number.isFinite(price)` (v1.5: `validarPreco`: maior que zero, até R$ 1.000.000,00, no máximo 2 casas; erro em `#input-price-error`) |
 | `input-stock` | Quantidade | `number` | sim | 0 | — | 1 | estoque ou vazio | — | `Number.isInteger(stock)` e `stock >= 0` |
 
 Placeholders: nome "Ex.: Mouse sem fio" (L51), SKU "Ex.: ACE-015" (L51). Falha de validação mostra o toast "Revise os campos do produto." (`app.js` L50).
@@ -225,10 +243,9 @@ Observações:
 - `#input-category` tem `<option>` sem atributo `value`: o valor enviado é o próprio texto da opção (index.html L51). Já `#category-filter` (L41) tem `value` explícito e uma primeira opção vazia "Todas as categorias".
 - `openProduct` começa com `$('product-form').reset()` (L49) e depois preenche os campos; para cadastro, `p` é `undefined` e valem os padrões (`''`, `'Informática'`).
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D2: Edição não grava o preço**
-> `app.js` L50: o ramo de edição faz `p.name=name;p.sku=sku;p.category=category;p.stock=stock;` e não atribui `p.price`. O campo `#input-price` é preenchido (L49), exigido pelo HTML e validado pelo JS (L50), mas o valor digitado é descartado na edição.
-> Efeito: alterar o preço no diálogo "Editar produto" não tem efeito; só o cadastro grava o preço. Tratado no plano v1.5, cartão #3.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #3) — D2: Edição não grava o preço.** Histórico (v1.4): `app.js` L50: o ramo de edição fazia `p.name=name;p.sku=sku;p.category=category;p.stock=stock;` e não atribuía `p.price`. O campo `#input-price` era preenchido (L49), exigido pelo HTML e validado pelo JS (L50), mas o valor digitado era descartado na edição.
+> Efeito na v1.4: alterar o preço no diálogo "Editar produto" não tinha efeito; só o cadastro gravava o preço. Na v1.5 a edição grava o preço (`saveProduct`) e o diálogo trata também D6 (produto inexistente) com o alerta `#product-form-alert`.
 
 ### 6.2 Movimentação (`#movement-form`, index.html L52)
 
@@ -276,9 +293,11 @@ Eventos registrados no `app.js` L55–L63. Todos os botões abaixo ficam fora de
 | Editar (gerado) | `[data-edit]` em `#product-table` | gerado em `app.js` L47 | `click` (delegação) | `openProduct(Number(id))` (L59) | UC-05 |
 | Excluir (gerado) | `[data-remove]` em `#product-table` | gerado em `app.js` L47 | `click` (delegação) | `removeProduct(Number(id))` (L59) | UC-06 |
 | ＋ Registrar movimentação | `#move-btn` | L45 | `click` | `openMovement` (L61) | UC-07 |
-| Salvar produto | submit de `#product-form` | L51 | `submit` | `saveProduct` (L58) | UC-04 / UC-05 |
+| Salvar produto | submit de `#product-form` (v1.5: botão `#product-save-btn`) | L51 | `submit` | `saveProduct` (L58) | UC-04 / UC-05 |
+| Fechar (v1.5) | `#product-close-btn` (`[data-close]`) | diálogo de produto | `click` | `$('product-dialog').close()` (laço de `[data-close]`); visível só no alerta "Produto não encontrado" | UC-05 |
+| (campo Preço) (v1.5) | `#input-price` | diálogo de produto | `input` | `clearPriceError` | UC-04 / UC-05 |
 | Registrar movimentação (no diálogo) | submit de `#movement-form` | L52 | `submit` | `saveMovement` (L61) | UC-07 |
-| ✕ e Cancelar | `[data-close]` | L51, L52 | `click` | `$(b.dataset.close).close()` (L57) | UC-11 |
+| ✕ e Cancelar (v1.5: e Fechar) | `[data-close]` | L51, L52 | `click` | `$(b.dataset.close).close()` (L57) | UC-11 |
 
 > [!WARNING]
 > **Comportamento atual / defeito conhecido — D4: Exclusão de produto sem confirmação**
@@ -443,6 +462,8 @@ Estado vazio: `<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>`
 
 Textos dos cartões de métrica (L31–L34): "Produtos cadastrados / Itens no catálogo", "Unidades em estoque / Somatório das quantidades", "Valor em estoque / Soma de preço × quantidade em estoque." (v1.4: "Avaliação do estoque atual"), "Produtos com alerta / Itens abaixo do nível recomendado". Painéis da visão geral (L36, L37): "Estoque em atenção" e "Últimas movimentações".
 
+Textos novos do diálogo de produto (v1.5, issue #3): botão "Fechar" (`#product-close-btn`, oculto por padrão) e, preenchidos por JS, o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." (`#product-form-alert`) e os erros do preço "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais." (`#input-price-error`).
+
 Cabeçalhos de tabela: produtos (L42) Produto, Categoria, Valor unitário, Em estoque, Situação, Ações; movimentações (L45) Data, Produto, Operação, Quantidade, Observação.
 
 O texto "Dados neste navegador" corresponde ao armazenamento em `localStorage` (`app.js` L27, L29); ver [modelo-de-dados.md](modelo-de-dados.md).
@@ -456,9 +477,10 @@ Presentes no HTML:
 - `aria-label` no campo de busca ("Buscar produto ou código") e no filtro de categoria ("Filtrar categoria") (L41).
 - `aria-label="Fechar"` nos botões "✕" dos dois diálogos (L51, L52).
 - `role="status"` e `aria-live="polite"` no `#toast` (L28); `notify()` escreve o texto nele (`app.js` L32).
-- Rótulos implícitos: cada `label` envolve o seu controle em ambos os formulários (L51, L52) e o `label.searchbox` envolve o campo de busca (L41).
+- Rótulos implícitos: cada `label` envolve o seu controle em ambos os formulários (L51, L52; v1.5: exceto o preço do produto e a quantidade da movimentação, que usam `label[for]`) e o `label.searchbox` envolve o campo de busca (L41).
 - `title="Voltar aos dados iniciais"` em `#reset-btn` (L27).
 - Os diálogos são abertos com `showModal()` (`app.js` L49, L52).
+- (v1.5, issue #3) No diálogo de produto: `label[for="input-price"]` explícito; `aria-describedby="input-price-error"` no preço; `role="alert"` em `#input-price-error` e em `#product-form-alert`; `aria-invalid="true"` no preço enquanto há erro; o foco vai para o preço com erro e, no estado "Produto não encontrado", para o botão "Fechar".
 
 Ausências observáveis (sem juízo adicional):
 
@@ -467,7 +489,7 @@ Ausências observáveis (sem juízo adicional):
 - Os ícones tipográficos (⌕ L41; ▦ ▤ ⇅ ⓘ L17–L20; ▤ ◈ R$ ! L31–L34; ↻ ＋ ⇩ nos botões; ● L25) estão em texto comum, sem `aria-hidden`.
 - Os `dialog` não têm `aria-label` nem `aria-labelledby` (L51, L52).
 - As tabelas não usam `scope` nos `th` (L42, L45).
-- Os campos `input-price` e `input-stock` não têm texto de ajuda associado.
+- Os campos `input-price` (v1.4) e `input-stock` não têm texto de ajuda associado. Na v1.5 o preço tem o erro associado por `aria-describedby`, mas continua sem texto de ajuda permanente.
 
 > [!NOTE]
 > **Comportamento atual**

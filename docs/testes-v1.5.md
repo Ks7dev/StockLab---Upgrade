@@ -97,7 +97,7 @@ Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultado
 | R5 | "Restaurar dados" (confirmar a pergunta do navegador) | Aviso "Dados da demonstração restaurados."; volta aos 8 produtos e 3 movimentações |
 | R6 | Largura de celular (390 px) | O menu vira barra horizontal (que rola se não couber); as tabelas de Produtos e Movimentações rolam dentro do painel; a página não rola na horizontal em nenhuma das 4 abas; os diálogos de movimentação, de produto e de exclusão cabem na largura da tela (a automação confere a largura, não a altura) |
 
-**Fora do roteiro (anotado):** a tela ainda mostra "VERSÃO 1.4" no cabeçalho (`index.html`, linha 29) e "1.4 (demonstração)" no campo Versão da aba Sobre (linha 48); a troca é do cartão 17 (issue #19). Não é falha de R1.
+**Fora do roteiro (anotado):** na execução do cartão 09 a tela ainda mostrava "VERSÃO 1.4" no cabeçalho (`index.html`, linha 29) e "1.4 (demonstração)" no campo Versão da aba Sobre (linha 48); o cartão 17 (issue #19) trocou os dois textos para 1.5. Não é falha de R1.
 
 ## Cobertura automatizada (Coberto por)
 

@@ -593,7 +593,7 @@ O erro some quando o usuário altera produto, tipo ou quantidade (`onMovementFie
 
 > [!NOTE]
 > **Corrigido na v1.5 (issue #1) — D1: saída agora reduz o estoque**
-> `saveMovement` usa `aplicarMovimentacao` e grava `p.stock = result.estoque`: a saída subtrai e uma saída maior que o saldo é bloqueada com `Saída de X un. maior que o saldo atual (Y un.) de <produto>.`, sem alterar saldo nem histórico. Cobertura: `test/unit/regras.test.js` e `test/e2e/movimentacao.e2e.test.js`. Saldos gravados no navegador pela v1.4 continuam inflados até "Restaurar dados" (ver `LEIA-ME.txt`).
+> `saveMovement` usa `aplicarMovimentacao` e grava `p.stock = result.estoque`: a saída subtrai e uma saída maior que o saldo é bloqueada com `Saída de X un. maior que o saldo atual (Y un.) de <produto>.`, sem alterar saldo nem histórico. Cobertura: `test/unit/regras.test.js` e `test/e2e/movimentacao.e2e.test.js`. Saldos gravados no navegador pela v1.4 são migrados como estão e podem estar inflados; o `LEIA-ME.txt` orienta conferir e corrigir pela edição do produto.
 
 > [!NOTE]
 > **Corrigido na v1.5 (issue #5) — D5: a movimentação guarda o `produtoId`.** `saveMovement` grava `produtoId: p.id` e usa `proximoIdMovimentacao`; o histórico resolve o nome pelo id (renomear reflete; excluir mostra "Produto removido"; nomes repetidos não se confundem). Histórico (v1.4): `app.js` L53: `product:p.name`; renomear (L50) ou excluir (L51) deixava o histórico com o nome antigo ou órfão, e dois produtos com o mesmo nome eram indistinguíveis.

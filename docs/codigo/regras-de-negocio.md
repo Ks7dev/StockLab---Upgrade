@@ -598,7 +598,7 @@ if(type==='saida'&&quantity>p.stock){notify('A quantidade solicitada supera o es
 - `saveMovement` grava `p.stock = result.estoque` só quando `ok`; em erro o diálogo permanece aberto e nada é gravado. O diálogo mostra a prévia `Saldo atual: X un. · Após a saída: Y un.` e o erro sob Quantidade (`#move-quantity-error`).
 - **Decisão registrada:** o saldo nunca fica negativo (saída maior que o saldo é bloqueada). A pergunta ao cliente ("a saída pode deixar o saldo negativo?") continua pendente; o padrão adotado é não.
 - **Testes:** `test/unit/regras.test.js` (regra pura, `npm run test:unit`) e `test/e2e/movimentacao.e2e.test.js` (T1.1 a T1.6 no navegador, `npm run test:e2e`).
-- **Atenção:** saldos já gravados no navegador pela v1.4 (chave `stocklab.demo.v14`) permanecem inflados; usar "Restaurar dados" (ver `LEIA-ME.txt`). Na v1.5 (issue #5) a migração copia esses saldos como estão (não os corrige); a chave v14 é mantida.
+- **Atenção:** saldos já gravados no navegador pela v1.4 (chave `stocklab.demo.v14`) podem estar inflados. Na v1.5 (issue #5) a migração copia esses saldos como estão (não os corrige) e mantém a chave v14; o usuário deve conferir os saldos com a contagem física e corrigi-los pela edição do produto (ver `LEIA-ME.txt`, seção "ATENCAO AO ATUALIZAR DA VERSAO 1.4", e `CHANGELOG.md`).
 
 ### D2 — Edição não grava o preço (corrigido na v1.5, issue #3)
 

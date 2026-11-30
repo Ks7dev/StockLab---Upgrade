@@ -579,7 +579,7 @@ test('P9: validarPreco é pura (resultados iguais, objetos distintos) e nunca la
 const MOVS = [
   {
     id: 1,
-    product: 'Mouse sem fio Pro',
+    produtoId: 2,
     type: 'saida',
     quantity: 2,
     note: 'Venda balcão',
@@ -587,7 +587,7 @@ const MOVS = [
   },
   {
     id: 2,
-    product: 'Caneta gel azul',
+    produtoId: 6,
     type: 'entrada',
     quantity: 12,
     note: 'Reposição',
@@ -595,7 +595,7 @@ const MOVS = [
   },
   {
     id: 3,
-    product: 'Monitor LED 24',
+    produtoId: 5,
     type: 'saida',
     quantity: 1,
     note: 'Pedido 387',
@@ -606,7 +606,7 @@ const caneta = { id: 6, name: 'Caneta gel azul' };
 const monitor = { id: 5, name: 'Monitor LED 24' };
 const notebook = { id: 1, name: 'Notebook Slim 14' };
 
-test('C1 (T4.4): dados de exemplo: Mouse, Caneta e Monitor têm 1 movimentação; Notebook e Webcam, 0', () => {
+test('C1 (T4.4): dados de exemplo: Mouse, Caneta e Monitor têm 1 movimentação; Notebook e Webcam, 0 (por id)', () => {
   assert.equal(contarMovimentacoes(MOVS, mouse(3)), 1);
   assert.equal(contarMovimentacoes(MOVS, caneta), 1);
   assert.equal(contarMovimentacoes(MOVS, monitor), 1);
@@ -617,50 +617,56 @@ test('C1 (T4.4): dados de exemplo: Mouse, Caneta e Monitor têm 1 movimentação
 test('C2: várias movimentações do mesmo produto são somadas', () => {
   const movs = [
     ...MOVS,
-    { id: 4, product: 'Mouse sem fio Pro', type: 'entrada', quantity: 5 },
-    { id: 5, product: 'Mouse sem fio Pro', type: 'saida', quantity: 1 },
+    { id: 4, produtoId: 2, type: 'entrada', quantity: 5 },
+    { id: 5, produtoId: 2, type: 'saida', quantity: 1 },
   ];
   assert.equal(contarMovimentacoes(movs, mouse(3)), 3);
   assert.equal(contarMovimentacoes(movs, caneta), 1);
 });
 
-test('C3: igualdade exata: sem trim e sensível a maiúsculas', () => {
-  const variantes = [
-    'mouse sem fio pro',
-    'Mouse sem fio Pro ',
-    ' Mouse sem fio Pro',
-    'MOUSE SEM FIO PRO',
-    'Mouse sem fio',
-  ];
-  for (const nome of variantes) {
+test('C3: igualdade estrita do id: texto, array, booleano, null e o formato antigo (nome) não contam', () => {
+  const variantes = ['2', ' 2', '2 ', [2], true, null, 2.5, 3];
+  for (const v of variantes) {
     assert.equal(
-      contarMovimentacoes([{ product: nome }], mouse(3)),
+      contarMovimentacoes([{ produtoId: v }], mouse(3)),
       0,
-      JSON.stringify(nome),
+      JSON.stringify(v),
     );
   }
   assert.equal(
     contarMovimentacoes(
-      variantes.map((product) => ({ product })),
+      variantes.map((produtoId) => ({ produtoId })),
       mouse(3),
     ),
     0,
   );
+  // formato da v1.4: o nome não vale mais como vínculo
+  assert.equal(
+    contarMovimentacoes([{ product: 'Mouse sem fio Pro' }], mouse(3)),
+    0,
+  );
 });
 
-test('C4: limitação (vínculo por nome até a #5): produtos de mesmo nome contam as mesmas movimentações', () => {
+test('C4 (T5.3): produtos de mesmo nome não se confundem (vínculo por id)', () => {
   assert.equal(
     contarMovimentacoes(MOVS, { id: 2, name: 'Mouse sem fio Pro' }),
     1,
   );
   assert.equal(
     contarMovimentacoes(MOVS, { id: 99, name: 'Mouse sem fio Pro' }),
-    1,
+    0,
   );
 });
 
-test('C5: limitação (vínculo por nome até a #5): produto renomeado não conta as movimentações antigas', () => {
-  assert.equal(contarMovimentacoes(MOVS, { id: 2, name: 'Mouse Gamer' }), 0);
+test('C5 (T5.1): produto renomeado continua contando suas movimentações', () => {
+  assert.equal(contarMovimentacoes(MOVS, { id: 2, name: 'Mouse Gamer' }), 1);
+});
+
+test('C5b (D10): produto novo com o nome de um excluído não herda o histórico', () => {
+  assert.equal(
+    contarMovimentacoes(MOVS, { id: 9, name: 'Mouse sem fio Pro' }),
+    0,
+  );
 });
 
 test('C6: entradas inválidas valem 0 e não lançam', () => {
@@ -678,15 +684,21 @@ test('C6: entradas inválidas valem 0 e não lançam', () => {
     {},
     { name: 5 },
     { name: null },
+    { id: '2' },
+    { id: 0 },
+    { id: -2 },
+    { id: 2.5 },
+    { id: NaN },
+    { id: null },
   ];
   for (const p of produtos) {
     assert.doesNotThrow(() => contarMovimentacoes(MOVS, p), JSON.stringify(p));
     assert.equal(contarMovimentacoes(MOVS, p), 0, JSON.stringify(p));
   }
   assert.doesNotThrow(() =>
-    contarMovimentacoes([{ product: '' }], { name: '' }),
+    contarMovimentacoes([{ produtoId: null }], { id: null }),
   );
-  assert.equal(contarMovimentacoes([{ product: '' }], { name: '' }), 0);
+  assert.equal(contarMovimentacoes([{ produtoId: null }], { id: null }), 0);
 });
 
 test('C7: itens inválidos da lista são ignorados', () => {
@@ -695,16 +707,16 @@ test('C7: itens inválidos da lista são ignorados', () => {
     null,
     undefined,
     5,
-    'Mouse sem fio Pro',
+    'x',
     {},
-    { product: 5 },
-    { product: null },
+    { produtoId: '2' },
+    { produtoId: null },
     ,
-    { product: 'Mouse sem fio Pro' },
+    { produtoId: 2 },
   ];
   assert.doesNotThrow(() => contarMovimentacoes(itens, mouse(3)));
   assert.equal(contarMovimentacoes(itens, mouse(3)), 1);
-  assert.equal(contarMovimentacoes(itens, { name: '5' }), 0);
+  assert.equal(contarMovimentacoes(itens, { id: 5 }), 0);
 });
 
 test('C8: pureza: não altera movimentações, lista nem produto congelados', () => {
@@ -725,7 +737,7 @@ test('C8: pureza: não altera movimentações, lista nem produto congelados', ()
 
 test('C9: volume (10 000 movimentações) e retorno sempre inteiro seguro >= 0', () => {
   const muitas = Array.from({ length: 10000 }, () => ({
-    product: 'Mouse sem fio Pro',
+    produtoId: 2,
   }));
   assert.equal(contarMovimentacoes(muitas, mouse(3)), 10000);
   const amostra = [

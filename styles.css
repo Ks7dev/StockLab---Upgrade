@@ -22,3 +22,6 @@
 .button.danger:hover{background:#a63e37}
 .dialog .button:focus-visible,.dialog .close-btn:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
 .form-alert{background:#fff7f6}
+/* Issue #5 - histórico: chip neutro "Produto removido"/"Produto não identificado" e detalhe (id ou nome registrado) com contraste AA */
+.state-badge.neutral{color:#4a5468;background:#eef0f5}
+.removed-detail{color:#5b6577}

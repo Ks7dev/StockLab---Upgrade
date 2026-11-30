@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const h = require('./helpers');
 
-const KEY = 'stocklab.demo.v14';
+const KEY = 'stocklab.demo.v15';
 let browser;
 
 before(async () => {

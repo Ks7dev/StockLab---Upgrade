@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const h = require('./helpers');
 
-const KEY = 'stocklab.demo.v14';
+const KEY = 'stocklab.demo.v15';
 let browser;
 
 before(async () => {
@@ -86,9 +86,9 @@ const DESC_WEBCAM =
 const DESC_MOUSE =
   'Excluir Mouse sem fio Pro (ACE-202)? Esta ação não pode ser desfeita.';
 const AVISO_1 =
-  'Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto.';
+  'Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido".';
 const AVISO_2 =
-  'Este produto tem 2 movimentações registradas. Elas continuarão no histórico de movimentações, com o nome do produto.';
+  'Este produto tem 2 movimentações registradas. Depois de excluído, o histórico passará a mostrar "Produto removido".';
 const NAO_ENCONTRADO =
   'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.';
 const FALHA_GRAVAR = 'O navegador não conseguiu salvar os dados localmente.';
@@ -112,7 +112,7 @@ const WEBCAM = {
 const MOVS_INICIAIS = [
   {
     id: 1,
-    product: 'Mouse sem fio Pro',
+    produtoId: 2,
     type: 'saida',
     quantity: 2,
     note: 'Venda balcão',
@@ -120,7 +120,7 @@ const MOVS_INICIAIS = [
   },
   {
     id: 2,
-    product: 'Caneta gel azul',
+    produtoId: 6,
     type: 'entrada',
     quantity: 12,
     note: 'Reposição',
@@ -128,7 +128,7 @@ const MOVS_INICIAIS = [
   },
   {
     id: 3,
-    product: 'Monitor LED 24',
+    produtoId: 5,
     type: 'saida',
     quantity: 1,
     note: 'Pedido 387',
@@ -207,6 +207,7 @@ test('EX3 confirmar exclui, grava e persiste (T4.3)', () =>
       false,
     );
     assert.deepStrictEqual(dados.movements, MOVS_INICIAIS);
+    assert.equal(dados.proximoIdProduto, 9);
     await focoEm(page, '#product-table [data-remove="7"]');
     await page.reload();
     await irParaProdutos(page);
@@ -257,12 +258,28 @@ test('EX4 produto com movimentação: aviso, "Excluir mesmo assim" (T4.4)', () =
     );
     const dados = await gravado(page);
     assert.equal(
-      dados.movements.some((m) => m.product === 'Mouse sem fio Pro'),
+      dados.movements.some((m) => m.produtoId === 2),
       true,
+    );
+    assert.equal(
+      dados.movements.some((m) => 'product' in m),
+      false,
     );
     await focoEm(page, '#product-table [data-remove="3"]');
     await page.click('.nav-link[data-tab="movimentacoes"]');
-    assert.match(await h.texto(page, '#movement-table'), /Mouse sem fio Pro/);
+    const linha = page.locator('#movement-table tr', {
+      has: page.locator('.state-badge.neutral'),
+    });
+    assert.equal(await linha.count(), 1);
+    assert.equal(
+      await linha.locator('.state-badge.neutral').innerText(),
+      'Produto removido',
+    );
+    assert.equal(await linha.locator('.removed-detail').innerText(), 'id 2');
+    assert.doesNotMatch(
+      await h.texto(page, '#movement-table'),
+      /Mouse sem fio Pro/,
+    );
   }));
 
 test('EX5 aviso no plural com 2 movimentações', () =>
@@ -378,7 +395,11 @@ test('EX9 dados defasados sem evento: confirmar decide sobre o gravado', () =>
     await h.abrirExclusao(page, 8);
     await grava(page, { products: [NOTEBOOK, WEBCAM], movements: [] });
     await h.confirmarExclusao(page);
-    assert.deepStrictEqual(await gravado(page), soNotebook);
+    assert.deepStrictEqual(await gravado(page), {
+      ...soNotebook,
+      proximoIdProduto: 9,
+      proximoIdMovimentacao: 1,
+    });
     assert.equal(await toast(page), 'Produto excluído.');
     assert.equal(await page.locator('#product-table [data-remove]').count(), 1);
   }));

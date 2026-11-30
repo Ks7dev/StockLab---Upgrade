@@ -136,25 +136,23 @@
   }
 
   /**
-   * Conta as movimentações de um produto, sem alterar as entradas.
-   * Até a issue #5 o vínculo é o nome gravado na movimentação: conta as
-   * movimentações com m.product === produto.name (igualdade exata, sem trim,
-   * sensível a maiúsculas). Por isso produtos de mesmo nome somam as mesmas
-   * movimentações e um produto renomeado não conta as gravadas com o nome antigo.
-   * Na #5 (vínculo por id) só o critério desta função muda.
+   * Conta as movimentações de um produto pelo vínculo de id (issue #5):
+   * m.produtoId === produto.id (igualdade estrita; id inteiro seguro > 0).
+   * Renomear o produto não muda a contagem; produtos de mesmo nome não se
+   * confundem; movimentações migradas sem vínculo (produtoId null) não contam.
    * Entradas inválidas valem 0, itens inválidos são ignorados e nunca lança.
-   * @param {Array<{product: string}>} movimentos
-   * @param {{name: string}} produto
+   * @param {Array<{produtoId: number|null}>} movimentos
+   * @param {{id: number}} produto
    * @returns {number} Inteiro >= 0.
    */
   function contarMovimentacoes(movimentos, produto) {
     if (!Array.isArray(movimentos)) return 0;
     if (produto === null || typeof produto !== 'object') return 0;
-    const nome = produto.name;
-    if (typeof nome !== 'string' || nome === '') return 0;
+    const id = produto.id;
+    if (!Number.isSafeInteger(id) || id <= 0) return 0;
     let total = 0;
     for (const m of movimentos) {
-      if (m !== null && typeof m === 'object' && m.product === nome) total += 1;
+      if (m !== null && typeof m === 'object' && m.produtoId === id) total += 1;
     }
     return total;
   }

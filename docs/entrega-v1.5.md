@@ -24,6 +24,8 @@ O **StockLab 1.4** é um sistema web de controle de estoque para uma loja. Roda 
 | "Excluir" apaga na hora, sem confirmação (L51) | Um clique errado perde o produto | Produto com histórico deve ser excluído ou inativado? |
 | A movimentação guarda o *nome* do produto, não o id (L53) | Renomear ou excluir quebra o histórico | — |
 
+*Linhas do `app.js` da v1.4 (antes da formatação do commit 3d65f94).*
+
 ---
 
 ## 2. Funcionalidades existentes (v1.4)
@@ -127,6 +129,8 @@ Os cartões usam as etiquetas **Correção, Melhoria, Dúvida de requisito e Doc
 | 2 | Demandas 3, 4 e 5 integradas; migração de dados v14 → v15 testada |
 | 3 | Testes de regressão (ver `docs/testes-v1.5.md`), LEIA-ME e apresentação |
 
+*Realizado:* PRs abertos a partir de 2026-11-27; demandas 1 a 5 integradas entre 2026-11-28 e 2026-11-30 (ver `docs/plano-v1.5.md`, seções 8 e 9). As perguntas ao cliente **ainda não foram enviadas** (issue #10). A semana 3 segue nos cartões 09 (#11), 17 (#19) e 10 (#12).
+
 ### Recursos
 4 integrantes; navegador Chrome/Edge com DevTools; VS Code; Git (uma branch por cartão); Trello; Figma; Prettier; dados de exemplo da v1.4 como massa de teste. Armazenamento: `localStorage` do navegador (sem banco, sem servidor). Para a próxima etapa: Node.js LTS + npm e arquivo `data/dados.js`.
 
@@ -137,7 +141,7 @@ Os cartões usam as etiquetas **Correção, Melhoria, Dúvida de requisito e Doc
 | **Principal:** dados já gravados no navegador (saldos "inflados", movimentações por nome) ficam inconsistentes depois das correções | Migração explícita v14 → v15 para a chave `stocklab.demo.v15`; testar com dados antigos e novos; avisar no LEIA-ME para usar "Restaurar dados" |
 | `app.js` minificado em poucas linhas gera conflito de merge entre quatro pessoas | Formatar antes, em commit separado; uma branch por cartão; merge em ordem |
 | Cliente não responder as perguntas | Adotar o padrão mais seguro (bloquear saldo negativo; confirmar antes de excluir) e registrar como premissa |
-| Cinco demandas não caberem no prazo | **Plano B:** demandas 4 e 5 voltam para *Ideias/pendências*; a entrega fica com 1, 2 e 3 |
+| Cinco demandas não caberem no prazo | **Plano B:** demandas 4 e 5 voltam para *Ideias/pendências*; a entrega fica com 1, 2 e 3 (não acionado: 4 e 5 integradas) |
 
 ### Esforço por integrante
 
@@ -156,35 +160,32 @@ Os cartões usam as etiquetas **Correção, Melhoria, Dúvida de requisito e Doc
 Telas do que muda na interface, no Figma (link no topo): diálogo de confirmação de exclusão (demanda 4), registrar movimentação com saldo e erro (demanda 1), editar produto com validação de preço e produto não encontrado (demanda 3), card de valor corrigido e tabela com "Produto removido" (demandas 2 e 5).
 
 ### Definition of Done (por cartão)
-Mudança implementada • documentação atualizada • demonstração validada pela equipe.
+Mudança implementada no arquivo correto • testes automatizados passando (`npm test`: unitários + e2e) • teste que prova a correção (fica vermelho com o defeito reintroduzido — mutantes) • validação independente antes do PR e repetida na `develop` após o merge (critérios de aceite, regressão acumulada, ataques de segurança) • documentação atualizada (LEIA-ME/docs) • review formal registrado no PR (a partir do cartão 07) • demonstração validada pela equipe. Em cartões só de documentação, "testes" = `npm test` continua verde.
 
 ---
 
 ## 7. Perguntas pendentes ao cliente
 
-*Registradas no cartão "Perguntas pendentes ao cliente" do Trello.*
+*Registradas no cartão "Perguntas pendentes ao cliente" do Trello. A numeração e as premissas seguem a issue #10 (fonte única).*
 
-**Bloqueiam a 1ª entrega**
-1. Uma saída pode deixar o estoque negativo ou deve ser bloqueada? *(adotado: bloquear)*
-2. Produto com movimentações pode ser excluído ou só inativado?
-3. Editar a quantidade direto no produto deve ser permitido ou só via movimentação/ajuste?
-4. O que significa "nível recomendado" exibido no sistema?
+| # | Pergunta | Premissa enquanto não houver resposta | Afeta |
+|---|---|---|---|
+| 1 | Uma saída pode deixar o estoque negativo ou deve ser bloqueada? | Bloquear (já implementado) | #1 |
+| 2 | Qual o prazo de reposição (lead time) típico por fornecedor/categoria? | 7 dias | cartão 11 |
+| 3 | Quantos dias de histórico usar para o consumo médio (30, 60, 90)? | 30 dias | cartão 11 |
+| 4 | Estoque de segurança fixo ou percentual? Quanto? | 3 dias de consumo | cartão 11 |
+| 5 | O estoque mínimo pode ser informado manualmente por produto? | Sim (campo opcional) | cartão 11 |
+| 6 | O que significa "nível recomendado" exibido no sistema? | Substituir por "Estoque mínimo" | cartões 11, 26 |
+| 7 | SKU deve ser único? Nome também? | SKU único; nome pode repetir | cartão 21 |
+| 8 | Produto com movimentações pode ser excluído ou só inativado? | Excluir com confirmação e aviso | #4 |
+| 9 | Editar a quantidade direto no produto é permitido ou só via movimentação/ajuste? | **Sem premissa — bloqueia o cartão 22** | cartão 22 |
+| 10 | Novas categorias podem ser cadastradas além de Informática/Escritório/Acessórios? | Não (lista fixa única) | cartão 21 |
+| 11 | O CSV deve respeitar os filtros da tela? Separador `;` e vírgula decimal (Excel pt-BR)? | Sim, sim | cartão 24 |
+| 12 | Quantas pessoas usam ao mesmo tempo? Precisa de login/perfis (operador × gestor)? | Sem login até a v2.0 | cartões 12, 28 |
+| 13 | O servidor Node.js rodará numa máquina da loja ou em hospedagem? Precisa de backup? | Máquina da loja, backup local | cartões 12, 16 |
+| 14 | Qual fuso horário usar nas datas? | `America/Sao_Paulo` | cartão 26 |
 
-**Para a função de estoque mínimo**
-5. Qual o prazo de reposição típico por fornecedor ou categoria?
-6. Quantos dias de histórico usar para o consumo médio (30, 60 ou 90)?
-7. O estoque de segurança é fixo ou percentual? Quanto?
-8. O estoque mínimo pode ser informado manualmente por produto?
-
-**Regras de cadastro e relatórios**
-9. O SKU deve ser único? E o nome?
-10. Podem ser cadastradas novas categorias além de Informática, Escritório e Acessórios?
-11. O CSV deve respeitar os filtros da tela? Separador `;` e vírgula decimal (Excel pt-BR)?
-12. Qual fuso horário usar nas datas?
-
-**Para a migração futura**
-13. Quantas pessoas usam ao mesmo tempo? Precisa de login e perfis (operador × gestor)?
-14. O servidor Node.js rodará numa máquina da loja ou em hospedagem? Precisa de backup dos dados?
+**Situação:** ainda não enviadas ao cliente; acompanhamento na issue #10 (cartão 08).
 
 ---
 
@@ -194,7 +195,7 @@ Mudança implementada • documentação atualizada • demonstração validada 
 |---|---|
 | 0:00–0:30 | **Problema:** o sistema mostra números errados (saldo e valor em estoque) e o gestor decide com base neles |
 | 0:30–1:30 | **Demandas e priorização:** as 5 correções, por que vêm primeiro (valor para o usuário, risco, esforço, dependências) e por que migração, CSS e estoque mínimo ficam para depois |
-| 1:30–2:30 | **Plano:** 3 atividades em sequência, responsáveis, 35 h, risco principal (dados antigos no navegador) e o Plano B |
+| 1:30–2:30 | **Plano:** 3 atividades em sequência, responsáveis, 35 h, risco principal (dados antigos no navegador) e o Plano B (não acionado) |
 | 2:30–3:00 | **Próximos passos:** perguntas ao cliente, depois estoque mínimo, Node.js com dados em arquivo e CSS |
 
 Mostrar o quadro Trello e, no Figma, o diálogo de confirmação de exclusão e a tela de movimentação com erro.

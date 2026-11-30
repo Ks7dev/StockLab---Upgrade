@@ -1,4 +1,4 @@
-STOCKLAB - VERSAO 1.4 | SISTEMA FICTICIO PARA ANALISE DE PROJETO
+STOCKLAB - VERSAO 1.5 (EM DESENVOLVIMENTO) | SISTEMA FICTICIO PARA ANALISE DE PROJETO
 
 1) Extraia todo o arquivo ZIP para uma pasta no computador.
 2) Abra o arquivo index.html no navegador Google Chrome ou Microsoft Edge.

@@ -5,9 +5,10 @@ Versão documentada: StockLab v1.4 (app.js 65 linhas, index.html 54 linhas, styl
 [Voltar ao README](README.md)
 
 > **Nota de versão (v1.5).** As referências `Lnn` deste documento são da v1.4 original (commit `ceb1b68`); após a formatação
-> Prettier da v1.5 os números de linha mudaram. Seções atualizadas na v1.5: 4.10 (`render`, `#metric-value`, issue #2), 4.17, 4.18,
-> 5 (eventos do diálogo de movimentação), 7.3 e a subseção `regras.js` (4.22, com `aplicarMovimentacao` e
-> `calcularValorEmEstoque`). A regra de movimentação e o cálculo do valor em estoque saíram do `app.js` e vivem em `regras.js` (a seção 1 continua
+> Prettier da v1.5 os números de linha mudaram. Seções atualizadas na v1.5: 4.6 (`persist`, issue #3), 4.7 (mensagens), 4.10 (`render`, `#metric-value`, issue #2), 4.14 e 4.15
+> (`openProduct` e `saveProduct`, issue #3, com as funções auxiliares do diálogo de produto), 4.17, 4.18,
+> 5 (eventos do diálogo de movimentação e `#input-price`), 7.2 (nota), 7.3 e a subseção `regras.js` (4.22, com `aplicarMovimentacao`,
+> `calcularValorEmEstoque` e `validarPreco`). A regra de movimentação e o cálculo do valor em estoque saíram do `app.js` e vivem em `regras.js` (a seção 1 continua
 > válida para o restante: `app.js` não exporta nada nem escreve em `window`; apenas lê `window.StockLabRegras`).
 
 Este documento descreve o que o `app.js` faz hoje, função por função, com a linha do código em cada afirmação.
@@ -158,9 +159,9 @@ movimentação (L43, L48) e observação (L48). Os pontos que entram no HTML sem
 ### 4.6 `persist`
 
 - **Linha:** L29.
-- **Assinatura:** `persist(): void`
+- **Assinatura:** `persist(): boolean` (v1.5; na v1.4 era `void`)
 - **Lê:** `data`, `KEY`.
-- **Escreve / efeitos:** `localStorage.setItem(KEY, JSON.stringify(data))`. Se lançar exceção, chama `notify('O navegador não conseguiu salvar os dados localmente.')`; a alteração fica só em memória (R04).
+- **Escreve / efeitos:** `localStorage.setItem(KEY, JSON.stringify(data))`. Se lançar exceção, chama `notify('O navegador não conseguiu salvar os dados localmente.')`; a alteração fica só em memória (R04). Desde a v1.5 (issue #3) retorna `true` se gravou e `false` se a gravação falhou.
 - **Chamada por:** `saveProduct` (L50), `removeProduct` (L51), `saveMovement` (L53) e o reset (L63).
 - **Chama:** `notify`.
 
@@ -173,6 +174,10 @@ const persist = () => {try {localStorage.setItem(KEY,JSON.stringify(data));}catc
 > `persist` é chamada antes do toast de sucesso nas quatro funções que a usam (L50, L51, L53, L63). Como `notify` só troca o texto de
 > `#toast` (L32), a mensagem de erro de gravação é substituída, na mesma execução síncrona, pela mensagem de sucesso. Na prática o
 > toast de erro de L29 fica sobrescrito antes de ser pintado, e o usuário vê "Produto cadastrado." (ou equivalente) mesmo sem a gravação ter ocorrido.
+
+> [!NOTE]
+> **Atualizado na v1.5 (issue #3).** `persist` retorna `true`/`false` e `saveProduct` só mostra "Produto atualizado." ou "Produto cadastrado." quando o retorno é `true`; se a gravação falha,
+> fica só o toast "O navegador não conseguiu salvar os dados localmente.". Os outros chamadores (`removeProduct`, `saveMovement` e o reset) ignoram o retorno e continuam como na v1.4 (o sucesso falso descrito acima ainda vale para eles).
 
 ### 4.7 `notify`
 
@@ -193,11 +198,15 @@ Mensagens enviadas a `notify` em todo o arquivo:
 | Linha | Mensagem |
 |---|---|
 | L29 | "O navegador não conseguiu salvar os dados localmente." |
-| L50 | "Revise os campos do produto." / "Produto atualizado." / "Produto cadastrado." |
+| L50 | "Revise os campos do produto." / "Produto atualizado." / "Produto cadastrado." (v1.5: "Produto atualizado." e "Produto cadastrado." só depois de gravar; o preço inválido não usa toast: o erro aparece no campo, ver `validarPreco`) |
 | L51 | "Produto excluído." |
 | L52 | "Cadastre um produto antes de movimentar." |
 | L53 | "Verifique os dados da movimentação." / "A quantidade solicitada supera o estoque disponível." / "Movimentação registrada com sucesso." |
 | L54 | "Exportação concluída." |
+
+> [!NOTE]
+> **Mensagens novas na v1.5 (issue #3), fora de `notify`.** Erros do preço no campo `#input-price-error`: "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais.".
+> Alerta no topo do diálogo de produto (`#product-form-alert`): "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.".
 | L63 | "Dados da demonstração restaurados." |
 
 ### 4.8 `tab`
@@ -283,7 +292,7 @@ A lista de atenção mostra Webcam Full HD (0), Monitor LED 24 (2), Mouse sem fi
 
 > [!NOTE]
 > **Corrigido na v1.5 (issue #2) — D3: "Valor em estoque" soma preço × quantidade**
-> O `render` usa `money(calcularValorEmEstoque(data.products))`: com os dados de demonstração o card mostra R$ 25.072,00 (v1.4: R$ 4.382,10, soma só de `p.price`). A legenda em `index.html` (card "Valor em estoque") agora é "Soma de preço × quantidade em estoque." (v1.4: "Avaliação do estoque atual"). Itens com `price`/`stock` inválidos são ignorados (ver 4.22). Cobertura: `test/unit/regras.test.js` (V1–V16) e `test/e2e/valor.e2e.test.js` (EV1–EV13). Editar só o preço ainda não muda o card porque a edição não grava o preço (D2, issue #3).
+> O `render` usa `money(calcularValorEmEstoque(data.products))`: com os dados de demonstração o card mostra R$ 25.072,00 (v1.4: R$ 4.382,10, soma só de `p.price`). A legenda em `index.html` (card "Valor em estoque") agora é "Soma de preço × quantidade em estoque." (v1.4: "Avaliação do estoque atual"). Itens com `price`/`stock` inválidos são ignorados (ver 4.22). Cobertura: `test/unit/regras.test.js` (V1–V16) e `test/e2e/valor.e2e.test.js` (EV1–EV13). Editar só o preço ainda não mudava o card porque a edição não gravava o preço (D2, issue #3) (resolvida na v1.5 pela issue #3: a edição grava o preço e o card reflete o novo valor).
 
 > [!WARNING]
 > **Comportamento atual / defeito conhecido — D7: tipo desconhecido aparece como "Entrada" no painel**
@@ -354,9 +363,9 @@ Os filtros afetam só esta tabela e o CSV; as métricas e a lista de atenção n
 - **Assinatura:** `openProduct(id?: number): void`
 - **Parâmetros:** `id` opcional. Sem argumento, ou com id inexistente, abre em modo cadastro; com id existente, abre em modo edição.
 - **Lê:** `data.products` (`find(x => x.id === id)`).
-- **Escreve / efeitos (DOM):** `#product-form.reset()`; `#product-dialog-title` ← "Editar produto" ou "Novo produto"; preenche `#product-id` (`p?.id ?? ''`), `#input-name`, `#input-sku`, `#input-category` (padrão `'Informática'`), `#input-price` e `#input-stock` (vazios em cadastro); por fim `#product-dialog.showModal()`.
+- **Escreve / efeitos (DOM):** `#product-form.reset()`; (v1.5) `resetProductDialog()` logo depois do `reset()`, que restaura o estado normal do diálogo; `#product-dialog-title` ← "Editar produto" ou "Novo produto"; preenche `#product-id` (`p?.id ?? ''`), `#input-name`, `#input-sku`, `#input-category` (padrão `'Informática'`), `#input-price` e `#input-stock` (vazios em cadastro); por fim `#product-dialog.showModal()`.
 - **Chamada por:** `#add-btn` (L58, via `()=>openProduct()`) e delegação de `#product-table` (L59, com `Number(edit.dataset.edit)`).
-- **Chama:** nada além de `$`.
+- **Chama:** `$` e, desde a v1.5, `resetProductDialog`.
 
 ```js
 $('input-category').value=p?.category??'Informática';  ...  $('product-dialog').showModal();
@@ -364,6 +373,19 @@ $('input-category').value=p?.category??'Informática';  ...  $('product-dialog')
 
 O listener de L58 usa `()=>openProduct()` em vez de passar `openProduct` direto; assim o evento de clique não é recebido como `id`.
 O campo `#product-id` (`type="hidden"`, `index.html` L51) é o que distingue cadastro de edição na hora de salvar.
+
+#### Funções auxiliares do diálogo de produto (v1.5, issue #3)
+
+Quatro funções novas, declaradas logo antes de `openProduct` em `app.js`. Não existiam na v1.4.
+
+| Função | O que faz |
+|---|---|
+| `clearPriceError()` | Esvazia e oculta `#input-price-error`, remove `aria-invalid` de `#input-price` e reabilita `#product-save-btn`. Também é o listener de `input` do preço (seção 5). |
+| `showPriceError(message)` | Preenche e mostra `#input-price-error`, define `aria-invalid="true"` em `#input-price`, desabilita `#product-save-btn` e dá foco a `#input-price`. |
+| `showProductNotFound()` | Preenche `#product-form-alert` com "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." e o mostra; esconde (classe `.hidden`) `#product-fields`, `#product-cancel-btn` e `#product-save-btn`; mostra `#product-close-btn` e dá foco a ele. |
+| `resetProductDialog()` | O inverso de `showProductNotFound` mais `clearPriceError()`: alerta vazio e oculto, campos e botões Cancelar/Salvar visíveis, "Fechar" oculto. Chamada por `openProduct`. |
+
+Os botões e `#product-fields` usam a classe `.hidden` (`display:none!important`) porque `.button` e `.form-grid` definem `display` e o atributo `hidden` não os esconderia; os dois parágrafos (`#product-form-alert` e `#input-price-error`) usam o atributo `hidden`.
 
 ### 4.15 `saveProduct`
 
@@ -375,6 +397,19 @@ O campo `#product-id` (`type="hidden"`, `index.html` L51) é o que distingue cad
 - **Escreve / efeitos:** em caso de sucesso, altera `data.products` (edição ou `push`), chama `persist()`, `render()`, `#product-dialog.close()` e `notify(id ? 'Produto atualizado.' : 'Produto cadastrado.')`. Em caso de erro de validação, apenas `notify('Revise os campos do produto.')`.
 - **Chamada por:** evento `submit` de `#product-form` (L58).
 - **Chama:** `notify`, `persist`, `render`.
+
+> [!NOTE]
+> **Atualizado na v1.5 (issue #3) — D2 e D6.** O texto abaixo descreve a v1.4 e fica como histórico. Na v1.5, `saveProduct` (que agora também usa `validarPreco`, `showPriceError`, `syncFromStorage` e `showProductNotFound`) segue esta ordem:
+>
+> 1. `event.preventDefault()` e `id = Number($('product-id').value)`.
+> 2. Lê nome e SKU (com `trim()`), categoria, e converte preço e quantidade: campo vazio vira `NaN` (com `novalidate`, `Number('')` seria `0`); `preco = validarPreco(...)`.
+> 3. Nome, SKU e quantidade seguem a regra antiga (`Boolean(name) && Boolean(sku) && Number.isInteger(stock) && stock >= 0`).
+> 4. Preço inválido: `showPriceError(preco.erro)`. Demais inválidos: `notify('Revise os campos do produto.')`. Se qualquer um falhou, `return`: nada é sincronizado nem gravado e o diálogo fica aberto.
+> 5. `syncFromStorage()` relê o armazenamento antes de decidir (como `saveMovement`).
+> 6. Edição: `find` do produto; se não existe, `render()`, `showProductNotFound()` e `return` (sem `persist` e sem toast de sucesso; D6). Se existe, atribui `name`, `sku`, `category`, **`price = preco.preco`** e `stock` (D2). Cadastro: `push` com `id` calculado sobre os dados já sincronizados e `price: preco.preco`.
+> 7. `const gravado = persist();` `render();` `close()`; `if (gravado) notify(id ? 'Produto atualizado.' : 'Produto cadastrado.')`.
+>
+> O formulário agora tem `novalidate` (`index.html`): as restrições nativas (`required`, `min`, `max`, `step`) não bloqueiam mais o envio, e nome, SKU e quantidade vazios caem no toast `Revise os campos do produto.` (mensagens por campo para eles ficam para a issue #27).
 
 Passo a passo (todos em L50):
 
@@ -390,21 +425,19 @@ Passo a passo (todos em L50):
 if(id){const p=data.products.find(x=>x.id===id);if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}}else{data.products.push({id:Math.max(0,...data.products.map(p=>p.id))+1,name,sku,category,price,stock});}
 ```
 
-**Interação com `<form method="dialog">` e `preventDefault()`.** O formulário é `method="dialog"` (`index.html` L51). Esse método, por padrão, fecharia o
+**Interação com `<form method="dialog">` e `preventDefault()`** (v1.4; na v1.5 vale também, com `novalidate` no formulário e `preventDefault()` na primeira linha de `saveProduct`). O formulário é `method="dialog"` (`index.html` L51). Esse método, por padrão, fecharia o
 `<dialog>` ao enviar; `event.preventDefault()` (L50) cancela esse comportamento. Por isso o diálogo só fecha pelo `$('product-dialog').close()` do passo 7,
 ou seja, apenas quando a validação passa. Em caso de erro (passo 4) o diálogo continua aberto e o usuário vê o toast. Antes de o evento `submit` ser disparado,
 o navegador já aplica as restrições do HTML: `required` em nome, SKU, preço e quantidade, `maxlength` 70 e 20, `min="0"` e `step` (`index.html` L51). Elas
 impedem o envio com campos vazios, de modo que `Number('') === 0` (que passaria em `Number.isFinite` e `Number.isInteger`) só chegaria ao JS se o HTML fosse contornado.
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D2: edição não grava o preço**
-> `app.js` L50: `if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}` — não há `p.price=price`; o preço só entra no `push` do cadastro.
-> Efeito: o campo de preço aparece preenchido na edição (L49) e é validado com `Number.isFinite`, mas o valor digitado é descartado e o toast diz "Produto atualizado.". Tratado no plano v1.5, cartão #3.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #3) — D2: edição não grava o preço.** Histórico (v1.4): `app.js` L50: `if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}` — não havia `p.price=price`; o preço só entrava no `push` do cadastro.
+> Efeito na v1.4: o campo de preço aparecia preenchido na edição (L49) e era validado com `Number.isFinite`, mas o valor digitado era descartado e o toast dizia "Produto atualizado.". Na v1.5 a edição grava o preço (ver a nota acima).
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D6: "Produto atualizado." mesmo sem produto**
-> `app.js` L50: o `if(p){...}` não tem `else`; depois dele o fluxo segue para `persist()`, `render()`, `close()` e `notify(id?'Produto atualizado.':...)`.
-> Efeito: se o id do formulário não existir em `data.products`, nada é alterado, mas o usuário é informado de que o produto foi atualizado. Não ocorre pela interface atual, em que o id vem de um botão gerado a partir de `data.products`. Tratado no plano v1.5, cartão #3 (citado).
+> [!NOTE]
+> **Corrigido na v1.5 (issue #3) — D6: "Produto atualizado." mesmo sem produto.** Histórico (v1.4): `app.js` L50: o `if(p){...}` não tinha `else`; depois dele o fluxo seguia para `persist()`, `render()`, `close()` e `notify(id?'Produto atualizado.':...)`.
+> Efeito na v1.4: se o id do formulário não existisse em `data.products`, nada era alterado, mas o usuário era informado de que o produto foi atualizado. Na v1.5 o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." substitui o sucesso. O cenário é alcançável com duas abas (T3.5), não só pelo DevTools.
 
 > [!WARNING]
 > **Comportamento atual / defeito conhecido — D8: SKU duplicado permitido**
@@ -558,9 +591,9 @@ if(confirm('Restaurar os dados iniciais da demonstração? ...')){data=initialDa
 
 Não muda de aba (`tab` não é chamada) e não fecha diálogos (R27). Como `#reset-btn` fica no bloco `hero` do `index.html` (L27), fora das seções `.tab-content`, o botão está disponível em todas as abas; o mesmo vale para `#add-btn`.
 
-### 4.22 `regras.js`: `aplicarMovimentacao` e `calcularValorEmEstoque` (v1.5)
+### 4.22 `regras.js`: `aplicarMovimentacao`, `calcularValorEmEstoque` e `validarPreco` (v1.5)
 
-`regras.js` (raiz do projeto) contém a regra de movimentação como função pura, sem DOM, sem `Date` e sem `localStorage`. É um UMD mínimo (IIFE): no navegador publica `window.StockLabRegras`; no Node, `module.exports`. É carregado por `<script defer src="regras.js">` antes de `app.js`, e `app.js` faz `const { aplicarMovimentacao, calcularValorEmEstoque } = window.StockLabRegras;` logo após `'use strict'`. Sem `import`/`export` (não funcionam via `file://`). O objeto exportado é congelado e expõe só `aplicarMovimentacao` e `calcularValorEmEstoque` (nesta ordem).
+`regras.js` (raiz do projeto) contém a regra de movimentação como função pura, sem DOM, sem `Date` e sem `localStorage`. É um UMD mínimo (IIFE): no navegador publica `window.StockLabRegras`; no Node, `module.exports`. É carregado por `<script defer src="regras.js">` antes de `app.js`, e `app.js` faz `const { aplicarMovimentacao, calcularValorEmEstoque, validarPreco } = window.StockLabRegras;` logo após `'use strict'`. Sem `import`/`export` (não funcionam via `file://`). O objeto exportado é congelado e expõe só `aplicarMovimentacao`, `calcularValorEmEstoque` e `validarPreco` (nesta ordem).
 
 `aplicarMovimentacao(produto, tipo, quantidade)` não altera `produto` e valida nesta ordem: produto, tipo, quantidade, saldo.
 
@@ -588,15 +621,29 @@ Função pura que devolve o valor do estoque: Σ `price × stock`. Chamada por `
 
 Consequência conhecida: com dado adulterado a tabela de produtos pode exibir `money('89.9')` (R$ 89,90) ou `R$ NaN` no preço, mas o card não conta esse item; o saneamento de dados corrompidos é a issue #5.
 
+#### `validarPreco(preco)` (issue #3)
+
+Função pura que valida o preço unitário (em reais) de um produto. Chamada por `saveProduct` no cadastro e na edição; pensada para ser reutilizada no back-end Node (`PUT /api/produtos/:id`). Não lê DOM nem `localStorage`, nunca lança e **não faz coerção de tipo** (texto, mesmo numérico, é recusado).
+
+- **Retorno:** `{ ok: true, preco }` (o mesmo número recebido) ou `{ ok: false, campo: 'preco', erro }`.
+- **Ordem das verificações (a primeira que falha vence):**
+  1. não é número, não é finito ou é menor ou igual a zero (inclui `NaN`, `-0`, negativos, `Infinity`, `null`, `undefined`, texto): `Informe um preço maior que zero.`;
+  2. maior que R$ 1.000.000,00 (constante interna `PRECO_MAXIMO`, inclusiva; não exportada): `Informe um preço de até R$ 1.000.000,00.`;
+  3. mais de 2 casas decimais (`Number(preco.toFixed(2)) !== preco`): `Informe o preço com no máximo 2 casas decimais.`. Exemplos recusados: `89.955`, `1.005`, `0.001` e `0.1 + 0.2`.
+- **Mais de 2 casas é recusado, não arredondado.** Motivos: é a mesma regra que o `step="0.01"` nativo já impunha; arredondar seria perda silenciosa de dado (o defeito D2); e todo preço gravado fica exato em centavos, o que torna `Math.round(price * 100)` de `calcularValorEmEstoque` uma identidade (tabela, card e CSV mostram o mesmo valor).
+- Todo valor em centavos de R$ 0,01 a R$ 1.000.000,00 é aceito (sem falso negativo por ponto flutuante).
+- Cobertura: `test/unit/regras.test.js` (P1–P9 e U20, que agora exige a lista exata de três funções) e `test/e2e/produto.e2e.test.js` (EP1–EP17).
+
 ## 5. Listeners (L55–L63)
 
 | Linha | Seletor | Evento | Ação | UC |
 |---|---|---|---|---|
 | L55 | `.nav-link` (todos) | `click` | `tab(b.dataset.tab)` | UC-02 |
 | L56 | `[data-open-tab]` (hoje só o botão "Ver todas" em `index.html` L37) | `click` | `tab(b.dataset.openTab)` | UC-02, UC-08 |
-| L57 | `[data-close]` (botões de `index.html` L51 e L52) | `click` | `$(b.dataset.close).close()` | UC-11 |
+| L57 | `[data-close]` (botões de `index.html` L51 e L52; na v1.5 inclui `#product-cancel-btn` e `#product-close-btn`) | `click` | `$(b.dataset.close).close()` | UC-11 |
 | L58 | `#add-btn` | `click` | `openProduct()` | UC-04 |
 | L58 | `#product-form` | `submit` | `saveProduct` | UC-04, UC-05 |
+| v1.5 | `#input-price` | `input` | `clearPriceError` | UC-04, UC-05 |
 | L59 | `#product-table` (delegação) | `click` | `openProduct(Number(...))` ou `removeProduct(Number(...))` | UC-05, UC-06 |
 | L60 | `#search-input` | `input` | `renderProducts` | UC-03 |
 | L60 | `#category-filter` | `change` | `renderProducts` | UC-03 |
@@ -682,8 +729,13 @@ flowchart TD
 
 ### 7.2 Salvar produto
 
-Cobre UC-04 (cadastrar) e UC-05 (editar). O ramo de edição não grava o preço (D2) e, se o id não existir, ainda mostra "Produto atualizado." (D6).
+Cobre UC-04 (cadastrar) e UC-05 (editar). Na v1.4, o ramo de edição não gravava o preço (D2) e, se o id não existisse, ainda mostrava "Produto atualizado." (D6); ambos corrigidos na v1.5.
 O diálogo só fecha no fim do caminho de sucesso (`close()`); em erro de validação ele permanece aberto.
+
+> [!NOTE]
+> **Atualizado na v1.5 (issue #3).** O diagrama abaixo é o da v1.4 e foi mantido como histórico. Fluxo da v1.5: `submit` → `preventDefault` e leitura dos campos → `validarPreco` (preço) e regra antiga (nome, SKU, quantidade); se algo for inválido, erro no campo do preço (`showPriceError`) e/ou toast `Revise os campos do produto.` e `return` →
+> `syncFromStorage()` → edição: produto existe? **não**: `render()` + `showProductNotFound()` (sem `persist`, sem sucesso); **sim**: atribui nome, SKU, categoria, **preço** e estoque; cadastro: `push` com id calculado sobre os dados sincronizados →
+> `gravado = persist()` → `render()` → `close()` → toast de sucesso só se `gravado`. Os nós D2 e D6 do diagrama abaixo não existem mais.
 
 ```mermaid
 flowchart TD

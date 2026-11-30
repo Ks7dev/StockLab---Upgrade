@@ -65,7 +65,7 @@ Cada produto é um objeto com seis campos armazenados (`app.js` L7–L14; criaç
 | `name` | string | sim | `#input-name` | `trim()` e não vazio (L50) | `required`, `maxlength="70"` | cadastro e edição |
 | `sku` | string | sim | `#input-sku` | `trim()` e não vazio (L50); unicidade não verificada | `required`, `maxlength="20"` | cadastro e edição |
 | `category` | string | sim (sempre vem do select) | `#input-category` | nenhuma: o valor do select é gravado como está (L50) | `<select>` com Informática, Escritório, Acessórios (L51); padrão "Informática" no JS (`app.js` L49) | cadastro e edição |
-| `price` | number | sim | `#input-price` | `Number(...)` e `Number.isFinite` (L50) | `type="number"`, `step="0.01"`, `min="0"`, `required` | somente cadastro (ver D2) |
+| `price` | number | sim | `#input-price` | v1.5: `validarPreco` (`regras.js`): maior que zero, até R$ 1.000.000,00 e no máximo 2 casas (v1.4: `Number(...)` e `Number.isFinite`, L50) | v1.5: `type="number"`, `min="0.01"`, `max="1000000"`, `step="0.01"`, `required` (só dica: o formulário tem `novalidate`); v1.4: `step="0.01"`, `min="0"`, `required` | cadastro e edição (v1.5; na v1.4 somente cadastro, ver D2) |
 | `stock` | number (inteiro) | sim | `#input-stock` | `Number.isInteger` e `>= 0` (L50) | `type="number"`, `step="1"`, `min="0"`, `required` | cadastro, edição, entrada de movimentação (L53) |
 
 Campo derivado (não armazenado): a **situação** do produto, calculada por `status(p)` (`app.js` L34):
@@ -78,10 +78,10 @@ Campo derivado (não armazenado): a **situação** do produto, calculada por `st
 
 O limite `5` é um literal repetido em L34, L39 e L40; não há constante nomeada.
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D2: Edição não grava o preço**
-> `app.js` L50: no ramo de edição, só `p.name`, `p.sku`, `p.category` e `p.stock` são atribuídos; `price` é lido e validado, mas descartado.
-> Efeito: o preço só pode ser definido no cadastro. Alterá-lo no diálogo de edição não tem efeito, e a mensagem de sucesso é exibida mesmo assim. Tratado no plano v1.5, cartão #3.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #3) — D2: Edição não grava o preço.** Histórico (v1.4): `app.js` L50: no ramo de edição, só `p.name`, `p.sku`, `p.category` e `p.stock` eram atribuídos; `price` era lido e validado, mas descartado.
+> Efeito na v1.4: o preço só podia ser definido no cadastro; alterá-lo no diálogo de edição não tinha efeito e a mensagem de sucesso era exibida mesmo assim. Na v1.5, `saveProduct` grava o preço também na edição, após validá-lo com `validarPreco`.
+> **O modelo de dados e a chave `stocklab.demo.v14` não mudaram:** `price` continua sendo um número em reais no mesmo formato. Dados já gravados com preço fora do domínio da v1.5 (zero, mais de 2 casas ou acima de R$ 1.000.000,00) continuam sendo lidos e exibidos como antes; só são barrados quando o produto é editado (o usuário precisa informar um preço válido). O saneamento desses dados é a issue #5.
 
 > [!WARNING]
 > **Comportamento atual / defeito conhecido — D8: SKU duplicado permitido**
@@ -143,7 +143,7 @@ erDiagram
         string name "ate 70 caracteres no HTML"
         string sku "ate 20 caracteres, sem unicidade"
         string category "Informatica, Escritorio ou Acessorios"
-        float price "gravado apenas no cadastro"
+        float price "gravado no cadastro e na edicao (v1.5)"
         int stock "maior ou igual a 0"
     }
     MOVEMENT {
@@ -264,7 +264,7 @@ A única forma de o estoque diminuir na v1.4 é a edição manual do campo "Quan
 
 | Entidade | Criar | Ler | Atualizar | Excluir |
 |---|---|---|---|---|
-| Product | sim: `saveProduct` sem id (`app.js` L50) | sim: tabela (L47), painel (L36–L41), CSV (L54) | sim, parcial: `saveProduct` com id altera nome, SKU, categoria e estoque; não o preço (L50) | sim, sem confirmação (`removeProduct`, `app.js` L51) |
+| Product | sim: `saveProduct` sem id (`app.js` L50) | sim: tabela (L47), painel (L36–L41), CSV (L54) | sim: `saveProduct` com id altera nome, SKU, categoria, estoque e, desde a v1.5 (issue #3), o preço (v1.4: parcial, não o preço; L50) | sim, sem confirmação (`removeProduct`, `app.js` L51) |
 | Movement | sim: `saveMovement` (`app.js` L53) | sim: histórico (L48) e painel (L42–L43) | não | não: só "Restaurar demonstração" apaga o histórico, substituindo todo `data` (`app.js` L63) |
 
 ## 9. Integridade e restrições ausentes

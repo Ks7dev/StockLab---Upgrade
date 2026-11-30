@@ -6,7 +6,7 @@ Voltar ao [README](README.md).
 
 > **Nota de versão (v1.5).** Este documento descreve a v1.4, exceto onde marcado "v1.5". A issue #2 acrescentou ao fim do `styles.css` (depois das
 > regras da issue #1) uma regra de fonte responsiva para os números dos cards de indicadores (seção 6.4); por isso o arquivo deixou de ser uma linha única
-> e passou a ter linhas de comentário e de regras acrescentadas na v1.5.
+> e passou a ter linhas de comentário e de regras acrescentadas na v1.5. A issue #3 acrescentou mais três regras ao fim (depois do bloco da issue #2), para o diálogo de produto (seções 6.9 e 7).
 
 Como o `styles.css` tem uma única linha minificada, todas as referências deste documento usam o **seletor**
 no formato `styles.css .toast.visible`. Referências a `app.js` e `index.html` usam número de linha.
@@ -347,6 +347,22 @@ Observação: a linha de "nenhum resultado" usa estilo inline, sem classe (`app.
 | `.field-error` (v1.5) | Mensagem de erro de 12px, peso 600, cor `var(--red)`; usado em `#move-quantity-error` | HTML |
 | `.form-grid input[aria-invalid="true"]` (v1.5) | Borda e contorno em `var(--red)` no campo com erro | `app.js` (`showMovementError` define `aria-invalid`) |
 
+**Diálogo de produto (v1.5, issue #3).** Três regras novas no fim de `styles.css`, depois de uma linha de comentário "Issue #3":
+
+```css
+.form-alert{margin:0 0 20px;padding:12px 14px;border:1px solid var(--red);border-radius:8px;background:#fff0ee;color:var(--red);font-size:13px;font-weight:700;line-height:1.45}
+.button:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.button.primary:disabled:hover{background:var(--violet)}
+```
+
+| Seletor | Papel visual | Gerado por |
+|---|---|---|
+| `.form-alert` (v1.5) | Alerta do topo do diálogo ("Produto não encontrado; ..."): borda `var(--red)`, fundo `#fff0ee`, texto `var(--red)` em 13px e peso 700, raio 8px. Não define `display`, então o atributo `hidden` funciona | HTML (`#product-form-alert`); `app.js` (`showProductNotFound`, `resetProductDialog`) |
+| `.button:disabled` (v1.5) | Botão desabilitado: opacidade .5, cursor `not-allowed`, sem sombra. Vale para todos os `.button` | `app.js` (`showPriceError` desabilita `#product-save-btn`; `clearPriceError` reabilita) |
+| `.button.primary:disabled:hover` (v1.5) | Mantém o fundo `var(--violet)` no hover do botão primário desabilitado (sem o `#5145c6` do hover normal) | navegador |
+
+O erro do campo Preço **não** tem CSS novo: o preço fica em `div.field` e reaproveita `.form-grid .field`, `.field-error` e `.form-grid input[aria-invalid="true"]` da issue #1. O botão "Fechar" e `#product-fields` são escondidos com a classe `.hidden` (`display:none!important`), pois `.button` e `.form-grid` definem `display` e o atributo `hidden` não os esconderia.
+
 O `dialog` não declara `display`: abrir e fechar dependem do comportamento padrão do navegador (`showModal()` e `close()`).
 
 ### 6.10 Toast
@@ -373,13 +389,15 @@ O `dialog` não declara `display`: abrir e fechar dependem do comportamento padr
 | `::backdrop` | `styles.css .dialog::backdrop` | fundo `rgba(9,18,37,.56)` | navegador, com `showModal()` |
 | foco | `styles.css .form-grid input,.form-grid select` | só `outline-color:#8275dd`; mantém o contorno padrão do navegador | navegador |
 | foco | `styles.css .searchbox input` | `outline:none` | navegador |
+| desabilitado (v1.5) | `styles.css .button:disabled` | opacidade .5, cursor `not-allowed`, sem sombra; no primário, o hover não muda o fundo (`.button.primary:disabled:hover`) | `app.js` (`showPriceError` e `clearPriceError`, em `#product-save-btn`) |
+| inválido (v1.5) | `styles.css .form-grid input[aria-invalid="true"]` e `.field-error` | borda vermelha e mensagem sob o campo Preço (reaproveita a issue #1) | `app.js` (`showPriceError`, `clearPriceError`) |
 | variantes | `.tag.blue`, `.stat-icon.warn`, `.pill.demo`, `.state-badge.good/low/zero`, `.movement-type.saida`, `.table-actions button.danger` | cores alternativas por significado | HTML ou JS conforme seção 6 |
 
 > [!WARNING]
 > **Comportamento atual / defeito conhecido — D14: Foco da busca sem indicador**
 > `styles.css .searchbox input{...outline:none...}` remove o contorno de foco do campo `#search-input` (`index.html` L41) e nenhuma outra regra o substitui (o `.searchbox` não tem `:focus-within`). Efeito: quem navega pelo teclado não vê onde está o foco na busca. As variáveis sem uso da seção 2 completam o D14. Sem cartão no plano v1.5.
 
-Ausências confirmadas no arquivo: `:focus-visible`, `:disabled`, `:invalid`, `:required`, `:checked`, `[open]` para `dialog`, `transition`, `animation` e `@keyframes`. Os botões e campos não têm aparência própria para desabilitado ou inválido; a validação visual fica por conta do navegador.
+Ausências confirmadas no arquivo (v1.4; desde a v1.5 existe `:disabled`, só em `.button`): `:focus-visible`, `:disabled`, `:invalid`, `:required`, `:checked`, `[open]` para `dialog`, `transition`, `animation` e `@keyframes`. Os botões e campos não têm aparência própria para desabilitado ou inválido; a validação visual fica por conta do navegador.
 
 ## 8. Breakpoints
 

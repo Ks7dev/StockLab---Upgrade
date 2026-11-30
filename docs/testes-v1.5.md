@@ -2,6 +2,8 @@
 
 **Objetivo:** confirmar que as 5 demandas da v1.5 funcionam e que o resto do sistema continua igual.
 **Como executar:** abrir `index.html` no Chrome e no Firefox; usar "Restaurar dados" antes de cada bloco. Executar em largura de desktop e em largura de celular (DevTools, 390 px).
+**Execução automatizada:** `npm test` (unitários + e2e em Chromium headless do Playwright); o roteiro inteiro está em `test/e2e/roteiro.e2e.test.js` (RT1–RT8), em desktop 1280×800 e celular emulado 390×844. A emulação não substitui o celular real.
+**Campo de preço:** é `type="number"`; o separador decimal aceito depende do navegador e do idioma. Digitar `99,90` ou `99.90` conforme o que o campo aceitar. Os testes automatizados digitam com ponto.
 **Dados de partida (restaurados):** 8 produtos, 61 unidades, 4 produtos em alerta, 3 movimentações.
 
 | Produto | SKU | Preço | Estoque |
@@ -15,22 +17,38 @@
 | Hub USB-C | ACE-207 | 119,00 | 5 |
 | Webcam Full HD | INF-108 | 249,00 | 0 |
 
+## Alterações do roteiro (cartão 09, issue #11)
+
+Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultados esperados não é repetido aqui; o registro antigo continua no fim do documento).
+
+- Cabeçalho: acrescentadas a linha "Execução automatizada" e a nota sobre o separador decimal do campo de preço.
+- T1.3: agora com o ponto final da mensagem. T1.5: agora com o texto da mensagem.
+- T2.1: acrescentada a legenda do card.
+- T3.1: toast "Produto atualizado.". T3.2: valor esperado explícito (R$ 25.102,00). T3.3: formato exato da linha do CSV (preço com ponto, sem R$).
+- T3.4: era "Informe um preço maior que zero" (sem ponto final); agora o texto completo.
+- T3.5: era só "Produto não encontrado"; agora o texto completo da mensagem.
+- T3.6, T3.7 e T3.8: casos novos (teto de preço, 2 casas decimais, CSV após alterações). Nenhum caso foi renumerado.
+- T4.1: título, texto do diálogo e botões. T4.3: toast "Produto excluído." e contador. T4.5: foco dentro do diálogo e produto mantido após Esc. T4.4: aviso literal (singular e plural) e botão "Excluir mesmo assim".
+- T5.2: chip e detalhe "id N". T5.4: aviso de migração literal, complemento e rótulos; chave v14 mantida. T5.5: aviso literal e cópia em `stocklab.demo.v15.corrompido`.
+- R1: títulos literais das 4 abas e só a seção da aba aberta visível. R2 e R5: textos dos avisos. R6: detalhado com o que é verificado (antes: "Menu vira barra horizontal; tabelas rolam; diálogos cabem na tela").
+- Novas seções: "Cobertura automatizada (Coberto por)", "Registro da execução automatizada" e "Registro manual (pendente)". A tabela "Registro de execução" anterior foi preservada como histórico.
+
 ## Demanda 1 — Saída reduz o saldo
 
 | ID | Passos | Resultado esperado |
 |---|---|---|
 | T1.1 | Registrar **saída de 2** do Mouse (saldo 3) | Saldo do Mouse = **1**; histórico mostra a saída; "Unidades em estoque" cai de 61 para 59 |
 | T1.2 | Registrar **entrada de 5** do Mouse (saldo 1) | Saldo = 6 |
-| T1.3 | Registrar **saída de 7** do Mouse (saldo 6) | Bloqueada com mensagem "Saída de 7 un. maior que o saldo atual (6 un.) de Mouse sem fio Pro"; saldo continua 6; nada entra no histórico |
+| T1.3 | Registrar **saída de 7** do Mouse (saldo 6) | Bloqueada com a mensagem "Saída de 7 un. maior que o saldo atual (6 un.) de Mouse sem fio Pro."; saldo continua 6; nada entra no histórico |
 | T1.4 | Registrar **saída de 6** do Mouse (saldo 6) | Saldo = 0; situação vira "Sem estoque"; aparece em "Estoque em atenção" |
-| T1.5 | Quantidade 0, negativa ou decimal | Recusada com mensagem; nada muda |
+| T1.5 | Quantidade 0, negativa ou decimal | Recusada com a mensagem "Informe uma quantidade inteira maior que zero."; nada muda |
 | T1.6 | Entrada em produto com saldo 0 (Webcam) de 3 | Saldo = 3; situação "Estoque baixo" |
 
 ## Demanda 2 — Valor em estoque
 
 | ID | Passos | Resultado esperado |
 |---|---|---|
-| T2.1 | Abrir a Visão geral com dados restaurados | "Valor em estoque" = **R$ 25.072,00** |
+| T2.1 | Abrir a Visão geral com dados restaurados | "Valor em estoque" = **R$ 25.072,00**; legenda do card: "Soma de preço × quantidade em estoque." |
 | T2.2 | Registrar saída de 2 do Mouse (R$ 89,90) | Valor cai R$ 179,80 → R$ 24.892,20 |
 | T2.3 | Registrar entrada de 12 da Caneta (R$ 7,90) | Valor sobe R$ 94,80 |
 | T2.4 | Excluir todos os produtos | Valor = R$ 0,00 |
@@ -39,44 +57,127 @@
 
 | ID | Passos | Resultado esperado |
 |---|---|---|
-| T3.1 | Editar o Mouse: preço 89,90 → 99,90 e salvar | Tabela mostra R$ 99,90; **continua** após recarregar a página |
-| T3.2 | Conferir o card de valor após T3.1 | Valor reflete o novo preço |
-| T3.3 | Exportar CSV após T3.1 | Linha do Mouse com o preço novo |
-| T3.4 | Editar com preço 0 ou negativo | Erro no campo "Informe um preço maior que zero"; não salva |
-| T3.5 | Abrir a edição em duas abas, excluir o produto numa e salvar na outra | "Produto não encontrado" — não mostra "Produto atualizado" |
+| T3.1 | Editar o Mouse: preço 89,90 → 99,90 e salvar | Aviso "Produto atualizado."; tabela mostra R$ 99,90; **continua** após recarregar a página |
+| T3.2 | Conferir o card de valor após T3.1 | Valor reflete o novo preço (3 un. × R$ 10,00 a mais: R$ 25.102,00) |
+| T3.3 | Exportar CSV após T3.1 | Linha do Mouse com o preço novo, preço com ponto e sem R$: `"ACE-202";"Mouse sem fio Pro";"Acessórios";"99.9";"3"` |
+| T3.4 | Editar com preço 0 ou negativo | Erro no campo: "Informe um preço maior que zero."; o diálogo continua aberto e não salva |
+| T3.5 | Abrir a edição em duas abas, excluir o produto numa e salvar na outra | Mensagem "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva."; não mostra "Produto atualizado." e o Mouse não volta a existir |
+| T3.6 | Editar com preço 1000000,01 | Erro no campo: "Informe um preço de até R$ 1.000.000,00."; não salva |
+| T3.7 | Editar com preço 89,955 | Erro no campo: "Informe o preço com no máximo 2 casas decimais."; não salva |
+| T3.8 | CSV após alterações: saída de 2 do Mouse, entrada de 12 da Caneta, preço do Mouse 99,90, excluir a Webcam; exportar o CSV (sem filtro) | Card "Valor em estoque" = **R$ 24.997,00**; CSV com cabeçalho + 7 produtos, Mouse `"99.9";"1"`, Caneta `"7.9";"40"` e sem INF-108; o mesmo CSV depois de recarregar a página |
 
 ## Demanda 4 — Exclusão com confirmação
 
 | ID | Passos | Resultado esperado |
 |---|---|---|
-| T4.1 | Clicar "Excluir" na Webcam | Diálogo "Excluir Webcam Full HD (INF-108)?"; nada foi apagado ainda |
+| T4.1 | Clicar "Excluir" na Webcam | Diálogo "Excluir produto?" com o texto "Excluir Webcam Full HD (INF-108)? Esta ação não pode ser desfeita.", botões "Cancelar" e "Excluir produto" e o botão ✕ (Fechar); nada foi apagado ainda |
 | T4.2 | Cancelar | Diálogo fecha; produto continua na lista |
-| T4.3 | Confirmar | Produto some; aviso de sucesso |
-| T4.4 | Excluir o Mouse (tem movimentações) | Diálogo mostra o aviso sobre movimentações |
-| T4.5 | Teclado: abrir o diálogo, tab até o botão, Esc | Foco visível; Esc cancela |
+| T4.3 | Confirmar | Produto some; aviso "Produto excluído."; a Visão geral passa a mostrar 7 produtos |
+| T4.4 | Excluir o Mouse (tem movimentações) | Diálogo mostra o aviso "Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido"." (com N movimentações: "Este produto tem N movimentações registradas. …"); o botão de confirmar vira "Excluir mesmo assim" |
+| T4.5 | Teclado: abrir o diálogo, tab até o botão, Esc | Foco visível dentro do diálogo; Esc cancela e o produto continua na lista |
 
 ## Demanda 5 — Movimentação por id
 
 | ID | Passos | Resultado esperado |
 |---|---|---|
 | T5.1 | Renomear o Mouse para "Mouse Gamer" | Histórico mostra "Mouse Gamer" nas movimentações antigas |
-| T5.2 | Excluir um produto com movimentações | Histórico mostra o chip "Produto removido" e o id |
+| T5.2 | Excluir um produto com movimentações | Histórico mostra o chip "Produto removido" e o detalhe "id N" (N = id do produto excluído; o Mouse tem id 2) |
 | T5.3 | Cadastrar dois produtos com o mesmo nome e movimentar um | A movimentação aparece só no produto certo |
-| T5.4 | **Migração:** colocar no `localStorage` a chave `stocklab.demo.v14` com dados antigos e abrir o sistema | Dados migrados para `stocklab.demo.v15`; movimentações apontam para o id correto; nenhum produto ou movimentação se perde |
-| T5.5 | Dados corrompidos na chave nova | O sistema abre com os dados de exemplo, sem tela em branco |
+| T5.4 | **Migração:** colocar no `localStorage` a chave `stocklab.demo.v14` com dados antigos e abrir o sistema | Aviso "Os dados da versão 1.4 foram atualizados para a versão 1.5."; quando houver movimentações sem produto correspondente, o aviso acrescenta " Movimentações sem produto correspondente: N. Elas aparecem no histórico como "Produto removido" ou "Produto não identificado"."; dados migrados para `stocklab.demo.v15`; movimentações apontam para o id correto; nenhum produto ou movimentação se perde; a chave `stocklab.demo.v14` continua intacta |
+| T5.5 | Dados corrompidos na chave nova | O sistema abre com os dados de exemplo (8 produtos), sem tela em branco, e mostra "Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo."; o conteúdo original fica copiado em `stocklab.demo.v15.corrompido`, que "Restaurar dados" não apaga |
 
 ## Regressão (o que não pode mudar)
 
 | ID | O que conferir | Esperado |
 |---|---|---|
-| R1 | Navegar pelas 4 abas | Títulos e conteúdo corretos |
-| R2 | Cadastrar produto novo válido | Aparece na lista; contadores sobem |
+| R1 | Navegar pelas 4 abas | Títulos e conteúdo corretos ("Visão geral do estoque", "Catálogo de produtos", "Entradas e saídas", "Conheça o StockLab"); só a seção da aba aberta fica visível |
+| R2 | Cadastrar produto novo válido | Aviso "Produto cadastrado."; aparece na lista; contadores sobem |
 | R3 | Buscar por "ACE" e filtrar por categoria | Lista filtrada |
 | R4 | Exportar CSV com filtro ativo | Arquivo com só os itens filtrados |
-| R5 | "Restaurar dados" | Volta aos 8 produtos e 3 movimentações |
-| R6 | Largura de celular (390 px) | Menu vira barra horizontal; tabelas rolam; diálogos cabem na tela |
+| R5 | "Restaurar dados" (confirmar a pergunta do navegador) | Aviso "Dados da demonstração restaurados."; volta aos 8 produtos e 3 movimentações |
+| R6 | Largura de celular (390 px) | O menu vira barra horizontal (que rola se não couber); as tabelas de Produtos e Movimentações rolam dentro do painel; a página não rola na horizontal em nenhuma das 4 abas; os diálogos de movimentação, de produto e de exclusão cabem na largura da tela (a automação confere a largura, não a altura) |
 
-## Registro de execução
+**Fora do roteiro (anotado):** a tela ainda mostra "VERSÃO 1.4" no cabeçalho (`index.html`, linha 29) e "1.4 (demonstração)" no campo Versão da aba Sobre (linha 48); a troca é do cartão 17 (issue #19). Não é falha de R1.
+
+## Cobertura automatizada (Coberto por)
+
+Cada linha mostra onde o caso é verificado por código. Unitário = `test/unit/regras.test.js`. E2E detalhado = arquivo › id do teste em `test/e2e/`. Roteiro = `test/e2e/roteiro.e2e.test.js` (RTn, rodado em desktop e em celular emulado). "Fica manual" lista o que só uma pessoa confere. Todos os casos continuam com a conferência manual em Firefox e em celular real pendente (ver o registro manual); a coluna só repete isso quando há um motivo específico.
+
+| ID | Unitário (test/unit/regras.test.js) | E2E detalhado (arquivo › id) | Roteiro (test/e2e/roteiro.e2e.test.js) | Fica manual |
+|---|---|---|---|---|
+| T1.1 | U1 | movimentacao › E1 | RT1 | Firefox, celular real |
+| T1.2 | U2 | movimentacao › E1 | RT1 | Firefox, celular real |
+| T1.3 | U3 | movimentacao › E1 | RT1 | Firefox, celular real |
+| T1.4 | U4 | movimentacao › E1 | RT1 | Firefox, celular real |
+| T1.5 | U5–U7, U8, U9 | movimentacao › E2 | RT1 | Firefox, celular real |
+| T1.6 | U11 | movimentacao › E3 | RT1 | Firefox, celular real |
+| T2.1 | V1 | valor › EV1 | RT2 | Firefox, celular real |
+| T2.2 | V6 | valor › EV2 | RT2 | Firefox, celular real |
+| T2.3 | V6 | valor › EV3 | RT2 | Firefox, celular real |
+| T2.4 | V2 | valor › EV4 | RT2 | Firefox, celular real |
+| T3.1 | — | produto › EP1 | RT3 | Firefox, celular real |
+| T3.2 | — | produto › EP2 | RT3 | Firefox, celular real |
+| T3.3 | — | produto › EP3 | RT3 | Firefox, celular real |
+| T3.4 | P2 | produto › EP4 | RT3 | Validação nativa do campo de preço no Firefox; celular real |
+| T3.5 | — | produto › EP8 (também EP9, EP10) | RT3 | Firefox, celular real |
+| T3.6 | P4 | produto › EP5 (preço 1000000.01), EP7 | RT3 | Validação nativa do campo de preço no Firefox; celular real |
+| T3.7 | P5 | produto › EP5 (preço 89.955) | RT3 | Validação nativa do campo de preço no Firefox; celular real |
+| T3.8 | — | — | RT4 | Firefox, celular real; sem teste detalhado, só o roteiro cobre |
+| T4.1 | — | exclusao › EX1 | RT5 | Firefox, celular real |
+| T4.2 | — | exclusao › EX2 | RT5 | Firefox, celular real |
+| T4.3 | — | exclusao › EX3 | RT5 | Firefox, celular real |
+| T4.4 | C1 | exclusao › EX4, EX5 | RT5 | Leitor de tela (leitura do aviso); Firefox, celular real |
+| T4.5 | — | exclusao › EX7 (também EX15) | RT5 | Leitor de tela; aparência do foco; Firefox, celular real |
+| T5.1 | PM1, C5 | historico › EH1 | RT6 | Firefox, celular real |
+| T5.2 | PM2 | historico › EH2 | RT6 | Aparência do chip; Firefox, celular real |
+| T5.3 | C4, M4 | historico › EH3 | RT6 | Firefox, celular real |
+| T5.4 | M1, M2 | historico › EH5, EH6 | RT6 | Leitor de tela (leitura do aviso); Firefox, celular real |
+| T5.5 | VD5 | historico › EH7, EH8, EH14 | RT6 | Leitor de tela (leitura do aviso); Firefox, celular real |
+| R1 | — | regressao › R1 | RT7 | Aparência; Firefox, celular real |
+| R2 | — | regressao › R2 | RT7 | Firefox, celular real |
+| R3 | — | regressao › R3 | RT7 | Firefox, celular real |
+| R4 | — | regressao › R4 | RT7 | Firefox, celular real |
+| R5 | — | regressao › R5 | RT7 | Firefox, celular real |
+| R6 | — | regressao › R6 (parcial); exclusao › EX16; historico › EH13; produto › EP17a, EP17b; valor › EV12 | RT8 | Celular real (barras do navegador, toque, teclado virtual); Firefox 390 px; aparência |
+
+Todos os 34 casos (T1.1 a T3.8, T4.1 a T5.5 e R1 a R6) têm "Coberto por" no roteiro automatizado. Só T3.8 não tem teste detalhado nem unitário: é coberto apenas por RT4. Nenhum caso fica sem cobertura automática em Chromium; o que fica sem automação é a execução em Firefox, em celular real e com leitor de tela.
+
+## Registro da execução automatizada
+
+Execução feita em Chromium headless do Playwright (não é o Chrome instalado de uma pessoa nem um celular real). Resultado do arquivo `test/e2e/roteiro.e2e.test.js`, como saiu na execução:
+
+| Bloco (casos) | Chromium headless 1280×800 | Chromium headless 390×844 emulado | Teste |
+|---|---|---|---|
+| Demanda 1 (T1.1–T1.6) | ok | ok | RT1 |
+| Demanda 2 (T2.1–T2.4) | ok | ok | RT2 |
+| Demanda 3 (T3.1–T3.7) | ok | ok | RT3 |
+| CSV após alterações (T3.8) | ok | ok | RT4 |
+| Demanda 4 (T4.1–T4.5) | ok | ok | RT5 |
+| Demanda 5 (T5.1–T5.5) | ok | ok | RT6 |
+| Regressão (R1–R5) | ok | ok | RT7 |
+| Layout em celular (R6) | ok | ok | RT8 |
+
+Rodapé da execução: 2026-11-30 (UTC); commit `e66b1f9` (código testado; o commit de documentação que registra este resultado não altera código); Chromium 158.0.8127.36 headless (Playwright 1.63.0); Node v22.23.5; Linux. `npm test`: 103 unitários e 112 e2e, 103/103 e 112/112 passando, 0 falhas, 0 ignorados, 0 todo (unitários 0,16 s; e2e 66,8 s). `node --test --test-timeout=120000 test/e2e/roteiro.e2e.test.js`: 16 testes (RT1–RT8 × 2 perfis), 16 passando, 27,5 s. Nenhum defeito do aplicativo foi encontrado nesta execução.
+
+## Registro manual (pendente)
+
+Pendente: este ambiente só tem Chromium headless; Firefox, Chrome real, celular real e leitor de tela não foram executados e não devem ser marcados sem execução real (issue #11). A emulação de 390 px do Playwright não conta como "Celular real". "Chrome 390 px (DevTools)" é a execução manual no Chrome com o DevTools em 390 px.
+
+| ID | Chrome desktop | Chrome 390 px (DevTools) | Firefox desktop | Firefox 390 px | Celular real | Leitor de tela | Responsável | Data | Observações |
+|---|---|---|---|---|---|---|---|---|---|
+| T1 (T1.1–T1.6) | ☐ | ☐ | ☐ | ☐ | ☐ | — | Integrante 1 | | |
+| T2 (T2.1–T2.4) | ☐ | ☐ | ☐ | ☐ | ☐ | — | Integrante 2 | | |
+| T3 (T3.1–T3.8) | ☐ | ☐ | ☐ | ☐ | ☐ | — | Integrante 3 | | Conferir a validação nativa do campo de preço (T3.4, T3.6, T3.7), sobretudo no Firefox |
+| T4 (T4.1–T4.5) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | Integrante 4 | | Leitor de tela em T4.4 e T4.5 |
+| T5 (T5.1–T5.5) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | Integrante 2 | | Leitor de tela nos avisos de T5.4 e T5.5 |
+| R1 – R5 | ☐ | ☐ | ☐ | ☐ | ☐ | — | Integrante 3 | | |
+| R6 | ☐ | ☐ | ☐ | ☐ | ☐ | — | Integrante 3 | | Menu, rolagem das tabelas e diálogos em 390 px |
+
+**Critério de aceite vigente:** todos os casos passam no Chromium automatizado (feito) e na execução manual em Chrome e Firefox, desktop e 390 px (pendente). Qualquer falha vira um cartão em *Em andamento* antes da apresentação.
+
+### Registro anterior (até o cartão 07, histórico)
+
+Mantido sem alterações (antigo título "Registro de execução"). O registro vigente está nas seções "Registro da execução automatizada" e "Registro manual (pendente)" acima.
 
 | ID | Chrome | Firefox | Desktop | Celular | Responsável | Observações |
 |---|---|---|---|---|---|---|

@@ -517,11 +517,11 @@ Estado vazio: `<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>`
 
 | Texto | Onde | Linha |
 |---|---|---|
-| "SISTEMA DE GESTÃO · VERSÃO 1.4" | `div.eyebrow` do hero | index.html L27 |
+| "SISTEMA DE GESTÃO · VERSÃO 1.4" (v1.5: "VERSÃO 1.5", index.html L29) | `div.eyebrow` do hero | index.html L27 |
 | "● Demonstração" | `span.pill.demo` na topbar | index.html L25 |
 | "Ambiente local" / "Dados neste navegador" | rodapé da sidebar | index.html L22 |
 | "Gestão simplificada" | subtítulo da marca | index.html L14 |
-| "Versão: 1.4 (demonstração)" | `info-grid`, aba Sobre | index.html L46 |
+| "Versão: 1.4 (demonstração)" (v1.5: "1.5 (demonstração)", index.html L48) | `info-grid`, aba Sobre | index.html L46 |
 | "Armazenamento: Local neste navegador" | `info-grid` | index.html L46 |
 | "Público: Operadores e gestores" | `info-grid` (base dos atores Operador e Gestor) | index.html L46 |
 | "Manutenção: Nova equipe de projeto" | `info-grid` | index.html L46 |

@@ -1,10 +1,120 @@
 STOCKLAB - VERSAO 1.5 (EM DESENVOLVIMENTO) | SISTEMA FICTICIO PARA ANALISE DE PROJETO
 
+A versao 1.5 ainda nao foi lancada: ela esta na branch develop e sera
+lancada quando for integrada em master. A lista do que mudou em relacao a
+versao 1.4 esta no arquivo CHANGELOG.md.
+
+PARA QUEM E
+Operadores e gestores de um pequeno comercio de bairro que controlam
+produtos, saldos e movimentacoes de estoque, e a equipe que mantem o
+sistema.
+
+COMO USAR
 1) Extraia todo o arquivo ZIP para uma pasta no computador.
 2) Abra o arquivo index.html no navegador Google Chrome ou Microsoft Edge.
 3) Explore as paginas Visao geral, Produtos, Movimentacoes e Sobre o sistema.
-4) Caso precise reiniciar as informacoes, clique em "Restaurar dados".
-5) Os registros ficam apenas no navegador utilizado; nao ha servidor ou banco externo.
+4) Em Produtos: "Novo produto" cadastra; "Editar" e "Excluir" ficam em cada
+   linha; a busca e o filtro de categoria limitam a lista; "Exportar CSV"
+   baixa a lista filtrada.
+5) Em Movimentacoes: "Registrar movimentacao" lanca uma entrada ou uma
+   saida de um produto cadastrado.
+6) "Restaurar dados" volta aos dados de exemplo (8 produtos e
+   3 movimentacoes) depois de uma confirmacao. Atencao: isso apaga os
+   produtos e movimentacoes cadastrados neste navegador.
+7) Os registros ficam apenas no navegador utilizado; nao ha servidor ou
+   banco externo.
+
+REGRAS DE ESTOQUE (v1.5)
+- Entrada soma ao saldo do produto. Saida subtrai do saldo.
+- O saldo nunca fica negativo: uma saida maior que o saldo e bloqueada com
+  a mensagem "Saida de X un. maior que o saldo atual (Y un.) de <produto>."
+  e nada e gravado.
+- A quantidade de uma movimentacao e um numero inteiro maior que zero. Uma
+  entrada que passaria do saldo maximo permitido e recusada (a mensagem
+  mostra o limite).
+- Ao registrar uma movimentacao, o formulario mostra o saldo atual e o
+  saldo depois da operacao.
+- No cadastro e na edicao de produto, a quantidade e um numero inteiro
+  maior ou igual a zero, e o preco precisa ser maior que zero, de ate
+  R$ 1.000.000,00 e com no maximo 2 casas decimais (valores com mais casas
+  sao recusados, nao arredondados). A edicao grava todos os campos,
+  inclusive o preco.
+- "Valor em estoque" (Visao geral) e a soma de preco unitario x quantidade
+  em estoque de todos os produtos.
+- Situacao de cada produto, pelo saldo: 0 = "Sem estoque"; de 1 a 4 =
+  "Estoque baixo"; 5 ou mais = "Disponivel". O limite de 5 unidades e fixo
+  nesta versao. Produtos com saldo abaixo de 5 (inclusive 0) entram em
+  "Produtos com alerta" e na lista "Estoque em atencao". Um estoque minimo
+  configuravel esta planejado para a versao 1.6 (cartao 11); ainda nao
+  existe.
+- "Excluir" pede confirmacao. Se o produto tem movimentacoes, o aviso
+  mostra quantas sao e o botao passa a "Excluir mesmo assim". As
+  movimentacoes continuam no historico, que passa a mostrar
+  "Produto removido" e o id do produto.
+- Cada movimentacao fica ligada ao produto pelo codigo interno (id), e nao
+  pelo nome: renomear o produto atualiza o nome no historico, e dois
+  produtos com o mesmo nome nao se confundem. Os ids de produtos e de
+  movimentacoes nao sao reaproveitados.
+- Com duas abas abertas, o sistema le de novo os dados salvos antes de
+  registrar uma movimentacao, editar ou excluir. Se o produto foi excluido
+  em outra aba, aparece "Produto nao encontrado; ele pode ter sido excluido
+  em outra aba. Nenhuma alteracao foi salva."
+
+GLOSSARIO
+Em estoque - quantidade de unidades de um produto (o saldo). E o nome da
+  coluna de quantidade na tabela de Produtos.
+Disponivel - situacao do produto com 5 unidades ou mais.
+Estoque baixo - situacao do produto com 1 a 4 unidades.
+Sem estoque - situacao do produto com 0 unidade.
+Valor em estoque - soma de preco unitario x quantidade em estoque de todos
+  os produtos (card da Visao geral).
+Unidades em estoque - soma das quantidades de todos os produtos.
+Produtos com alerta - quantos produtos tem menos de 5 unidades.
+Entrada / Saida - movimentacao que soma ou subtrai unidades do saldo.
+Produto removido - aparece no historico quando o produto da movimentacao
+  foi excluido (ou, em dados migrados da v1.4, quando o nome registrado
+  nao corresponde a nenhum produto).
+Produto nao identificado - aparece no historico de dados migrados da v1.4
+  quando havia dois ou mais produtos com o nome registrado.
+
+ATENCAO AO ATUALIZAR DA VERSAO 1.4
+1) Feche todas as abas da versao anterior antes de abrir a versao nova.
+   Uma aba antiga ainda aberta continua gravando na chave v14, e o que for
+   feito nela depois da migracao nao aparece na versao nova.
+2) Ao abrir a v1.5 pela primeira vez, os dados da v1.4 deste navegador sao
+   migrados automaticamente, uma unica vez, e aparece o aviso "Os dados da
+   versao 1.4 foram atualizados para a versao 1.5." Nada e perdido: os
+   dados passam para a chave stocklab.demo.v15, e a chave antiga
+   (stocklab.demo.v14) e mantida como copia de seguranca; o sistema nunca
+   a apaga, nem em "Restaurar dados". NAO e preciso clicar em
+   "Restaurar dados" depois de atualizar.
+3) CONFIRA OS SALDOS. Na v1.4 a saida nao baixava o estoque, e a migracao
+   copia os saldos como estavam, sem recalcular. Por isso o saldo de um
+   produto que teve saidas registradas na v1.4 pode estar acima do real.
+   O sistema nao mostra aviso sobre isso. Compare cada saldo com a
+   contagem fisica (as saidas antigas aparecem em Movimentacoes) e corrija
+   pelo botao "Editar" do produto, campo "Quantidade". A edicao muda o
+   saldo sem criar uma movimentacao.
+   Se os dados eram so de teste, "Restaurar dados" volta aos dados de
+   exemplo (apaga o que foi cadastrado neste navegador; a copia v14 fica).
+4) Os numeros da Visao geral podem mudar: "Valor em estoque" agora
+   multiplica o preco pela quantidade de cada produto.
+5) Na migracao, a movimentacao so e ligada a um produto quando o nome
+   gravado na v1.4 corresponde a exatamente um produto. Se o produto nao
+   existe mais (excluido ou renomeado na v1.4), aparece "Produto removido";
+   se ha dois produtos com o mesmo nome, aparece "Produto nao
+   identificado". Nos dois casos o nome registrado continua visivel, e o
+   aviso da migracao informa quantas movimentacoes ficaram sem produto.
+   Nada e apagado.
+6) Voltar para a versao anterior le de novo a chave v14, sem o que foi
+   feito depois da migracao.
+
+DADOS DANIFICADOS
+Se os dados salvos estiverem danificados, o sistema abre com os dados de
+exemplo e mostra um aviso. O conteudo ilegivel e guardado em
+stocklab.demo.v15.corrompido, e "Restaurar dados" nao apaga essa copia.
+Se os dados da v1.4 estiverem ilegiveis, eles sao mantidos como estavam e
+o sistema abre com os dados de exemplo.
 
 SOBRE O PROJETO
 O sistema foi recebido de uma empresa anterior. A equipe atual devera compreender
@@ -16,45 +126,16 @@ index.html - estrutura da interface
 styles.css - aparencia das telas
 app.js - regras da aplicacao e armazenamento local
 regras.js - regras de negocio puras (movimentacao, valor, preco, contagem e migracao dos dados)
+CHANGELOG.md - historico de mudancas por versao
+docs/ - plano da versao, roteiro de testes e documentacao do codigo
+test/ - testes automatizados (unitarios e de navegador)
+package.json - comandos dos testes e da formatacao
 Roteiro_Alunos_StockLab.pdf - orientacoes da atividade
 
 AMBIENTE
 Pode abrir diretamente no navegador, sem instalar Node, banco de dados ou Docker.
 Em navegadores que restringem armazenamento local em arquivos, a turma pode
 utilizar a extensao Live Server do VS Code ou um servidor local HTTP simples.
-
-ATUALIZACAO v1.5 - SAIDA DE ESTOQUE (issue #1)
-A partir desta versao a saida reduz o saldo e saidas maiores que o saldo
-sao bloqueadas. Quem usou a v1.4 neste navegador pode ter saldos acima do
-real (as saidas antigas nao foram descontadas). Depois de atualizar,
-clique em "Restaurar dados" para voltar aos dados de demonstracao.
-Atencao: isso apaga os produtos e movimentacoes cadastrados neste navegador.
-
-ATUALIZACAO v1.5 - HISTORICO POR PRODUTO E MIGRACAO DOS DADOS (issue #5)
-- O historico de movimentacoes agora vincula cada movimentacao ao produto
-  pelo codigo interno (id), e nao pelo nome. Renomear um produto atualiza o
-  nome no historico. Se o produto for excluido, o historico mostra
-  "Produto removido" e o id dele. Dois produtos com o mesmo nome nao se
-  confundem.
-- Os dados passam a ficar na chave stocklab.demo.v15 do navegador.
-- Quem ja usava a v1.4 neste navegador NAO perde nada: ao abrir a versao
-  nova, os dados sao migrados automaticamente, uma unica vez, e aparece um
-  aviso. A chave antiga (stocklab.demo.v14) e mantida como copia de
-  seguranca: o sistema nunca a apaga, nem em "Restaurar dados".
-- Na migracao, a movimentacao so e ligada a um produto quando o nome
-  gravado na v1.4 corresponde a exatamente um produto. Se o produto nao
-  existe mais (excluido ou renomeado na v1.4), aparece "Produto removido";
-  se ha dois produtos com o mesmo nome, aparece "Produto nao identificado".
-  Nos dois casos o nome registrado continua visivel. Nada e apagado.
-- IMPORTANTE: feche todas as abas da versao anterior antes de abrir a
-  versao nova. Uma aba antiga ainda aberta continua gravando na chave v14, e
-  o que for feito nela depois da migracao nao aparece na versao nova.
-- Se os dados salvos estiverem danificados, o sistema abre com os dados de
-  exemplo e mostra um aviso. O conteudo ilegivel e guardado em
-  stocklab.demo.v15.corrompido, e "Restaurar dados" nao apaga essa copia.
-- Voltar para a versao anterior le de novo a chave v14, sem o que foi
-  feito depois da migracao.
-- Os ids de produtos e movimentacoes nao sao mais reaproveitados.
 
 TESTES AUTOMATIZADOS (opcional, exige Node 22+)
 npm run test:unit   - regras de negocio (regras.js)

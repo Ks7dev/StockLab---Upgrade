@@ -32,6 +32,7 @@ Para voltar ao estado inicial: botão **Restaurar dados** (`index.html` L27, UC-
 | `styles.css` | 1 linha minificada, cerca de 9,6 KB | Aparência: 12 variáveis em `:root`, 2 breakpoints (`@media(max-width:1050px)` e `@media(max-width:700px)`). |
 | `app.js` | 65 linhas | Regras da aplicação e armazenamento local. IIFE com `'use strict'` (L2–L3, L65); nada é exposto em `window`. |
 | `LEIA-ME.txt` | texto | Instruções de execução e contexto do projeto. |
+| `CHANGELOG.md` | Markdown | Mudanças por versão (a partir da v1.5). |
 | `Roteiro_Alunos_StockLab.pdf` | PDF | Orientações da atividade; não é documentado aqui. |
 
 ## Arquitetura

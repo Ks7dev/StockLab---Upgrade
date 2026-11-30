@@ -89,4 +89,4 @@
 
 **Critério de aceite:** todos os casos T1–T5 e R1–R6 passam nos dois navegadores. Qualquer falha vira um cartão em *Em andamento* antes da apresentação.
 
-*Observação:* os resultados esperados vêm do plano e dos dados de exemplo; este roteiro **ainda não foi executado**, porque o código da v1.5 não foi alterado.
+*Observação (atualizada em 2026-11-30):* os casos T1–T5 foram automatizados e executados em Chromium headless a cada cartão (suíte na `develop` 85a1e89: 103 testes unitários e 96 e2e, todos passando). As colunas acima seguem desmarcadas porque a execução manual (Chrome e Firefox, desktop e celular) e os casos R1–R6 ainda não foram registrados; isso é escopo do cartão 09 (issue #11).

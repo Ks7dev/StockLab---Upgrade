@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const h = require('./helpers');
 
-const KEY = 'stocklab.demo.v14';
+const KEY = 'stocklab.demo.v15';
 let browser;
 
 before(async () => {

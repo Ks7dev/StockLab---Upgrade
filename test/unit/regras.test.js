@@ -7,6 +7,9 @@ const {
   calcularValorEmEstoque,
   validarPreco,
   contarMovimentacoes,
+  migrarV14paraV15,
+  validarDadosV15,
+  produtoDaMovimentacao,
 } = regras;
 
 const mouse = (stock) => ({
@@ -193,17 +196,20 @@ test('U19: nome do produto entra cru na mensagem (sem escape)', () => {
   );
 });
 
-test('U20: API exporta aplicarMovimentacao, calcularValorEmEstoque, validarPreco e contarMovimentacoes (nesta ordem) e o objeto é congelado', () => {
-  assert.equal(typeof regras.aplicarMovimentacao, 'function');
-  assert.equal(typeof regras.calcularValorEmEstoque, 'function');
-  assert.equal(typeof regras.validarPreco, 'function');
-  assert.equal(typeof regras.contarMovimentacoes, 'function');
-  assert.deepStrictEqual(Object.keys(regras), [
+test('U20: API exporta aplicarMovimentacao, calcularValorEmEstoque, validarPreco, contarMovimentacoes, migrarV14paraV15, validarDadosV15 e produtoDaMovimentacao (nesta ordem) e o objeto é congelado', () => {
+  const nomes = [
     'aplicarMovimentacao',
     'calcularValorEmEstoque',
     'validarPreco',
     'contarMovimentacoes',
-  ]);
+    'migrarV14paraV15',
+    'validarDadosV15',
+    'produtoDaMovimentacao',
+  ];
+  for (const nome of nomes) {
+    assert.equal(typeof regras[nome], 'function', nome);
+  }
+  assert.deepStrictEqual(Object.keys(regras), nomes);
   assert.ok(Object.isFrozen(regras));
 });
 
@@ -573,7 +579,7 @@ test('P9: validarPreco é pura (resultados iguais, objetos distintos) e nunca la
 const MOVS = [
   {
     id: 1,
-    product: 'Mouse sem fio Pro',
+    produtoId: 2,
     type: 'saida',
     quantity: 2,
     note: 'Venda balcão',
@@ -581,7 +587,7 @@ const MOVS = [
   },
   {
     id: 2,
-    product: 'Caneta gel azul',
+    produtoId: 6,
     type: 'entrada',
     quantity: 12,
     note: 'Reposição',
@@ -589,7 +595,7 @@ const MOVS = [
   },
   {
     id: 3,
-    product: 'Monitor LED 24',
+    produtoId: 5,
     type: 'saida',
     quantity: 1,
     note: 'Pedido 387',
@@ -600,7 +606,7 @@ const caneta = { id: 6, name: 'Caneta gel azul' };
 const monitor = { id: 5, name: 'Monitor LED 24' };
 const notebook = { id: 1, name: 'Notebook Slim 14' };
 
-test('C1 (T4.4): dados de exemplo: Mouse, Caneta e Monitor têm 1 movimentação; Notebook e Webcam, 0', () => {
+test('C1 (T4.4): dados de exemplo: Mouse, Caneta e Monitor têm 1 movimentação; Notebook e Webcam, 0 (por id)', () => {
   assert.equal(contarMovimentacoes(MOVS, mouse(3)), 1);
   assert.equal(contarMovimentacoes(MOVS, caneta), 1);
   assert.equal(contarMovimentacoes(MOVS, monitor), 1);
@@ -611,50 +617,56 @@ test('C1 (T4.4): dados de exemplo: Mouse, Caneta e Monitor têm 1 movimentação
 test('C2: várias movimentações do mesmo produto são somadas', () => {
   const movs = [
     ...MOVS,
-    { id: 4, product: 'Mouse sem fio Pro', type: 'entrada', quantity: 5 },
-    { id: 5, product: 'Mouse sem fio Pro', type: 'saida', quantity: 1 },
+    { id: 4, produtoId: 2, type: 'entrada', quantity: 5 },
+    { id: 5, produtoId: 2, type: 'saida', quantity: 1 },
   ];
   assert.equal(contarMovimentacoes(movs, mouse(3)), 3);
   assert.equal(contarMovimentacoes(movs, caneta), 1);
 });
 
-test('C3: igualdade exata: sem trim e sensível a maiúsculas', () => {
-  const variantes = [
-    'mouse sem fio pro',
-    'Mouse sem fio Pro ',
-    ' Mouse sem fio Pro',
-    'MOUSE SEM FIO PRO',
-    'Mouse sem fio',
-  ];
-  for (const nome of variantes) {
+test('C3: igualdade estrita do id: texto, array, booleano, null e o formato antigo (nome) não contam', () => {
+  const variantes = ['2', ' 2', '2 ', [2], true, null, 2.5, 3];
+  for (const v of variantes) {
     assert.equal(
-      contarMovimentacoes([{ product: nome }], mouse(3)),
+      contarMovimentacoes([{ produtoId: v }], mouse(3)),
       0,
-      JSON.stringify(nome),
+      JSON.stringify(v),
     );
   }
   assert.equal(
     contarMovimentacoes(
-      variantes.map((product) => ({ product })),
+      variantes.map((produtoId) => ({ produtoId })),
       mouse(3),
     ),
     0,
   );
+  // formato da v1.4: o nome não vale mais como vínculo
+  assert.equal(
+    contarMovimentacoes([{ product: 'Mouse sem fio Pro' }], mouse(3)),
+    0,
+  );
 });
 
-test('C4: limitação (vínculo por nome até a #5): produtos de mesmo nome contam as mesmas movimentações', () => {
+test('C4 (T5.3): produtos de mesmo nome não se confundem (vínculo por id)', () => {
   assert.equal(
     contarMovimentacoes(MOVS, { id: 2, name: 'Mouse sem fio Pro' }),
     1,
   );
   assert.equal(
     contarMovimentacoes(MOVS, { id: 99, name: 'Mouse sem fio Pro' }),
-    1,
+    0,
   );
 });
 
-test('C5: limitação (vínculo por nome até a #5): produto renomeado não conta as movimentações antigas', () => {
-  assert.equal(contarMovimentacoes(MOVS, { id: 2, name: 'Mouse Gamer' }), 0);
+test('C5 (T5.1): produto renomeado continua contando suas movimentações', () => {
+  assert.equal(contarMovimentacoes(MOVS, { id: 2, name: 'Mouse Gamer' }), 1);
+});
+
+test('C5b (D10): produto novo com o nome de um excluído não herda o histórico', () => {
+  assert.equal(
+    contarMovimentacoes(MOVS, { id: 9, name: 'Mouse sem fio Pro' }),
+    0,
+  );
 });
 
 test('C6: entradas inválidas valem 0 e não lançam', () => {
@@ -672,15 +684,21 @@ test('C6: entradas inválidas valem 0 e não lançam', () => {
     {},
     { name: 5 },
     { name: null },
+    { id: '2' },
+    { id: 0 },
+    { id: -2 },
+    { id: 2.5 },
+    { id: NaN },
+    { id: null },
   ];
   for (const p of produtos) {
     assert.doesNotThrow(() => contarMovimentacoes(MOVS, p), JSON.stringify(p));
     assert.equal(contarMovimentacoes(MOVS, p), 0, JSON.stringify(p));
   }
   assert.doesNotThrow(() =>
-    contarMovimentacoes([{ product: '' }], { name: '' }),
+    contarMovimentacoes([{ produtoId: null }], { id: null }),
   );
-  assert.equal(contarMovimentacoes([{ product: '' }], { name: '' }), 0);
+  assert.equal(contarMovimentacoes([{ produtoId: null }], { id: null }), 0);
 });
 
 test('C7: itens inválidos da lista são ignorados', () => {
@@ -689,16 +707,16 @@ test('C7: itens inválidos da lista são ignorados', () => {
     null,
     undefined,
     5,
-    'Mouse sem fio Pro',
+    'x',
     {},
-    { product: 5 },
-    { product: null },
+    { produtoId: '2' },
+    { produtoId: null },
     ,
-    { product: 'Mouse sem fio Pro' },
+    { produtoId: 2 },
   ];
   assert.doesNotThrow(() => contarMovimentacoes(itens, mouse(3)));
   assert.equal(contarMovimentacoes(itens, mouse(3)), 1);
-  assert.equal(contarMovimentacoes(itens, { name: '5' }), 0);
+  assert.equal(contarMovimentacoes(itens, { id: 5 }), 0);
 });
 
 test('C8: pureza: não altera movimentações, lista nem produto congelados', () => {
@@ -719,7 +737,7 @@ test('C8: pureza: não altera movimentações, lista nem produto congelados', ()
 
 test('C9: volume (10 000 movimentações) e retorno sempre inteiro seguro >= 0', () => {
   const muitas = Array.from({ length: 10000 }, () => ({
-    product: 'Mouse sem fio Pro',
+    produtoId: 2,
   }));
   assert.equal(contarMovimentacoes(muitas, mouse(3)), 10000);
   const amostra = [
@@ -734,4 +752,713 @@ test('C9: volume (10 000 movimentações) e retorno sempre inteiro seguro >= 0',
   for (const r of amostra) {
     assert.ok(Number.isSafeInteger(r) && r >= 0, String(r));
   }
+});
+
+// ---------------------------------------------------------------------------
+// Issue #5: vínculo da movimentação pelo id do produto e migração v14 -> v15
+// ---------------------------------------------------------------------------
+
+const PRODUTOS_EXEMPLO = [
+  {
+    id: 1,
+    name: 'Notebook Slim 14',
+    sku: 'INF-101',
+    category: 'Informática',
+    price: 2899.9,
+    stock: 7,
+  },
+  {
+    id: 2,
+    name: 'Mouse sem fio Pro',
+    sku: 'ACE-202',
+    category: 'Acessórios',
+    price: 89.9,
+    stock: 3,
+  },
+  {
+    id: 3,
+    name: 'Teclado compacto',
+    sku: 'ACE-203',
+    category: 'Acessórios',
+    price: 159.9,
+    stock: 12,
+  },
+  {
+    id: 4,
+    name: 'Caderno executivo A5',
+    sku: 'ESC-104',
+    category: 'Escritório',
+    price: 27.5,
+    stock: 4,
+  },
+  {
+    id: 5,
+    name: 'Monitor LED 24',
+    sku: 'INF-105',
+    category: 'Informática',
+    price: 829.0,
+    stock: 2,
+  },
+  {
+    id: 6,
+    name: 'Caneta gel azul',
+    sku: 'ESC-106',
+    category: 'Escritório',
+    price: 7.9,
+    stock: 28,
+  },
+  {
+    id: 7,
+    name: 'Hub USB-C',
+    sku: 'ACE-207',
+    category: 'Acessórios',
+    price: 119.0,
+    stock: 5,
+  },
+  {
+    id: 8,
+    name: 'Webcam Full HD',
+    sku: 'INF-108',
+    category: 'Informática',
+    price: 249.0,
+    stock: 0,
+  },
+];
+const MOV_V14 = (id, product, type, quantity, note, date) => ({
+  id,
+  product,
+  type,
+  quantity,
+  note,
+  date,
+});
+const V14_EXEMPLO = {
+  products: PRODUTOS_EXEMPLO,
+  movements: [
+    MOV_V14(
+      1,
+      'Mouse sem fio Pro',
+      'saida',
+      2,
+      'Venda balcão',
+      '2026-11-18T10:05:00',
+    ),
+    MOV_V14(
+      2,
+      'Caneta gel azul',
+      'entrada',
+      12,
+      'Reposição',
+      '2026-11-18T11:20:00',
+    ),
+    MOV_V14(
+      3,
+      'Monitor LED 24',
+      'saida',
+      1,
+      'Pedido 387',
+      '2026-11-19T14:40:00',
+    ),
+  ],
+};
+const V15_EXEMPLO = {
+  products: PRODUTOS_EXEMPLO,
+  movements: [
+    {
+      id: 1,
+      produtoId: 2,
+      type: 'saida',
+      quantity: 2,
+      note: 'Venda balcão',
+      date: '2026-11-18T10:05:00',
+    },
+    {
+      id: 2,
+      produtoId: 6,
+      type: 'entrada',
+      quantity: 12,
+      note: 'Reposição',
+      date: '2026-11-18T11:20:00',
+    },
+    {
+      id: 3,
+      produtoId: 5,
+      type: 'saida',
+      quantity: 1,
+      note: 'Pedido 387',
+      date: '2026-11-19T14:40:00',
+    },
+  ],
+  proximoIdProduto: 9,
+  proximoIdMovimentacao: 4,
+};
+const prod = (id, name) => ({
+  id,
+  name,
+  sku: `SKU-${id}`,
+  category: 'Informática',
+  price: 10,
+  stock: 1,
+});
+const V14_CASOS = {
+  products: [
+    prod(1, 'Notebook Slim 14'),
+    prod(2, 'Mouse sem fio Pro'),
+    prod(5, 'Monitor LED 24'),
+    prod(9, 'Cabo HDMI'),
+    prod(10, 'Cabo HDMI'),
+  ],
+  movements: [
+    MOV_V14(
+      1,
+      'Mouse sem fio Pro',
+      'saida',
+      2,
+      'Venda balcão',
+      '2026-11-18T10:05:00',
+    ),
+    MOV_V14(
+      2,
+      'Caneta gel azul',
+      'entrada',
+      12,
+      'Reposição',
+      '2026-11-18T11:20:00',
+    ),
+    MOV_V14(
+      3,
+      'Monitor LED 24',
+      'saida',
+      1,
+      'Pedido 387',
+      '2026-11-19T14:40:00',
+    ),
+    MOV_V14(4, 'Cabo HDMI', 'entrada', 3, '', '2026-11-20T09:00:00.000Z'),
+    MOV_V14(
+      7,
+      'Notebook Slim 14',
+      'entrada',
+      1,
+      '',
+      '2026-11-21T09:00:00.000Z',
+    ),
+  ],
+};
+
+function congelarFundo(x) {
+  if (x !== null && typeof x === 'object' && !Object.isFrozen(x)) {
+    Object.freeze(x);
+    for (const k of Object.keys(x)) congelarFundo(x[k]);
+  }
+  return x;
+}
+
+test('M1 (T5.4): dados de exemplo da v1.4 migram para o V15_EXEMPLO sem perda', () => {
+  const r = migrarV14paraV15(V14_EXEMPLO);
+  assert.equal(r.ok, true);
+  assert.deepStrictEqual(r.dados, V15_EXEMPLO);
+  assert.deepStrictEqual(r.relatorio, {
+    produtos: 8,
+    movimentacoes: 3,
+    vinculadas: 3,
+    nomeInexistente: 0,
+    nomeRepetido: 0,
+  });
+});
+
+test('M2 (T5.4): tabela de casos: nome único liga ao id, inexistente e repetido ficam sem vínculo', () => {
+  const esperado = {
+    ok: true,
+    dados: {
+      products: [
+        prod(1, 'Notebook Slim 14'),
+        prod(2, 'Mouse sem fio Pro'),
+        prod(5, 'Monitor LED 24'),
+        prod(9, 'Cabo HDMI'),
+        prod(10, 'Cabo HDMI'),
+      ],
+      movements: [
+        {
+          id: 1,
+          produtoId: 2,
+          type: 'saida',
+          quantity: 2,
+          note: 'Venda balcão',
+          date: '2026-11-18T10:05:00',
+        },
+        {
+          id: 2,
+          produtoId: null,
+          produtoNome: 'Caneta gel azul',
+          semVinculo: 'nome-inexistente',
+          type: 'entrada',
+          quantity: 12,
+          note: 'Reposição',
+          date: '2026-11-18T11:20:00',
+        },
+        {
+          id: 3,
+          produtoId: 5,
+          type: 'saida',
+          quantity: 1,
+          note: 'Pedido 387',
+          date: '2026-11-19T14:40:00',
+        },
+        {
+          id: 4,
+          produtoId: null,
+          produtoNome: 'Cabo HDMI',
+          semVinculo: 'nome-repetido',
+          type: 'entrada',
+          quantity: 3,
+          note: '',
+          date: '2026-11-20T09:00:00.000Z',
+        },
+        {
+          id: 7,
+          produtoId: 1,
+          type: 'entrada',
+          quantity: 1,
+          note: '',
+          date: '2026-11-21T09:00:00.000Z',
+        },
+      ],
+      proximoIdProduto: 11,
+      proximoIdMovimentacao: 8,
+    },
+    relatorio: {
+      produtos: 5,
+      movimentacoes: 5,
+      vinculadas: 3,
+      nomeInexistente: 1,
+      nomeRepetido: 1,
+    },
+  };
+  assert.deepStrictEqual(migrarV14paraV15(V14_CASOS), esperado);
+});
+
+test('M3: igualdade exata do nome (sem trim, sensível a maiúsculas)', () => {
+  const variantes = [
+    'mouse sem fio pro',
+    ' Mouse sem fio Pro',
+    'Mouse sem fio Pro ',
+    'MOUSE SEM FIO PRO',
+  ];
+  const r = migrarV14paraV15({
+    products: [prod(2, 'Mouse sem fio Pro')],
+    movements: variantes.map((v, i) => MOV_V14(i + 1, v, 'saida', 1, '', 'x')),
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.dados.movements.length, variantes.length);
+  r.dados.movements.forEach((m, i) => {
+    assert.equal(m.produtoId, null, variantes[i]);
+    assert.equal(m.semVinculo, 'nome-inexistente', variantes[i]);
+    assert.equal(m.produtoNome, variantes[i]);
+  });
+  assert.equal(r.relatorio.nomeInexistente, 4);
+  assert.equal(r.relatorio.vinculadas, 0);
+});
+
+test('M4 (T5.3): nome repetido não é ligado a nenhum dos produtos', () => {
+  const r = migrarV14paraV15({
+    products: [
+      prod(3, 'Cabo HDMI'),
+      prod(4, 'Cabo HDMI'),
+      prod(6, 'Cabo HDMI'),
+    ],
+    movements: [MOV_V14(1, 'Cabo HDMI', 'entrada', 1, '', 'x')],
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.dados.movements[0].produtoId, null);
+  assert.equal(r.dados.movements[0].semVinculo, 'nome-repetido');
+  assert.equal(r.dados.movements[0].produtoNome, 'Cabo HDMI');
+  assert.equal(r.relatorio.nomeRepetido, 1);
+  assert.equal(r.relatorio.vinculadas, 0);
+});
+
+test('M5: copia só os campos conhecidos presentes da movimentação e todos os campos do produto', () => {
+  const r = migrarV14paraV15({
+    products: [{ ...prod(2, 'Mouse sem fio Pro'), ativo: true }],
+    movements: [
+      {
+        id: 1,
+        product: 'Mouse sem fio Pro',
+        type: 'saida',
+        quantity: 1,
+        foo: 'x',
+      },
+    ],
+  });
+  assert.equal(r.ok, true);
+  assert.deepStrictEqual(r.dados.movements[0], {
+    id: 1,
+    produtoId: 2,
+    type: 'saida',
+    quantity: 1,
+  });
+  assert.equal(r.dados.products[0].ativo, true);
+});
+
+test('M6: listas vazias migram com contadores 1 e 1 e relatório zerado', () => {
+  const r = migrarV14paraV15({ products: [], movements: [] });
+  assert.equal(r.ok, true);
+  assert.equal(r.dados.proximoIdProduto, 1);
+  assert.equal(r.dados.proximoIdMovimentacao, 1);
+  assert.deepStrictEqual(r.relatorio, {
+    produtos: 0,
+    movimentacoes: 0,
+    vinculadas: 0,
+    nomeInexistente: 0,
+    nomeRepetido: 0,
+  });
+});
+
+test('M7: formas inválidas da v1.4 recusam tudo, sem lançar', () => {
+  const b = () => ({
+    products: [prod(1, 'A')],
+    movements: [MOV_V14(1, 'A', 'saida', 1, '', 'x')],
+  });
+  const casos = {
+    'raiz null': null,
+    'raiz undefined': undefined,
+    'raiz 5': 5,
+    "raiz 'x'": 'x',
+    'raiz []': [],
+    'raiz {}': {},
+    'products string': { products: 'x', movements: [] },
+    'movements string': { products: [], movements: 'x' },
+    'produto null': { products: [null], movements: [] },
+    "produto id '1'": {
+      products: [{ ...prod(1, 'A'), id: '1' }],
+      movements: [],
+    },
+    'produto id 0': { products: [{ ...prod(1, 'A'), id: 0 }], movements: [] },
+    'produto id -1': { products: [{ ...prod(1, 'A'), id: -1 }], movements: [] },
+    'produto id 1.5': {
+      products: [{ ...prod(1, 'A'), id: 1.5 }],
+      movements: [],
+    },
+    'produto sem id': {
+      products: [(({ id, ...resto }) => resto)(prod(1, 'A'))],
+      movements: [],
+    },
+    'produtos com id repetido': {
+      products: [prod(1, 'A'), prod(1, 'B')],
+      movements: [],
+    },
+    'produto name 5': {
+      products: [{ ...prod(1, 'A'), name: 5 }],
+      movements: [],
+    },
+    'produto sem sku': {
+      products: [(({ sku, ...resto }) => resto)(prod(1, 'A'))],
+      movements: [],
+    },
+    'movimentação null': { ...b(), movements: [null] },
+    'movimentação sem id': { ...b(), movements: [{ product: 'A' }] },
+    'movimentações com id repetido': {
+      ...b(),
+      movements: [
+        MOV_V14(1, 'A', 'saida', 1, '', 'x'),
+        MOV_V14(1, 'A', 'saida', 1, '', 'x'),
+      ],
+    },
+    'movimentação product 5': { ...b(), movements: [{ id: 1, product: 5 }] },
+    'movimentação sem product': { ...b(), movements: [{ id: 1 }] },
+    // eslint-disable-next-line no-sparse-arrays
+    'produtos esparso': { products: [, ,], movements: [] },
+  };
+  for (const [nome, entrada] of Object.entries(casos)) {
+    let r;
+    assert.doesNotThrow(() => {
+      r = migrarV14paraV15(entrada);
+    }, nome);
+    assert.equal(r.ok, false, nome);
+    assert.ok(typeof r.erro === 'string' && r.erro.length > 0, nome);
+  }
+});
+
+test('M8: pureza: não altera a entrada congelada e a saída não compartilha objetos', () => {
+  const entrada = congelarFundo(structuredClone(V14_CASOS));
+  const antes = structuredClone(entrada);
+  let r;
+  assert.doesNotThrow(() => {
+    r = migrarV14paraV15(entrada);
+  });
+  assert.deepStrictEqual(entrada, antes);
+  assert.notStrictEqual(r.dados.products[0], entrada.products[0]);
+  r.dados.products[0].name = 'Mudou';
+  assert.equal(entrada.products[0].name, 'Notebook Slim 14');
+  assert.deepStrictEqual(migrarV14paraV15(entrada), migrarV14paraV15(entrada));
+});
+
+test('M9: invariante: a saída da migração passa em validarDadosV15 sem mudar', () => {
+  for (const v14 of [V14_EXEMPLO, V14_CASOS, { products: [], movements: [] }]) {
+    const r = migrarV14paraV15(v14);
+    assert.equal(r.ok, true);
+    const v = validarDadosV15(r.dados);
+    assert.equal(v.ok, true);
+    assert.deepStrictEqual(v.dados, r.dados);
+  }
+});
+
+test('M10: volume: 5 000 produtos e 20 000 movimentações sem estourar a pilha', () => {
+  const products = [];
+  for (let i = 1; i <= 5000; i += 1) products.push(prod(i, `P${i}`));
+  const movements = [];
+  for (let i = 1; i <= 20000; i += 1) {
+    movements.push(MOV_V14(i, `P${(i % 5000) + 1}`, 'entrada', 1, '', 'x'));
+  }
+  let r;
+  assert.doesNotThrow(() => {
+    r = migrarV14paraV15({ products, movements });
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.relatorio.vinculadas, 20000);
+  assert.equal(r.dados.proximoIdProduto, 5001);
+  assert.equal(r.dados.proximoIdMovimentacao, 20001);
+});
+
+test('M11: a saída sobrevive a JSON.stringify/parse sem mudar', () => {
+  const r = migrarV14paraV15(V14_CASOS);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r.dados)), r.dados);
+});
+
+test('VD1: dados v15 válidos voltam iguais', () => {
+  const r = validarDadosV15(V15_EXEMPLO);
+  assert.equal(r.ok, true);
+  assert.deepStrictEqual(r.dados, V15_EXEMPLO);
+});
+
+test('VD2: contador ausente ou inválido é recalculado pelo maior id usado', () => {
+  for (const valor of [undefined, '20', 0, -1, 1.5, null]) {
+    const entrada = { products: [prod(1, 'A'), prod(9, 'B')], movements: [] };
+    if (valor !== undefined) {
+      entrada.proximoIdProduto = valor;
+      entrada.proximoIdMovimentacao = valor;
+    }
+    const r = validarDadosV15(entrada);
+    assert.equal(r.ok, true, String(valor));
+    assert.equal(r.dados.proximoIdProduto, 10, String(valor));
+    assert.equal(r.dados.proximoIdMovimentacao, 1, String(valor));
+  }
+});
+
+test('VD3 (D10): o piso do contador de produto considera o produtoId das movimentações', () => {
+  const r = validarDadosV15({
+    products: [prod(1, 'A')],
+    movements: [
+      { id: 3, produtoId: 8, type: 'saida', quantity: 1, note: '', date: 'x' },
+    ],
+    proximoIdProduto: 2,
+    proximoIdMovimentacao: 2,
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.dados.proximoIdProduto, 9);
+  assert.equal(r.dados.proximoIdMovimentacao, 4);
+});
+
+test('VD4: contadores gravados maiores que o usado são respeitados', () => {
+  const r = validarDadosV15({
+    ...V15_EXEMPLO,
+    proximoIdProduto: 20,
+    proximoIdMovimentacao: 30,
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.dados.proximoIdProduto, 20);
+  assert.equal(r.dados.proximoIdMovimentacao, 30);
+});
+
+test('VD5: formas inválidas da v15 são recusadas, sem lançar', () => {
+  const mov = (extra) => ({
+    type: 'saida',
+    quantity: 1,
+    note: '',
+    date: 'x',
+    ...extra,
+  });
+  const base = (movements) => ({ products: [prod(1, 'A')], movements });
+  const casos = {
+    'raiz null': null,
+    'raiz []': [],
+    "raiz 'x'": 'x',
+    'products não array': { products: 'x', movements: [] },
+    'produto null': { products: [null], movements: [] },
+    "produto id '1'": {
+      products: [{ ...prod(1, 'A'), id: '1' }],
+      movements: [],
+    },
+    'produto id repetido': {
+      products: [prod(1, 'A'), prod(1, 'B')],
+      movements: [],
+    },
+    'produto name 5': {
+      products: [{ ...prod(1, 'A'), name: 5 }],
+      movements: [],
+    },
+    'produto sem sku': {
+      products: [(({ sku, ...resto }) => resto)(prod(1, 'A'))],
+      movements: [],
+    },
+    'movements não array': { products: [], movements: 'x' },
+    'movimentação null': base([null]),
+    "movimentação id '1'": base([mov({ id: '1', produtoId: 1 })]),
+    'movimentação id repetido': base([
+      mov({ id: 1, produtoId: 1 }),
+      mov({ id: 1, produtoId: 1 }),
+    ]),
+    'movimentação sem id': base([mov({ produtoId: 1 })]),
+    "produtoId '2'": base([mov({ id: 1, produtoId: '2' })]),
+    'produtoId 0': base([mov({ id: 1, produtoId: 0 })]),
+    'produtoId -1': base([mov({ id: 1, produtoId: -1 })]),
+    'produtoId 2.5': base([mov({ id: 1, produtoId: 2.5 })]),
+    'produtoId ausente': base([mov({ id: 1 })]),
+    'null sem produtoNome': base([{ id: 1, produtoId: null }]),
+    "semVinculo 'x'": base([
+      { id: 1, produtoId: null, produtoNome: 'A', semVinculo: 'x' },
+    ]),
+    'null sem semVinculo': base([{ id: 1, produtoId: null, produtoNome: 'A' }]),
+    'formato v14': base([
+      { id: 1, product: 'Mouse sem fio Pro', type: 'saida', quantity: 1 },
+    ]),
+  };
+  for (const [nome, entrada] of Object.entries(casos)) {
+    let r;
+    assert.doesNotThrow(() => {
+      r = validarDadosV15(entrada);
+    }, nome);
+    assert.equal(r.ok, false, nome);
+    assert.ok(typeof r.erro === 'string' && r.erro.length > 0, nome);
+  }
+});
+
+test('VD6 (EV11): preço, estoque e categoria fora do domínio não são exigidos', () => {
+  const r = validarDadosV15({
+    products: [
+      { ...prod(1, 'A'), price: 'abc' },
+      { ...prod(2, 'B'), price: null },
+      { ...prod(3, 'C'), stock: '3' },
+      (({ category, ...resto }) => resto)(prod(4, 'D')),
+    ],
+    movements: [],
+  });
+  assert.equal(r.ok, true);
+});
+
+test('VD7: pureza: entrada congelada intacta, raiz nova, mesmas listas e chave extra descartada', () => {
+  const entrada = congelarFundo({ ...structuredClone(V15_EXEMPLO), foo: 1 });
+  const antes = structuredClone(entrada);
+  let r;
+  assert.doesNotThrow(() => {
+    r = validarDadosV15(entrada);
+  });
+  assert.equal(r.ok, true);
+  assert.deepStrictEqual(entrada, antes);
+  assert.notStrictEqual(r.dados, entrada);
+  assert.strictEqual(r.dados.products, entrada.products);
+  assert.equal('foo' in r.dados, false);
+});
+
+test('VD8: movimentação com produtoId sem produto correspondente é aceita', () => {
+  const r = validarDadosV15({
+    products: [prod(1, 'A')],
+    movements: [
+      { id: 1, produtoId: 8, type: 'saida', quantity: 1, note: '', date: 'x' },
+    ],
+  });
+  assert.equal(r.ok, true);
+});
+
+test('PM1 (T5.1): o nome exibido é o atual do produto, achado pelo id', () => {
+  assert.deepStrictEqual(
+    produtoDaMovimentacao({ produtoId: 2 }, [{ id: 2, name: 'Mouse Gamer' }]),
+    {
+      vinculado: true,
+      nome: 'Mouse Gamer',
+    },
+  );
+});
+
+test('PM2 (T5.2): produto excluído aparece como "Produto removido" com o id', () => {
+  assert.deepStrictEqual(
+    produtoDaMovimentacao({ produtoId: 8 }, PRODUTOS_EXEMPLO.slice(0, 7)),
+    {
+      vinculado: false,
+      rotulo: 'Produto removido',
+      detalhe: 'id 8',
+    },
+  );
+});
+
+test('PM3: o id é comparado com igualdade estrita e tipo inteiro', () => {
+  for (const produtoId of ['2', [2], true, 2.5]) {
+    const r = produtoDaMovimentacao({ produtoId }, PRODUTOS_EXEMPLO);
+    assert.equal(r.vinculado, false, String(produtoId));
+  }
+});
+
+test('PM4: movimentação migrada sem vínculo mostra o rótulo e o nome registrado', () => {
+  assert.deepStrictEqual(
+    produtoDaMovimentacao(
+      {
+        produtoId: null,
+        produtoNome: 'Caneta gel azul',
+        semVinculo: 'nome-inexistente',
+      },
+      PRODUTOS_EXEMPLO,
+    ),
+    {
+      vinculado: false,
+      rotulo: 'Produto removido',
+      detalhe: 'nome registrado: Caneta gel azul',
+    },
+  );
+  assert.deepStrictEqual(
+    produtoDaMovimentacao(
+      {
+        produtoId: null,
+        produtoNome: 'Cabo HDMI',
+        semVinculo: 'nome-repetido',
+      },
+      PRODUTOS_EXEMPLO,
+    ),
+    {
+      vinculado: false,
+      rotulo: 'Produto não identificado',
+      detalhe: 'nome registrado: Cabo HDMI',
+    },
+  );
+});
+
+test('PM5: entradas inválidas nunca lançam e não vinculam', () => {
+  for (const movimento of [null, undefined, 5, 'x']) {
+    let r;
+    assert.doesNotThrow(() => {
+      r = produtoDaMovimentacao(movimento, PRODUTOS_EXEMPLO);
+    }, String(movimento));
+    assert.equal(r.vinculado, false, String(movimento));
+  }
+  for (const produtos of [null, 'x', [null, 5]]) {
+    let r;
+    assert.doesNotThrow(() => {
+      r = produtoDaMovimentacao({ produtoId: 2 }, produtos);
+    }, String(produtos));
+    assert.equal(r.vinculado, false, String(produtos));
+  }
+});
+
+test('PM6: o nome é devolvido cru, sem escape de HTML', () => {
+  const r = produtoDaMovimentacao({ produtoId: 2 }, [
+    { id: 2, name: '<b>X</b>' },
+  ]);
+  assert.equal(r.nome, '<b>X</b>');
+});
+
+test('PM7: pureza: entradas congeladas não lançam e ficam intactas', () => {
+  const movimento = congelarFundo({ produtoId: 2 });
+  const produtos = congelarFundo(structuredClone(PRODUTOS_EXEMPLO));
+  const antes = structuredClone(produtos);
+  assert.doesNotThrow(() => produtoDaMovimentacao(movimento, produtos));
+  assert.deepStrictEqual(movimento, { produtoId: 2 });
+  assert.deepStrictEqual(produtos, antes);
 });

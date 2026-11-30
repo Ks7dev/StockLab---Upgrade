@@ -8,7 +8,7 @@ Versão documentada: StockLab v1.4 (app.js 65 linhas, index.html 54 linhas, styl
 > seção 3.3 foram atualizados. A issue #2 corrigiu D3: R22 e a seção D3 foram atualizadas (o card "Valor em estoque" agora soma preço × quantidade
 > com `calcularValorEmEstoque`, em `regras.js`). A issue #3 corrigiu D2 e D6: R06 e R11, as seções D2 e D6 e a seção 6 foram atualizadas (a edição grava o
 > preço; o preço é validado por `validarPreco`, em `regras.js`; produto excluído em outra aba mostra "Produto não encontrado" sem gravar). A issue #4 corrigiu D4: R12 e as seções D4,
-> D5 e D6 foram atualizadas ("Excluir" abre uma confirmação; o aviso de movimentações usa `contarMovimentacoes`, em `regras.js`). As referências `Lnn` são da v1.4 original (commit `ceb1b68`), pois o `app.js` foi reformatado com Prettier.
+> D5 e D6 foram atualizadas ("Excluir" abre uma confirmação; o aviso de movimentações usa `contarMovimentacoes`, em `regras.js`). A issue #5 corrigiu D5 e D10: R01, R02, R03, R10, R12 e R18, as seções D4, D5 e D10, a matriz e as constantes foram atualizadas (a movimentação guarda o `produtoId`; o histórico mostra o nome atual, ou "Produto removido"; os ids não são reaproveitados; os dados da v1.4 são migrados para a chave `stocklab.demo.v15`; dados ilegíveis não deixam a tela em branco). As referências `Lnn` são da v1.4 original (commit `ceb1b68`), pois o `app.js` foi reformatado com Prettier.
 
 Este documento é o ponto único de verdade das regras de negócio e dos defeitos do StockLab v1.4. Os demais
 documentos de `docs/codigo/` apenas referenciam os IDs `R..` (regras) e `D..` (defeitos) definidos aqui.
@@ -41,14 +41,14 @@ formato `app.js L53` e `index.html L51`; para o CSS (uma linha só) usa-se o sel
 
 | Status | Quantidade | Regras |
 |---|---|---|
-| Correto | 19 | R01, R05, R06, R07, R11, R13, R14, R15, R16, R17, R20, R21, R22, R23, R25, R26, R27, R28, R29 |
-| Defeituoso | 1 | R18 |
-| Limitação | 8 | R02, R03, R04, R08, R10, R12, R19, R24 |
+| Correto | 22 | R01, R05, R06, R07, R10, R11, R12, R13, R14, R15, R16, R17, R18, R20, R21, R22, R23, R25, R26, R27, R28, R29 |
+| Defeituoso | 0 | — |
+| Limitação | 6 | R02, R03, R04, R08, R19, R24 |
 | Ausente | 1 | R09 |
 | **Total** | **29** | |
 
 Observações de classificação: R26 carrega ressalva ("correto / limitação por D12") e foi contada como Correto.
-Na v1.5 (issue #1), R15 passou a efetiva e R17 passou de Defeituoso a Correto (D1 corrigido). Na v1.5 (issue #2), R22 passou de Defeituoso a Correto (D3 corrigido). Na v1.5 (issue #3), R06 passou de Limitação a Correto e R11 passou de Defeituoso a Correto (D2 e D6 corrigidos). Na v1.5 (issue #4), R12 passou de Defeituoso a Limitação (D4 corrigido; D5 continua pendente, issue #5).
+Na v1.5 (issue #1), R15 passou a efetiva e R17 passou de Defeituoso a Correto (D1 corrigido). Na v1.5 (issue #2), R22 passou de Defeituoso a Correto (D3 corrigido). Na v1.5 (issue #3), R06 passou de Limitação a Correto e R11 passou de Defeituoso a Correto (D2 e D6 corrigidos). Na v1.5 (issue #4), R12 passou de Defeituoso a Limitação (D4 corrigido; D5 continuava pendente). Na v1.5 (issue #5), R10, R12 e R18 passaram a Correto (D5 e D10 corrigidos); R01, R02 e R03 continuam com o status anterior, com o texto atualizado.
 
 Defeitos com cartão no plano v1.5 (ver [plano-v1.5.md](../plano-v1.5.md)):
 
@@ -58,9 +58,10 @@ Defeitos com cartão no plano v1.5 (ver [plano-v1.5.md](../plano-v1.5.md)):
 | D2 | Edição não grava o preço | #3 (**corrigido na v1.5**) |
 | D3 | "Valor em estoque" soma só os preços unitários | #2 (**corrigido na v1.5**) |
 | D4 | Exclusão de produto sem confirmação | #4 (**corrigido na v1.5**) |
-| D5 | Movimentação referencia o produto pelo nome | #5 |
+| D5 | Movimentação referencia o produto pelo nome | #5 (**corrigido na v1.5**) |
+| D10 | IDs por `max+1` podem ser reutilizados | #5 (**corrigido na v1.5**, junto com D5) |
 
-D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D7 a D14 não têm cartão (o plano os deixa fora do escopo ou não os menciona).
+D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D10 não tinha cartão próprio; a issue #5 o corrigiu junto com D5, porque o vínculo por id exige que os ids não sejam reaproveitados. D7, D8, D9 e D11 a D14 não têm cartão (o plano os deixa fora do escopo ou não os menciona).
 
 ## 3. Regras por domínio
 
@@ -68,9 +69,12 @@ D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D7 a D14 não têm 
 
 ### R01 — Persistência em `localStorage`
 
-**Regra implementada:** os dados ficam em `localStorage['stocklab.demo.v14']`, serializados como JSON `{products, movements}`.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D5: nova chave `stocklab.demo.v15`.** Os dados ficam em `localStorage['stocklab.demo.v15']`, como JSON `{products, movements, proximoIdProduto, proximoIdMovimentacao}` (os dois contadores resolvem D10). A chave `stocklab.demo.v14` é só **lida**, uma vez, para migrar; o código **nunca** a grava nem a apaga (ela fica como cópia de segurança). A chave `stocklab.demo.v15.corrompido` recebe uma cópia literal do texto da v15 quando ele não pôde ser lido (R02).
 
-**Código:** `app.js` L4 e L29.
+**Regra implementada (v1.5):** os dados ficam em `localStorage['stocklab.demo.v15']`, serializados como JSON `{products, movements, proximoIdProduto, proximoIdMovimentacao}`. Constantes `KEY`, `KEY_V14` e `KEY_CORROMPIDO` em `app.js`; `persist` grava só `KEY`.
+
+**Histórico (v1.4):** os dados ficavam em `localStorage['stocklab.demo.v14']`, como JSON `{products, movements}`. Código `app.js` L4 e L29 (v1.4).
 
 ```js
 const KEY = 'stocklab.demo.v14';
@@ -81,10 +85,14 @@ const persist = () => {try {localStorage.setItem(KEY,JSON.stringify(data));}catc
 
 ### R02 — Carga: usa o salvo ou recai na demonstração
 
-**Regra implementada:** na carga, usa o objeto salvo se `products` e `movements` existirem (verificação de valor "truthy").
-Se não existir, ou se o `JSON.parse` falhar, usa `initialData()` sem avisar o usuário. O conteúdo não tem os tipos validados.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D5: a carga valida a forma, migra a v1.4 e avisa.** A carga (`carregar`, em `app.js`) segue este fluxo: (1) se a v15 existe e passa em `validarDadosV15` (`regras.js`), usa-a, sem aviso e sem gravar; (2) se a v15 existe e é ilegível (JSON inválido ou fora do formato), copia o texto para `stocklab.demo.v15.corrompido`, abre com os dados de exemplo e mostra o aviso "Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo." (se a cópia falhar: "Os dados salvos neste navegador não puderam ser lidos. O StockLab abriu com os dados de exemplo."); a carga **não** sobrescreve a v15 ilegível, só a primeira ação do usuário grava; (3) se não há v15, mas há v1.4, `migrarV14paraV15` converte os dados (ver D5 e [modelo-de-dados.md](modelo-de-dados.md) §4.1), grava a v15 uma vez e mostra "Os dados da versão 1.4 foram atualizados para a versão 1.5." (com a contagem das movimentações sem produto, se houver); (4) se a v1.4 é ilegível, abre com os dados de exemplo, mostra "Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo." e não grava nada; (5) sem nenhuma das chaves, abre com os dados de exemplo sem gravar. Toda releitura durante o uso (`readStorage`, usada por `syncFromStorage` e pelo evento `storage`) também valida; se a v15 estiver ilegível, mantém o que está em memória.
 
-**Código:** `app.js` L27–L28.
+**Regra implementada (v1.5):** a carga usa a v15 quando ela passa em `validarDadosV15`: raiz objeto; `products` com `id` inteiro > 0 único, `name` e `sku` em texto; `movements` com `id` inteiro > 0 único e `produtoId` inteiro > 0 (ou `null` com `produtoNome` e `semVinculo`). Os contadores de id são normalizados (R10). **Não** são validados preço, estoque, categoria, tipo, quantidade, observação nem data (continua Limitação: um preço fora do domínio é aceito; a #5 não saneia preços).
+
+**Código:** `carregar`, `interpretar`, `readStorage` (`app.js`) e `validarDadosV15`, `migrarV14paraV15` (`regras.js`).
+
+**Histórico (v1.4):** na carga, usava o objeto salvo se `products` e `movements` existissem (verificação de valor "truthy"). Se não existisse, ou se o `JSON.parse` falhasse, usava `initialData()` sem avisar o usuário. O conteúdo não tinha os tipos validados. Código `app.js` L27–L28 (v1.4).
 
 ```js
 try { const saved = JSON.parse(localStorage.getItem(KEY)); data = saved?.products && saved?.movements ? saved : initialData(); }
@@ -94,15 +102,19 @@ catch { data = initialData(); }
 **Status:** Limitação. **Defeito relacionado:** nenhum. **UC afetado:** UC-01, UC-12.
 
 > [!NOTE]
-> **Comportamento atual**
-> `app.js` L27: um JSON válido com `products` e `movements` de formato errado (por exemplo, texto em vez de lista) é aceito
-> como está; o erro só apareceria depois, ao renderizar. Dados corrompidos que não são JSON válido caem silenciosamente na demonstração.
+> **Histórico (v1.4)**
+> `app.js` L27 (v1.4): um JSON válido com `products` e `movements` de formato errado (por exemplo, texto em vez de lista) era aceito
+> como estava; o erro só aparecia depois, ao renderizar (tela em branco). Dados corrompidos que não eram JSON válido caíam silenciosamente na demonstração
+> e eram sobrescritos na primeira gravação. Na v1.5 (issue #5): a forma é validada, há aviso e a cópia `.corrompido`. Continua Limitação porque preço, estoque e tipo não são validados.
 
 ### R03 — A carga não grava
 
-**Regra implementada:** abrir a aplicação só lê. A demonstração só é gravada no `localStorage` depois da primeira ação que chama `persist()`.
+> [!NOTE]
+> **Atualizado na v1.5 (issue #5) — D5: duas exceções controladas.** (1) A **migração** da v1.4 grava a v15 **uma única vez**, no fim da carga (`persist()` antes do `render()` final); se a gravação falhar, aparece o aviso de falha de `persist` e a migração roda de novo na próxima carga. (2) A cópia `stocklab.demo.v15.corrompido` é gravada na carga quando a v15 está ilegível (R02). Fora isso, abrir a aplicação continua só lendo: os dados de exemplo (sem nenhuma chave, v14 ilegível ou v15 ilegível) só são gravados depois da primeira ação que chama `persist()`.
 
-**Código:** `app.js` L64 (a carga termina em `render()`, sem `persist()`).
+**Regra implementada:** abrir a aplicação só lê, exceto a migração e a cópia `.corrompido` (nota acima). A demonstração só é gravada no `localStorage` depois da primeira ação que chama `persist()`.
+
+**Código:** fim de `app.js` (bloco "Fim da carga (issue #5)"). Na v1.4: `app.js` L64 (a carga terminava em `render()`, sem `persist()`).
 
 ```js
 render();
@@ -200,16 +212,21 @@ $('input-category').value=p?.category??'Informática';
 
 ### R10 — Novo id é o maior id atual mais 1
 
-**Regra implementada:** produtos (L50) e movimentações (L53) recebem `max(id) + 1`; lista vazia gera id 1.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D10: ids nunca reaproveitados.** O objeto salvo guarda dois contadores, `proximoIdProduto` e `proximoIdMovimentacao`. Novo produto: `id = data.proximoIdProduto` e o contador sobe 1; nova movimentação: idem. Excluir não decrementa nada. Na carga, `validarDadosV15` aplica um piso: `proximoIdProduto = max(gravado válido, maior id de produto + 1, maior produtoId das movimentações + 1)` e `proximoIdMovimentacao = max(gravado válido, maior id de movimentação + 1)`; um contador ausente, inválido ou **menor** que o usado nunca vence.
 
-**Código:** `app.js` L50 e L53.
+**Regra implementada (v1.5):** `saveProduct` e `saveMovement` usam os contadores; "Restaurar dados" volta os contadores a 9 e 4 junto com os dados de exemplo.
+
+**Código:** `saveProduct`, `saveMovement` (`app.js`) e `validarDadosV15` (`regras.js`).
+
+**Histórico (v1.4):** produtos (L50) e movimentações (L53) recebiam `max(id) + 1`; lista vazia gerava id 1. Código `app.js` L50 e L53 (v1.4).
 
 ```js
 id:Math.max(0,...data.products.map(p=>p.id))+1
 id:Math.max(0,...data.movements.map(m=>m.id))+1
 ```
 
-**Status:** Limitação. **Defeito relacionado:** D10. **UC afetado:** UC-04, UC-07.
+**Status:** Correto (v1.5). **Defeito relacionado:** D10 (corrigido). **UC afetado:** UC-04, UC-07.
 
 ### R11 — Edição grava todos os campos, inclusive o preço
 
@@ -241,19 +258,22 @@ if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}
 > `app.js` L50: `if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}` — não havia `p.price=price`.
 > Efeito: o usuário alterava o preço, via "Produto atualizado." e o valor antigo permanecia. Corrigido na v1.5, cartão #3.
 
-### R12 — Exclusão com confirmação; movimentações mantidas no histórico pelo nome
+### R12 — Exclusão com confirmação; movimentações mantidas no histórico como "Produto removido"
 
 > [!NOTE]
-> **Corrigido na v1.5 (issue #4) — D4: a exclusão agora pede confirmação.** "Excluir" abre o diálogo `#remove-dialog` (`removeProduct`, em `app.js`); só "Excluir produto" / "Excluir mesmo assim" (`confirmRemoveProduct`) apaga. As movimentações continuam não sendo alteradas (D5, issue #5).
+> **Corrigido na v1.5 (issue #4) — D4: a exclusão agora pede confirmação.** "Excluir" abre o diálogo `#remove-dialog` (`removeProduct`, em `app.js`); só "Excluir produto" / "Excluir mesmo assim" (`confirmRemoveProduct`) apaga. As movimentações continuam não sendo alteradas.
 
-**Regra implementada (v1.5):** clicar em "Excluir" abre a confirmação "Excluir produto?" com a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita.". Se o produto tem movimentações, o diálogo mostra um aviso âmbar com a contagem e o botão passa a "Excluir mesmo assim". Ao abrir e ao confirmar, o código sincroniza com o armazenamento (`syncFromStorage`) antes de decidir; se o produto não existe mais, mostra "Produto não encontrado" e não grava nada. A mensagem "Produto excluído." só aparece depois de `persist()` retornar `true`; se a gravação falhar, o produto volta à lista (rollback em memória). As movimentações não são alteradas e continuam no histórico com o nome gravado nelas.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D5: o histórico vincula pelo id.** O aviso do diálogo passou a dizer o que acontece de fato: singular "Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido"." e plural "Este produto tem N movimentações registradas. Depois de excluído, o histórico passará a mostrar "Produto removido"." (texto do protótipo). `contarMovimentacoes` agora conta por `m.produtoId === produto.id`. Depois de excluído, o histórico e o painel mostram o chip neutro "Produto removido" com o detalhe "id N".
+
+**Regra implementada (v1.5):** clicar em "Excluir" abre a confirmação "Excluir produto?" com a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita.". Se o produto tem movimentações, o diálogo mostra um aviso âmbar com a contagem e o botão passa a "Excluir mesmo assim". Ao abrir e ao confirmar, o código sincroniza com o armazenamento (`syncFromStorage`) antes de decidir; se o produto não existe mais, mostra "Produto não encontrado" e não grava nada. A mensagem "Produto excluído." só aparece depois de `persist()` retornar `true`; se a gravação falhar, o produto volta à lista (rollback em memória). As movimentações não são alteradas (continuam com o `produtoId`) e passam a aparecer no histórico como "Produto removido", com o id.
 
 **Código:** `removeProduct`, `confirmRemoveProduct`, `restoreRemoveFocus` (`app.js`) e `contarMovimentacoes` (`regras.js`).
 
-**Status:** Limitação (v1.5). **Defeito relacionado:** D4 (corrigido), D5. **UC afetado:** UC-06.
+**Status:** Correto (v1.5). **Defeito relacionado:** D4 (corrigido), D5 (corrigido). **UC afetado:** UC-06.
 
 > [!NOTE]
-> **Limitação da contagem (até a issue #5).** `contarMovimentacoes(movimentos, produto)` conta as movimentações com `m.product === produto.name` (igualdade exata). Logo: (a) dois produtos com o mesmo nome mostram a mesma contagem; (b) um produto renomeado conta 0 para as movimentações gravadas com o nome antigo; (c) um produto novo com o nome de um excluído "herda" o histórico dele. O texto do aviso foi escrito para ser verdadeiro hoje (o histórico mostra o nome); o "Produto removido" do protótipo depende da #5. Detalhes e textos literais em D4.
+> **Histórico (até a issue #4): limitação da contagem por nome.** `contarMovimentacoes(movimentos, produto)` contava as movimentações com `m.product === produto.name` (igualdade exata). Logo: (a) dois produtos com o mesmo nome mostravam a mesma contagem; (b) um produto renomeado contava 0 para as movimentações gravadas com o nome antigo; (c) um produto novo com o nome de um excluído "herdava" o histórico dele. O aviso da #4 dizia que a movimentação continuaria "com o nome do produto". Tudo isso foi resolvido na #5 (D5 e D10). Detalhes e textos literais em D4 e D5.
 
 **Histórico (v1.4):** clicar em "Excluir" removia o produto na hora, persistia e re-renderizava. As movimentações não eram alteradas. Código `app.js` L51 e L59 (v1.4). Status na v1.4: Defeituoso.
 
@@ -352,22 +372,27 @@ if(type==='entrada')p.stock+=quantity;
 > Histórico do defeito na v1.4: `app.js` L53 só tinha `if(type==='entrada')p.stock+=quantity;`, sem ramo para `saida`; unidades e alertas ficavam acima do real e o bloqueio de R15 não funcionava na prática.
 > Ver a seção D1 do catálogo, com a correção e os testes.
 
-### R18 — A movimentação guarda o nome do produto, não o id
+### R18 — A movimentação guarda o id do produto
 
-**Regra implementada:** o registro grava `product: p.name` (texto) e `date: new Date().toISOString()` (UTC, com sufixo `Z`).
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D5: a movimentação guarda o `produtoId`.** `saveMovement` grava `{ id: data.proximoIdMovimentacao, produtoId: p.id, type, quantity, note, date }` (o campo `product` deixou de existir) e incrementa o contador. O nome mostrado no painel e no histórico vem **sempre** do produto atual, achado pelo id (`produtoDaMovimentacao`, em `regras.js`): renomear reflete no histórico; produto excluído aparece como "Produto removido".
 
-**Código:** `app.js` L53.
+**Regra implementada (v1.5):** o registro grava `produtoId: p.id` (inteiro) e `date: new Date().toISOString()` (UTC, com sufixo `Z`). Os nomes `type`, `quantity`, `note` e `date` foram mantidos em inglês (a issue sugere `tipo`, `quantidade`, `observacao`, `data`; desvio registrado no PR).
+
+**Código:** `saveMovement` (`app.js`).
+
+**Histórico (v1.4):** o registro gravava `product: p.name` (texto) e `date: new Date().toISOString()`. Código `app.js` L53 (v1.4).
 
 ```js
 data.movements.push({id:Math.max(0,...data.movements.map(m=>m.id))+1,product:p.name,type,quantity,note,date:new Date().toISOString()});
 ```
 
-**Status:** Defeituoso. **Defeito relacionado:** D5. **UC afetado:** UC-07, UC-08, UC-05, UC-06.
+**Status:** Correto (v1.5). **Defeito relacionado:** D5 (corrigido). **UC afetado:** UC-07, UC-08, UC-05, UC-06.
 
 > [!WARNING]
-> **Comportamento atual / defeito conhecido — D5: Movimentação referencia o produto pelo nome**
-> `app.js` L53: `product:p.name` — o vínculo é um texto, não o id; renomear (L50) ou excluir (L51) não atualiza o histórico.
-> Efeito: histórico desatualizado, órfão ou confundido entre produtos de mesmo nome. Tratado no plano v1.5, cartão #5.
+> **Histórico (v1.4) — D5: Movimentação referencia o produto pelo nome**
+> `app.js` L53: `product:p.name` — o vínculo era um texto, não o id; renomear (L50) ou excluir (L51) não atualizava o histórico.
+> Efeito: histórico desatualizado, órfão ou confundido entre produtos de mesmo nome. Corrigido na v1.5, cartão #5.
 
 ### R19 — Tipo de movimentação não é validado no JS
 
@@ -573,7 +598,7 @@ if(type==='saida'&&quantity>p.stock){notify('A quantidade solicitada supera o es
 - `saveMovement` grava `p.stock = result.estoque` só quando `ok`; em erro o diálogo permanece aberto e nada é gravado. O diálogo mostra a prévia `Saldo atual: X un. · Após a saída: Y un.` e o erro sob Quantidade (`#move-quantity-error`).
 - **Decisão registrada:** o saldo nunca fica negativo (saída maior que o saldo é bloqueada). A pergunta ao cliente ("a saída pode deixar o saldo negativo?") continua pendente; o padrão adotado é não.
 - **Testes:** `test/unit/regras.test.js` (regra pura, `npm run test:unit`) e `test/e2e/movimentacao.e2e.test.js` (T1.1 a T1.6 no navegador, `npm run test:e2e`).
-- **Atenção:** saldos já gravados no navegador pela v1.4 (chave `stocklab.demo.v14`) permanecem inflados; usar "Restaurar dados" (ver `LEIA-ME.txt`). Não há migração (escopo da issue #5).
+- **Atenção:** saldos já gravados no navegador pela v1.4 (chave `stocklab.demo.v14`) permanecem inflados; usar "Restaurar dados" (ver `LEIA-ME.txt`). Na v1.5 (issue #5) a migração copia esses saldos como estão (não os corrige); a chave v14 é mantida.
 
 ### D2 — Edição não grava o preço (corrigido na v1.5, issue #3)
 
@@ -604,7 +629,7 @@ if(id){const p=data.products.find(x=>x.id===id);if(p){p.name=name;p.sku=sku;p.ca
 - **Decisão registrada: recusar mais de 2 casas, não arredondar.** (a) É a mesma regra que o `step="0.01"` nativo já impunha; com `novalidate`, a recusa passa ao JS. (b) Arredondar seria perda silenciosa de dado, justamente o defeito desta issue. (c) Contrato com `calcularValorEmEstoque`, que usa `Math.round(price * 100)`: com todo preço gravado exato em centavos, essa conta é identidade, e tabela, card e CSV mostram o mesmo número.
 - **Teto de R$ 1.000.000,00 (inclusivo):** 1e8 centavos, bem abaixo do maior inteiro seguro; é uma constante interna (`PRECO_MAXIMO`) e fica registrada como decisão a confirmar com o cliente.
 - O CSV continua exportando o valor bruto (D12); o card "Valor em estoque" (D3) passa a refletir a edição do preço.
-- Dados antigos já gravados com preço fora do domínio (zero, 3 casas ou acima do teto) continuam sendo exibidos como antes; ao editar o produto, o usuário precisa informar um preço válido. Saneamento de dados é escopo da issue #5.
+- Dados antigos já gravados com preço fora do domínio (zero, 3 casas ou acima do teto) continuam sendo exibidos como antes; ao editar o produto, o usuário precisa informar um preço válido. A issue #5 **não** sanea preços: a migração copia os produtos como estão (pendência).
 - **Testes:** `test/unit/regras.test.js` (P1–P9, U20) e `test/e2e/produto.e2e.test.js` (EP1–EP17).
 
 ### D3 — "Valor em estoque" soma só os preços unitários (corrigido na v1.5, issue #2)
@@ -651,15 +676,15 @@ $('metric-value').textContent=money(data.products.reduce((sum,p)=>sum+p.price,0)
 **Correção (v1.5, issue #4):**
 
 - **Diálogo** (`role="alertdialog"`): título "Excluir produto?"; descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita."; botões "Cancelar" e "Excluir produto" (vermelho, destrutivo). Nome e SKU entram por `textContent` (nunca `innerHTML`).
-- **Produto com movimentações:** aviso âmbar, singular "Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto." ou plural "Este produto tem N movimentações registradas. Elas continuarão no histórico de movimentações, com o nome do produto."; o botão passa a "Excluir mesmo assim". Sem movimentações, não há aviso.
+- **Produto com movimentações:** aviso âmbar; o botão passa a "Excluir mesmo assim". Sem movimentações, não há aviso. Texto original da #4 (histórico): "Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto." / "Este produto tem N movimentações registradas. Elas continuarão no histórico de movimentações, com o nome do produto." **Texto atual (v1.5, issue #5):** "Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido"." / "Este produto tem N movimentações registradas. Depois de excluído, o histórico passará a mostrar "Produto removido"."
 - **Sincronização:** `syncFromStorage()` ao abrir e ao confirmar, antes de decidir. Os dados gravados por outra aba não são sobrescritos.
 - **Produto não encontrado** (excluído em outra aba, ao abrir ou ao confirmar): alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." com só o botão "Fechar"; nada é gravado e não aparece "Produto excluído.".
 - **Gravação:** `persist()` é checado; se falhar, o produto volta à lista (rollback em memória), o aviso de falha de `persist` fica e não há "Produto excluído.".
 - **Foco e teclado:** o foco inicial vai para "Cancelar" (o botão seguro); Esc cancela sem excluir; ao fechar (`restoreRemoveFocus`), o foco volta ao "Excluir" da mesma linha, ou ao da linha que ocupou o lugar dela, ou ao campo de busca se não restar linha.
-- **Contagem por nome** (`contarMovimentacoes`, `regras.js`): vínculo por `m.product === produto.name` até a issue #5, com 3 limitações: nome repetido (supercontagem), produto renomeado (subcontagem) e produto novo que herda o histórico pelo nome.
-- **Nota para a issue #5:** quando o histórico passar a vincular por id e mostrar "Produto removido", a #5 deve trocar a 2ª frase do aviso por `Depois de excluído, o histórico passará a mostrar "Produto removido".` (texto do protótipo), trocar o critério de `contarMovimentacoes` e atualizar os testes EX4, EX5, C4 e C5.
+- **Contagem** (`contarMovimentacoes`, `regras.js`): até a #4, por nome (`m.product === produto.name`), com 3 limitações (nome repetido, produto renomeado e produto novo que herda o histórico). **Desde a #5, por id** (`m.produtoId === produto.id`, igualdade estrita), sem essas limitações; movimentações migradas sem vínculo (`produtoId: null`) não contam para nenhum produto.
+- **Nota para a issue #5 (feita na v1.5, issue #5):** a 2ª frase do aviso foi trocada pelo texto do protótipo, o critério de `contarMovimentacoes` passou a ser o id e os testes EX4, EX5, C4 e C5 foram atualizados.
 - **Pergunta ao cliente (aberta):** excluir ou inativar produto que tem histórico? Se o cliente quiser inativar (`ativo: false`), vira nova demanda; a #4 entrega só a confirmação.
-- **Testes:** `test/unit/regras.test.js` (C1–C9, U20) e `test/e2e/exclusao.e2e.test.js` (EX1–EX18); EV4, EV7 e EP8 foram adaptados ao diálogo.
+- **Testes:** `test/unit/regras.test.js` (C1–C9, U20) e `test/e2e/exclusao.e2e.test.js` (EX1–EX18); EV4, EV7 e EP8 foram adaptados ao diálogo. Na #5, EX3, EX4, EX9 e os textos do aviso (EX4, EX5) foram adaptados (ver D5).
 
 **Histórico (v1.4):**
 
@@ -675,22 +700,40 @@ if(remove)removeProduct(Number(remove.dataset.remove));
   é "Restaurar dados" (R27), que apaga também todas as outras alterações feitas no navegador.
 - **Efeito:** perda acidental de dados, sem desfazer.
 
-### D5 — Movimentação referencia o produto pelo nome
+### D5 — Movimentação referencia o produto pelo nome (corrigido na v1.5, issue #5)
 
-- **Onde:** `app.js` L53 (grava `product:p.name`) e L51 (excluir não toca em `movements`). **Gravidade:** Média. **Plano v1.5:** cartão #5.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D5.** A movimentação guarda `produtoId`; o histórico resolve o nome pelo id; os dados da v1.4 são migrados para a chave `stocklab.demo.v15`.
+
+**Correção (v1.5, issue #5):**
+
+- **Modelo da movimentação:** `{ id, produtoId, type, quantity, note, date }`; o campo `product` deixou de existir. `produtoId` é inteiro seguro > 0, ou `null` só em movimentação migrada que não pôde ser ligada a um produto; nesse caso ela também guarda `produtoNome` (o nome gravado na v1.4) e `semVinculo` (`'nome-inexistente'` ou `'nome-repetido'`). **Sem snapshot do nome** nas movimentações novas: o protótipo mostra só o chip e o id, e guardar o nome reabriria a confusão "nome antigo × nome atual". **Sem `saldoApos`** (a issue o sugere): adiado por YAGNI (a #13 usa a soma das saídas por produto; a migração não teria como preenchê-lo de forma verdadeira para a v1.4; acrescentar um campo opcional depois é aditivo). **Nomes físicos mantidos:** `type`, `quantity`, `note` e `date` ficaram em inglês, em vez de `tipo`, `quantidade`, `observacao` e `data` da issue (simetria com `products`, menor superfície de mudança no cartão de maior risco); os campos novos seguem o vocabulário em português. Os dois desvios foram registrados no PR para decisão do PO.
+- **Exibição pelo id** (`produtoDaMovimentacao`, `regras.js`, usada em `render` e `renderMovements`): produto existe: o **nome atual** (renomear reflete no histórico, T5.1); `produtoId` sem produto: chip neutro "Produto removido" com o detalhe "id N" (T5.2); migrada sem vínculo: chip "Produto removido" (nome inexistente) ou "Produto não identificado" (nome repetido) com o detalhe "nome registrado: <nome>". Todo texto é escapado (`escape`).
+- **Contagem por id:** `contarMovimentacoes` usa `m.produtoId === produto.id`. O aviso do diálogo de exclusão ganhou o texto novo (ver D4).
+- **Aviso da carga** (`#storage-alert`, `role="alert"`): migração "Os dados da versão 1.4 foram atualizados para a versão 1.5." (com N > 0 sem vínculo: "... Movimentações sem produto correspondente: N. Elas aparecem no histórico como "Produto removido" ou "Produto não identificado"."); v15 ilegível "Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo."; v1.4 ilegível "Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo."
+- **Chave nova:** `stocklab.demo.v15` (R01). A v14 é só lida, **nunca** gravada nem apagada, nem por "Restaurar dados".
+- **Migração** (`migrarV14paraV15`, função pura): roda **uma vez** (depois de gravada a v15, a v14 não é mais consultada) e é **tudo-ou-nada** (forma inválida recusa tudo; nada é migrado). Três regras, por movimentação, com igualdade **exata** do nome (sem trim, sensível a maiúsculas): 1 produto com o nome, liga ao id; nenhum produto com o nome (excluído ou renomeado na v1.4), `produtoId: null` + `nome-inexistente`; 2 ou mais produtos, `produtoId: null` + `nome-repetido` (**não escolhe** nenhum). `id`, `type`, `quantity`, `note` e `date` são copiados como estão; produtos são copiados com todos os campos; contadores = maior id + 1. Detalhes em [modelo-de-dados.md](modelo-de-dados.md) §4.1.
+- **Dados corrompidos (T5.5):** v15 ilegível: cópia em `stocklab.demo.v15.corrompido` **antes** de qualquer gravação, dados de exemplo e aviso; a carga não sobrescreve a v15. Se a cópia falhar: aviso sem "guardados à parte". A tela nunca fica em branco (forma validada antes de renderizar).
+- **Limitações:** (1) uma **aba antiga** ainda aberta com o código da v1.4 continua gravando na v14; o que for feito nela depois da migração não aparece na v1.5 (fechar abas antigas antes de abrir a nova; ver LEIA-ME); (2) voltar ao código anterior (rollback) relê a v14, sem o que foi feito depois da migração; (3) as datas dos exemplos da v1.4 não têm fuso e as novas são UTC (a migração não normaliza `date`); (4) os ids de produtos excluídos **na v1.4** são desconhecidos (a v1.4 não guardava contador): a migração parte de `maior id + 1`; (5) preços e estoques fora do domínio não são saneados (a migração copia os produtos como estão); (6) produto renomeado **na v1.4** tem movimentações com o nome antigo, e elas aparecem como "Produto removido" mesmo que o produto exista (a v1.4 não guardava o vínculo); (7) movimentações sem vínculo não contam para nenhum produto (impacta o consumo médio da #13).
+- **Testes:** `test/unit/regras.test.js` (M1–M11, VD1–VD8, PM1–PM7, C1–C9, C5b, U20) e `test/e2e/historico.e2e.test.js` (EH1–EH16); EX3, EX4, EX9 e os textos do aviso adaptados.
+
+**Histórico (v1.4):**
+
+- **Onde:** `app.js` L53 (gravava `product:p.name`) e L51 (excluir não tocava em `movements`). **Gravidade:** Média. **Plano v1.5:** cartão #5.
 - **Código:**
 
 ```js
 product:p.name,type,quantity,note,date:new Date().toISOString()
 ```
 
-- **Comportamento atual:** o histórico exibe o texto gravado (L43, L48), sem consultar `data.products`.
+- **Comportamento (v1.4):** o histórico exibia o texto gravado (L43, L48), sem consultar `data.products`.
 - **Cenário de reprodução:**
   1. Edite "Monitor LED 24" e renomeie para "Monitor LED 27". O histórico continua exibindo "Monitor LED 24" (movimentação 3 de exemplo).
   2. Exclua o produto: a movimentação continua no histórico com o nome antigo, sem produto correspondente.
   3. Cadastre um novo produto chamado "Monitor LED 24": as movimentações antigas passam a parecer dele, pois o vínculo é só o texto.
 - **Efeito:** histórico desatualizado, órfão ou ambíguo.
-- **v1.5 (issue #4):** o diálogo de exclusão avisa quantas movimentações o produto tem, contadas pelo nome (`contarMovimentacoes`). O vínculo por nome continua pendente (issue #5).
+- **v1.5 (issue #4):** o diálogo de exclusão avisa quantas movimentações o produto tem, contadas pelo nome (`contarMovimentacoes`). O vínculo por nome continuava pendente.
+- **v1.5 (issue #5):** corrigido (ver acima).
 
 ### D6 — "Produto atualizado." mesmo se o id não for encontrado (corrigido na v1.5, issue #3)
 
@@ -752,16 +795,23 @@ m.type==='entrada'?'Entrada':'Saída'      // L48 (histórico)
 - **Cenário de reprodução:** digite `notebook` (minúsculas): nenhum resultado, pois o nome é "Notebook Slim 14". Digite `informatica` na busca: não encontra por categoria (a categoria só filtra via select) e SKU/nome sem acento não casam com texto acentuado. Para acentos, busque `Teclado compacto` por `compácto`: não encontra.
 - **Efeito:** busca pouco tolerante; o usuário pode achar que o produto não existe.
 
-### D10 — IDs por `max+1` podem ser reutilizados
+### D10 — IDs por `max+1` podem ser reutilizados (corrigido na v1.5, issue #5)
 
-- **Onde:** `app.js` L50 e L53. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D10.** Com o vínculo por id (D5), reaproveitar o id de um produto excluído faria o produto novo herdar o histórico do excluído; por isso D10 foi corrigido junto.
+
+**Correção (v1.5, issue #5):** o objeto salvo guarda `proximoIdProduto` e `proximoIdMovimentacao`; novo produto/movimentação usa o contador e o incrementa; excluir não decrementa. Piso defensivo na carga (`validarDadosV15`): o contador nunca é menor que o maior id usado + 1 (nem que o maior `produtoId` das movimentações + 1), mesmo em dado editado à mão. "Restaurar dados" volta os contadores a 9 e 4. Limitação: ids de produtos excluídos na v1.4 são desconhecidos; a migração parte de `maior id + 1` (sem efeito: movimentações sem vínculo têm `produtoId: null`). Testes: VD2–VD4, C5b e EH4.
+
+**Histórico (v1.4):**
+
+- **Onde:** `app.js` L50 e L53. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo (corrigido junto com D5, cartão #5).
 - **Código:**
 
 ```js
 id:Math.max(0,...data.products.map(p=>p.id))+1
 ```
 
-- **Cenário de reprodução:** exclua o produto de maior id ("Webcam Full HD", id 8) e cadastre um novo: ele recebe o id 8. Como as movimentações usam o nome (D5), hoje isso não vincula nada de forma indevida, mas
+- **Cenário de reprodução (v1.4):** exclua o produto de maior id ("Webcam Full HD", id 8) e cadastre um novo: ele recebia o id 8. Como as movimentações usavam o nome (D5), isso não vinculava nada de forma indevida, mas
   o id é reaproveitado. Para movimentações o efeito é só teórico, pois a interface não exclui movimentações (apenas "Restaurar dados" recria tudo).
 - **Efeito:** risco futuro se algo passar a referenciar o id (por exemplo, o cartão #5).
 
@@ -820,24 +870,24 @@ const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 
 | Regra | Defeito | UC | Linha |
 |---|---|---|---|
-| R01 | — | UC-12 | `app.js` L4, L29 |
-| R02 | — | UC-01, UC-12 | `app.js` L27–L28 |
-| R03 | — | UC-01, UC-12 | `app.js` L64 |
+| R01 | D5 (corrigido) | UC-12 | `KEY`, `KEY_V14`, `KEY_CORROMPIDO`, `persist` (`app.js`); v1.4: `app.js` L4, L29 |
+| R02 | D5 (corrigido) | UC-01, UC-12 | `carregar`, `interpretar`, `readStorage` (`app.js`) e `validarDadosV15`, `migrarV14paraV15` (`regras.js`); v1.4: `app.js` L27–L28 |
+| R03 | — | UC-01, UC-12 | fim de `app.js` ("Fim da carga"); v1.4: `app.js` L64 |
 | R04 | — | UC-12 | `app.js` L29 |
 | R05 | — | UC-04, UC-05 | `app.js` L50; `index.html` L51 |
 | R06 | D2 (corrigido) | UC-04, UC-05 | `validarPreco` (`regras.js`) e `saveProduct` (`app.js`); v1.4: `app.js` L50; `index.html` L51 |
 | R07 | — | UC-04, UC-05 | `app.js` L50; `index.html` L51 |
 | R08 | — | UC-03, UC-04, UC-05 | `app.js` L49, L50; `index.html` L41, L51 |
 | R09 | D8 | UC-04, UC-05 | `app.js` L50 |
-| R10 | D10 | UC-04, UC-07 | `app.js` L50, L53 |
+| R10 | D10 (corrigido) | UC-04, UC-07 | `saveProduct`, `saveMovement` (`app.js`) e `validarDadosV15` (`regras.js`); v1.4: `app.js` L50, L53 |
 | R11 | D2, D6 (corrigidos) | UC-05 | `saveProduct` (`app.js`); v1.4: `app.js` L50 |
-| R12 | D4 (corrigido), D5 | UC-06 | `removeProduct`, `confirmRemoveProduct` (`app.js`) e `contarMovimentacoes` (`regras.js`); v1.4: `app.js` L51, L59 |
+| R12 | D4 (corrigido), D5 (corrigido) | UC-06 | `removeProduct`, `confirmRemoveProduct` (`app.js`) e `contarMovimentacoes` (`regras.js`); v1.4: `app.js` L51, L59 |
 | R13 | — | UC-07 | `app.js` L52 |
 | R14 | — | UC-07 | `app.js` L53 |
 | R15 | D1 | UC-07 | `app.js` L53 |
 | R16 | — | UC-07 | `app.js` L53 |
 | R17 | D1 | UC-07 | `app.js` L53 |
-| R18 | D5 | UC-07, UC-08 | `app.js` L53 |
+| R18 | D5 (corrigido) | UC-07, UC-08 | `saveMovement` (`app.js`) e `produtoDaMovimentacao` (`regras.js`); v1.4: `app.js` L53 |
 | R19 | D7 | UC-07, UC-08, UC-01 | `app.js` L53, L43, L48 |
 | R20 | — | UC-01, UC-03 | `app.js` L34, L39, L40 |
 | R21 | — | UC-01 | `app.js` L39–L41 |
@@ -864,4 +914,7 @@ Defeitos sem regra própria: D11 (`app.js` L33, UC-02), D13 (`app.js` L7–L19, 
 | Nome do arquivo CSV | `stocklab-produtos.csv` | `app.js` L54 | |
 | Teto de preço unitário | R$ 1.000.000,00 | `regras.js` (`PRECO_MAXIMO`) | Inclusivo; decisão a confirmar com o cliente. |
 | Casas decimais do preço | 2 | `regras.js` (`validarPreco`) | Mais de 2 casas é recusado, não arredondado. |
-| Chave do armazenamento | `stocklab.demo.v14` | `app.js` L4 | O plano v1.5 (cartão #5) prevê nova chave `stocklab.demo.v15`. |
+| Chave do armazenamento | `stocklab.demo.v15` | `KEY` (`app.js`) | v1.5 (issue #5). Na v1.4 era `stocklab.demo.v14` (`app.js` L4). |
+| Chave da v1.4 (só leitura) | `stocklab.demo.v14` | `KEY_V14` (`app.js`) | Lida uma vez para migrar; nunca gravada nem apagada. |
+| Cópia de dados ilegíveis | `stocklab.demo.v15.corrompido` | `KEY_CORROMPIDO` (`app.js`) | Cópia literal da v15 que não pôde ser lida. |
+| Rótulos do histórico sem produto | "Produto removido", "Produto não identificado" | `produtoDaMovimentacao` (`regras.js`) | Detalhe: "id N" ou "nome registrado: <nome>". |

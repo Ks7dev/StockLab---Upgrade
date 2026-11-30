@@ -1,7 +1,17 @@
 /* StockLab v1.4 - cenário fictício para continuidade de projeto. */
 (() => {
   'use strict';
-  if (!window.StockLabRegras) {
+  const NECESSARIAS = [
+    'aplicarMovimentacao',
+    'calcularValorEmEstoque',
+    'validarPreco',
+    'contarMovimentacoes',
+    'migrarV14paraV15',
+    'validarDadosV15',
+    'produtoDaMovimentacao',
+  ];
+  const regras = window.StockLabRegras;
+  if (!regras || NECESSARIAS.some((n) => typeof regras[n] !== 'function')) {
     const aviso = document.createElement('div');
     aviso.className = 'load-error';
     aviso.setAttribute('role', 'alert');
@@ -15,8 +25,23 @@
     calcularValorEmEstoque,
     validarPreco,
     contarMovimentacoes,
-  } = window.StockLabRegras;
-  const KEY = 'stocklab.demo.v14';
+    migrarV14paraV15,
+    validarDadosV15,
+    produtoDaMovimentacao,
+  } = regras;
+  const KEY = 'stocklab.demo.v15';
+  // Chave da v1.4: só lida, uma vez, para migrar; nunca gravada nem apagada (cópia de segurança).
+  const KEY_V14 = 'stocklab.demo.v14';
+  // Cópia literal do conteúdo da v15 que não pôde ser lido (antes de qualquer gravação).
+  const KEY_CORROMPIDO = 'stocklab.demo.v15.corrompido';
+  const AVISO_CORROMPIDO =
+    'Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo.';
+  const AVISO_CORROMPIDO_SEM_COPIA =
+    'Os dados salvos neste navegador não puderam ser lidos. O StockLab abriu com os dados de exemplo.';
+  const AVISO_V14_ILEGIVEL =
+    'Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo.';
+  const AVISO_MIGRADO =
+    'Os dados da versão 1.4 foram atualizados para a versão 1.5.';
   const PRODUTO_NAO_ENCONTRADO =
     'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.';
   const initialData = () => ({
@@ -89,7 +114,7 @@
     movements: [
       {
         id: 1,
-        product: 'Mouse sem fio Pro',
+        produtoId: 2,
         type: 'saida',
         quantity: 2,
         note: 'Venda balcão',
@@ -97,7 +122,7 @@
       },
       {
         id: 2,
-        product: 'Caneta gel azul',
+        produtoId: 6,
         type: 'entrada',
         quantity: 12,
         note: 'Reposição',
@@ -105,13 +130,15 @@
       },
       {
         id: 3,
-        product: 'Monitor LED 24',
+        produtoId: 5,
         type: 'saida',
         quantity: 1,
         note: 'Pedido 387',
         date: '2026-11-19T14:40:00',
       },
     ],
+    proximoIdProduto: 9,
+    proximoIdMovimentacao: 4,
   });
   const $ = (id) => document.getElementById(id);
   const money = (n) =>
@@ -129,16 +156,57 @@
           "'": '&#39;',
         })[ch],
     );
-  // Lê os dados gravados; devolve null se não houver ou se estiverem inválidos.
-  const readStorage = () => {
+  // Texto gravado na chave v15 → dados válidos (contadores normalizados) ou null (issue #5).
+  const interpretar = (bruto) => {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
-      return saved?.products && saved?.movements ? saved : null;
+      const r = validarDadosV15(JSON.parse(bruto));
+      return r.ok ? r.dados : null;
     } catch {
       return null;
     }
   };
-  let data = readStorage() ?? initialData();
+  // Lê a chave v15; devolve null se não houver ou se estiver ilegível/fora do formato.
+  const readStorage = () => {
+    try {
+      return interpretar(localStorage.getItem(KEY));
+    } catch {
+      return null;
+    }
+  };
+  // Carga (issue #5): v15 válida; v15 ilegível → cópia e dados de exemplo (não grava a v15);
+  // sem v15 → migra a v1.4 uma vez (a chave v14 fica intacta); sem nada → exemplo (não grava).
+  function carregar() {
+    let bruto;
+    try {
+      bruto = localStorage.getItem(KEY);
+    } catch {
+      return { dados: initialData(), aviso: '' };
+    }
+    if (bruto !== null) {
+      const salvo = interpretar(bruto);
+      if (salvo) return { dados: salvo, aviso: '' };
+      try {
+        localStorage.setItem(KEY_CORROMPIDO, bruto);
+        return { dados: initialData(), aviso: AVISO_CORROMPIDO };
+      } catch {
+        return { dados: initialData(), aviso: AVISO_CORROMPIDO_SEM_COPIA };
+      }
+    }
+    let antigo = null;
+    let migracao = { ok: false };
+    try {
+      antigo = localStorage.getItem(KEY_V14);
+      if (antigo !== null) migracao = migrarV14paraV15(JSON.parse(antigo));
+    } catch {
+      migracao = { ok: false };
+    }
+    if (antigo === null) return { dados: initialData(), aviso: '' };
+    if (!migracao.ok)
+      return { dados: initialData(), aviso: AVISO_V14_ILEGIVEL };
+    return { dados: migracao.dados, aviso: '', migracao: migracao.relatorio };
+  }
+  const carga = carregar();
+  let data = carga.dados;
   // Outra aba pode ter gravado depois da última leitura: sincroniza antes de
   // decidir qualquer movimentação (evita saída acima do saldo real).
   const syncFromStorage = () => {
@@ -226,14 +294,18 @@
           )
           .join('')
       : '<div class="empty">Nenhum produto em atenção neste momento.</div>';
+    const movimentoPainel = (m) => {
+      const prod = produtoDaMovimentacao(m, data.products);
+      const tipo = m.type === 'saida' ? 'Saída' : 'Entrada';
+      const dia = new Date(m.date).toLocaleDateString('pt-BR');
+      const textos = prod.vinculado
+        ? `<div class="item-name">${escape(prod.nome)}</div><div class="item-sub">${tipo} · ${dia}</div>`
+        : `<div class="item-name"><span class="state-badge neutral">${escape(prod.rotulo)}</span></div><div class="item-sub"><span class="removed-detail">${escape(prod.detalhe)}</span> · ${tipo} · ${dia}</div>`;
+      return `<div class="item-row"><div class="movement-meta"><span class="movement-type ${m.type === 'saida' ? 'saida' : ''}">${m.type === 'saida' ? '↗' : '↙'}</span><div>${textos}</div></div><strong>${m.type === 'saida' ? '-' : '+'}${number(m.quantity)}</strong></div>`;
+    };
     const latest = [...data.movements].reverse().slice(0, 4);
     $('recent-movements').innerHTML = latest.length
-      ? latest
-          .map(
-            (m) =>
-              `<div class="item-row"><div class="movement-meta"><span class="movement-type ${m.type === 'saida' ? 'saida' : ''}">${m.type === 'saida' ? '↗' : '↙'}</span><div><div class="item-name">${escape(m.product)}</div><div class="item-sub">${m.type === 'saida' ? 'Saída' : 'Entrada'} · ${new Date(m.date).toLocaleDateString('pt-BR')}</div></div></div><strong>${m.type === 'saida' ? '-' : '+'}${number(m.quantity)}</strong></div>`,
-          )
-          .join('')
+      ? latest.map((m) => movimentoPainel(m)).join('')
       : '<div class="empty">Ainda não há movimentações registradas.</div>';
     renderProducts();
     renderMovements();
@@ -264,10 +336,13 @@
     $('movement-table').innerHTML = data.movements.length
       ? [...data.movements]
           .reverse()
-          .map(
-            (m) =>
-              `<tr><td>${new Date(m.date).toLocaleString('pt-BR')}</td><td><strong>${escape(m.product)}</strong></td><td><span class="state-badge ${m.type === 'entrada' ? 'good' : 'low'}">${m.type === 'entrada' ? 'Entrada' : 'Saída'}</span></td><td>${number(m.quantity)}</td><td>${escape(m.note || '—')}</td></tr>`,
-          )
+          .map((m) => {
+            const prod = produtoDaMovimentacao(m, data.products);
+            const celula = prod.vinculado
+              ? `<strong>${escape(prod.nome)}</strong>`
+              : `<span class="state-badge neutral">${escape(prod.rotulo)}</span><small class="removed-detail">${escape(prod.detalhe)}</small>`;
+            return `<tr><td>${new Date(m.date).toLocaleString('pt-BR')}</td><td>${celula}</td><td><span class="state-badge ${m.type === 'entrada' ? 'good' : 'low'}">${m.type === 'entrada' ? 'Entrada' : 'Saída'}</span></td><td>${number(m.quantity)}</td><td>${escape(m.note || '—')}</td></tr>`;
+          })
           .join('')
       : '<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>';
   }
@@ -355,14 +430,16 @@
       p.price = preco.preco;
       p.stock = stock;
     } else {
+      const novoId = data.proximoIdProduto;
       data.products.push({
-        id: Math.max(0, ...data.products.map((p) => p.id)) + 1,
+        id: novoId,
         name,
         sku,
         category,
         price: preco.preco,
         stock,
       });
+      data.proximoIdProduto = novoId + 1;
     }
     const gravado = persist();
     render();
@@ -371,8 +448,8 @@
   }
   const movementWarning = (n) =>
     n === 1
-      ? 'Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto.'
-      : `Este produto tem ${number(n)} movimentações registradas. Elas continuarão no histórico de movimentações, com o nome do produto.`;
+      ? 'Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido".'
+      : `Este produto tem ${number(n)} movimentações registradas. Depois de excluído, o histórico passará a mostrar "Produto removido".`;
   function resetRemoveDialog() {
     $('remove-dialog-desc').textContent = '';
     $('remove-dialog-desc').hidden = false;
@@ -519,13 +596,14 @@
     }
     p.stock = result.estoque;
     data.movements.push({
-      id: Math.max(0, ...data.movements.map((m) => m.id)) + 1,
-      product: p.name,
+      id: data.proximoIdMovimentacao,
+      produtoId: p.id,
       type,
       quantity,
       note,
       date: new Date().toISOString(),
     });
+    data.proximoIdMovimentacao += 1;
     persist();
     render();
     $('movement-dialog').close();
@@ -604,8 +682,22 @@
       $('search-input').value = '';
       $('category-filter').value = '';
       render();
+      $('storage-alert').textContent = '';
+      $('storage-alert').hidden = true;
       notify('Dados da demonstração restaurados.');
     }
   });
+  // Fim da carga (issue #5): grava a migração uma única vez e mostra o aviso da carga.
+  let avisoCarga = carga.aviso;
+  if (carga.migracao && persist()) {
+    const sem = carga.migracao.nomeInexistente + carga.migracao.nomeRepetido;
+    avisoCarga = sem
+      ? `${AVISO_MIGRADO} Movimentações sem produto correspondente: ${number(sem)}. Elas aparecem no histórico como "Produto removido" ou "Produto não identificado".`
+      : AVISO_MIGRADO;
+  }
+  if (avisoCarga) {
+    $('storage-alert').textContent = avisoCarga;
+    $('storage-alert').hidden = false;
+  }
   render();
 })();

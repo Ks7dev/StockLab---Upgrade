@@ -2,7 +2,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const regras = require('../../regras.js');
 
-const { aplicarMovimentacao, calcularValorEmEstoque, validarPreco } = regras;
+const {
+  aplicarMovimentacao,
+  calcularValorEmEstoque,
+  validarPreco,
+  contarMovimentacoes,
+} = regras;
 
 const mouse = (stock) => ({
   id: 2,
@@ -188,14 +193,16 @@ test('U19: nome do produto entra cru na mensagem (sem escape)', () => {
   );
 });
 
-test('U20: API exporta aplicarMovimentacao, calcularValorEmEstoque e validarPreco (nesta ordem) e o objeto é congelado', () => {
+test('U20: API exporta aplicarMovimentacao, calcularValorEmEstoque, validarPreco e contarMovimentacoes (nesta ordem) e o objeto é congelado', () => {
   assert.equal(typeof regras.aplicarMovimentacao, 'function');
   assert.equal(typeof regras.calcularValorEmEstoque, 'function');
   assert.equal(typeof regras.validarPreco, 'function');
+  assert.equal(typeof regras.contarMovimentacoes, 'function');
   assert.deepStrictEqual(Object.keys(regras), [
     'aplicarMovimentacao',
     'calcularValorEmEstoque',
     'validarPreco',
+    'contarMovimentacoes',
   ]);
   assert.ok(Object.isFrozen(regras));
 });
@@ -560,5 +567,171 @@ test('P9: validarPreco é pura (resultados iguais, objetos distintos) e nunca la
   ];
   for (const x of todos) {
     assert.doesNotThrow(() => validarPreco(x), rotulo(x));
+  }
+});
+
+const MOVS = [
+  {
+    id: 1,
+    product: 'Mouse sem fio Pro',
+    type: 'saida',
+    quantity: 2,
+    note: 'Venda balcão',
+    date: '2026-11-18T10:05:00',
+  },
+  {
+    id: 2,
+    product: 'Caneta gel azul',
+    type: 'entrada',
+    quantity: 12,
+    note: 'Reposição',
+    date: '2026-11-18T11:20:00',
+  },
+  {
+    id: 3,
+    product: 'Monitor LED 24',
+    type: 'saida',
+    quantity: 1,
+    note: 'Pedido 387',
+    date: '2026-11-19T14:40:00',
+  },
+];
+const caneta = { id: 6, name: 'Caneta gel azul' };
+const monitor = { id: 5, name: 'Monitor LED 24' };
+const notebook = { id: 1, name: 'Notebook Slim 14' };
+
+test('C1 (T4.4): dados de exemplo: Mouse, Caneta e Monitor têm 1 movimentação; Notebook e Webcam, 0', () => {
+  assert.equal(contarMovimentacoes(MOVS, mouse(3)), 1);
+  assert.equal(contarMovimentacoes(MOVS, caneta), 1);
+  assert.equal(contarMovimentacoes(MOVS, monitor), 1);
+  assert.equal(contarMovimentacoes(MOVS, notebook), 0);
+  assert.equal(contarMovimentacoes(MOVS, webcam()), 0);
+});
+
+test('C2: várias movimentações do mesmo produto são somadas', () => {
+  const movs = [
+    ...MOVS,
+    { id: 4, product: 'Mouse sem fio Pro', type: 'entrada', quantity: 5 },
+    { id: 5, product: 'Mouse sem fio Pro', type: 'saida', quantity: 1 },
+  ];
+  assert.equal(contarMovimentacoes(movs, mouse(3)), 3);
+  assert.equal(contarMovimentacoes(movs, caneta), 1);
+});
+
+test('C3: igualdade exata: sem trim e sensível a maiúsculas', () => {
+  const variantes = [
+    'mouse sem fio pro',
+    'Mouse sem fio Pro ',
+    ' Mouse sem fio Pro',
+    'MOUSE SEM FIO PRO',
+    'Mouse sem fio',
+  ];
+  for (const nome of variantes) {
+    assert.equal(
+      contarMovimentacoes([{ product: nome }], mouse(3)),
+      0,
+      JSON.stringify(nome),
+    );
+  }
+  assert.equal(
+    contarMovimentacoes(
+      variantes.map((product) => ({ product })),
+      mouse(3),
+    ),
+    0,
+  );
+});
+
+test('C4: limitação (vínculo por nome até a #5): produtos de mesmo nome contam as mesmas movimentações', () => {
+  assert.equal(
+    contarMovimentacoes(MOVS, { id: 2, name: 'Mouse sem fio Pro' }),
+    1,
+  );
+  assert.equal(
+    contarMovimentacoes(MOVS, { id: 99, name: 'Mouse sem fio Pro' }),
+    1,
+  );
+});
+
+test('C5: limitação (vínculo por nome até a #5): produto renomeado não conta as movimentações antigas', () => {
+  assert.equal(contarMovimentacoes(MOVS, { id: 2, name: 'Mouse Gamer' }), 0);
+});
+
+test('C6: entradas inválidas valem 0 e não lançam', () => {
+  const listas = [null, undefined, {}, 'Mouse sem fio Pro', 5, new Set(MOVS)];
+  for (const l of listas) {
+    assert.doesNotThrow(() => contarMovimentacoes(l, mouse(3)), String(l));
+    assert.equal(contarMovimentacoes(l, mouse(3)), 0, String(l));
+  }
+  const produtos = [
+    null,
+    undefined,
+    'Mouse sem fio Pro',
+    5,
+    [],
+    {},
+    { name: 5 },
+    { name: null },
+  ];
+  for (const p of produtos) {
+    assert.doesNotThrow(() => contarMovimentacoes(MOVS, p), JSON.stringify(p));
+    assert.equal(contarMovimentacoes(MOVS, p), 0, JSON.stringify(p));
+  }
+  assert.doesNotThrow(() =>
+    contarMovimentacoes([{ product: '' }], { name: '' }),
+  );
+  assert.equal(contarMovimentacoes([{ product: '' }], { name: '' }), 0);
+});
+
+test('C7: itens inválidos da lista são ignorados', () => {
+  // eslint-disable-next-line no-sparse-arrays
+  const itens = [
+    null,
+    undefined,
+    5,
+    'Mouse sem fio Pro',
+    {},
+    { product: 5 },
+    { product: null },
+    ,
+    { product: 'Mouse sem fio Pro' },
+  ];
+  assert.doesNotThrow(() => contarMovimentacoes(itens, mouse(3)));
+  assert.equal(contarMovimentacoes(itens, mouse(3)), 1);
+  assert.equal(contarMovimentacoes(itens, { name: '5' }), 0);
+});
+
+test('C8: pureza: não altera movimentações, lista nem produto congelados', () => {
+  const movs = MOVS.map((m) => Object.freeze({ ...m }));
+  Object.freeze(movs);
+  const produto = Object.freeze(mouse(3));
+  const copia = structuredClone({ movs, produto });
+  let r1;
+  let r2;
+  assert.doesNotThrow(() => {
+    r1 = contarMovimentacoes(movs, produto);
+    r2 = contarMovimentacoes(movs, produto);
+  });
+  assert.equal(r1, r2);
+  assert.equal(r1, 1);
+  assert.deepStrictEqual({ movs, produto }, copia);
+});
+
+test('C9: volume (10 000 movimentações) e retorno sempre inteiro seguro >= 0', () => {
+  const muitas = Array.from({ length: 10000 }, () => ({
+    product: 'Mouse sem fio Pro',
+  }));
+  assert.equal(contarMovimentacoes(muitas, mouse(3)), 10000);
+  const amostra = [
+    contarMovimentacoes(MOVS, mouse(3)),
+    contarMovimentacoes(MOVS, notebook),
+    contarMovimentacoes(MOVS, { id: 2, name: 'Mouse Gamer' }),
+    contarMovimentacoes(null, mouse(3)),
+    contarMovimentacoes(MOVS, null),
+    contarMovimentacoes(new Set(MOVS), mouse(3)),
+    contarMovimentacoes(muitas, mouse(3)),
+  ];
+  for (const r of amostra) {
+    assert.ok(Number.isSafeInteger(r) && r >= 0, String(r));
   }
 });

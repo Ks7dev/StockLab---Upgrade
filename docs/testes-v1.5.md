@@ -24,13 +24,13 @@ Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultado
 - Cabeçalho: acrescentadas a linha "Execução automatizada" e a nota sobre o separador decimal do campo de preço.
 - T1.3: agora com o ponto final da mensagem. T1.5: agora com o texto da mensagem.
 - T2.1: acrescentada a legenda do card.
-- T3.1: toast "Produto atualizado.". T3.3: formato exato da linha do CSV (preço com ponto, sem R$).
+- T3.1: toast "Produto atualizado.". T3.2: valor esperado explícito (R$ 25.102,00). T3.3: formato exato da linha do CSV (preço com ponto, sem R$).
 - T3.4: era "Informe um preço maior que zero" (sem ponto final); agora o texto completo.
 - T3.5: era só "Produto não encontrado"; agora o texto completo da mensagem.
 - T3.6, T3.7 e T3.8: casos novos (teto de preço, 2 casas decimais, CSV após alterações). Nenhum caso foi renumerado.
-- T4.1: título, texto do diálogo e botões. T4.3: toast "Produto excluído." e contador. T4.4: aviso literal (singular e plural) e botão "Excluir mesmo assim".
+- T4.1: título, texto do diálogo e botões. T4.3: toast "Produto excluído." e contador. T4.5: foco dentro do diálogo e produto mantido após Esc. T4.4: aviso literal (singular e plural) e botão "Excluir mesmo assim".
 - T5.2: chip e detalhe "id N". T5.4: aviso de migração literal, complemento e rótulos; chave v14 mantida. T5.5: aviso literal e cópia em `stocklab.demo.v15.corrompido`.
-- R2 e R5: textos dos avisos. R6: detalhado com o que é verificado (antes: "Menu vira barra horizontal; tabelas rolam; diálogos cabem na tela").
+- R1: títulos literais das 4 abas e só a seção da aba aberta visível. R2 e R5: textos dos avisos. R6: detalhado com o que é verificado (antes: "Menu vira barra horizontal; tabelas rolam; diálogos cabem na tela").
 - Novas seções: "Cobertura automatizada (Coberto por)", "Registro da execução automatizada" e "Registro manual (pendente)". A tabela "Registro de execução" anterior foi preservada como histórico.
 
 ## Demanda 1 — Saída reduz o saldo
@@ -95,7 +95,7 @@ Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultado
 | R3 | Buscar por "ACE" e filtrar por categoria | Lista filtrada |
 | R4 | Exportar CSV com filtro ativo | Arquivo com só os itens filtrados |
 | R5 | "Restaurar dados" (confirmar a pergunta do navegador) | Aviso "Dados da demonstração restaurados."; volta aos 8 produtos e 3 movimentações |
-| R6 | Largura de celular (390 px) | O menu vira barra horizontal (que rola se não couber); as tabelas de Produtos e Movimentações rolam dentro do painel; a página não rola na horizontal em nenhuma das 4 abas; os diálogos de movimentação, de produto e de exclusão cabem na tela |
+| R6 | Largura de celular (390 px) | O menu vira barra horizontal (que rola se não couber); as tabelas de Produtos e Movimentações rolam dentro do painel; a página não rola na horizontal em nenhuma das 4 abas; os diálogos de movimentação, de produto e de exclusão cabem na largura da tela (a automação confere a largura, não a altura) |
 
 **Fora do roteiro (anotado):** a tela ainda mostra "VERSÃO 1.4" no cabeçalho (`index.html`, linha 29) e "1.4 (demonstração)" no campo Versão da aba Sobre (linha 48); a troca é do cartão 17 (issue #19). Não é falha de R1.
 

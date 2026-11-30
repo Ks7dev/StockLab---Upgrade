@@ -7,7 +7,7 @@ Voltar ao [README](README.md).
 > **Nota de versão (v1.5).** Este documento descreve a v1.4, exceto onde marcado "v1.5". A issue #2 acrescentou ao fim do `styles.css` (depois das
 > regras da issue #1) uma regra de fonte responsiva para os números dos cards de indicadores (seção 6.4); por isso o arquivo deixou de ser uma linha única
 > e passou a ter linhas de comentário e de regras acrescentadas na v1.5. A issue #3 acrescentou mais três regras ao fim (depois do bloco da issue #2), para o diálogo de produto (seções 6.9 e 7). A issue #4 acrescentou ao fim, depois do bloco da issue #3, um segundo `:root` com três variáveis do aviso âmbar
-> (`--amber`, `--amber-bg`, `--amber-line`) e mais 6 regras (`.dialog-text`, `.form-warning`, `.button.danger`, `.button.danger:hover`, o foco visível dos diálogos e o fundo novo de `.form-alert`), para o diálogo de exclusão (seções 2, 3.4, 3.5, 6.3, 6.9, 7 e 9.5).
+> (`--amber`, `--amber-bg`, `--amber-line`) e mais 6 regras (`.dialog-text`, `.form-warning`, `.button.danger`, `.button.danger:hover`, o foco visível dos diálogos e o fundo novo de `.form-alert`), para o diálogo de exclusão (seções 2, 3.4, 3.5, 6.3, 6.9, 7 e 9.5). A issue #5 acrescentou ao fim, depois do bloco da #4 e de uma linha de comentário "Issue #5", 2 regras: `.state-badge.neutral` (chip "Produto removido" / "Produto não identificado") e `.removed-detail` (detalhe "id N" ou "nome registrado: ..."), sem seletor `#id` (seções 3.9, 6.7, 9.2 e 9.5); o aviso de carga `#storage-alert` reutiliza `.form-warning`.
 
 Como o `styles.css` tem uma única linha minificada, todas as referências deste documento usam o **seletor**
 no formato `styles.css .toast.visible`. Referências a `app.js` e `index.html` usam número de linha.
@@ -162,6 +162,8 @@ A maior parte das cores está escrita como literal hexadecimal dentro das regras
 | `rgba(9,18,37,.56)` | `.dialog::backdrop` |
 
 ### 3.9 Estados de estoque
+
+> **Atualizado na v1.5 (issue #5).** Além das três variantes de situação, existe a variante **neutra** `.state-badge.neutral` (texto `#4a5468` sobre `#eef0f5`, 6,68:1), usada no histórico e no painel para "Produto removido" e "Produto não identificado". É cinza para não competir com os chips verde ("Entrada") e âmbar ("Saída") da coluna Operação.
 
 Três variantes de `.state-badge` representam a situação do produto. A classe é escolhida pela função `status` (`app.js` L34) e aplicada em `renderProducts` (`app.js` L47).
 
@@ -333,6 +335,8 @@ A coluna "Gerado por" indica se a classe vem do HTML estático (`index.html`) ou
 |---|---|---|
 | `.table-wrap`, `table`, `th`, `td`, `td strong`, `td small` | Tabela com cabeçalho cinza em caixa-alta; `td` com `white-space:nowrap` | HTML (estrutura, L42 e L45); linhas montadas por `renderProducts` (`app.js` L47) e `renderMovements` (`app.js` L48) |
 | `.state-badge` + `good` / `low` / `zero` | Selo de situação (seção 3.9) | JS: `app.js` L47 (situação) e L48 (tipo de movimentação) |
+| `.state-badge.neutral` (v1.5, issue #5) | Chip cinza neutro (`#4a5468` sobre `#eef0f5`, 6,68:1) para "Produto removido" e "Produto não identificado" | JS: `renderMovements` e `movimentoPainel` (`app.js`) |
+| `.removed-detail` (v1.5, issue #5) | Cor `#5b6577` (5,88:1 sobre branco) para o detalhe "id N" / "nome registrado: ...". Classe própria porque o `td small` herdado (`#a7afbb`, 2,21:1) não passa no AA; `.removed-detail` (0,1,0) vence `td small` (0,0,2). No histórico é um `<small>` abaixo do chip; no painel, um `<span>` dentro de `.item-sub` | JS: `renderMovements` e `movimentoPainel` |
 | `.table-actions`, `.table-actions button`, `.table-actions button.danger` | Botões "Editar" e "Excluir" sem borda (o segundo, vermelho) | JS: `app.js` L47 |
 | `.table-footer` | Rodapé com resumo e texto fixo | HTML (L43); `#table-summary` preenchido em `app.js` L47 |
 
@@ -497,6 +501,7 @@ Não aparecem no HTML estático; só existem se `app.js` as escrever.
 | `item-row`, `item-name`, `item-sub`, `movement-meta`, `movement-type`, `movement-type saida`, `empty` | L43 |
 | `state-badge` com `good`, `low`, `zero`, `table-actions`, `danger` | L47 |
 | `state-badge` com `good` (entrada) e `low` (saída) | L48 |
+| `state-badge neutral` e `removed-detail` (v1.5, issue #5) | `renderMovements` e `movimentoPainel` (`app.js`) |
 
 Classes alternadas por JS sobre elementos do HTML: `active` (`app.js` L33), `hidden` (`app.js` L33) e `visible` (`app.js` L32).
 
@@ -514,4 +519,5 @@ Nenhum seletor `#id` no CSS. Todos os ids do HTML servem de gancho para o JavaSc
 |---|---|---|
 | D14 | Foco da busca sem indicador e quatro variáveis sem uso | `styles.css .searchbox input`, `styles.css :root` |
 | Pendência (v1.5, issue #4) | `.load-error` (aviso da #1) usa o mesmo par de cores que `.form-alert` tinha (`#be4a42` sobre `#fff0ee`) e continua com 4,46:1, abaixo do AA; não foi alterado (fora do diálogo de exclusão) | `styles.css .load-error` |
+| Pendência (v1.5, issue #5) | `td small` (SKU do produto, `#a7afbb` sobre branco, 2,21:1) e `.item-sub` do painel continuam com contraste baixo; pré-existentes. A #5 só garantiu o AA no que acrescentou (`.state-badge.neutral` e `.removed-detail`) | `styles.css td small`, `.item-sub` |
 | Pendência (v1.5, issue #4) | `.table-actions button.danger` (`#c75c59` sobre branco) mede 4,11:1, abaixo do AA; pré-existente | `styles.css .table-actions button.danger` |

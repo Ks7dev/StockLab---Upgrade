@@ -83,8 +83,8 @@
 | T1.1 – T1.6 | ☐ | ☐ | ☐ | ☐ | Integrante 1 | Automatizado (Chromium headless): `npm run test:e2e`; Firefox e celular: manual pendente |
 | T2.1 – T2.4 | ☐ | ☐ | ☐ | ☐ | Integrante 2 | Automatizado (Chromium headless): npm run test:e2e (test/e2e/valor.e2e.test.js); Firefox e celular: manual pendente |
 | T3.1 – T3.5 | ☐ | ☐ | ☐ | ☐ | Integrante 3 | Automatizado (Chromium headless): npm run test:e2e (test/e2e/produto.e2e.test.js, EP1–EP17); mensagem exibida em T3.5: "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva."; Firefox e celular: manual pendente |
-| T4.1 – T4.5 | ☐ | ☐ | ☐ | ☐ | Integrante 4 | Automatizado (Chromium headless): npm run test:e2e (test/e2e/exclusao.e2e.test.js, EX1–EX18); aviso exibido em T4.4: "Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto."; Firefox e celular: manual pendente |
-| T5.1 – T5.5 | ☐ | ☐ | ☐ | ☐ | Integrante 2 | |
+| T4.1 – T4.5 | ☐ | ☐ | ☐ | ☐ | Integrante 4 | Automatizado (Chromium headless): npm run test:e2e (test/e2e/exclusao.e2e.test.js, EX1–EX18); aviso exibido em T4.4: "Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido"." (texto atualizado na issue #5; na #4 era "Ela continuará no histórico de movimentações, com o nome do produto."); Firefox e celular: manual pendente |
+| T5.1 – T5.5 | ☐ | ☐ | ☐ | ☐ | Integrante 2 | Automatizado (Chromium headless): npm run test:e2e (test/e2e/historico.e2e.test.js, EH1–EH16) e npm run test:unit (M1–M11, VD1–VD8, PM1–PM7, C1–C9); excluído: chip "Produto removido" com "id N"; migradas sem produto: "Produto removido"/"Produto não identificado" com o nome registrado; Firefox e celular: manual pendente |
 | R1 – R6 | ☐ | ☐ | ☐ | ☐ | Integrante 3 | |
 
 **Critério de aceite:** todos os casos T1–T5 e R1–R6 passam nos dois navegadores. Qualquer falha vira um cartão em *Em andamento* antes da apresentação.

@@ -111,19 +111,19 @@ X = associação direta, H = herdado (Gestor herda do Operador), - = sem associa
 
 ### 3.2 Visão dos casos de uso afetados por defeitos
 
-Casos de uso com borda vermelha têm ao menos um defeito conhecido associado (D1 a D12 conforme a tabela final). Os já corrigidos na v1.5 (UC-01, D3; UC-05, D2 e D6) aparecem sem borda.
+Casos de uso com borda vermelha têm ao menos um defeito conhecido associado (D1 a D12 conforme a tabela final). Os já corrigidos na v1.5 (UC-01, D3; UC-05, D2 e D6; UC-06, D4 e D5 (issue #5)) aparecem sem borda. UC-07 mantém a borda por D7 (tipo não validado; D1 e D5 foram corrigidos).
 
 ```mermaid
 flowchart LR
   UC01(("UC-01 Painel: D3 corrigido"))
   UC05(("UC-05 Editar: D2, D6 corrigidos"))
-  UC06(("UC-06 Excluir: D4 corrigido, D5"))
-  UC07(("UC-07 Movimentar: D1, D5, D7"))
+  UC06(("UC-06 Excluir: D4, D5 corrigidos"))
+  UC07(("UC-07 Movimentar: D1, D5 corrigidos; D7"))
   classDef defeito stroke:#c14440,stroke-width:3px
-  class UC06,UC07 defeito
+  class UC07 defeito
 ```
 
-Observação: UC-02 (D11), UC-03 (D9), UC-04 (D8, D10), UC-08 (D7) e UC-09 (D12) também têm itens de menor gravidade;
+Observação: UC-02 (D11), UC-03 (D9), UC-04 (D8; D10 corrigido na v1.5), UC-08 (D7) e UC-09 (D12) também têm itens de menor gravidade;
 a marcação acima destaca os de gravidade Alta ou Média no fluxo principal.
 
 ## 4. Especificação dos casos de uso
@@ -155,9 +155,10 @@ o objeto `{products, movements}` mantido em memória (`app.js` L26).
 
 - A1. Nenhum produto com `stock<5`: mostra "Nenhum produto em atenção neste momento." (`app.js` L41).
 - A2. Nenhuma movimentação: mostra "Ainda não há movimentações registradas." (`app.js` L43).
-- A3. localStorage ausente, inválido ou sem `products`/`movements`: o painel exibe a demonstração, sem aviso (`app.js` L27–L28).
+- A3. localStorage ausente: o painel exibe a demonstração, sem aviso. **v1.5 (issue #5):** v15 ilegível ou fora do formato: demonstração com o aviso "Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo." (ver UC-12). Histórico (v1.4): o painel exibia a demonstração, sem aviso (`app.js` L27–L28).
+- A4. **v1.5 (issue #5):** movimentação cujo produto foi excluído (ou migrada sem vínculo): em "Últimas movimentações", o nome é substituído pelo chip neutro "Produto removido" (ou "Produto não identificado") e a linha de detalhe mostra "id N" (ou "nome registrado: <nome>"), seguido do tipo e da data. O nome mostrado de um produto existente é sempre o atual, achado pelo id.
 
-**Pós-condições:** nenhuma alteração em `data` nem no localStorage (a carga não grava, `app.js` L64). Tela atualizada.
+**Pós-condições:** nenhuma alteração em `data` nem no localStorage (a carga não grava, `app.js` L64), salvo a migração da v1.4 e a cópia `.corrompido` (UC-12). Tela atualizada.
 
 **Regras de negócio:** R02, R03, R20, R21, R22, R23, R28 (ver [regras-de-negocio.md](regras-de-negocio.md)).
 
@@ -286,9 +287,8 @@ Valores com os dados de demonstração: 8 produtos, 61 unidades, "Valor em estoq
 > e no CSV. Sem cartão no plano.
 
 > [!NOTE]
-> **Comportamento atual — D10: ids por maior id mais 1**
-> `app.js` L50: `Math.max(0,...data.products.map(p=>p.id))+1`. Se o produto de maior id for excluído, o próximo cadastro
-> reutiliza esse id. Como o histórico guarda o nome e não o id (D5), o impacto prático é baixo. Sem cartão no plano.
+> **Corrigido na v1.5 (issue #5) — D10: ids nunca reaproveitados.** O cadastro usa `data.proximoIdProduto` (e o incrementa); excluir não o reduz.
+> Histórico (v1.4): `app.js` L50: `Math.max(0,...data.products.map(p=>p.id))+1`; se o produto de maior id fosse excluído, o próximo cadastro reutilizava esse id.
 
 ### UC-05 — Editar produto
 
@@ -316,6 +316,9 @@ Valores com os dados de demonstração: 8 produtos, 61 unidades, "Valor em estoq
 
 **Pós-condições (v1.4):** campos nome, SKU, categoria e estoque atualizados; **preço permanece o valor anterior**; localStorage
 atualizado; movimentações já gravadas continuam com o nome antigo (ver D5).
+
+> [!NOTE]
+> **Atualizado na v1.5 (issue #5) — D5.** Renomear o produto **reflete no histórico**: as movimentações guardam o `produtoId` e o nome mostrado vem do produto atual (T5.1). O texto "continuam com o nome antigo" acima é da v1.4.
 
 **Regras de negócio:** R05, R06, R07, R08, R11, R18 (efeito sobre o histórico).
 
@@ -366,9 +369,9 @@ atualizado; movimentações já gravadas continuam com o nome antigo (ver D5).
 - A1. Cancelar, ✕ ou Esc: o diálogo fecha, nada é excluído nem gravado e o foco volta ao "Excluir" da mesma linha.
 - A2. Falha ao gravar: o produto volta à lista (rollback em memória), fica só o toast de erro de UC-12 ("O navegador não conseguiu salvar os dados localmente.") e não aparece "Produto excluído.".
 - A3. Produto não encontrado (excluído em outra aba, ao abrir ou ao confirmar): o diálogo mostra "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." com só o botão "Fechar"; nada é gravado e a tabela é redesenhada sem o produto.
-- A4. Produto com movimentações: o diálogo mostra o aviso âmbar ("Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto." ou o plural) e o botão passa a "Excluir mesmo assim". A contagem é feita pelo nome (limitações em D4).
+- A4. Produto com movimentações: o diálogo mostra o aviso âmbar e o botão passa a "Excluir mesmo assim". **Texto atual (v1.5, issue #5):** "Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido"." (ou o plural, "N movimentações registradas"). A contagem é feita por id (desde a #5). Texto da #4 (histórico): "Ela continuará no histórico de movimentações, com o nome do produto." e contagem por nome (limitações em D4).
 
-**Pós-condições:** o produto some de `data.products`, da tabela, das métricas e do alerta; `data.movements` não muda, então as movimentações do produto excluído continuam exibindo o nome gravado (D5, issue #5). Não há desfazer; a recuperação continua sendo UC-10.
+**Pós-condições:** o produto some de `data.products`, da tabela, das métricas e do alerta; `data.movements` não muda, então as movimentações do produto excluído continuam guardadas, com o `produtoId`, e passam a aparecer no histórico e no painel como "Produto removido", com "id N" (v1.5, issue #5; antes exibiam o nome gravado, D5). Não há desfazer; a recuperação continua sendo UC-10.
 
 **Regras de negócio:** R12, R18; ver também R10.
 
@@ -390,11 +393,9 @@ atualizado; movimentações já gravadas continuam com o nome antigo (ver D5).
 > `app.js` L51 e L59: o clique chamava `removeProduct` diretamente; não existia `confirm` (que só é usado em L63).
 > Efeito: um clique errado apagava o produto imediatamente. Corrigido na v1.5, cartão #4.
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D5: movimentação referencia o produto pelo nome**
-> `app.js` L51 e L53: a exclusão não toca `data.movements`, e a movimentação guarda `product:p.name` (L53).
-> Efeito: o histórico mantém o nome do produto excluído (órfão); produtos de nome repetido se confundem no histórico.
-> Tratado no plano v1.5, cartão #5.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D5: movimentação referencia o produto pelo id.** A exclusão continua não tocando `data.movements`; o histórico mostra "Produto removido" com o id, e produtos de nome repetido não se confundem.
+> Histórico (v1.4): `app.js` L51 e L53: a movimentação guardava `product:p.name`; o histórico mantinha o nome do produto excluído (órfão).
 
 ### UC-07 — Registrar movimentação (entrada/saída)
 
@@ -414,7 +415,7 @@ atualizado; movimentações já gravadas continuam com o nome antigo (ver D5).
 7. O sistema lê produto, tipo, quantidade e observação (com `trim`) e localiza o produto pelo id (`app.js` L53).
 8. O sistema valida: produto encontrado e quantidade inteira maior ou igual a 1 (`app.js` L53).
 9. O sistema, conforme o tipo, segue o sub-fluxo abaixo.
-10. O sistema inclui em `data.movements` `{id: maior id + 1, product: p.name, type, quantity, note, date: new Date().toISOString()}` (`app.js` L53).
+10. O sistema inclui em `data.movements` `{id: data.proximoIdMovimentacao, produtoId: p.id, type, quantity, note, date: new Date().toISOString()}` e incrementa o contador (v1.5, issue #5; v1.4: `{id: maior id + 1, product: p.name, ...}`, `app.js` L53).
 11. O sistema chama `persist()` (UC-12), `render()`, fecha o diálogo e exibe "Movimentação registrada com sucesso." (`app.js` L53).
 
 **Sub-fluxo Entrada** (`type==='entrada'`)
@@ -453,10 +454,9 @@ atualizado; movimentações já gravadas continuam com o nome antigo (ver D5).
 > Efeito: a saída é registrada no histórico e aparece no painel com sinal "-", mas o estoque do produto não diminui;
 > a verificação de quantidade contra o estoque (R15) passa a ser ineficaz, pois o saldo nunca cai. Tratado no plano v1.5, cartão #1.
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D5: movimentação guarda o nome, não o id**
-> `app.js` L53: `product:p.name`. Efeito: renomear (UC-05) ou excluir (UC-06) o produto deixa o histórico desatualizado
-> ou órfão; produtos de mesmo nome não se distinguem. Tratado no plano v1.5, cartão #5.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D5: movimentação guarda o id, não o nome.** Renomear (UC-05) reflete no histórico; excluir (UC-06) mostra "Produto removido"; produtos de mesmo nome se distinguem.
+> Histórico (v1.4): `app.js` L53: `product:p.name`; renomear ou excluir deixava o histórico desatualizado ou órfão.
 
 > [!NOTE]
 > **Comportamento atual — D7: tipo de movimentação não validado no JS**
@@ -475,12 +475,13 @@ atualizado; movimentações já gravadas continuam com o nome antigo (ver D5).
 
 1. O Operador abre a aba "Movimentações" (UC-02) (`app.js` L55, L56).
 2. `tab()` chama `render()`, que chama `renderMovements()` (`app.js` L33, L44).
-3. O sistema monta a tabela em ordem inversa à de inserção (a mais recente primeiro), com data e hora locais (`toLocaleString('pt-BR')`), produto (nome gravado), selo "Entrada" ou "Saída", quantidade e observação (`app.js` L48; cabeçalhos em `index.html` L45).
+3. O sistema monta a tabela em ordem inversa à de inserção (a mais recente primeiro), com data e hora locais (`toLocaleString('pt-BR')`), produto, selo "Entrada" ou "Saída", quantidade e observação (`app.js` L48; cabeçalhos em `index.html` L45). **v1.5 (issue #5):** o produto é o **nome atual**, achado pelo id (`produtoDaMovimentacao`); histórico (v1.4): o nome gravado na movimentação.
 4. Observação vazia é exibida como "—" (`app.js` L48).
 
 **Fluxos alternativos / de exceção**
 
 - A1. Sem movimentações: linha "Nenhuma movimentação registrada." (`app.js` L48).
+- A2. **v1.5 (issue #5):** produto excluído (`produtoId` sem produto): chip neutro "Produto removido" e, abaixo, "id N". Movimentação migrada da v1.4 sem vínculo: "Produto removido" (nome inexistente) ou "Produto não identificado" (nome repetido) e, abaixo, "nome registrado: <nome>". Todo texto é escapado.
 
 **Pós-condições:** nenhuma alteração de estado.
 
@@ -533,7 +534,7 @@ dessas movimentações (D13, informativo, `app.js` L7–L19).
 ### UC-10 — Restaurar dados da demonstração
 
 - **Atores:** Gestor.
-- **Objetivo:** voltar ao conjunto de dados inicial (8 produtos e 3 movimentações).
+- **Objetivo:** voltar ao conjunto de dados inicial (8 produtos e 3 movimentações; v1.5: contadores de id 9 e 4).
 - **Gatilho:** botão "↻ Restaurar dados" (`#reset-btn`, `index.html` L27), disponível em todas as abas.
 - **Pré-condições:** nenhuma.
 
@@ -552,7 +553,7 @@ dessas movimentações (D13, informativo, `app.js` L7–L19).
 - A1. O Gestor cancela o `confirm`: nada acontece (sem toast, sem alteração) (`app.js` L63).
 - A2. Falha ao gravar: toast de erro de UC-12, logo substituído por "Dados da demonstração restaurados." (`app.js` L29, L63).
 
-**Pós-condições:** `data` igual à demonstração; localStorage sobrescrito; filtros limpos. A aba atual não muda e
+**Pós-condições:** `data` igual à demonstração; localStorage (v15) sobrescrito; filtros limpos. **v1.5 (issue #5):** o aviso da carga (`#storage-alert`) é escondido; a chave `stocklab.demo.v14` e a cópia `stocklab.demo.v15.corrompido` **não** são apagadas nem alteradas. A aba atual não muda e
 diálogos eventualmente abertos não são fechados (o código não chama `tab()` nem `close()`).
 
 **Regras de negócio:** R01, R27.
@@ -596,26 +597,33 @@ próxima abertura (`reset()` em `app.js` L49 e L52).
 **Fluxo principal — gravação**
 
 1. O caso de uso chamador executa `persist()` (`app.js` L50, L51, L53, L63).
-2. O sistema serializa `data` como JSON `{products, movements}` e grava em `localStorage['stocklab.demo.v14']` (`app.js` L4, L29).
+2. O sistema serializa `data` como JSON `{products, movements, proximoIdProduto, proximoIdMovimentacao}` e grava em `localStorage['stocklab.demo.v15']` (v1.5, issue #5; v1.4: `{products, movements}` em `stocklab.demo.v14`, `app.js` L4, L29).
 
-**Fluxo principal — carga**
+**Fluxo principal — carga (v1.5, issue #5; `carregar` em `app.js`)**
 
-1. Ao executar o script, o sistema lê a chave e faz `JSON.parse` (`app.js` L27).
-2. Se o objeto lido tem `products` e `movements`, ele passa a ser `data` (`app.js` L27).
-3. Caso contrário, `data` recebe `initialData()` (`app.js` L27).
-4. A carga **não grava**: a demonstração só é persistida após a primeira ação que chama `persist()` (`app.js` L64).
+1. Ao executar o script, o sistema lê `stocklab.demo.v15` e valida com `validarDadosV15`.
+2. Se é válida, ela passa a ser `data` (contadores normalizados). Nada é gravado e não há aviso.
+3. Se não existe v15, mas existe `stocklab.demo.v14`, `migrarV14paraV15` converte os dados; o sistema grava a v15 **uma vez** e mostra "Os dados da versão 1.4 foram atualizados para a versão 1.5." (com a contagem de movimentações sem produto, se houver). A v14 não é apagada.
+4. Se não existe nenhuma das duas, `data` recebe `initialData()`. A carga **não grava**: a demonstração só é persistida após a primeira ação que chama `persist()` (R03).
 
-**Fluxos alternativos / de exceção**
+**Fluxos alternativos / de exceção (v1.5)**
 
-- A1. `JSON.parse` falha ou `localStorage` lança exceção: o `catch` usa `initialData()` e **não há aviso** ao usuário (`app.js` L28).
+- A1. **v15 ilegível** (JSON inválido ou fora do formato): o sistema copia o texto para `stocklab.demo.v15.corrompido`, abre com os dados de exemplo e mostra "Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo."; a carga não sobrescreve a v15.
+- A1a. Se a cópia falhar (`setItem` lança): aviso "Os dados salvos neste navegador não puderam ser lidos. O StockLab abriu com os dados de exemplo."
+- A1b. **v14 ilegível** (sem v15): dados de exemplo, aviso "Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo.", nada gravado.
+- A1c. **Falha ao gravar a migração:** dados migrados na tela, toast "O navegador não conseguiu salvar os dados localmente.", sem aviso de migração; a v14 fica intacta e a migração roda de novo na próxima carga.
+
+**Histórico (v1.4) — carga:** o sistema lia a chave e fazia `JSON.parse` (`app.js` L27); se o objeto tinha `products` e `movements`, ele passava a ser `data`; caso contrário, `data` recebia `initialData()`. A carga não gravava (`app.js` L64).
+
+- A1 (v1.4). `JSON.parse` falha ou `localStorage` lança exceção: o `catch` usava `initialData()` e **não havia aviso** ao usuário (`app.js` L28).
 - A2. Falha ao gravar (cota excedida, armazenamento bloqueado): toast "O navegador não conseguiu salvar os dados localmente."; a alteração continua só em memória e se perde ao recarregar (`app.js` L29).
-- A3. Os tipos dos campos lidos não são validados: um JSON com `products` e `movements` de formato inesperado seria aceito (`app.js` L27).
+- A3. v1.5: a forma é validada, mas preço, estoque, tipo, quantidade e data não (a #5 não sanea esses campos). Histórico (v1.4): um JSON com `products` e `movements` de formato inesperado era aceito (`app.js` L27).
 
 **Pós-condições:** localStorage reflete `data` (quando a gravação tem sucesso).
 
 **Regras de negócio:** R01, R02, R03, R04.
 
-**Rastreabilidade:** carga L27–L28; `persist` L29; chave L4.
+**Rastreabilidade:** `carregar`, `interpretar`, `readStorage`, `persist` (`app.js`); `validarDadosV15`, `migrarV14paraV15` (`regras.js`); v1.4: carga L27–L28; `persist` L29; chave L4.
 
 ## 5. Diagrama de sequência — Registrar movimentação (UC-07)
 
@@ -645,8 +653,8 @@ sequenceDiagram
       Note over JS: estoque NÃO é alterado - D1
     end
     Note over JS: Fluxos de erro encerram sem gravar e o diálogo fica aberto
-    JS->>JS: push do movimento com product = nome do produto
-    JS->>LS: persist() - setItem(stocklab.demo.v14)
+    JS->>JS: push do movimento com produtoId (v1.4: product = nome)
+    JS->>LS: persist() - setItem(stocklab.demo.v15; v1.4: v14)
     JS->>UI: render()
     JS->>UI: close() do diálogo
     JS-->>U: toast "Movimentação registrada com sucesso."
@@ -671,7 +679,7 @@ sequenceDiagram
   Note over JS: Não há confirmação - D4 (v1.4)
   JS->>JS: data.products = produtos com id diferente
   Note over JS: data.movements não é alterado - D5
-  JS->>LS: persist() - setItem(stocklab.demo.v14)
+  JS->>LS: persist() - setItem(stocklab.demo.v15; v1.4: v14)
   JS->>UI: render()
   JS-->>U: toast "Produto excluído."
 ```
@@ -738,15 +746,15 @@ Notas:
 | UC-01 Consultar painel | `render`, `status`, `money`, `number`, `escape` | L23–L25, L34, L35–L45, L64 | R02, R03, R20, R21, R22, R23, R28 | D3 (corrigido na v1.5) | #2 |
 | UC-02 Navegar entre seções | `tab` | L33, L55, L56 | R25 | D11 | - |
 | UC-03 Buscar e filtrar produtos | `filtered`, `renderProducts` | L46, L47, L60 | R20, R24, R25, R28 | D9 | - |
-| UC-04 Cadastrar produto | `openProduct`, `saveProduct` | L49, L50, L58 | R05, R06, R07, R08, R09, R10 | D8, D10 | - |
+| UC-04 Cadastrar produto | `openProduct`, `saveProduct` | L49, L50, L58 | R05, R06, R07, R08, R09, R10 | D8, D10 (corrigido) | #5 |
 | UC-05 Editar produto | `openProduct`, `saveProduct` | L49, L50, L59 | R05, R06, R07, R08, R11, R18 | D2, D6 (corrigidos) | #3 |
-| UC-06 Excluir produto | `removeProduct`, `confirmRemoveProduct` (v1.5); v1.4: `removeProduct` | v1.4: L51, L59 | R12, R18 | D4 (corrigido), D5 | #4, #5 |
-| UC-07 Registrar movimentação | `openMovement`, `saveMovement` | L52, L53, L61 | R10, R13, R14, R15, R16, R17, R18, R19 | D1, D5, D7 | #1, #5 |
-| UC-08 Consultar histórico | `renderMovements` | L48 | R18, R19, R23, R28 | D7 | - |
+| UC-06 Excluir produto | `removeProduct`, `confirmRemoveProduct` (v1.5); v1.4: `removeProduct` | v1.4: L51, L59 | R12, R18 | D4 (corrigido), D5 (corrigido) | #4, #5 |
+| UC-07 Registrar movimentação | `openMovement`, `saveMovement` | L52, L53, L61 | R10, R13, R14, R15, R16, R17, R18, R19 | D1 (corrigido), D5 (corrigido), D7 | #1, #5 |
+| UC-08 Consultar histórico | `renderMovements`, `produtoDaMovimentacao` | L48 | R18, R19, R23, R28 | D5 (corrigido), D7 | #5 |
 | UC-09 Exportar CSV | `exportCsv`, `filtered` | L46, L54, L62 | R25, R26 | D12 | - |
 | UC-10 Restaurar dados | arrow inline, `initialData` | L5–L21, L63 | R01, R27 | - | - |
 | UC-11 Cancelar / fechar diálogo | listener `[data-close]` | L57 | - | - | - |
-| UC-12 Persistir dados | `persist`, carga | L4, L27–L29 | R01, R02, R03, R04 | - | - |
+| UC-12 Persistir dados | `persist`, `carregar` (v1.4: carga) | L4, L27–L29 (v1.4) | R01, R02, R03, R04 | D5 (corrigido) | #5 |
 
 Observação: D13 (dados de demonstração inconsistentes, `app.js` L7–L19) e D14 (foco da busca sem indicador e variáveis
 CSS sem uso, `styles.css .searchbox input` e `:root`) não pertencem a um caso de uso específico; ver

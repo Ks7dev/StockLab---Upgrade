@@ -15,7 +15,7 @@ ARQUIVOS
 index.html - estrutura da interface
 styles.css - aparencia das telas
 app.js - regras da aplicacao e armazenamento local
-regras.js - regras de negocio puras (movimentacao de estoque)
+regras.js - regras de negocio puras (movimentacao, valor, preco, contagem e migracao dos dados)
 Roteiro_Alunos_StockLab.pdf - orientacoes da atividade
 
 AMBIENTE
@@ -29,6 +29,32 @@ sao bloqueadas. Quem usou a v1.4 neste navegador pode ter saldos acima do
 real (as saidas antigas nao foram descontadas). Depois de atualizar,
 clique em "Restaurar dados" para voltar aos dados de demonstracao.
 Atencao: isso apaga os produtos e movimentacoes cadastrados neste navegador.
+
+ATUALIZACAO v1.5 - HISTORICO POR PRODUTO E MIGRACAO DOS DADOS (issue #5)
+- O historico de movimentacoes agora vincula cada movimentacao ao produto
+  pelo codigo interno (id), e nao pelo nome. Renomear um produto atualiza o
+  nome no historico. Se o produto for excluido, o historico mostra
+  "Produto removido" e o id dele. Dois produtos com o mesmo nome nao se
+  confundem.
+- Os dados passam a ficar na chave stocklab.demo.v15 do navegador.
+- Quem ja usava a v1.4 neste navegador NAO perde nada: ao abrir a versao
+  nova, os dados sao migrados automaticamente, uma unica vez, e aparece um
+  aviso. A chave antiga (stocklab.demo.v14) e mantida como copia de
+  seguranca: o sistema nunca a apaga, nem em "Restaurar dados".
+- Na migracao, a movimentacao so e ligada a um produto quando o nome
+  gravado na v1.4 corresponde a exatamente um produto. Se o produto nao
+  existe mais (excluido ou renomeado na v1.4), aparece "Produto removido";
+  se ha dois produtos com o mesmo nome, aparece "Produto nao identificado".
+  Nos dois casos o nome registrado continua visivel. Nada e apagado.
+- IMPORTANTE: feche todas as abas da versao anterior antes de abrir a
+  versao nova. Uma aba antiga ainda aberta continua gravando na chave v14, e
+  o que for feito nela depois da migracao nao aparece na versao nova.
+- Se os dados salvos estiverem danificados, o sistema abre com os dados de
+  exemplo e mostra um aviso. O conteudo ilegivel e guardado em
+  stocklab.demo.v15.corrompido, e "Restaurar dados" nao apaga essa copia.
+- Voltar para a versao anterior le de novo a chave v14, sem o que foi
+  feito depois da migracao.
+- Os ids de produtos e movimentacoes nao sao mais reaproveitados.
 
 TESTES AUTOMATIZADOS (opcional, exige Node 22+)
 npm run test:unit   - regras de negocio (regras.js)

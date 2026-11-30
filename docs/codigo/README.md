@@ -22,7 +22,7 @@ O StockLab é um sistema fictício de controle de estoque para um comércio de b
 2. Se o navegador restringir o armazenamento local para arquivos abertos via `file://`, use a extensão Live Server do VS Code ou um servidor HTTP simples, por exemplo `python3 -m http.server` na pasta do projeto e acesso a `http://localhost:8000` (LEIA-ME.txt, seção AMBIENTE).
 3. Não é preciso instalar Node, banco de dados ou Docker.
 
-Para voltar ao estado inicial: botão **Restaurar dados** (`index.html` L27, UC-10; pede confirmação em `app.js` L63) ou apagar a chave `stocklab.demo.v14` em DevTools > Application > Local Storage.
+Para voltar ao estado inicial: botão **Restaurar dados** (`index.html` L27, UC-10; pede confirmação em `app.js` L63) ou apagar a chave `stocklab.demo.v15` em DevTools > Application > Local Storage (v1.5, issue #5: se a chave `stocklab.demo.v14` ainda existir, os dados dela são migrados de novo na próxima carga; para voltar aos dados de exemplo, use o botão). Na v1.4 a chave era `stocklab.demo.v14`.
 
 ## Mapa dos arquivos
 
@@ -40,7 +40,7 @@ O sistema tem três camadas:
 
 - **Apresentação:** `index.html` (estrutura) e `styles.css` (aparência).
 - **Lógica:** `app.js`, com o estado único `data` em memória (L26), funções de renderização e tratadores de eventos.
-- **Armazenamento:** `localStorage` do navegador, na chave `stocklab.demo.v14` (L4).
+- **Armazenamento:** `localStorage` do navegador, na chave `stocklab.demo.v15` (v1.5, issue #5; na v1.4: `stocklab.demo.v14`, L4). A v14 é só lida, uma vez, para migrar.
 
 O script é carregado com `<script defer src="app.js">` (`index.html` L9), portanto executa depois de o HTML ser analisado.
 
@@ -54,7 +54,7 @@ flowchart LR
     HTML["index.html"]
     CSS["styles.css"]
     JS["app.js"]
-    LS["localStorage stocklab.demo.v14"]
+    LS["localStorage stocklab.demo.v15 (v1.4: v14)"]
     USR -->|"clica e digita"| HTML
     HTML -->|"eventos"| JS
     JS -->|"innerHTML e textContent"| HTML
@@ -104,7 +104,7 @@ flowchart LR
 |---|---|
 | Produto | Item do catálogo com `id`, `name`, `sku`, `category`, `price` e `stock` (`app.js` L7–L14, L50). |
 | SKU | Código do produto, texto de até 20 caracteres pelo HTML (`index.html` L51); a unicidade não é verificada (D8). |
-| Movimentação | Registro de `entrada` ou `saida` com produto, quantidade, observação e data (`app.js` L17–L19, L53). |
+| Movimentação | Registro de `entrada` ou `saida` com produto, quantidade, observação e data (`app.js` L17–L19, L53). Desde a v1.5 (issue #5) guarda o `produtoId`, e não o nome do produto. |
 | Entrada / saída | Valores do select `#move-type` (`index.html` L52). |
 | Alerta | Produto com estoque menor que 5, incluindo os zerados (`app.js` L39, L40); alimenta o card "Produtos com alerta" e a lista "Estoque em atenção". |
 | Situação | Rótulo do produto na tabela: Sem estoque (0), Estoque baixo (menor que 5) ou Disponível (`app.js` L34). |
@@ -113,7 +113,7 @@ flowchart LR
 
 ## Resumo de defeitos conhecidos
 
-Os seis primeiros defeitos catalogados são os seguintes. Lista completa D1 a D14 em [regras-de-negocio.md](regras-de-negocio.md).
+Os seis primeiros defeitos catalogados, mais D10 (corrigido junto com D5), são os seguintes. Lista completa D1 a D14 em [regras-de-negocio.md](regras-de-negocio.md).
 
 | ID | Título | Linha | Plano v1.5 |
 |---|---|---|---|
@@ -121,8 +121,9 @@ Os seis primeiros defeitos catalogados são os seguintes. Lista completa D1 a D1
 | D2 | Edição não grava o preço (**corrigido na v1.5**) | `app.js` L50 (v1.4) | cartão #3 |
 | D3 | "Valor em estoque" soma só os preços unitários (**corrigido na v1.5**) | `app.js` L38 (v1.4) | cartão #2 |
 | D4 | Exclusão de produto sem confirmação (**corrigido na v1.5**, issue #4) | `app.js` L51, L59 (v1.4) | cartão #4 |
-| D5 | Movimentação referencia o produto pelo nome | `app.js` L53, L51 | cartão #5 |
+| D5 | Movimentação referencia o produto pelo nome (**corrigido na v1.5**) | `app.js` L53, L51 (v1.4) | cartão #5 |
 | D6 | "Produto atualizado." exibido mesmo se o id não for encontrado (**corrigido na v1.5**) | `app.js` L50 (v1.4) | cartão #3 (citado) |
+| D10 | IDs por `max+1` podem ser reutilizados (**corrigido na v1.5**, issue #5, junto com D5) | `app.js` L50, L53 (v1.4) | cartão #5 (junto com D5) |
 
 > [!WARNING]
 > **Comportamento atual / defeito conhecido — D1: Saída não reduz o estoque**

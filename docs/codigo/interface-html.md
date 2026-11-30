@@ -140,13 +140,15 @@ Textos de crumb, título e descrição: objeto `titles` em `app.js` L33. Os valo
 
 Ver UC-02 em [casos-de-uso.md](casos-de-uso.md). Um nome de aba inexistente em `tab()` é o defeito D11 (não ocorre com este HTML, pois os valores de `data-tab` e `data-open-tab` são os quatro acima).
 
-## 4. Todos os ids (52)
+## 4. Todos os ids (53)
 
 > **Atualizado na v1.5 (issue #3).** O diálogo de produto ganhou 6 ids (38 → 44): `product-form-alert`, `product-fields`, `input-price-error`, `product-cancel-btn`, `product-save-btn` e `product-close-btn`. Eles estão listados no fim da tabela, fora da numeração da v1.4. As linhas `Lnn` da tabela são da v1.4 (o diálogo de produto passou a ocupar várias linhas).
 
 > **Atualizado na v1.5 (issue #4).** O diálogo de exclusão ganhou 8 ids (44 → 52), listados no fim da tabela: `remove-dialog`, `remove-dialog-title`, `remove-dialog-desc`, `remove-warning`, `remove-alert`, `remove-cancel-btn`, `remove-confirm-btn` e `remove-close-btn`.
 
-Contagem conferida no HTML da v1.4: 38 atributos `id` (v1.5: 52). Todos são hooks de JavaScript; não há seletor `#id` no CSS. Coluna JS: quem lê ou escreve no `app.js`.
+> **Atualizado na v1.5 (issue #5).** O aviso da carga ganhou 1 id (52 → 53), listado no fim da tabela: `storage-alert`. Fica logo depois de `<main class="main">` e antes de `section.hero`: `<p id="storage-alert" class="form-warning" role="alert" hidden></p>`.
+
+Contagem conferida no HTML da v1.4: 38 atributos `id` (v1.5: 53). Todos são hooks de JavaScript; não há seletor `#id` no CSS. Coluna JS: quem lê ou escreve no `app.js`.
 
 | # | id | Elemento | Linha | Conteúdo inicial | Uso no `app.js` |
 |---|---|---|---|---|---|
@@ -202,6 +204,7 @@ Contagem conferida no HTML da v1.4: 38 atributos `id` (v1.5: 52). Todos são hoo
 | v1.5 | `remove-cancel-btn` | `button.button.ghost[type=button][data-close]` "Cancelar" | diálogo de exclusão | visível | recebe o foco inicial; `showRemoveNotFound` adiciona `.hidden`; `resetRemoveDialog` remove |
 | v1.5 | `remove-confirm-btn` | `button.button.danger[type=button]` "Excluir produto" | diálogo de exclusão | visível | `click` -> `confirmRemoveProduct`; o texto vira "Excluir mesmo assim" quando há movimentações; `.hidden` no estado "não encontrado" |
 | v1.5 | `remove-close-btn` | `button.button.primary.hidden[type=button][data-close]` "Fechar" | diálogo de exclusão | oculto | `showRemoveNotFound` remove `.hidden` e dá foco; `resetRemoveDialog` adiciona `.hidden` |
+| v1.5 | `storage-alert` | `p.form-warning[role=alert][hidden]` | `main`, antes de `section.hero` | vazio, oculto | fim da carga escreve o aviso (`textContent`) e mostra (migração, v15 ou v1.4 ilegível); o reset esvazia e oculta |
 
 As seções `#tab-*` (7, 14, 20, 23) não são buscadas por `getElementById`: o `app.js` só compara o `id` delas com `tab-${name}` (L33).
 
@@ -277,7 +280,7 @@ Observações:
 
 - `#move-product` não tem opção estática; é preenchido em `openMovement` (`app.js` L52) com `escape(p.name) · escape(p.sku)`, e a opção carrega o id do produto como `value`. Se não houver produtos, o diálogo nem abre: toast "Cadastre um produto antes de movimentar." (L52).
 - `#move-type` não tem `required`, mas sempre tem valor, porque a primeira opção ("entrada") fica selecionada por padrão.
-- A movimentação grava o nome do produto, não o id (`product:p.name`, L53). Ver D5 em [app-js.md](app-js.md) e [modelo-de-dados.md](modelo-de-dados.md).
+- A movimentação grava o **id** do produto (`produtoId: p.id`) desde a v1.5 (issue #5); na v1.4 gravava o nome (`product:p.name`, L53). Ver D5 em [app-js.md](app-js.md) e [modelo-de-dados.md](modelo-de-dados.md). A opção do `select` continua levando o id em `value`.
 
 ### 6.3 Filtros da aba Produtos (fora de formulário, L41)
 
@@ -287,6 +290,19 @@ Observações:
 | `category-filter` | `select` | `aria-label="Filtrar categoria"` | `""` "Todas as categorias"; Informática; Escritório; Acessórios (todas com `value`) | `change` -> `renderProducts` (L60) |
 
 Comparação de busca e categoria: `filtered()` (`app.js` L46). Ver UC-03 e D9 em [casos-de-uso.md](casos-de-uso.md).
+
+### 6.3a Aviso de carga (`#storage-alert`, v1.5)
+
+> **Novo na v1.5 (issue #5).** Parágrafo fora de formulário e de aba, logo no início de `main` (aparece acima do título em qualquer aba). `role="alert"` (anunciado ao leitor de tela quando deixa de estar oculto), classe `form-warning` (o âmbar AA da #4, 5,51:1; ver [css.md](css.md)), `hidden` por padrão. O texto entra por `textContent`. Textos (literais):
+
+| Situação | Texto |
+|---|---|
+| Migração da v1.4 concluída | "Os dados da versão 1.4 foram atualizados para a versão 1.5." (com N > 0 sem vínculo: "... Movimentações sem produto correspondente: N. Elas aparecem no histórico como "Produto removido" ou "Produto não identificado".") |
+| v15 ilegível, cópia feita | "Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo." |
+| v15 ilegível, cópia falhou | "Os dados salvos neste navegador não puderam ser lidos. O StockLab abriu com os dados de exemplo." |
+| v1.4 ilegível | "Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo." |
+
+O aviso fica visível até recarregar a página ou "Restaurar dados" (que o esvazia e oculta).
 
 ### 6.4 Exclusão (`#remove-dialog`, v1.5)
 
@@ -314,7 +330,7 @@ Comparação de busca e categoria: `filtered()` (`app.js` L46). Ver UC-03 e D9 e
 | Estado | O que aparece |
 |---|---|
 | Normal (sem movimentações) | Descrição, "Cancelar" e "Excluir produto" (vermelho). `#remove-warning` oculto e vazio. |
-| Com movimentações | Além do normal: aviso âmbar (singular ou plural) e botão "Excluir mesmo assim". |
+| Com movimentações | Além do normal: aviso âmbar (singular ou plural; texto da v1.5/#5: "... Depois de excluído, o histórico passará a mostrar "Produto removido".") e botão "Excluir mesmo assim". |
 | Produto não encontrado | Só o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." e o botão "Fechar" (mais o ✕); sem descrição, aviso, "Cancelar" ou confirmar. |
 
 - **Nome e descrição:** `aria-labelledby` aponta para o `h2`; `aria-describedby` lê a descrição e o aviso. Como `aria-describedby` lê elementos ocultos, `#remove-warning` fica sempre vazio quando oculto.
@@ -440,6 +456,8 @@ As 4 movimentações mais recentes (cópia invertida de `data.movements`, `slice
     <div>
       <div class="item-name">{produto}</div>
       <div class="item-sub">Saída · {data}</div>  <!-- "Entrada" para tipos diferentes de saida; data via toLocaleDateString('pt-BR') -->
+      <!-- v1.5 (issue #5), sem produto: item-name = <span class="state-badge neutral">Produto removido</span>
+           e item-sub = <span class="removed-detail">id 2</span> · Saída · {data} -->
     </div>
   </div>
   <strong>-{quantidade}</strong>                  <!-- "+" quando o tipo não é saida -->
@@ -479,7 +497,7 @@ Todas as movimentações, da mais recente para a mais antiga. Cada linha:
 ```html
 <tr>
   <td>{data e hora via toLocaleString('pt-BR')}</td>
-  <td><strong>{produto}</strong></td>
+  <td><strong>{produto}</strong></td>  <!-- v1.5 (issue #5): nome atual, achado pelo id -->
   <td><span class="state-badge {good|low}">{Entrada|Saída}</span></td>
   <td>{quantidade}</td>
   <td>{observação ou —}</td>
@@ -487,6 +505,8 @@ Todas as movimentações, da mais recente para a mais antiga. Cada linha:
 ```
 
 Estado vazio: `<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>`
+
+> **v1.5 (issue #5).** Para movimentação sem produto, a célula do produto é `<span class="state-badge neutral">Produto removido</span><small class="removed-detail">id 2</small>` (ou "Produto não identificado" com `nome registrado: <nome>`). Nome e detalhe passam por `escape`.
 
 > [!WARNING]
 > **Comportamento atual / defeito conhecido — D7: Tipo de movimentação não validado**
@@ -514,7 +534,7 @@ Textos dos cartões de métrica (L31–L34): "Produtos cadastrados / Itens no ca
 
 Textos novos do diálogo de produto (v1.5, issue #3): botão "Fechar" (`#product-close-btn`, oculto por padrão) e, preenchidos por JS, o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." (`#product-form-alert`) e os erros do preço "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais." (`#input-price-error`).
 
-Textos novos do diálogo de exclusão (v1.5, issue #4): título "Excluir produto?" (`#remove-dialog-title`), overline "CATÁLOGO", botões "Cancelar", "Excluir produto" e "Fechar" (oculto por padrão), ✕ com `aria-label="Fechar"`. Preenchidos por JS: a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita.", o botão "Excluir mesmo assim" (com movimentações), o aviso "Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto." (plural: "Este produto tem N movimentações registradas. Elas continuarão no histórico de movimentações, com o nome do produto.") e o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.".
+Textos novos do diálogo de exclusão (v1.5, issue #4): título "Excluir produto?" (`#remove-dialog-title`), overline "CATÁLOGO", botões "Cancelar", "Excluir produto" e "Fechar" (oculto por padrão), ✕ com `aria-label="Fechar"`. Preenchidos por JS: a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita.", o botão "Excluir mesmo assim" (com movimentações), o aviso (texto da #4, histórico: "Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto."; **texto atual, v1.5/#5:** "Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido"." e, no plural, "Este produto tem N movimentações registradas. Depois de excluído, o histórico passará a mostrar "Produto removido"."), o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.".
 
 Cabeçalhos de tabela: produtos (L42) Produto, Categoria, Valor unitário, Em estoque, Situação, Ações; movimentações (L45) Data, Produto, Operação, Quantidade, Observação.
 
@@ -534,6 +554,7 @@ Presentes no HTML:
 - Os diálogos são abertos com `showModal()` (`app.js` L49, L52).
 - (v1.5, issue #3) No diálogo de produto: `label[for="input-price"]` explícito; `aria-describedby="input-price-error"` no preço; `role="alert"` em `#input-price-error` e em `#product-form-alert`; `aria-invalid="true"` no preço enquanto há erro; o foco vai para o preço com erro e, no estado "Produto não encontrado", para o botão "Fechar".
 
+- (v1.5, issue #5) O chip "Produto removido" / "Produto não identificado" é **texto** (não só cor) e o detalhe ("id N") é texto comum; o aviso da carga tem `role="alert"`.
 - (v1.5, issue #4) No diálogo de exclusão: `role="alertdialog"` (confirmação destrutiva), nome pelo `h2` (`aria-labelledby`) e descrição pelo texto e pelo aviso (`aria-describedby="remove-dialog-desc remove-warning"`); foco inicial no "Cancelar", o botão seguro; Esc cancela sem excluir (comportamento nativo do `<dialog>`); ao fechar, `restoreRemoveFocus` devolve o foco ao "Excluir" da linha (ou da linha vizinha, ou à busca); anel de foco visível (`:focus-visible`, 3 px violeta) nos botões e no ✕ dos diálogos (ver [css.md](css.md)); `role="alert"` em `#remove-alert`.
 
 Ausências observáveis (sem juízo adicional):

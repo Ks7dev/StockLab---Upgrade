@@ -12,6 +12,8 @@ Versão documentada: StockLab v1.4 (app.js 65 linhas, index.html 54 linhas, styl
 > funções `movementWarning`, `resetRemoveDialog`, `showRemoveNotFound`, `confirmRemoveProduct` e `restoreRemoveFocus`, mudou `removeProduct` (4.16, agora só abre
 > a confirmação) e acrescentou `contarMovimentacoes` à seção 4.22, aos listeners (5) e ao fluxo 7.4. A regra de movimentação e o cálculo do valor em estoque saíram do `app.js` e vivem em `regras.js` (a seção 1 continua
 > válida para o restante: `app.js` não exporta nada nem escreve em `window`; apenas lê `window.StockLabRegras`).
+>
+> **Issue #5 (histórico por id e migração, v1.5).** Acrescentou as constantes `NECESSARIAS`, `KEY_V14`, `KEY_CORROMPIDO` e os 4 avisos da carga, as funções `interpretar`, `readStorage` (validando com `validarDadosV15`), `carregar` e `movimentoPainel`, e o bloco final "Fim da carga". Mudou: a guarda de carga (exige as 7 funções de `regras.js`), `KEY` (agora `stocklab.demo.v15`), `initialData` (movimentações com `produtoId` e contadores 9 e 4), `render` e `renderMovements` (nome pelo id, com `produtoDaMovimentacao`), `saveProduct` e `saveMovement` (contadores de id), `movementWarning` (texto novo) e o reset (esconde o aviso da carga). Nenhum `removeItem`: a chave v14 nunca é apagada. `regras.js` ganhou `migrarV14paraV15`, `validarDadosV15` e `produtoDaMovimentacao`, e `contarMovimentacoes` passou a contar por id (4.22). Código novo é citado pelo nome da função; as `Lnn` continuam sendo da v1.4.
 
 Este documento descreve o que o `app.js` faz hoje, função por função, com a linha do código em cada afirmação.
 Defeitos são descritos como estão, em caixas padronizadas, sem correção no texto. Os IDs `UC-xx`, `Rxx` e `Dx`
@@ -64,8 +66,13 @@ A estrutura dos dados está em [modelo-de-dados.md](modelo-de-dados.md), os ids 
 
 | Nome | Linha | Tipo | Valor / papel |
 |---|---|---|---|
-| `KEY` | L4 | `const string` | `'stocklab.demo.v14'`, chave do `localStorage` (R01) |
-| `data` | L26 | `let { products: Product[], movements: Movement[] }` | Estado único da aplicação. Atribuído na carga (L27–L28) e reatribuído em `removeProduct` (L51) e no reset (L63). v1.5: a exclusão reatribui `data.products` em `confirmRemoveProduct` (com rollback se `persist()` falhar) |
+| `KEY` | L4 | `const string` | v1.5: `'stocklab.demo.v15'`, chave do `localStorage` (R01); v1.4: `'stocklab.demo.v14'` |
+| `KEY_V14` | v1.5 | `const string` | `'stocklab.demo.v14'`: só `getItem`, uma vez, para migrar; nunca gravada nem apagada |
+| `KEY_CORROMPIDO` | v1.5 | `const string` | `'stocklab.demo.v15.corrompido'`: recebe a cópia literal da v15 ilegível (`setItem` na carga) |
+| `AVISO_CORROMPIDO`, `AVISO_CORROMPIDO_SEM_COPIA`, `AVISO_V14_ILEGIVEL`, `AVISO_MIGRADO` | v1.5 | `const string` | Textos do aviso da carga (`#storage-alert`); literais em [regras-de-negocio.md](regras-de-negocio.md) (D5) |
+| `NECESSARIAS` | v1.5 | `const string[]` | As 7 funções que `window.StockLabRegras` precisa ter; se faltar alguma (por exemplo `regras.js` antigo em cache), aparece o aviso `.load-error` da #1 |
+| `carga` | v1.5 | `const { dados, aviso, migracao? }` | Resultado de `carregar()`; `data = carga.dados` |
+| `data` | L26 | `let { products: Product[], movements: Movement[], proximoIdProduto: number, proximoIdMovimentacao: number }` (v1.5; v1.4: sem os contadores) | Estado único da aplicação. Atribuído na carga (L27–L28) e reatribuído em `removeProduct` (L51) e no reset (L63). v1.5: a exclusão reatribui `data.products` em `confirmRemoveProduct` (com rollback se `persist()` falhar) |
 | `PRODUTO_NAO_ENCONTRADO` | v1.5 | `const string` | `'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.'`; usada por `showProductNotFound` (issue #3) e `showRemoveNotFound` (issue #4) |
 | `removeTarget` | v1.5 | `let { id, index } \| null` | Produto do diálogo de exclusão e posição da linha na tabela (lida antes de qualquer `render`); zerada em `restoreRemoveFocus` |
 | `currentTab` | L30 | `let string` | Inicia em `'inicio'` e é atribuída em `tab` (L33). **Variável escrita e não lida**: a busca no arquivo encontra apenas L30 e L33, nenhuma leitura |
@@ -89,12 +96,12 @@ Convenção dos blocos: **Assinatura** em notação TypeScript inferida do uso (
 ### 4.1 `initialData`
 
 - **Linhas:** L5–L21.
-- **Assinatura:** `initialData(): { products: Product[]; movements: Movement[] }`
+- **Assinatura:** `initialData(): { products: Product[]; movements: Movement[]; proximoIdProduto: number; proximoIdMovimentacao: number }` (v1.5; v1.4: sem os contadores)
 - **Parâmetros:** nenhum.
-- **Retorno:** objeto novo a cada chamada, com 8 produtos (ids 1 a 8, L7–L14) e 3 movimentações (ids 1 a 3, L17–L19).
+- **Retorno:** objeto novo a cada chamada, com 8 produtos (ids 1 a 8, L7–L14), 3 movimentações (ids 1 a 3, L17–L19; v1.5: com `produtoId` 2, 6 e 5 em vez do nome) e os contadores `proximoIdProduto: 9` e `proximoIdMovimentacao: 4`.
 - **Lê:** nada.
 - **Escreve / efeitos:** nenhum (função pura).
-- **Chamada por:** fallback da carga (L28) e reset (L63).
+- **Chamada por:** `carregar` (fallback) e o reset (L63).
 - **Chama:** nada.
 
 ```js
@@ -183,7 +190,28 @@ const persist = () => {try {localStorage.setItem(KEY,JSON.stringify(data));}catc
 > **Atualizado na v1.5 (issue #3).** `persist` retorna `true`/`false` e `saveProduct` só mostra "Produto atualizado." ou "Produto cadastrado." quando o retorno é `true`; se a gravação falha,
 > fica só o toast "O navegador não conseguiu salvar os dados localmente.". Os outros chamadores (`saveMovement` e o reset) ignoram o retorno e continuam como na v1.4 (o sucesso falso descrito acima ainda vale para eles).
 >
+> **Atualizado na v1.5 (issue #5).** A migração da v1.4 chama `persist()` uma vez, no fim da carga (depois de `let notificationTimer`, para o `notify` de falha não cair em zona morta temporal); o aviso de migração só aparece se `persist()` retornou `true`. `persist` grava só `KEY` (v15).
+>
 > **Atualizado na v1.5 (issue #4).** `confirmRemoveProduct` também checa o retorno de `persist`: se for `false`, desfaz a exclusão em memória (`data.products` volta ao valor anterior), a tela continua mostrando o produto e não aparece "Produto excluído.".
+
+#### Carga do `localStorage` (v1.5, issue #5): `interpretar`, `readStorage`, `carregar`
+
+- **`interpretar(bruto)`:** `JSON.parse` + `validarDadosV15` em `try`; devolve os dados com os contadores normalizados ou `null`.
+- **`readStorage()`:** `interpretar(localStorage.getItem(KEY))`; `null` se não houver, estiver ilegível ou o acesso lançar. Usada por `syncFromStorage` e pelo evento `storage`; se for `null`, o app mantém o que está em memória (como na v1.4).
+- **`carregar()`:** devolve `{ dados, aviso, migracao? }`. Fluxo: (1) `getItem(KEY)` lançou: dados de exemplo, sem aviso; (2) v15 existe e é válida: usa; (3) v15 existe e é ilegível: `setItem(KEY_CORROMPIDO, bruto)`; dados de exemplo e `AVISO_CORROMPIDO` (se o `setItem` lançar: `AVISO_CORROMPIDO_SEM_COPIA`); a v15 não é sobrescrita; (4) sem v15: `getItem(KEY_V14)`; sem v14: dados de exemplo, sem aviso e sem gravar (R03); com v14: `migrarV14paraV15(JSON.parse(...))`; ilegível: dados de exemplo e `AVISO_V14_ILEGIVEL` (nada gravado); válida: devolve os dados migrados e o relatório.
+- **Bloco "Fim da carga"** (depois do registro dos listeners e antes do `render()` final): se há relatório de migração e `persist()` retornou `true`, o aviso é `AVISO_MIGRADO`, acrescido de "Movimentações sem produto correspondente: N. Elas aparecem no histórico como "Produto removido" ou "Produto não identificado"." quando N > 0; se `persist()` falhou, fica só o toast de falha e a migração roda de novo na próxima carga. Qualquer aviso é escrito em `#storage-alert` (`textContent`) e o elemento é exibido.
+- **Chave v14:** só `getItem`; não há `removeItem` em `app.js`.
+
+```mermaid
+flowchart TD
+  A["carregar()"] --> B{"getItem KEY (v15)"}
+  B -->|"valida"| U["usa a v15"]
+  B -->|"ilegivel"| C["setItem KEY_CORROMPIDO; dados de exemplo; AVISO_CORROMPIDO (ou SEM_COPIA)"]
+  B -->|"ausente"| D{"getItem KEY_V14"}
+  D -->|"ausente"| E["dados de exemplo; sem aviso; nada gravado"]
+  D -->|"ilegivel"| F["dados de exemplo; AVISO_V14_ILEGIVEL; nada gravado"]
+  D -->|"valida"| G["migrarV14paraV15; persist no fim da carga; AVISO_MIGRADO se gravou"]
+```
 
 ### 4.7 `notify`
 
@@ -214,7 +242,7 @@ Mensagens enviadas a `notify` em todo o arquivo:
 > **Mensagens novas na v1.5 (issue #3), fora de `notify`.** Erros do preço no campo `#input-price-error`: "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais.".
 > Alerta no topo do diálogo de produto (`#product-form-alert`): "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.".
 >
-> **Mensagens novas na v1.5 (issue #4), fora de `notify`.** Aviso de movimentações no diálogo de exclusão (`#remove-warning`, por `movementWarning`): "Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto." (singular) e "Este produto tem N movimentações registradas. Elas continuarão no histórico de movimentações, com o nome do produto." (plural, N formatado com `number`). Alerta `#remove-alert`: o mesmo texto de `PRODUTO_NAO_ENCONTRADO`.
+> **Mensagens novas na v1.5 (issue #4), fora de `notify`** (texto do aviso atualizado na issue #5: "... Depois de excluído, o histórico passará a mostrar "Produto removido"."; ver 4.16). Aviso de movimentações no diálogo de exclusão (`#remove-warning`, por `movementWarning`), texto da #4: "Este produto tem 1 movimentação registrada. Ela continuará no histórico de movimentações, com o nome do produto." (singular) e "Este produto tem N movimentações registradas. Elas continuarão no histórico de movimentações, com o nome do produto." (plural, N formatado com `number`). Alerta `#remove-alert`: o mesmo texto de `PRODUTO_NAO_ENCONTRADO`.
 | L63 | "Dados da demonstração restaurados." |
 
 ### 4.8 `tab`
@@ -280,7 +308,7 @@ O limite 5 é um literal repetido em L34, L39 e L40.
   - `#metric-value` ← `money(calcularValorEmEstoque(data.products))` (v1.5; v1.4: `money(soma de p.price)`, L38).
   - `#metric-alerts` ← `number(contagem de p.stock<5)` (L39).
   - `#low-stock-list` ← linhas `.item-row` dos produtos com `stock<5`, ordenados por estoque crescente, com `.qty-tag` "N unidade(s)"; lista vazia mostra "Nenhum produto em atenção neste momento." (L40–L41, R21).
-  - `#recent-movements` ← as 4 últimas movimentações (`[...data.movements].reverse().slice(0,4)`, L42); lista vazia mostra "Ainda não há movimentações registradas." (L43, R23).
+  - `#recent-movements` ← as 4 últimas movimentações (`[...data.movements].reverse().slice(0,4)`, L42); lista vazia mostra "Ainda não há movimentações registradas." (L43, R23). **v1.5 (issue #5):** cada linha vem de `movimentoPainel(m)`, que usa `produtoDaMovimentacao(m, data.products)`: produto existente mostra o nome atual (escapado) em `.item-name`; sem produto, mostra o chip `<span class="state-badge neutral">Produto removido</span>` (ou "Produto não identificado") e, em `.item-sub`, `<span class="removed-detail">id N</span> · Saída|Entrada · data` (ou "nome registrado: <nome>"). Todo texto passa por `escape`.
   - Chama `renderProducts()` e `renderMovements()` (L44).
 - **Chamada por:** `tab` (L33), `saveProduct` (L50), `removeProduct` (L51), `saveMovement` (L53), reset (L63) e carga (L64).
 - **Chama:** `number`, `money`, `escape`, `renderProducts`, `renderMovements`.
@@ -351,6 +379,7 @@ Os filtros afetam só esta tabela e o CSV; as métricas e a lista de atenção n
 - **Linha:** L48.
 - **Assinatura:** `renderMovements(): void`
 - **Lê:** `data.movements`.
+- **v1.5 (issue #5):** a célula do produto vem de `produtoDaMovimentacao(m, data.products)`: produto existente, `<strong>${escape(nome)}</strong>` (nome atual, achado pelo id); sem produto, `<span class="state-badge neutral">${escape(rotulo)}</span><small class="removed-detail">${escape(detalhe)}</small>` ("Produto removido" + "id N", ou "Produto não identificado" + "nome registrado: <nome>"). O texto abaixo é da v1.4 (nome gravado na movimentação).
 - **Escreve / efeitos (DOM):** `#movement-table` ← todas as movimentações em ordem inversa à de inserção (mais recente primeiro), com 5 células: data e hora (`toLocaleString('pt-BR')`), produto em `<strong>`, badge, quantidade e observação (`escape(m.note||'—')`). O badge é `good` com "Entrada" quando `m.type==='entrada'`, e `low` com "Saída" nos demais casos.
 - **Lista vazia:** `<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>`.
 - **Chamada por:** `render` (L44).
@@ -405,6 +434,7 @@ Os botões e `#product-fields` usam a classe `.hidden` (`display:none!important`
 - **Escreve / efeitos:** em caso de sucesso, altera `data.products` (edição ou `push`), chama `persist()`, `render()`, `#product-dialog.close()` e `notify(id ? 'Produto atualizado.' : 'Produto cadastrado.')`. Em caso de erro de validação, apenas `notify('Revise os campos do produto.')`.
 - **Chamada por:** evento `submit` de `#product-form` (L58).
 - **Chama:** `notify`, `persist`, `render`.
+- **v1.5 (issue #5):** no cadastro, `id = data.proximoIdProduto` e o contador sobe 1 (`data.proximoIdProduto = novoId + 1`); a v1.4 usava `Math.max(0, ...ids) + 1` (D10). Renomear um produto passa a refletir no histórico sem código extra, porque a exibição resolve o nome pelo id.
 
 > [!NOTE]
 > **Atualizado na v1.5 (issue #3) — D2 e D6.** O texto abaixo descreve a v1.4 e fica como histórico. Na v1.5, `saveProduct` (que agora também usa `validarPreco`, `showPriceError`, `syncFromStorage` e `showProductNotFound`) segue esta ordem:
@@ -452,10 +482,9 @@ impedem o envio com campos vazios, de modo que `Number('') === 0` (que passaria 
 > `app.js` L50: não há comparação do `sku` com os existentes, nem no cadastro nem na edição.
 > Efeito: dois produtos podem ter o mesmo SKU (R09). Sem cartão no plano v1.5.
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D10: id por máximo + 1 pode ser reutilizado**
-> `app.js` L50: `id:Math.max(0,...data.products.map(p=>p.id))+1` (mesma técnica para movimentações em L53).
-> Efeito: se o produto de maior id for excluído, o próximo cadastro recebe o mesmo id; como as movimentações guardam o nome e não o id (D5), o reuso não cria vínculo entre movimentações, mas o id deixa de identificar de forma única um produto ao longo do tempo. Sem cartão no plano v1.5.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D10: ids nunca reaproveitados.** `saveProduct` e `saveMovement` usam `data.proximoIdProduto` e `data.proximoIdMovimentacao` e os incrementam; excluir não os reduz; a carga garante um piso pelo maior id usado (`validarDadosV15`).
+> Histórico (v1.4): `app.js` L50: `id:Math.max(0,...data.products.map(p=>p.id))+1` (mesma técnica para movimentações em L53); se o produto de maior id fosse excluído, o próximo cadastro recebia o mesmo id.
 
 ### 4.16 `removeProduct`
 
@@ -468,6 +497,7 @@ impedem o envio com campos vazios, de modo que `Number('') === 0` (que passaria 
 - **Lê:** `data.products`, `data.movements`, as linhas `[data-remove]` de `#product-table`.
 - **Escreve / efeitos (na ordem):** (1) `syncFromStorage()`; (2) grava `removeTarget = { id, index }`, com o índice da linha lido antes de qualquer `render()`; (3) `resetRemoveDialog()`; (4) se o produto não existe mais: `render()`, `showModal()` e `showRemoveNotFound()`, e termina; (5) senão preenche a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita." por `textContent`, conta as movimentações com `contarMovimentacoes(data.movements, p)` e, se `n > 0`, mostra o aviso (`movementWarning`) e troca o botão para "Excluir mesmo assim"; (6) `showModal()` e foco em `#remove-cancel-btn`. Não grava nada.
 - **Chamada por:** delegação de `#product-table` (com `Number(remove.dataset.remove)`; texto do listener inalterado).
+- **v1.5 (issue #5):** `movementWarning(n)` passou a dizer: singular "Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido"." e plural "Este produto tem N movimentações registradas. Depois de excluído, o histórico passará a mostrar "Produto removido"." (texto do protótipo; antes: "Ela continuará no histórico de movimentações, com o nome do produto."). A contagem usa `contarMovimentacoes`, agora por id.
 - **Chama:** `syncFromStorage`, `resetRemoveDialog`, `render`, `showRemoveNotFound`, `contarMovimentacoes`, `movementWarning`.
 
 Funções novas da v1.5 (issue #4):
@@ -509,10 +539,9 @@ function removeProduct(id){data.products=data.products.filter(p=>p.id!==id);pers
 > `app.js` L51 e L59: o clique em "Excluir" chamava `removeProduct` diretamente; não havia `confirm` (o único `confirm` do arquivo está em L63, no reset).
 > Efeito: um clique acidental apagava o produto imediatamente e persistia a remoção. Corrigido na v1.5, cartão #4.
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D5: movimentações órfãs**
-> `app.js` L51 e L53: a exclusão não toca em `data.movements`, e as movimentações guardam `product: p.name` (nome, não id).
-> Efeito: o histórico continua exibindo o nome do produto excluído; após renomear um produto (edição, L50) o histórico mantém o nome antigo; produtos com nomes repetidos se confundem no histórico. Tratado no plano v1.5, cartão #5. Na v1.5 (issue #4) o diálogo de exclusão avisa a contagem, feita pelo nome (`contarMovimentacoes`).
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D5: movimentações órfãs.** A exclusão continua não tocando em `data.movements`, mas as movimentações guardam `produtoId`: o histórico mostra "Produto removido" com "id N" para o produto excluído, o nome novo depois de renomear, e produtos com nomes repetidos não se confundem. O aviso do diálogo conta por id (`contarMovimentacoes`).
+> Histórico (v1.4): `app.js` L51 e L53: as movimentações guardavam `product: p.name`; o histórico continuava exibindo o nome do produto excluído e mantinha o nome antigo após renomear. Na v1.5 (issue #4) o diálogo contava pelo nome.
 
 ### 4.17 `openMovement`
 
@@ -555,7 +584,7 @@ Passo a passo (v1.5):
 2. `result = aplicarMovimentacao(p, type, quantity)`. Toda a validação (produto, tipo, quantidade inteira maior que zero e saída maior que o saldo) está na regra pura, na ordem produto, tipo, quantidade, saldo (R14, R15).
 3. Se `!result.ok`: quando `result.campo === 'quantidade'`, `showMovementError(result.erro)` (mensagem sob o campo Quantidade, com foco e `aria-invalid`); nos demais casos (`produto`, `tipo`), `notify(result.erro)`. Em ambos, `return`: não há `push`, `persist` nem `close`.
 4. `p.stock = result.estoque` (R16 para entrada; R17 para saída, que agora subtrai).
-5. `data.movements.push({id: Math.max(0, ...ids) + 1, product: p.name, type, quantity, note, date: new Date().toISOString()})` (R10, R18), com os mesmos campos da v1.4. Como a regra só aceita `entrada` e `saida`, um tipo desconhecido não chega mais ao histórico por esta tela.
+5. **v1.5 (issue #5):** `data.movements.push({ id: data.proximoIdMovimentacao, produtoId: p.id, type, quantity, note, date: new Date().toISOString() })` e `data.proximoIdMovimentacao += 1` (R10, R18; D5 e D10 corrigidos). Histórico (v1.4): `data.movements.push({id: Math.max(0, ...ids) + 1, product: p.name, type, quantity, note, date: new Date().toISOString()})`, com os mesmos campos. Como a regra só aceita `entrada` e `saida`, um tipo desconhecido não chega mais ao histórico por esta tela.
 6. `persist()`, `render()`, `close()` e o toast de sucesso.
 
 **Interação com `<form method="dialog">` e `preventDefault()`.** `#movement-form` é `method="dialog"`, e `event.preventDefault()` impede o fechamento automático; o diálogo só fecha pelo `close()` do passo 6.
@@ -566,10 +595,8 @@ O erro some quando o usuário altera produto, tipo ou quantidade (`onMovementFie
 > **Corrigido na v1.5 (issue #1) — D1: saída agora reduz o estoque**
 > `saveMovement` usa `aplicarMovimentacao` e grava `p.stock = result.estoque`: a saída subtrai e uma saída maior que o saldo é bloqueada com `Saída de X un. maior que o saldo atual (Y un.) de <produto>.`, sem alterar saldo nem histórico. Cobertura: `test/unit/regras.test.js` e `test/e2e/movimentacao.e2e.test.js`. Saldos gravados no navegador pela v1.4 continuam inflados até "Restaurar dados" (ver `LEIA-ME.txt`).
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D5: movimentação referencia o produto pelo nome**
-> `app.js` L53: `product:p.name` — o registro guarda o nome no momento da operação, não o id.
-> Efeito: renomear (L50) ou excluir (L51) o produto deixa o histórico com o nome antigo ou órfão, e dois produtos com o mesmo nome (L50 não checa nome repetido) são indistinguíveis no histórico. Tratado no plano v1.5, cartão #5.
+> [!NOTE]
+> **Corrigido na v1.5 (issue #5) — D5: a movimentação guarda o `produtoId`.** `saveMovement` grava `produtoId: p.id` e usa `proximoIdMovimentacao`; o histórico resolve o nome pelo id (renomear reflete; excluir mostra "Produto removido"; nomes repetidos não se confundem). Histórico (v1.4): `app.js` L53: `product:p.name`; renomear (L50) ou excluir (L51) deixava o histórico com o nome antigo ou órfão, e dois produtos com o mesmo nome eram indistinguíveis.
 
 > [!WARNING]
 > **Comportamento atual / defeito conhecido — D7: tipo de movimentação não validado**
@@ -625,7 +652,7 @@ A delegação existe porque os botões são recriados a cada `renderProducts` (L
 - **Linha:** L63 (arrow anônima no `click` de `#reset-btn`).
 - **Assinatura:** `(): void`
 - **Lê:** resultado de `confirm('Restaurar os dados iniciais da demonstração? As alterações feitas neste navegador serão perdidas.')`.
-- **Escreve / efeitos (se confirmado):** `data = initialData()`; `persist()`; `#search-input.value = ''`; `#category-filter.value = ''`; `render()`; `notify('Dados da demonstração restaurados.')`. Se cancelado, nada acontece.
+- **Escreve / efeitos (se confirmado):** `data = initialData()` (v1.5: contadores 9 e 4); `persist()`; `#search-input.value = ''`; `#category-filter.value = ''`; `render()`; v1.5 (issue #5): esvazia e esconde `#storage-alert`; `notify('Dados da demonstração restaurados.')`. Se cancelado, nada acontece. **Não apaga** a chave v14 nem a cópia `.corrompido` (só grava a v15).
 - **Chamada por:** clique em `#reset-btn` (`index.html` L27).
 - **Chama:** `confirm`, `initialData`, `persist`, `render`, `notify`.
 
@@ -635,9 +662,9 @@ if(confirm('Restaurar os dados iniciais da demonstração? ...')){data=initialDa
 
 Não muda de aba (`tab` não é chamada) e não fecha diálogos (R27). Como `#reset-btn` fica no bloco `hero` do `index.html` (L27), fora das seções `.tab-content`, o botão está disponível em todas as abas; o mesmo vale para `#add-btn`.
 
-### 4.22 `regras.js`: `aplicarMovimentacao`, `calcularValorEmEstoque`, `validarPreco` e `contarMovimentacoes` (v1.5)
+### 4.22 `regras.js`: `aplicarMovimentacao`, `calcularValorEmEstoque`, `validarPreco`, `contarMovimentacoes`, `migrarV14paraV15`, `validarDadosV15` e `produtoDaMovimentacao` (v1.5)
 
-`regras.js` (raiz do projeto) contém a regra de movimentação como função pura, sem DOM, sem `Date` e sem `localStorage`. É um UMD mínimo (IIFE): no navegador publica `window.StockLabRegras`; no Node, `module.exports`. É carregado por `<script defer src="regras.js">` antes de `app.js`, e `app.js` faz `const { aplicarMovimentacao, calcularValorEmEstoque, validarPreco } = window.StockLabRegras;` logo após `'use strict'`. Sem `import`/`export` (não funcionam via `file://`). O objeto exportado é congelado e expõe só `aplicarMovimentacao`, `calcularValorEmEstoque`, `validarPreco` e `contarMovimentacoes` (nesta ordem; v1.5, issue #4: a desestruturação em `app.js` ganhou `contarMovimentacoes`).
+`regras.js` (raiz do projeto) contém a regra de movimentação como função pura, sem DOM, sem `Date` e sem `localStorage`. É um UMD mínimo (IIFE): no navegador publica `window.StockLabRegras`; no Node, `module.exports`. É carregado por `<script defer src="regras.js">` antes de `app.js`, e `app.js` faz `const { aplicarMovimentacao, calcularValorEmEstoque, validarPreco, contarMovimentacoes, migrarV14paraV15, validarDadosV15, produtoDaMovimentacao } = window.StockLabRegras;` (v1.5, issue #5; a guarda de carga exige as 7 funções) logo após `'use strict'`. Sem `import`/`export` (não funcionam via `file://`). O objeto exportado é congelado e expõe só `aplicarMovimentacao`, `calcularValorEmEstoque`, `validarPreco`, `contarMovimentacoes`, `migrarV14paraV15`, `validarDadosV15` e `produtoDaMovimentacao` (nesta ordem; issue #5: as três últimas; v1.5, issue #4: a desestruturação em `app.js` ganhou `contarMovimentacoes`).
 
 `aplicarMovimentacao(produto, tipo, quantidade)` não altera `produto` e valida nesta ordem: produto, tipo, quantidade, saldo.
 
@@ -663,7 +690,7 @@ Função pura que devolve o valor do estoque: Σ `price × stock`. Chamada por `
 - **Limite:** exato até `Number.MAX_SAFE_INTEGER` centavos (R$ 90.071.992.547.409,91); acima disso o resultado continua finito e `>= 0`, porém aproximado.
 - Não altera a entrada (funciona com array e objetos congelados) e nunca lança.
 
-Consequência conhecida: com dado adulterado a tabela de produtos pode exibir `money('89.9')` (R$ 89,90) ou `R$ NaN` no preço, mas o card não conta esse item; o saneamento de dados corrompidos é a issue #5.
+Consequência conhecida: com dado adulterado a tabela de produtos pode exibir `money('89.9')` (R$ 89,90) ou `R$ NaN` no preço, mas o card não conta esse item; a issue #5 valida a forma dos dados na carga, mas não sanea preços nem estoques.
 
 #### `validarPreco(preco)` (issue #3)
 
@@ -678,14 +705,26 @@ Função pura que valida o preço unitário (em reais) de um produto. Chamada po
 - Todo valor em centavos de R$ 0,01 a R$ 1.000.000,00 é aceito (sem falso negativo por ponto flutuante).
 - Cobertura: `test/unit/regras.test.js` (P1–P9 e U20, que agora exige a lista exata de três funções) e `test/e2e/produto.e2e.test.js` (EP1–EP17).
 
-#### `contarMovimentacoes(movimentos, produto)` (issue #4)
+#### `contarMovimentacoes(movimentos, produto)` (issue #4; critério por id na issue #5)
 
-Função pura que conta as movimentações de um produto; usada por `removeProduct` para o aviso do diálogo de exclusão. Recebe o **produto** (não o nome) para que a issue #5 troque só o critério, sem mudar a assinatura nem o chamador.
+Função pura que conta as movimentações de um produto; usada por `removeProduct` para o aviso do diálogo de exclusão. Recebe o **produto** (não o nome) para que a issue #5 trocasse só o critério, sem mudar a assinatura nem o chamador (assim foi feito).
 
-- **Critério atual:** `m.product === produto.name` (igualdade exata, sem `trim`, sensível a maiúsculas). Limitações até a #5: nomes repetidos somam as mesmas movimentações; produto renomeado não conta as gravadas com o nome antigo; produto novo com o nome de um excluído herda o histórico.
-- **Entradas inválidas valem 0:** `movimentos` que não é array; `produto` que não é objeto ou sem `name` texto não vazio. Itens inválidos de `movimentos` (`null`, não objeto, `product` de outro tipo) são ignorados. Nunca lança nem altera as entradas.
+- **Critério atual (v1.5, issue #5):** `m.produtoId === produto.id` (igualdade estrita; `produto.id` inteiro seguro > 0). Renomear não muda a contagem; produtos de mesmo nome não se confundem; produto novo não herda o histórico de um excluído (ids não são reaproveitados); movimentações migradas sem vínculo (`produtoId: null`) não contam para ninguém. Histórico (#4): `m.product === produto.name` (igualdade exata do nome), com as limitações citadas em R12.
+- **Entradas inválidas valem 0:** `movimentos` que não é array; `produto` que não é objeto ou sem `id` inteiro seguro > 0. Itens inválidos de `movimentos` (`null`, não objeto, `produtoId` de outro tipo) são ignorados. Nunca lança nem altera as entradas.
 - **Retorno:** inteiro `>= 0`.
-- Cobertura: `test/unit/regras.test.js` (C1–C9 e U20, que agora exige a lista exata de quatro funções) e `test/e2e/exclusao.e2e.test.js` (EX1–EX18).
+- Cobertura: `test/unit/regras.test.js` (C1–C9, C5b e U20, que agora exige a lista exata de sete funções) e `test/e2e/exclusao.e2e.test.js` (EX1–EX18).
+
+#### `migrarV14paraV15(v14)` (issue #5)
+
+Função pura que converte `{ products, movements }` da v1.4 (movimentação com `product` = nome) para a v1.5. Devolve `{ ok: true, dados, relatorio }` ou `{ ok: false, erro }`. **Tudo-ou-nada:** forma inválida (raiz, listas, produto sem `id` inteiro > 0 único, `name` ou `sku` em texto, movimentação sem `id` único ou sem `product` em texto) recusa tudo. Por movimentação, com igualdade exata do nome: 1 produto liga ao id; 0 produtos: `produtoId: null` + `produtoNome` + `semVinculo: 'nome-inexistente'`; 2 ou mais: `semVinculo: 'nome-repetido'` (não escolhe). Copia `id`, `type`, `quantity`, `note` e `date` só se presentes; produtos com todos os campos; contadores = maior id + 1; relatório `{ produtos, movimentacoes, vinculadas, nomeInexistente, nomeRepetido }`. Não altera a entrada, a saída não compartilha objetos com ela e não há `spread` em argumentos (volume testado). Cobertura: M1–M11. Detalhes em [modelo-de-dados.md](modelo-de-dados.md) §4.1.
+
+#### `validarDadosV15(dados)` (issue #5)
+
+Função pura que valida a forma da v15 e normaliza os contadores. `{ ok: true, dados }` (raiz nova com exatamente `products`, `movements`, `proximoIdProduto`, `proximoIdMovimentacao`; chaves extras descartadas) ou `{ ok: false, erro }`. Exige produtos como acima e movimentações com `id` inteiro > 0 único e (`produtoId` inteiro > 0, ou `null` com `produtoNome` em texto e `semVinculo` válido); uma movimentação no formato da v1.4 (`{ id, product }`) é inválida. Contadores: `proximoIdProduto = max(gravado válido, maior id de produto + 1, maior produtoId + 1)` e `proximoIdMovimentacao = max(gravado válido, maior id + 1)`. Não valida preço, estoque, tipo, quantidade, nota nem data. Cobertura: VD1–VD8.
+
+#### `produtoDaMovimentacao(movimento, produtos)` (issue #5)
+
+Função pura que diz como exibir o produto de uma movimentação: `{ vinculado: true, nome }` (nome **atual**, achado pelo id, igualdade estrita) ou `{ vinculado: false, rotulo, detalhe }`: `produtoId` sem produto: "Produto removido" + `id N`; `produtoId: null`: "Produto não identificado" (`nome-repetido`) ou "Produto removido" + `nome registrado: <nome>`. Nunca lança e devolve texto **sem escape** (quem monta o HTML escapa). Cobertura: PM1–PM7.
 
 ## 5. Listeners (L55–L63)
 
@@ -709,6 +748,8 @@ Função pura que conta as movimentações de um produto; usada por `removeProdu
 | v1.5 | `#move-quantity` | `input` | `onMovementFieldChange` | UC-07 |
 | L62 | `#export-btn` | `click` | `exportCsv` | UC-09 |
 | L63 | `#reset-btn` | `click` | arrow inline (seção 4.21) | UC-10 |
+
+v1.5 (issue #5): o listener global `storage` (`window.addEventListener('storage', ...)`) só reage à chave v15 (`e.key === KEY`, ou `null` quando o armazenamento é limpo): relê com `syncFromStorage` e chama `render()`. Gravações na v14 (aba antiga) e na cópia `.corrompido` não o disparam.
 
 Os listeners são registrados uma única vez, na carga. Os de L55, L56 e L57 usam `forEach` sobre elementos já presentes no HTML estático.
 UC-01 (consultar painel) não tem listener próprio: é a `render()` de L64 e a aba `inicio`. UC-12 (persistir) é chamado de dentro das funções, não por evento.
@@ -766,6 +807,9 @@ flowchart LR
 
 ### 7.1 Inicialização
 
+> [!NOTE]
+> **Atualizado na v1.5 (issue #5).** A carga é `carregar()`: v15 válida; v15 ilegível (cópia `.corrompido`, aviso, dados de exemplo); migração da v1.4 uma vez; v1.4 ilegível (aviso); ou dados de exemplo (ver 4.6, "Carga do `localStorage`"). Depois dos listeners, o bloco "Fim da carga" grava a migração e mostra o aviso, e só então vem o `render()` final. O diagrama e o texto abaixo são da v1.4.
+
 O script roda depois do parse do HTML (`defer`, `index.html` L9). A carga lê o `localStorage` (L27); se não houver dados válidos ou ocorrer erro, usa a demonstração sem aviso (L28).
 Em seguida os listeners são registrados (L55–L63) e `render()` desenha a tela (L64). A carga não grava: a demonstração só é persistida na primeira ação que chame `persist()` (R03).
 
@@ -802,7 +846,7 @@ flowchart TD
   F -->|"sim"| U["atualiza nome, sku, categoria e estoque"]
   U --> DEF2["preço descartado - D2"]
   F -->|"não"| DEF6["nada é alterado - D6"]
-  ID -->|"não: cadastro"| P["push com id max mais 1 (D10), preço incluído"]
+  ID -->|"não: cadastro"| P["push com id = proximoIdProduto (v1.5; v1.4: max mais 1, D10), preço incluído"]
   DEF2 --> PS["persist()"]
   DEF6 --> PS
   P --> PS
@@ -819,7 +863,7 @@ flowchart TD
 ### 7.3 Registrar movimentação
 
 Fluxo mais importante da aplicação (UC-07). Desde a v1.5, entrada soma e saída subtrai (D1 corrigido), com a validação centralizada em `aplicarMovimentacao`.
-O registro grava o nome do produto (D5) e a data em ISO UTC.
+O registro grava o `produtoId` (v1.5, issue #5; na v1.4 gravava o nome, D5) e a data em ISO UTC.
 
 ```mermaid
 flowchart TD
@@ -829,7 +873,7 @@ flowchart TD
   OK -->|"não, campo quantidade"| E1["showMovementError sob Quantidade - diálogo aberto, nada gravado"]
   OK -->|"não, produto ou tipo"| E2["notify result.erro - diálogo aberto, nada gravado"]
   OK -->|"sim"| ST["p.stock = result.estoque (entrada soma, saída subtrai)"]
-  ST --> PUSH["push do movimento com product = nome (D5) e date ISO UTC"]
+  ST --> PUSH["push do movimento com produtoId = p.id e date ISO UTC (v1.5; v1.4: product = nome, D5)"]
   PUSH --> PS["persist()"]
   PS --> R["render()"]
   R --> C["movement-dialog close()"]
@@ -861,7 +905,7 @@ flowchart TD
   OK --> CL
 ```
 
-**Histórico (v1.4):** o clique em "Excluir" ia direto de `removeProduct` ao `filter`, sem confirmação (D4). As movimentações do produto permanecem como estão (D5).
+**Histórico (v1.4):** o clique em "Excluir" ia direto de `removeProduct` ao `filter`, sem confirmação (D4). As movimentações do produto permanecem como estão (D5; na v1.5, issue #5, passam a aparecer como "Produto removido", com o id).
 
 ```mermaid
 flowchart LR
@@ -870,7 +914,7 @@ flowchart LR
   C --> D["persist()"]
   D --> E["render()"]
   E --> F["notify Produto excluído."]
-  C -.-> G["data.movements intacto - D5"]
+  C -.-> G["data.movements intacto (v1.4: histórico com nome órfão, D5)"]
 ```
 
 ### 7.5 Exportar CSV
@@ -890,7 +934,7 @@ flowchart LR
 
 ### 7.6 Restaurar dados da demonstração
 
-O botão pede confirmação com `confirm`. Se confirmado, os dados voltam ao estado inicial, são gravados e os filtros são limpos; a aba atual não muda.
+O botão pede confirmação com `confirm`. Se confirmado, os dados voltam ao estado inicial, são gravados e os filtros são limpos; a aba atual não muda. v1.5 (issue #5): o aviso da carga é escondido e as chaves v14 e `.corrompido` não são tocadas.
 
 ```mermaid
 flowchart TD
@@ -950,9 +994,12 @@ Pontos relevantes para quem lê o JS:
 | Categoria padrão do cadastro (`'Informática'`) | L49 |
 | Lista de categorias | Não está no JS: vem de `index.html` L41 (filtro) e L51 (formulário) |
 | Tipos de movimentação | Não estão no JS: vêm de `index.html` L52; o JS compara com os literais `'entrada'` e `'saida'` em L43, L48 e L53 |
+| Valores iniciais dos contadores de id (9 e 4) | `initialData` (v1.5) |
 | Nome do arquivo CSV (`stocklab-produtos.csv`) | L54 |
 | Colunas, separador (`;`), quebra de linha (`\r\n`) e BOM do CSV | L54 |
-| Chave do `localStorage` | L4 (`KEY`) |
+| Chave do `localStorage` | `KEY` (v15), `KEY_V14` e `KEY_CORROMPIDO` (v1.5); v1.4: L4 |
+| Textos do aviso da carga | `AVISO_CORROMPIDO`, `AVISO_CORROMPIDO_SEM_COPIA`, `AVISO_V14_ILEGIVEL`, `AVISO_MIGRADO` (v1.5) |
+| Rótulos "Produto removido" e "Produto não identificado" | `produtoDaMovimentacao` (`regras.js`, v1.5) |
 | Moeda e idioma (`BRL`, `pt-BR`) | L23, L24, L43, L48 |
 | Textos de aba (`titles`) | L33 |
 | Textos de toast e do `confirm` | Ver tabela da seção 4.7 e L63 |

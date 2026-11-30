@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const regras = require('../../regras.js');
 
-const { aplicarMovimentacao, calcularValorEmEstoque } = regras;
+const { aplicarMovimentacao, calcularValorEmEstoque, validarPreco } = regras;
 
 const mouse = (stock) => ({
   id: 2,
@@ -188,12 +188,14 @@ test('U19: nome do produto entra cru na mensagem (sem escape)', () => {
   );
 });
 
-test('U20: API exporta aplicarMovimentacao e calcularValorEmEstoque (nesta ordem) e o objeto é congelado', () => {
+test('U20: API exporta aplicarMovimentacao, calcularValorEmEstoque e validarPreco (nesta ordem) e o objeto é congelado', () => {
   assert.equal(typeof regras.aplicarMovimentacao, 'function');
   assert.equal(typeof regras.calcularValorEmEstoque, 'function');
+  assert.equal(typeof regras.validarPreco, 'function');
   assert.deepStrictEqual(Object.keys(regras), [
     'aplicarMovimentacao',
     'calcularValorEmEstoque',
+    'validarPreco',
   ]);
   assert.ok(Object.isFrozen(regras));
 });
@@ -441,4 +443,122 @@ test('V16: não muta a entrada (congelada) e é determinística', () => {
   assert.equal(r1, 25072);
   assert.equal(r2, r1);
   assert.deepStrictEqual(entrada, copia);
+});
+
+const E1 = 'Informe um preço maior que zero.';
+const E2 = 'Informe um preço de até R$ 1.000.000,00.';
+const E3 = 'Informe o preço com no máximo 2 casas decimais.';
+const erroPreco = (erro) => ({ ok: false, campo: 'preco', erro });
+const rotulo = (x) =>
+  Object.is(x, -0) ? 'number -0' : `${typeof x} ${String(x)}`;
+
+const PRECOS_VALIDOS = [
+  0.01, 0.1, 1, 7.9, 27.5, 89.9, 99.9, 2899.9, 123456.78, 999999.99, 1000000,
+];
+const PRECOS_ZERO_NEGATIVO = [0, -0, -0.01, -5, -0.001, -Infinity];
+const PRECOS_NAO_NUMERO = [
+  NaN,
+  Infinity,
+  undefined,
+  null,
+  '',
+  '89.9',
+  '0',
+  true,
+  {},
+  [],
+];
+const PRECOS_ACIMA_DO_TETO = [
+  1000000.01,
+  1000000.001,
+  1e7,
+  1e20,
+  Number.MAX_SAFE_INTEGER,
+  Number.MAX_VALUE,
+];
+const PRECOS_MAIS_DE_2_CASAS = [89.955, 1.005, 0.001, 0.125, 99.999, 0.1 + 0.2];
+
+test('P1: preços válidos (entre R$ 0,01 e R$ 1.000.000,00, até 2 casas) são aceitos sem alteração', () => {
+  for (const x of PRECOS_VALIDOS) {
+    const r = validarPreco(x);
+    assert.deepStrictEqual(r, { ok: true, preco: x }, rotulo(x));
+    assert.ok(Object.is(r.preco, x), rotulo(x));
+  }
+});
+
+test('P2 (T3.4): preço zero ou negativo é recusado com "Informe um preço maior que zero."', () => {
+  for (const x of PRECOS_ZERO_NEGATIVO) {
+    assert.deepStrictEqual(validarPreco(x), erroPreco(E1), rotulo(x));
+  }
+});
+
+test('P3: valor que não é número finito (sem coerção de tipo) é recusado com "Informe um preço maior que zero."', () => {
+  for (const x of PRECOS_NAO_NUMERO) {
+    assert.deepStrictEqual(validarPreco(x), erroPreco(E1), rotulo(x));
+  }
+});
+
+test('P4: preço acima de R$ 1.000.000,00 é recusado com "Informe um preço de até R$ 1.000.000,00."', () => {
+  for (const x of PRECOS_ACIMA_DO_TETO) {
+    assert.deepStrictEqual(validarPreco(x), erroPreco(E2), rotulo(x));
+  }
+});
+
+test('P5: mais de 2 casas decimais é recusado (não arredondado) com "Informe o preço com no máximo 2 casas decimais."', () => {
+  for (const x of PRECOS_MAIS_DE_2_CASAS) {
+    assert.deepStrictEqual(validarPreco(x), erroPreco(E3), rotulo(x));
+  }
+});
+
+test('P6: ordem das validações (zero/negativo, depois teto, depois casas)', () => {
+  assert.deepStrictEqual(validarPreco(-0.001), erroPreco(E1));
+  assert.deepStrictEqual(validarPreco(1000000.001), erroPreco(E2));
+  assert.deepStrictEqual(validarPreco(1e20), erroPreco(E2));
+});
+
+test('P7: todo valor em centavos de R$ 0,01 a R$ 1.000,00 (e os extremos do teto) é aceito', () => {
+  const falhas = [];
+  for (let i = 1; i <= 100000; i++) {
+    const r = validarPreco(i / 100);
+    if (r.ok !== true || r.preco !== i / 100) falhas.push(i / 100);
+  }
+  assert.deepStrictEqual(falhas, []);
+  assert.deepStrictEqual(validarPreco(99999999 / 100), {
+    ok: true,
+    preco: 999999.99,
+  });
+  assert.deepStrictEqual(validarPreco(100000000 / 100), {
+    ok: true,
+    preco: 1000000,
+  });
+});
+
+test('P8: preço aceito é exato em centavos e coerente com calcularValorEmEstoque', () => {
+  const precos = [...PRECOS_VALIDOS];
+  for (let i = 1; i <= 100000; i += 37) precos.push(i / 100);
+  for (const p of precos) {
+    assert.equal(
+      calcularValorEmEstoque([{ price: p, stock: 1 }]),
+      p,
+      rotulo(p),
+    );
+    assert.equal(Math.round(p * 100) / 100, p, rotulo(p));
+  }
+});
+
+test('P9: validarPreco é pura (resultados iguais, objetos distintos) e nunca lança', () => {
+  const a = validarPreco(89.9);
+  const b = validarPreco(89.9);
+  assert.deepStrictEqual(a, b);
+  assert.notStrictEqual(a, b);
+  const todos = [
+    ...PRECOS_VALIDOS,
+    ...PRECOS_ZERO_NEGATIVO,
+    ...PRECOS_NAO_NUMERO,
+    ...PRECOS_ACIMA_DO_TETO,
+    ...PRECOS_MAIS_DE_2_CASAS,
+  ];
+  for (const x of todos) {
+    assert.doesNotThrow(() => validarPreco(x), rotulo(x));
+  }
 });

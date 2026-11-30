@@ -85,7 +85,7 @@ Atividade A (fundação + cálculos)   →   Atividade B (dados e exclusão)   �
 
 **Situação dos riscos (2026-11-30):**
 - **Dados antigos no navegador (risco principal):** tratado pela migração automática v14 → v15 da #5. A cópia `stocklab.demo.v14` é preservada e nunca apagada (ver `LEIA-ME.txt`, seção "HISTORICO POR PRODUTO E MIGRACAO DOS DADOS").
-- **`app.js` em poucas linhas:** formatado com Prettier em commit separado (3d65f94, antes da #1), como previsto.
+- **`app.js` em poucas linhas:** formatado com Prettier em commit separado (3d65f94, primeiro commit da branch da #1), como previsto.
 - **Cliente sem resposta:** premissas adotadas e registradas; as perguntas ainda não foram enviadas (issue #10).
 - **Prazo:** o Plano B não foi necessário.
 
@@ -130,7 +130,7 @@ Datas e horas do GitHub em UTC. A coluna de testes mostra a suíte da `develop` 
 | 4 Exclusão com confirmação | #4 | `feat/4-confirmar-exclusao` | #32 (aberto 2026-11-30 17:00) | 2026-11-30 17:25, 019c08e | 76 · 80 | Firefox e celular real; leitor de tela; demonstração pela equipe |
 | 5 Movimentação por id | #5 | `fix/5-movimentacao-por-id` | #33 (aberto 2026-11-30 18:22) | 2026-11-30 18:42, 85a1e89 | 103 · 96 | Firefox e celular real; migração com dados reais de um usuário e fechar as abas da v1.4 antes de abrir a v1.5; demonstração pela equipe |
 
-Antes de cada PR, e de novo após cada merge, houve validação independente: scripts de navegador, regressão acumulada dos cartões anteriores e ataques de segurança (17/17). O resultado está no comentário "Validação do cartão" de cada issue. Todas as issues registram mutantes (defeito reintroduzido, testes falham). A revisão de segurança da #1 teve 3 achados, corrigidos antes do merge (ver [revisao-seguranca-issue-1.md](revisao-seguranca-issue-1.md)).
+Houve validação independente antes de cada PR e de novo após cada merge (scripts de navegador, regressão acumulada dos cartões anteriores e ataques de segurança). O resultado após cada merge está no comentário "Validação do cartão" da issue; o de antes do PR, na seção "Como a equipe conferiu o resultado" do PR. Os 17/17 de segurança e a regressão acumulada aparecem nas #4 e #5 e no PR #31. Todas as issues registram mutantes (defeito reintroduzido, testes falham). A revisão de segurança da #1 teve 3 achados, corrigidos antes do merge (ver [revisao-seguranca-issue-1.md](revisao-seguranca-issue-1.md)).
 
 Os PRs #6, #7, #31, #32 e #33 não têm review formal registrado no GitHub; a aprovação do responsável foi feita fora do GitHub. A partir do cartão 07 a aprovação passa a ser registrada com o botão de review (ver [fluxo-de-trabalho.md](fluxo-de-trabalho.md)).
 
@@ -154,7 +154,7 @@ Os PRs #6, #7, #31, #32 e #33 não têm review formal registrado no GitHub; a ap
 | Integrante 3 (#3 + testes de regressão) | 6 h | — (a preencher pela equipe) |
 | Integrante 4 (#4 + LEIA-ME, documento e demo) | 7 h | — (a preencher pela equipe) |
 | Todos (planejamento, Trello e apresentação) | 8 h | — (a preencher pela equipe) |
-| Prazo | cronograma sugerido de 3 semanas | demandas 1–5 integradas entre 2026-11-27 (PR #6 aberto 23:49 UTC) e 2026-11-30 (merge do PR #33 às 18:42 UTC), cerca de 3 dias corridos |
+| Prazo | cronograma sugerido de 3 semanas | PRs abertos a partir de 2026-11-27 (PR #6, 23:49 UTC); demandas 1–5 integradas entre 2026-11-28 (merge do PR #6, 00:42 UTC) e 2026-11-30 (merge do PR #33, 18:42 UTC), cerca de 3 dias corridos |
 | Atividade C (testes de regressão, LEIA-ME, documento e apresentação) | 7 h | em andamento: cartões 09, 17 e 10 |
 
 As horas reais não foram registradas. Como a implementação teve apoio de agentes de IA, o prazo realizado não serve de base para estimar trabalho manual. A equipe deve preencher a coluna com as horas reais antes da entrega (cartão 10).

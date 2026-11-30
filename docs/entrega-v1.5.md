@@ -129,7 +129,7 @@ Os cartões usam as etiquetas **Correção, Melhoria, Dúvida de requisito e Doc
 | 2 | Demandas 3, 4 e 5 integradas; migração de dados v14 → v15 testada |
 | 3 | Testes de regressão (ver `docs/testes-v1.5.md`), LEIA-ME e apresentação |
 
-*Realizado:* demandas 1 a 5 integradas entre 2026-11-27 e 2026-11-30 (ver `docs/plano-v1.5.md`, seções 8 e 9). As perguntas ao cliente **ainda não foram enviadas** (issue #10). A semana 3 segue nos cartões 09 (#11), 17 (#19) e 10 (#12).
+*Realizado:* PRs abertos a partir de 2026-11-27; demandas 1 a 5 integradas entre 2026-11-28 e 2026-11-30 (ver `docs/plano-v1.5.md`, seções 8 e 9). As perguntas ao cliente **ainda não foram enviadas** (issue #10). A semana 3 segue nos cartões 09 (#11), 17 (#19) e 10 (#12).
 
 ### Recursos
 4 integrantes; navegador Chrome/Edge com DevTools; VS Code; Git (uma branch por cartão); Trello; Figma; Prettier; dados de exemplo da v1.4 como massa de teste. Armazenamento: `localStorage` do navegador (sem banco, sem servidor). Para a próxima etapa: Node.js LTS + npm e arquivo `data/dados.js`.

@@ -95,7 +95,7 @@ A etiqueta `v1.5` fica só nas issues da v1.5 (nas demais, a versão é dada pel
 |---|---|
 | Planejado | Issue aberta, sem branch |
 | Em andamento | Branch criada ou PR aberto |
-| Concluído | PR aprovado (review registrado), integrado em `develop` e validado após o merge |
+| Concluído | PR aprovado (review registrado, a partir do cartão 07), integrado em `develop` e validado após o merge |
 
 ## 6. Ordem
 

@@ -2287,3 +2287,103 @@ test('RP10: as funções do painel não alteram a entrada', () => {
   });
   assert.deepStrictEqual([produtos, movs, campos, filtro], copias);
 });
+
+// ---- Issue #29: validação das movimentações ao carregar (VD9-VD11, M12, M13) ----
+
+const { inspect } = require('node:util');
+const baseMov = (m) => ({
+  products: [prod(1, 'A')],
+  movements: [{ id: 1, produtoId: 1, ...m }],
+});
+const ERRO_MOV_V15 = 'Lista de movimentações inválida.';
+
+test('VD9: movimentação com campos válidos ou ausentes é aceita', () => {
+  const aceitos = [
+    { type: 'entrada', quantity: 1, note: '', date: 'x' },
+    { type: 'saida', quantity: 12, date: '2026-11-18T10:05:00' },
+    {},
+    { note: 5 },
+  ];
+  for (const m of aceitos) {
+    assert.equal(validarDadosV15(baseMov(m)).ok, true, JSON.stringify(m));
+  }
+});
+
+test('VD10: movimentação com tipo, quantidade ou data presentes e inválidos é recusada', () => {
+  const recusados = [
+    { type: 'x' },
+    { type: 'Entrada' },
+    { type: '' },
+    { type: null },
+    { quantity: 0 },
+    { quantity: -1 },
+    { quantity: 1.5 },
+    { quantity: '2' },
+    { quantity: null },
+    { quantity: NaN },
+    { quantity: Infinity },
+    { date: 5 },
+    { date: null },
+    { date: {} },
+  ];
+  for (const m of recusados) {
+    let r;
+    assert.doesNotThrow(() => {
+      r = validarDadosV15(baseMov(m));
+    }, inspect(m));
+    assert.deepStrictEqual(r, { ok: false, erro: ERRO_MOV_V15 }, inspect(m));
+  }
+});
+
+test('VD11: quantidade inteira acima do seguro, aceita pela v1.4, continua válida', () => {
+  for (const quantity of [1e16, 2 ** 53 + 2]) {
+    assert.equal(
+      validarDadosV15(baseMov({ quantity })).ok,
+      true,
+      `${quantity}`,
+    );
+  }
+});
+
+test('M12: v1.4 com tipo, quantidade ou data inválidos não migra (tudo ou nada)', () => {
+  const casos = [
+    ['x', 1, 'd'],
+    ['saida', 0, 'd'],
+    ['saida', 1, 5],
+  ];
+  for (const [t, q, d] of casos) {
+    const r = migrarV14paraV15({
+      products: [prod(1, 'A')],
+      movements: [MOV_V14(1, 'A', t, q, '', d)],
+    });
+    assert.deepStrictEqual(r, {
+      ok: false,
+      erro: 'Lista de movimentações da v1.4 inválida.',
+    });
+  }
+});
+
+test('M13: todo dado migrado é válido na v1.5 (inclusive sem data e com valores extremos)', () => {
+  const entradas = [
+    V14_EXEMPLO,
+    V14_CASOS,
+    {
+      products: [prod(2, 'M')],
+      movements: [{ id: 1, product: 'M', type: 'saida', quantity: 1 }],
+    },
+    {
+      products: [
+        { ...prod(1, 'A'), price: 0 },
+        { ...prod(2, 'B'), price: -5 },
+      ],
+      movements: [MOV_V14(1, 'A', 'entrada', 1e16, '', 'x')],
+    },
+  ];
+  for (const v14 of entradas) {
+    const r = migrarV14paraV15(structuredClone(v14));
+    assert.equal(r.ok, true);
+    const v = validarDadosV15(JSON.parse(JSON.stringify(r.dados)));
+    assert.equal(v.ok, true);
+    assert.deepStrictEqual(v.dados, r.dados);
+  }
+});

@@ -162,7 +162,23 @@
   const ehObjeto = (x) =>
     x !== null && typeof x === 'object' && !Array.isArray(x);
   const ehId = (x) => Number.isSafeInteger(x) && x > 0;
+  const temProp = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const SEM_VINCULO = ['nome-inexistente', 'nome-repetido'];
+  // Issue #29: tipo, quantidade e data da movimentação, quando presentes, no
+  // formato que o app sempre gravou (v1.4 e v1.5). Ausentes continuam aceitos
+  // (M5). Quantidade com Number.isInteger: a v1.4 aceitava inteiros acima do
+  // seguro. Observação não é validada (o histórico já mostra qualquer valor).
+  function camposDaMovimentacaoValidos(m) {
+    if (temProp(m, 'type') && m.type !== 'entrada' && m.type !== 'saida')
+      return false;
+    if (
+      temProp(m, 'quantity') &&
+      !(Number.isInteger(m.quantity) && m.quantity > 0)
+    )
+      return false;
+    if (temProp(m, 'date') && typeof m.date !== 'string') return false;
+    return true;
+  }
 
   // Produtos com id inteiro > 0 único, nome e SKU em texto. Preço, estoque e
   // categoria não são exigidos aqui (calcularValorEmEstoque já ignora os inválidos).
@@ -201,7 +217,8 @@
    * Produtos são copiados como estão; id, type, quantity, note e date das
    * movimentações também (só os campos presentes). Contadores: maior id + 1.
    * Forma inválida (raiz, listas, produto sem id/nome/SKU, id repetido,
-   * movimentação sem id ou sem nome) recusa tudo: nada é migrado.
+   * movimentação sem id ou sem nome, ou com tipo, quantidade ou data presentes
+   * e fora do formato) recusa tudo: nada é migrado.
    * @param {*} v14 Objeto lido da chave stocklab.demo.v14 (já com JSON.parse).
    * @returns {{ok: true, dados: object, relatorio: {produtos: number, movimentacoes: number, vinculadas: number, nomeInexistente: number, nomeRepetido: number}} | {ok: false, erro: string}}
    */
@@ -219,7 +236,8 @@
         !ehObjeto(m) ||
         !ehId(m.id) ||
         idsMov.has(m.id) ||
-        typeof m.product !== 'string'
+        typeof m.product !== 'string' ||
+        !camposDaMovimentacaoValidos(m)
       ) {
         return { ok: false, erro: 'Lista de movimentações da v1.4 inválida.' };
       }
@@ -275,8 +293,9 @@
    * Exige: raiz objeto; products e movements listas; produto com id inteiro > 0
    * único, name e sku em texto; movimentação com id inteiro > 0 único e
    * produtoId inteiro > 0 ou null (com null: produtoNome em texto e semVinculo
-   * 'nome-inexistente' ou 'nome-repetido'). Não valida preço, estoque, tipo,
-   * quantidade, observação nem data (como na v1.4).
+   * 'nome-inexistente' ou 'nome-repetido'). Tipo ('entrada'/'saida'),
+   * quantidade (inteiro > 0) e data (texto) só são exigidos quando presentes;
+   * preço, estoque, categoria e observação não são validados (EV11).
    * Contadores: proximoIdProduto = maior entre o gravado (se inteiro >= 1), o maior
    * id de produto + 1 e o maior produtoId das movimentações + 1; proximoIdMovimentacao
    * = maior entre o gravado e o maior id de movimentação + 1.
@@ -300,7 +319,12 @@
           (m.produtoId === null &&
             typeof m.produtoNome === 'string' &&
             SEM_VINCULO.includes(m.semVinculo)));
-      if (!vinculoOk || !ehId(m.id) || ids.has(m.id)) {
+      if (
+        !vinculoOk ||
+        !ehId(m.id) ||
+        ids.has(m.id) ||
+        !camposDaMovimentacaoValidos(m)
+      ) {
         return { ok: false, erro: 'Lista de movimentações inválida.' };
       }
       ids.add(m.id);
@@ -514,7 +538,6 @@
   const tamanho = (s) => [...s].length; // pontos de código (emoji conta 1)
   // eslint-disable-next-line no-control-regex
   const CONTROLE = /[\u0000-\u001f\u007f]/;
-  const temProp = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   /** Usuário como é gravado e comparado: sem espaços nas pontas e em minúsculas. */
   function normalizarUsuario(usuario) {

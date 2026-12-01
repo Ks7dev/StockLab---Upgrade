@@ -236,3 +236,138 @@ test('RF7 falha ao redesenhar pela busca também é tratada', () =>
     assert.equal(await page.locator('#storage-alert').isVisible(), true);
     assert.equal(await h.texto(page, '#storage-alert'), AVISO_FALHA);
   }));
+
+const AVISO_V15_ILEGIVEL =
+  'Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo.';
+const AVISO_V14_ILEGIVEL =
+  'Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo.';
+const PRODUTO_A = {
+  id: 1,
+  name: 'A',
+  sku: 'A-1',
+  category: 'Informática',
+  price: 10,
+  stock: 1,
+};
+
+test('RF9 v1.5 com movimentação de tipo inválido abre a demonstração, guarda a cópia e avisa', () =>
+  comApp(async ({ page }) => {
+    const BRUTO = JSON.stringify({
+      products: [PRODUTO_A],
+      movements: [
+        {
+          id: 1,
+          produtoId: 1,
+          type: 'x',
+          quantity: 1,
+          note: '',
+          date: '2026-11-20T10:00:00',
+        },
+      ],
+    });
+    await semear(page, KEY, BRUTO);
+    await page.reload();
+    assert.equal(await page.locator('#storage-alert').isVisible(), true);
+    assert.equal(await h.texto(page, '#storage-alert'), AVISO_V15_ILEGIVEL);
+    assert.equal(
+      await page.evaluate((k) => localStorage.getItem(k), `${KEY}.corrompido`),
+      BRUTO,
+    );
+    assert.equal(await h.texto(page, '#metric-products'), '8');
+  }));
+
+test('RF10 v1.4 com movimentação adulterada não migra e fica intacta', () =>
+  comApp(async ({ page }) => {
+    const V14 = JSON.stringify({
+      products: [PRODUTO_A],
+      movements: [
+        {
+          id: 1,
+          product: 'A',
+          type: 'saida',
+          quantity: 0,
+          note: '',
+          date: 'x',
+        },
+      ],
+    });
+    await page.evaluate(() => localStorage.removeItem('stocklab.demo.v15'));
+    await semear(page, 'stocklab.demo.v14', V14);
+    await page.reload();
+    assert.equal(await page.locator('#storage-alert').isVisible(), true);
+    assert.equal(await h.texto(page, '#storage-alert'), AVISO_V14_ILEGIVEL);
+    const ler = (k) => page.evaluate((c) => localStorage.getItem(c), k);
+    assert.equal(await ler('stocklab.demo.v14'), V14);
+    assert.equal(await ler(KEY), null);
+    assert.equal(await h.texto(page, '#metric-products'), '8');
+  }));
+
+// Ação recusada por falta de permissão fecha o diálogo forçado (exigirOuFechar).
+test('RF8 diálogo aberto à força é fechado quando o perfil não tem permissão', () =>
+  comApp(async ({ page, context, erros }) => {
+    const toast = (p) => h.texto(p, '#toast');
+    const esperarToast = (p, t) =>
+      p.waitForFunction(
+        ([i, x]) => document.getElementById(i).textContent === x,
+        ['toast', t],
+      );
+    await page.click('.nav-link[data-tab="perfil"]');
+    await page.fill('#novo-usuario', 'oper1');
+    await page.fill('#novo-nome', 'oper1');
+    await page.selectOption('#novo-perfil', 'operador');
+    await page.fill('#novo-senha', 'Operador-teste-1');
+    await page.fill('#novo-confirmacao', 'Operador-teste-1');
+    await page.click('#novo-usuario-criar');
+    await esperarToast(page, 'Usuário oper1 criado.');
+
+    const o = await context.newPage();
+    o.on('pageerror', (e) => erros.push(e));
+    await o.goto(h.URL_APP);
+    await h.entrar(o, 'oper1', 'Operador-teste-1');
+    const gravado = () => o.evaluate((k) => localStorage.getItem(k), KEY);
+    const antes = await gravado();
+    const aberto = (id) => o.$eval(`#${id}`, (el) => el.hasAttribute('open'));
+
+    // Produto: cadastro forçado.
+    await o.evaluate(() =>
+      document.getElementById('product-dialog').showModal(),
+    );
+    assert.equal(await aberto('product-dialog'), true);
+    await o.fill('#input-name', 'Produto forçado');
+    await o.fill('#input-sku', 'FOR-001');
+    await o.fill('#input-price', '10');
+    await o.fill('#input-stock', '1');
+    await o.evaluate(() =>
+      document.getElementById('product-form').requestSubmit(),
+    );
+    await esperarToast(
+      o,
+      'Seu perfil não tem permissão para cadastrar ou editar produtos.',
+    );
+    assert.equal(await aberto('product-dialog'), false);
+    assert.equal(await gravado(), antes);
+
+    // Movimentação: o admin desliga a permissão do operador.
+    await page.uncheck('#perm-operador-movimentar');
+    await page.click('#permissoes-salvar');
+    await esperarToast(page, 'Permissões salvas.');
+    await o.waitForFunction(() => document.getElementById('move-btn').hidden);
+    await o.evaluate(() => {
+      document.getElementById('toast').textContent = '';
+      document.getElementById('movement-dialog').showModal();
+    });
+    assert.equal(await aberto('movement-dialog'), true);
+    await o.evaluate(() =>
+      document.getElementById('movement-form').requestSubmit(),
+    );
+    await esperarToast(
+      o,
+      'Seu perfil não tem permissão para registrar movimentações.',
+    );
+    assert.equal(await aberto('movement-dialog'), false);
+    assert.equal(await gravado(), antes);
+    assert.equal(
+      await toast(o),
+      'Seu perfil não tem permissão para registrar movimentações.',
+    );
+  }));

@@ -57,3 +57,6 @@
 .usuarios-acoes select{height:34px;border-radius:8px;border:1px solid #dfe4ec;background:#fff;padding:4px 8px;font:inherit;font-size:12px}
 @media(max-width:1050px){.perfil-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.perfil-grid{padding:0 16px 16px}.perfil-form{padding:0 16px 16px}}
+/* Issue #23 - diálogo de produto: a categoria fora do label mantém a fonte de antes; erro por campo também no select */
+.form-grid .field select{font-size:12px;font-weight:700}
+.form-grid select[aria-invalid="true"]{border-color:var(--red);outline-color:var(--red)}

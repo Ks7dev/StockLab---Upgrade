@@ -360,6 +360,108 @@
     };
   }
 
+  // ---- Issue #29: regras do painel (movidas do app.js, comportamento idêntico) ----
+
+  /** Estoque abaixo deste número conta como "Estoque baixo" (cartão 11 pode mudar). */
+  const LIMITE_ESTOQUE_BAIXO = 5;
+
+  /**
+   * Situação exibida para um saldo. Mesma expressão da v1.5: igualdade estrita
+   * com 0 e comparação < com o limite (sem coerção nova).
+   * @returns {{rotulo: string, classe: 'zero'|'low'|'good'}} Objeto novo.
+   */
+  function situacaoDoEstoque(estoque) {
+    if (estoque === 0) return { rotulo: 'Sem estoque', classe: 'zero' };
+    if (estoque < LIMITE_ESTOQUE_BAIXO)
+      return { rotulo: 'Estoque baixo', classe: 'low' };
+    return { rotulo: 'Disponível', classe: 'good' };
+  }
+
+  /** Produtos abaixo do limite, do menor para o maior saldo (sort estável). Array novo. */
+  function produtosEmAlerta(produtos) {
+    if (!Array.isArray(produtos)) return [];
+    return produtos
+      .filter((p) => ehObjeto(p) && p.stock < LIMITE_ESTOQUE_BAIXO)
+      .sort((a, b) => a.stock - b.stock);
+  }
+
+  /** Quantidade de produtos e soma dos saldos (como o painel sempre somou). */
+  function totaisDoPainel(produtos) {
+    if (!Array.isArray(produtos)) return { produtos: 0, unidades: 0 };
+    return {
+      produtos: produtos.length,
+      unidades: produtos.reduce((soma, p) => soma + p.stock, 0),
+    };
+  }
+
+  /**
+   * Movimentações da mais recente para a mais antiga, pela ordem de registro
+   * (a do array, não a data). n ausente: todas. Não altera a entrada.
+   */
+  function ultimasMovimentacoes(movimentos, n) {
+    if (!Array.isArray(movimentos)) return [];
+    const todas = [...movimentos].reverse();
+    return n === undefined ? todas : todas.slice(0, n);
+  }
+
+  /**
+   * Filtro da aba Produtos: categoria exata e busca (com trim) contida no nome
+   * ou no SKU, diferenciando maiúsculas e acentos (cartão 23 muda isso).
+   * @param {{busca?: string, categoria?: string}} filtro
+   */
+  function filtrarProdutos(produtos, filtro) {
+    if (!Array.isArray(produtos)) return [];
+    const f = ehObjeto(filtro) ? filtro : {};
+    const busca = typeof f.busca === 'string' ? f.busca.trim() : '';
+    const categoria = typeof f.categoria === 'string' ? f.categoria : '';
+    return produtos.filter(
+      (p) =>
+        (!categoria || p.category === categoria) &&
+        (!busca || p.name.includes(busca) || p.sku.includes(busca)),
+    );
+  }
+
+  /**
+   * CSV dos produtos, sem BOM (quem gera o arquivo acrescenta): todo campo entre
+   * aspas, aspas internas dobradas, separador ";" e linhas com \r\n. Formato e
+   * fórmulas ficam como na v1.5 (cartão 24 muda isso).
+   */
+  function montarCsvProdutos(produtos) {
+    const cabecalho = ['Código', 'Nome', 'Categoria', 'Preço', 'Estoque'];
+    const linhas = (Array.isArray(produtos) ? produtos : []).map((p) => [
+      p.sku,
+      p.name,
+      p.category,
+      p.price,
+      p.stock,
+    ]);
+    return [cabecalho, ...linhas]
+      .map((a) =>
+        a
+          .map((value) => '"' + String(value).replace(/"/g, '""') + '"')
+          .join(';'),
+      )
+      .join('\r\n');
+  }
+
+  /**
+   * Nome, SKU e estoque do formulário de produto (o preço é validarPreco).
+   * Nome e SKU com trim e obrigatórios; estoque inteiro >= 0. Com novalidate,
+   * campo vazio chega como '': não pode virar 0.
+   * @param {{nome: string, sku: string, estoque: string}} campos Valores crus.
+   * @returns {{ok: true, nome: string, sku: string, estoque: number} | {ok: false}}
+   */
+  function validarCamposProduto(campos) {
+    const c = ehObjeto(campos) ? campos : {};
+    const nome = typeof c.nome === 'string' ? c.nome.trim() : '';
+    const sku = typeof c.sku === 'string' ? c.sku.trim() : '';
+    const estoque =
+      c.estoque === '' || c.estoque === undefined ? NaN : Number(c.estoque);
+    if (!nome || !sku || !Number.isInteger(estoque) || estoque < 0)
+      return { ok: false };
+    return { ok: true, nome, sku, estoque };
+  }
+
   // ---- Issue #30: usuários, perfis e permissões (login local, sem servidor) ----
 
   const PERFIS = Object.freeze(['administrador', 'gestor', 'operador']);
@@ -699,5 +801,13 @@
     validarPermissoes,
     validarDadosAcesso,
     atrasoLogin,
+    LIMITE_ESTOQUE_BAIXO,
+    situacaoDoEstoque,
+    produtosEmAlerta,
+    totaisDoPainel,
+    ultimasMovimentacoes,
+    filtrarProdutos,
+    montarCsvProdutos,
+    validarCamposProduto,
   });
 });

@@ -18,6 +18,13 @@
     'validarNovoUsuario',
     'validarAlteracaoUsuario',
     'validarPermissoes',
+    'situacaoDoEstoque',
+    'produtosEmAlerta',
+    'totaisDoPainel',
+    'ultimasMovimentacoes',
+    'filtrarProdutos',
+    'montarCsvProdutos',
+    'validarCamposProduto',
   ];
   const regras = window.StockLabRegras;
   if (!regras || NECESSARIAS.some((n) => typeof regras[n] !== 'function')) {
@@ -46,6 +53,14 @@
     validarNovoUsuario,
     validarAlteracaoUsuario,
     validarPermissoes,
+    situacaoDoEstoque,
+    produtosEmAlerta,
+    totaisDoPainel,
+    ultimasMovimentacoes,
+    filtrarProdutos,
+    montarCsvProdutos,
+    validarCamposProduto,
+    LIMITE_ESTOQUE_BAIXO,
     PERMISSOES_PADRAO,
     PERMISSOES_CONFIGURAVEIS,
     ROTULOS_PERMISSAO,
@@ -67,6 +82,8 @@
     'Os dados da versão 1.4 foram atualizados para a versão 1.5.';
   const PRODUTO_NAO_ENCONTRADO =
     'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.';
+  // Quantas movimentações a Visão geral mostra (apresentação; a ordem é regra).
+  const RECENTES_NO_PAINEL = 4;
   const KEY_ACESSO = 'stocklab.acesso.v15';
   const KEY_ACESSO_CORROMPIDO = 'stocklab.acesso.v15.corrompido';
   const KEY_SESSAO = 'stocklab.sessao.v15'; // sessionStorage: {usuarioId, geracao}
@@ -494,26 +511,15 @@
     if (name === 'perfil') renderPerfil();
     render();
   }
-  const status = (p) =>
-    p.stock === 0
-      ? ['Sem estoque', 'zero']
-      : p.stock < 5
-        ? ['Estoque baixo', 'low']
-        : ['Disponível', 'good'];
   function render() {
-    $('metric-products').textContent = number(data.products.length);
-    $('metric-units').textContent = number(
-      data.products.reduce((sum, p) => sum + p.stock, 0),
-    );
+    const totais = totaisDoPainel(data.products);
+    $('metric-products').textContent = number(totais.produtos);
+    $('metric-units').textContent = number(totais.unidades);
     $('metric-value').textContent = money(
       calcularValorEmEstoque(data.products),
     );
-    $('metric-alerts').textContent = number(
-      data.products.filter((p) => p.stock < 5).length,
-    );
-    const low = data.products
-      .filter((p) => p.stock < 5)
-      .sort((a, b) => a.stock - b.stock);
+    const low = produtosEmAlerta(data.products);
+    $('metric-alerts').textContent = number(low.length);
     $('low-stock-list').innerHTML = low.length
       ? low
           .map(
@@ -531,7 +537,7 @@
         : `<div class="item-name"><span class="state-badge neutral">${escape(prod.rotulo)}</span></div><div class="item-sub"><span class="removed-detail">${escape(prod.detalhe)}</span> · ${tipo} · ${dia}</div>`;
       return `<div class="item-row"><div class="movement-meta"><span class="movement-type ${m.type === 'saida' ? 'saida' : ''}">${m.type === 'saida' ? '↗' : '↙'}</span><div>${textos}</div></div><strong>${m.type === 'saida' ? '-' : '+'}${number(m.quantity)}</strong></div>`;
     };
-    const latest = [...data.movements].reverse().slice(0, 4);
+    const latest = ultimasMovimentacoes(data.movements, RECENTES_NO_PAINEL);
     $('recent-movements').innerHTML = latest.length
       ? latest.map((m) => movimentoPainel(m)).join('')
       : '<div class="empty">Ainda não há movimentações registradas.</div>';
@@ -539,13 +545,10 @@
     renderMovements();
   }
   function filtered() {
-    const query = $('search-input').value.trim();
-    const cat = $('category-filter').value;
-    return data.products.filter(
-      (p) =>
-        (!cat || p.category === cat) &&
-        (!query || p.name.includes(query) || p.sku.includes(query)),
-    );
+    return filtrarProdutos(data.products, {
+      busca: $('search-input').value,
+      categoria: $('category-filter').value,
+    });
   }
   function renderProducts() {
     let products = filtered();
@@ -554,7 +557,7 @@
     $('product-table').innerHTML = products.length
       ? products
           .map((p) => {
-            const [s, c] = status(p);
+            const { rotulo: s, classe: c } = situacaoDoEstoque(p.stock);
             const botoes =
               (pode('produto_editar')
                 ? `<button type="button" data-edit="${p.id}">Editar</button>`
@@ -572,8 +575,7 @@
   }
   function renderMovements() {
     $('movement-table').innerHTML = data.movements.length
-      ? [...data.movements]
-          .reverse()
+      ? ultimasMovimentacoes(data.movements)
           .map((m) => {
             const prod = produtoDaMovimentacao(m, data.products);
             const celula = prod.vinculado
@@ -645,19 +647,18 @@
       return;
     }
     const id = Number($('product-id').value);
-    const name = $('input-name').value.trim(),
-      sku = $('input-sku').value.trim(),
-      category = $('input-category').value,
-      precoBruto = $('input-price').value,
-      estoqueBruto = $('input-stock').value;
-    // Com novalidate, campo vazio chega como '': não pode virar 0.
-    const stock = estoqueBruto === '' ? NaN : Number(estoqueBruto);
+    const category = $('input-category').value,
+      precoBruto = $('input-price').value;
+    const campos = validarCamposProduto({
+      nome: $('input-name').value,
+      sku: $('input-sku').value,
+      estoque: $('input-stock').value,
+    });
     const preco = validarPreco(precoBruto === '' ? NaN : Number(precoBruto));
-    const demaisValidos =
-      Boolean(name) && Boolean(sku) && Number.isInteger(stock) && stock >= 0;
     if (!preco.ok) showPriceError(preco.erro);
-    if (!demaisValidos) notify('Revise os campos do produto.');
-    if (!preco.ok || !demaisValidos) return;
+    if (!campos.ok) notify('Revise os campos do produto.');
+    if (!preco.ok || !campos.ok) return;
+    const { nome: name, sku, estoque: stock } = campos;
     // Outra aba pode ter excluído ou criado produtos: decide sobre o que está gravado.
     syncFromStorage();
     if (id) {
@@ -864,21 +865,7 @@
   }
   function exportCsv() {
     if (!exigir('exportar')) return;
-    const header = ['Código', 'Nome', 'Categoria', 'Preço', 'Estoque'];
-    const lines = filtered().map((p) => [
-      p.sku,
-      p.name,
-      p.category,
-      p.price,
-      p.stock,
-    ]);
-    const csv = [header, ...lines]
-      .map((a) =>
-        a
-          .map((value) => '"' + String(value).replace(/"/g, '""') + '"')
-          .join(';'),
-      )
-      .join('\r\n');
+    const csv = montarCsvProdutos(filtered());
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

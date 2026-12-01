@@ -26,6 +26,14 @@ const {
   validarPermissoes,
   validarDadosAcesso,
   atrasoLogin,
+  LIMITE_ESTOQUE_BAIXO,
+  situacaoDoEstoque,
+  produtosEmAlerta,
+  totaisDoPainel,
+  ultimasMovimentacoes,
+  filtrarProdutos,
+  montarCsvProdutos,
+  validarCamposProduto,
 } = regras;
 
 const mouse = (stock) => ({
@@ -234,6 +242,15 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'validarDadosAcesso',
     'atrasoLogin',
   ];
+  const painel = [
+    'situacaoDoEstoque',
+    'produtosEmAlerta',
+    'totaisDoPainel',
+    'ultimasMovimentacoes',
+    'filtrarProdutos',
+    'montarCsvProdutos',
+    'validarCamposProduto',
+  ];
   const nomes = [
     ...antigas,
     'PERFIS',
@@ -243,15 +260,18 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'ROTULOS_PERMISSAO',
     'PERMISSOES_PADRAO',
     ...funcoesNovas,
+    'LIMITE_ESTOQUE_BAIXO',
+    ...painel,
   ];
-  for (const nome of [...antigas, ...funcoesNovas]) {
+  for (const nome of [...antigas, ...funcoesNovas, ...painel]) {
     assert.equal(typeof regras[nome], 'function', nome);
   }
   for (const nome of ['PERFIS', 'PERMISSOES', 'PERMISSOES_CONFIGURAVEIS']) {
     assert.ok(Array.isArray(regras[nome]), nome);
   }
-  assert.equal(nomes.length, 23);
+  assert.equal(nomes.length, 31);
   assert.deepStrictEqual(Object.keys(regras), nomes);
+  assert.equal(regras.LIMITE_ESTOQUE_BAIXO, 5);
   assert.ok(Object.isFrozen(regras));
 });
 
@@ -2095,4 +2115,175 @@ test('AU26: as funções puras não alteram entradas congeladas', () => {
     validarDadosAcesso(acesso);
   });
   assert.deepStrictEqual([usuarios, perms, dados, acesso], copias);
+});
+
+// ---------- Issue #29: regras do painel (movidas do app.js) ----------
+
+test('RP1: situacaoDoEstoque, com a fronteira 4/5', () => {
+  const casos = [
+    [0, 'Sem estoque', 'zero'],
+    [1, 'Estoque baixo', 'low'],
+    [4, 'Estoque baixo', 'low'],
+    [5, 'Disponível', 'good'],
+    [6, 'Disponível', 'good'],
+    [28, 'Disponível', 'good'],
+  ];
+  for (const [estoque, rotulo, classe] of casos) {
+    assert.deepStrictEqual(situacaoDoEstoque(estoque), { rotulo, classe });
+  }
+  assert.deepStrictEqual(Object.keys(situacaoDoEstoque(0)), [
+    'rotulo',
+    'classe',
+  ]);
+  assert.notStrictEqual(situacaoDoEstoque(0), situacaoDoEstoque(0));
+});
+
+test('RP2: situacaoDoEstoque mantém o comportamento herdado, sem coerção nova', () => {
+  // herdado; mudar é decisão do cartão 11
+  assert.equal(situacaoDoEstoque(-1).classe, 'low');
+  assert.equal(situacaoDoEstoque('0').classe, 'low'); // não é === 0
+  assert.equal(situacaoDoEstoque('3').classe, 'low');
+  assert.equal(situacaoDoEstoque(NaN).classe, 'good');
+  assert.equal(situacaoDoEstoque(undefined).classe, 'good');
+});
+
+test('RP3: LIMITE_ESTOQUE_BAIXO', () => {
+  assert.equal(LIMITE_ESTOQUE_BAIXO, 5);
+});
+
+test('RP4: produtosEmAlerta', () => {
+  const r = produtosEmAlerta(PRODUTOS_EXEMPLO);
+  assert.deepStrictEqual(
+    r.map((p) => p.id),
+    [8, 5, 2, 4],
+  );
+  assert.equal(
+    r.some((p) => p.id === 7),
+    false,
+    'Hub (saldo 5) fica fora',
+  );
+  assert.deepStrictEqual(
+    produtosEmAlerta([
+      { id: 1, stock: 2 },
+      { id: 2, stock: 2 },
+    ]).map((p) => p.id),
+    [1, 2],
+  );
+  const entrada = congelarFundo(structuredClone(PRODUTOS_EXEMPLO));
+  const copia = structuredClone(PRODUTOS_EXEMPLO);
+  const saida = produtosEmAlerta(entrada);
+  assert.deepStrictEqual(entrada, copia);
+  assert.notStrictEqual(saida, entrada);
+  for (const x of [null, 'x', {}]) {
+    assert.deepStrictEqual(produtosEmAlerta(x), []);
+  }
+});
+
+test('RP5: totaisDoPainel', () => {
+  assert.deepStrictEqual(totaisDoPainel(PRODUTOS_EXEMPLO), {
+    produtos: 8,
+    unidades: 61,
+  });
+  assert.deepStrictEqual(totaisDoPainel([]), { produtos: 0, unidades: 0 });
+  assert.deepStrictEqual(totaisDoPainel(null), { produtos: 0, unidades: 0 });
+});
+
+test('RP6: ultimasMovimentacoes', () => {
+  const movs = [1, 2, 3, 4, 5].map((id) => ({ id }));
+  const ids = (l) => l.map((m) => m.id);
+  assert.deepStrictEqual(ids(ultimasMovimentacoes(movs, 4)), [5, 4, 3, 2]);
+  assert.deepStrictEqual(ids(ultimasMovimentacoes(movs)), [5, 4, 3, 2, 1]);
+  assert.equal(ultimasMovimentacoes(movs, 10).length, 5);
+  const datas = [
+    { id: 1, date: '2026-12-01T10:00:00' },
+    { id: 2, date: '2026-11-01T10:00:00' },
+    { id: 3, date: '2026-10-01T10:00:00' },
+  ];
+  assert.deepStrictEqual(ids(ultimasMovimentacoes(datas)), [3, 2, 1]);
+  const entrada = congelarFundo(structuredClone(movs));
+  const r = ultimasMovimentacoes(entrada);
+  assert.deepStrictEqual(entrada, movs);
+  assert.notStrictEqual(r, entrada);
+  assert.deepStrictEqual(ultimasMovimentacoes(null), []);
+});
+
+test('RP7: filtrarProdutos', () => {
+  const ids = (f) => filtrarProdutos(PRODUTOS_EXEMPLO, f).map((p) => p.id);
+  const todos = filtrarProdutos(PRODUTOS_EXEMPLO, {});
+  assert.equal(todos.length, 8);
+  assert.notStrictEqual(todos, PRODUTOS_EXEMPLO);
+  assert.deepStrictEqual(ids({ busca: 'ACE' }), [2, 3, 7]);
+  assert.deepStrictEqual(ids({ busca: '  ACE ' }), [2, 3, 7]);
+  assert.deepStrictEqual(ids({ busca: 'ace' }), []);
+  assert.deepStrictEqual(ids({ busca: 'caneta' }), []);
+  assert.deepStrictEqual(ids({ busca: 'Informatica' }), []);
+  assert.deepStrictEqual(ids({ busca: 'Mouse', categoria: 'Acessórios' }), [2]);
+  assert.deepStrictEqual(ids({ categoria: 'Escritório' }), [4, 6]);
+  assert.deepStrictEqual(
+    ids({ busca: 'INF-1', categoria: 'Informática' }),
+    [1, 5, 8],
+  );
+  assert.equal(filtrarProdutos(PRODUTOS_EXEMPLO, undefined).length, 8);
+  assert.deepStrictEqual(filtrarProdutos(null, {}), []);
+});
+
+test('RP8: montarCsvProdutos', () => {
+  const cab = '"Código";"Nome";"Categoria";"Preço";"Estoque"';
+  assert.equal(
+    montarCsvProdutos([PRODUTOS_EXEMPLO[0]]),
+    cab + '\r\n"INF-101";"Notebook Slim 14";"Informática";"2899.9";"7"',
+  );
+  assert.equal(montarCsvProdutos([]), cab);
+  const aspas = montarCsvProdutos([
+    { sku: 'X;1', name: 'Cabo "HDMI"', category: 'A', price: 99.9, stock: 0 },
+  ]);
+  assert.equal(aspas.split('\r\n')[1], '"X;1";"Cabo ""HDMI""";"A";"99.9";"0"');
+  // fórmula crua: mudar é decisão do cartão 24
+  const formula = montarCsvProdutos([
+    { sku: '=1+1', name: 'n', category: 'c', price: 1, stock: 1 },
+  ]);
+  assert.equal(formula.split('\r\n')[1].split(';')[0], '"=1+1"');
+  assert.equal(montarCsvProdutos(PRODUTOS_EXEMPLO).startsWith('﻿'), false);
+  assert.equal(montarCsvProdutos(PRODUTOS_EXEMPLO).split('\r\n').length, 9);
+});
+
+test('RP9: validarCamposProduto', () => {
+  assert.deepStrictEqual(
+    validarCamposProduto({ nome: ' A ', sku: ' B ', estoque: '0' }),
+    { ok: true, nome: 'A', sku: 'B', estoque: 0 },
+  );
+  for (const estoque of ['', '-1', '2.5', 'abc']) {
+    assert.deepStrictEqual(
+      validarCamposProduto({ nome: 'A', sku: 'B', estoque }),
+      { ok: false },
+      `estoque ${JSON.stringify(estoque)}`,
+    );
+  }
+  assert.deepStrictEqual(
+    validarCamposProduto({ nome: '   ', sku: 'B', estoque: '1' }),
+    { ok: false },
+  );
+  assert.deepStrictEqual(
+    validarCamposProduto({ nome: 'A', sku: '', estoque: '1' }),
+    { ok: false },
+  );
+  assert.deepStrictEqual(validarCamposProduto(null), { ok: false });
+});
+
+test('RP10: as funções do painel não alteram a entrada', () => {
+  const produtos = congelarFundo(structuredClone(PRODUTOS_EXEMPLO));
+  const movs = congelarFundo([{ id: 1 }, { id: 2 }, { id: 3 }]);
+  const campos = congelarFundo({ nome: 'A', sku: 'B', estoque: '1' });
+  const filtro = congelarFundo({ busca: 'ACE', categoria: 'Acessórios' });
+  const copias = structuredClone([produtos, movs, campos, filtro]);
+  assert.doesNotThrow(() => {
+    situacaoDoEstoque(3);
+    produtosEmAlerta(produtos);
+    totaisDoPainel(produtos);
+    ultimasMovimentacoes(movs, 2);
+    filtrarProdutos(produtos, filtro);
+    montarCsvProdutos(produtos);
+    validarCamposProduto(campos);
+  });
+  assert.deepStrictEqual([produtos, movs, campos, filtro], copias);
 });

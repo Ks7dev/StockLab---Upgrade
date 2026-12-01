@@ -10,6 +10,22 @@ const {
   migrarV14paraV15,
   validarDadosV15,
   produtoDaMovimentacao,
+  PERFIS,
+  ROTULOS_PERFIL,
+  PERMISSOES,
+  PERMISSOES_CONFIGURAVEIS,
+  ROTULOS_PERMISSAO,
+  PERMISSOES_PADRAO,
+  normalizarUsuario,
+  validarNomeExibicao,
+  validarNovoUsuario,
+  validarSenha,
+  permissoesDoPerfil,
+  temPermissao,
+  validarAlteracaoUsuario,
+  validarPermissoes,
+  validarDadosAcesso,
+  atrasoLogin,
 } = regras;
 
 const mouse = (stock) => ({
@@ -196,8 +212,8 @@ test('U19: nome do produto entra cru na mensagem (sem escape)', () => {
   );
 });
 
-test('U20: API exporta aplicarMovimentacao, calcularValorEmEstoque, validarPreco, contarMovimentacoes, migrarV14paraV15, validarDadosV15 e produtoDaMovimentacao (nesta ordem) e o objeto é congelado', () => {
-  const nomes = [
+test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é congelado', () => {
+  const antigas = [
     'aplicarMovimentacao',
     'calcularValorEmEstoque',
     'validarPreco',
@@ -206,9 +222,35 @@ test('U20: API exporta aplicarMovimentacao, calcularValorEmEstoque, validarPreco
     'validarDadosV15',
     'produtoDaMovimentacao',
   ];
-  for (const nome of nomes) {
+  const funcoesNovas = [
+    'normalizarUsuario',
+    'validarNomeExibicao',
+    'validarNovoUsuario',
+    'validarSenha',
+    'permissoesDoPerfil',
+    'temPermissao',
+    'validarAlteracaoUsuario',
+    'validarPermissoes',
+    'validarDadosAcesso',
+    'atrasoLogin',
+  ];
+  const nomes = [
+    ...antigas,
+    'PERFIS',
+    'ROTULOS_PERFIL',
+    'PERMISSOES',
+    'PERMISSOES_CONFIGURAVEIS',
+    'ROTULOS_PERMISSAO',
+    'PERMISSOES_PADRAO',
+    ...funcoesNovas,
+  ];
+  for (const nome of [...antigas, ...funcoesNovas]) {
     assert.equal(typeof regras[nome], 'function', nome);
   }
+  for (const nome of ['PERFIS', 'PERMISSOES', 'PERMISSOES_CONFIGURAVEIS']) {
+    assert.ok(Array.isArray(regras[nome]), nome);
+  }
+  assert.equal(nomes.length, 23);
   assert.deepStrictEqual(Object.keys(regras), nomes);
   assert.ok(Object.isFrozen(regras));
 });
@@ -1461,4 +1503,596 @@ test('PM7: pureza: entradas congeladas não lançam e ficam intactas', () => {
   assert.doesNotThrow(() => produtoDaMovimentacao(movimento, produtos));
   assert.deepStrictEqual(movimento, { produtoId: 2 });
   assert.deepStrictEqual(produtos, antes);
+});
+
+// ---- Issue #30: usuários, perfis e permissões ----
+
+const usr = (over = {}) => ({
+  id: 1,
+  usuario: 'admin',
+  nome: 'Administrador',
+  perfil: 'administrador',
+  ativo: true,
+  geracao: 0,
+  salt: '0123456789abcdef0123456789abcdef',
+  hash: 'a'.repeat(64),
+  iteracoes: 600000,
+  ...over,
+});
+const acessoValido = () => ({
+  versao: 1,
+  usuarios: [
+    usr(),
+    usr({ id: 2, usuario: 'ana', nome: 'Ana', perfil: 'operador' }),
+  ],
+  permissoes: {
+    gestor: ['movimentar', 'produto_editar', 'produto_excluir', 'exportar'],
+    operador: ['movimentar'],
+  },
+  proximoIdUsuario: 3,
+});
+const ERRO_USUARIO_TEXTO =
+  'O usuário deve ter de 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.';
+const ERRO_ULTIMO_ADMIN = 'É preciso manter pelo menos um administrador ativo.';
+const ERRO_MIN_SENHA = 'A senha precisa ter pelo menos 8 caracteres.';
+const operadorAna = () =>
+  usr({ id: 2, usuario: 'ana', nome: 'Ana', perfil: 'operador' });
+
+test('AU1: constantes de perfis e permissões, rótulos e padrões (todas congeladas)', () => {
+  assert.deepStrictEqual(PERFIS, ['administrador', 'gestor', 'operador']);
+  assert.deepStrictEqual(PERMISSOES, [
+    'movimentar',
+    'produto_editar',
+    'produto_excluir',
+    'exportar',
+    'restaurar',
+    'gerenciar_usuarios',
+  ]);
+  assert.deepStrictEqual(
+    PERMISSOES_CONFIGURAVEIS,
+    PERMISSOES.filter((p) => p !== 'gerenciar_usuarios'),
+  );
+  assert.deepStrictEqual(PERMISSOES_PADRAO.gestor, [
+    'movimentar',
+    'produto_editar',
+    'produto_excluir',
+    'exportar',
+  ]);
+  assert.deepStrictEqual(PERMISSOES_PADRAO.operador, ['movimentar']);
+  assert.deepStrictEqual(ROTULOS_PERFIL, {
+    administrador: 'Administrador',
+    gestor: 'Gestor',
+    operador: 'Operador',
+  });
+  assert.deepStrictEqual(ROTULOS_PERMISSAO, {
+    movimentar: 'Registrar movimentação',
+    produto_editar: 'Cadastrar e editar produtos',
+    produto_excluir: 'Excluir produtos',
+    exportar: 'Exportar CSV',
+    restaurar: 'Restaurar dados',
+    gerenciar_usuarios: 'Gerenciar usuários e permissões',
+  });
+  for (const c of [
+    PERFIS,
+    ROTULOS_PERFIL,
+    PERMISSOES,
+    PERMISSOES_CONFIGURAVEIS,
+    ROTULOS_PERMISSAO,
+    PERMISSOES_PADRAO,
+    PERMISSOES_PADRAO.gestor,
+    PERMISSOES_PADRAO.operador,
+  ]) {
+    assert.ok(Object.isFrozen(c));
+  }
+});
+
+test('AU2: normalizarUsuario apara e põe em minúsculas; não texto vira vazio', () => {
+  assert.equal(normalizarUsuario('  Admin '), 'admin');
+  assert.equal(normalizarUsuario('JOAO.silva'), 'joao.silva');
+  for (const x of [null, undefined, 5, {}])
+    assert.equal(normalizarUsuario(x), '');
+});
+
+test('AU3: validarNovoUsuario normaliza usuário e nome', () => {
+  assert.deepStrictEqual(
+    validarNovoUsuario(
+      { usuario: '  Maria.Silva ', nome: '  Maria  ', perfil: 'gestor' },
+      [usr()],
+    ),
+    { ok: true, usuario: 'maria.silva', nome: 'Maria', perfil: 'gestor' },
+  );
+});
+
+test('AU4: formato de usuário inválido é recusado com a mensagem exata', () => {
+  const casos = [
+    '',
+    'ab',
+    'a'.repeat(33),
+    'joão',
+    'ana silva',
+    '<b>x</b>',
+    'a/b',
+    null,
+    42,
+  ];
+  for (const usuario of casos) {
+    assert.deepStrictEqual(
+      validarNovoUsuario({ usuario, nome: 'Ana', perfil: 'operador' }, []),
+      {
+        ok: false,
+        campo: 'usuario',
+        erro: ERRO_USUARIO_TEXTO,
+      },
+    );
+  }
+});
+
+test('AU5: limites de formato aceitos', () => {
+  for (const usuario of ['abc', 'z'.repeat(32), 'a.b_c-d', '123']) {
+    const r = validarNovoUsuario(
+      { usuario, nome: 'Ana', perfil: 'operador' },
+      [],
+    );
+    assert.equal(r.ok, true, usuario);
+    assert.equal(r.usuario, usuario);
+  }
+});
+
+test('AU6: usuário duplicado sem diferenciar maiúsculas; lista com null não lança', () => {
+  assert.deepStrictEqual(
+    validarNovoUsuario({ usuario: 'ADMIN', nome: 'X', perfil: 'operador' }, [
+      usr(),
+    ]),
+    { ok: false, campo: 'usuario', erro: 'Este usuário já existe.' },
+  );
+  assert.doesNotThrow(() =>
+    validarNovoUsuario({ usuario: 'novo', nome: 'X', perfil: 'operador' }, [
+      null,
+      usr(),
+    ]),
+  );
+  assert.equal(
+    validarNovoUsuario({ usuario: 'novo', nome: 'X', perfil: 'operador' }, [
+      null,
+      usr(),
+    ]).ok,
+    true,
+  );
+});
+
+test('AU7: validarNomeExibicao', () => {
+  for (const x of ['', '   ', null]) {
+    assert.deepStrictEqual(validarNomeExibicao(x), {
+      ok: false,
+      campo: 'nome',
+      erro: 'Informe o nome de exibição.',
+    });
+  }
+  assert.deepStrictEqual(validarNomeExibicao('a'.repeat(61)), {
+    ok: false,
+    campo: 'nome',
+    erro: 'O nome pode ter no máximo 60 caracteres.',
+  });
+  assert.deepStrictEqual(validarNomeExibicao('a'.repeat(60)), {
+    ok: true,
+    nome: 'a'.repeat(60),
+  });
+  assert.equal(validarNomeExibicao('😀'.repeat(60)).ok, true);
+  assert.equal(validarNomeExibicao('😀'.repeat(61)).ok, false);
+  for (const x of ['Ana\u0007', 'A\nB']) {
+    assert.deepStrictEqual(validarNomeExibicao(x), {
+      ok: false,
+      campo: 'nome',
+      erro: 'O nome não pode ter caracteres de controle.',
+    });
+  }
+  assert.deepStrictEqual(validarNomeExibicao('  Ana '), {
+    ok: true,
+    nome: 'Ana',
+  });
+  assert.deepStrictEqual(
+    validarNovoUsuario({ usuario: 'ana', nome: '  ', perfil: 'operador' }, []),
+    {
+      ok: false,
+      campo: 'nome',
+      erro: 'Informe o nome de exibição.',
+    },
+  );
+});
+
+test('AU8: perfil inválido', () => {
+  for (const perfil of ['root', '', undefined, 'Administrador']) {
+    assert.deepStrictEqual(
+      validarNovoUsuario({ usuario: 'ana', nome: 'Ana', perfil }, []),
+      {
+        ok: false,
+        campo: 'perfil',
+        erro: 'Selecione um perfil válido.',
+      },
+    );
+  }
+});
+
+test('AU9: ordem de validação usuario, nome, perfil', () => {
+  assert.equal(
+    validarNovoUsuario({ usuario: 'a', nome: '', perfil: 'operador' }, [])
+      .campo,
+    'usuario',
+  );
+  assert.equal(
+    validarNovoUsuario({ usuario: 'ana', nome: '', perfil: 'root' }, []).campo,
+    'nome',
+  );
+  assert.equal(validarNovoUsuario(null, []).campo, 'usuario');
+});
+
+test('AU10: validarSenha, limites', () => {
+  const erro = (campo, texto) => ({ ok: false, campo, erro: texto });
+  assert.deepStrictEqual(
+    validarSenha('1234567', '1234567'),
+    erro('senha', ERRO_MIN_SENHA),
+  );
+  assert.deepStrictEqual(validarSenha('12345678', '12345678'), { ok: true });
+  const s128 = 'a'.repeat(128);
+  assert.deepStrictEqual(validarSenha(s128, s128), { ok: true });
+  const s129 = 'a'.repeat(129);
+  assert.deepStrictEqual(
+    validarSenha(s129, s129),
+    erro('senha', 'A senha pode ter no máximo 128 caracteres.'),
+  );
+  assert.deepStrictEqual(
+    validarSenha(' '.repeat(8), ' '.repeat(8)),
+    erro('senha', 'A senha não pode ter só espaços.'),
+  );
+  assert.deepStrictEqual(
+    validarSenha(null, null),
+    erro('senha', ERRO_MIN_SENHA),
+  );
+  assert.deepStrictEqual(
+    validarSenha(12345678, 12345678),
+    erro('senha', ERRO_MIN_SENHA),
+  );
+  assert.deepStrictEqual(
+    validarSenha('🔒'.repeat(7), '🔒'.repeat(7)),
+    erro('senha', ERRO_MIN_SENHA),
+  );
+  assert.deepStrictEqual(validarSenha('🔒'.repeat(8), '🔒'.repeat(8)), {
+    ok: true,
+  });
+  assert.deepStrictEqual(validarSenha('  abcdefgh  ', '  abcdefgh  '), {
+    ok: true,
+  });
+});
+
+test('AU11: confirmação da senha', () => {
+  assert.deepStrictEqual(validarSenha('abcdefgh', 'abcdefgH'), {
+    ok: false,
+    campo: 'confirmacao',
+    erro: 'A confirmação não confere com a senha.',
+  });
+  assert.equal(validarSenha('abc', 'xyz').campo, 'senha');
+  assert.equal(validarSenha('abcdefgh', undefined).campo, 'confirmacao');
+});
+
+test('AU12: administrador tem todas as permissões, fixas, em array novo', () => {
+  for (const x of [undefined, {}, { gestor: [] }]) {
+    assert.deepStrictEqual(permissoesDoPerfil('administrador', x), PERMISSOES);
+  }
+  const r = permissoesDoPerfil('administrador', {});
+  assert.equal(r.length, 6);
+  assert.notEqual(r, PERMISSOES);
+  r.push('x');
+  assert.equal(PERMISSOES.length, 6);
+});
+
+test('AU13: gestor e operador seguem a configuração', () => {
+  assert.deepStrictEqual(
+    permissoesDoPerfil('gestor', {
+      gestor: ['exportar', 'movimentar', 'exportar'],
+      operador: [],
+    }),
+    ['movimentar', 'exportar'],
+  );
+  assert.deepStrictEqual(
+    permissoesDoPerfil('gestor', {
+      gestor: ['voar', 'gerenciar_usuarios', 'restaurar'],
+      operador: [],
+    }),
+    ['restaurar'],
+  );
+  assert.deepStrictEqual(
+    permissoesDoPerfil('gestor', PERMISSOES_PADRAO),
+    PERMISSOES_PADRAO.gestor,
+  );
+  assert.deepStrictEqual(
+    permissoesDoPerfil('operador', PERMISSOES_PADRAO),
+    PERMISSOES_PADRAO.operador,
+  );
+});
+
+test('AU14: falha fechada', () => {
+  for (const cfg of [null, 'x', { gestor: 'movimentar' }]) {
+    assert.deepStrictEqual(permissoesDoPerfil('gestor', cfg), []);
+  }
+  for (const perfil of ['root', undefined, '__proto__']) {
+    assert.deepStrictEqual(permissoesDoPerfil(perfil, PERMISSOES_PADRAO), []);
+  }
+});
+
+test('AU15: temPermissao', () => {
+  const operador = usr({ perfil: 'operador' });
+  assert.equal(temPermissao(operador, 'movimentar', PERMISSOES_PADRAO), true);
+  assert.equal(temPermissao(operador, 'exportar', PERMISSOES_PADRAO), false);
+  assert.equal(
+    temPermissao(usr(), 'gerenciar_usuarios', PERMISSOES_PADRAO),
+    true,
+  );
+  for (const p of PERMISSOES) {
+    assert.equal(
+      temPermissao(usr({ ativo: false }), p, PERMISSOES_PADRAO),
+      false,
+      p,
+    );
+  }
+  assert.equal(
+    temPermissao(usr({ ativo: 'true' }), 'movimentar', PERMISSOES_PADRAO),
+    false,
+  );
+  assert.equal(temPermissao(null, 'movimentar', PERMISSOES_PADRAO), false);
+  assert.equal(temPermissao(usr(), 'voar', PERMISSOES_PADRAO), false);
+});
+
+test('AU16: não rebaixa nem desativa o último administrador ativo', () => {
+  const lista = [usr(), operadorAna()];
+  assert.deepStrictEqual(
+    validarAlteracaoUsuario(lista, 1, { perfil: 'gestor' }),
+    {
+      ok: false,
+      campo: 'perfil',
+      erro: ERRO_ULTIMO_ADMIN,
+    },
+  );
+  assert.deepStrictEqual(validarAlteracaoUsuario(lista, 1, { ativo: false }), {
+    ok: false,
+    campo: 'ativo',
+    erro: ERRO_ULTIMO_ADMIN,
+  });
+});
+
+test('AU17: com dois administradores ativos, rebaixar um é permitido; entrada intacta', () => {
+  const lista = congelarFundo([
+    usr(),
+    usr({ id: 3, usuario: 'chefe', nome: 'Chefe' }),
+    operadorAna(),
+  ]);
+  const antes = structuredClone(lista);
+  let r;
+  assert.doesNotThrow(() => {
+    r = validarAlteracaoUsuario(lista, 1, { perfil: 'gestor' });
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.usuario.perfil, 'gestor');
+  assert.equal(r.usuario.id, 1);
+  assert.notEqual(r.usuario, lista[0]);
+  assert.deepStrictEqual(lista, antes);
+  assert.equal(
+    validarAlteracaoUsuario([usr(), operadorAna()], 2, { ativo: false }).ok,
+    true,
+  );
+});
+
+test('AU18: administrador inativo não conta como administrador', () => {
+  const inativo = usr({ id: 2, usuario: 'outro', nome: 'Outro', ativo: false });
+  assert.equal(
+    validarAlteracaoUsuario([usr(), inativo], 1, { ativo: false }).ok,
+    false,
+  );
+  assert.equal(
+    validarAlteracaoUsuario([usr(), inativo], 2, { ativo: true }).ok,
+    true,
+  );
+  const dois = [usr(), usr({ id: 2, usuario: 'outro', nome: 'Outro' })];
+  assert.equal(validarAlteracaoUsuario(dois, 1, { ativo: false }).ok, true);
+});
+
+test('AU19: erros de entrada em validarAlteracaoUsuario', () => {
+  const lista = [usr(), operadorAna()];
+  const naoAchou = {
+    ok: false,
+    campo: 'usuario',
+    erro: 'Usuário não encontrado; ele pode ter sido alterado em outra aba. Nenhuma alteração foi salva.',
+  };
+  assert.deepStrictEqual(
+    validarAlteracaoUsuario(lista, 99, { ativo: false }),
+    naoAchou,
+  );
+  assert.deepStrictEqual(
+    validarAlteracaoUsuario(null, 1, { ativo: false }),
+    naoAchou,
+  );
+  assert.deepStrictEqual(
+    validarAlteracaoUsuario(lista, 2, { perfil: 'root' }),
+    {
+      ok: false,
+      campo: 'perfil',
+      erro: 'Selecione um perfil válido.',
+    },
+  );
+  assert.deepStrictEqual(validarAlteracaoUsuario(lista, 2, { ativo: 'nao' }), {
+    ok: false,
+    campo: 'ativo',
+    erro: 'Situação inválida.',
+  });
+  const r = validarAlteracaoUsuario([usr()], 1, {});
+  assert.equal(r.ok, true);
+  assert.deepStrictEqual(r.usuario, usr());
+});
+
+test('AU20: validarPermissoes', () => {
+  assert.deepStrictEqual(
+    validarPermissoes({
+      gestor: ['exportar', 'movimentar'],
+      operador: [],
+      extra: 1,
+    }),
+    {
+      ok: true,
+      permissoes: { gestor: ['movimentar', 'exportar'], operador: [] },
+    },
+  );
+  const invalidos = [
+    null,
+    [],
+    { gestor: [] },
+    { gestor: 'x', operador: [] },
+    { gestor: ['voar'], operador: [] },
+    { gestor: ['gerenciar_usuarios'], operador: [] },
+  ];
+  for (const x of invalidos) {
+    assert.deepStrictEqual(validarPermissoes(x), {
+      ok: false,
+      erro: 'Permissões inválidas.',
+    });
+  }
+});
+
+test('AU21: validarDadosAcesso aceita dados válidos e devolve cópia normalizada', () => {
+  const entrada = acessoValido();
+  const r = validarDadosAcesso(entrada);
+  assert.equal(r.ok, true);
+  assert.deepStrictEqual(r.dados, acessoValido());
+  assert.notEqual(r.dados, entrada);
+  assert.notEqual(r.dados.usuarios, entrada.usuarios);
+  assert.notEqual(r.dados.usuarios[0], entrada.usuarios[0]);
+  assert.notEqual(r.dados.permissoes, entrada.permissoes);
+
+  const comExtra = acessoValido();
+  comExtra.usuarios[0].senha = 'x';
+  assert.equal(
+    'senha' in validarDadosAcesso(comExtra).dados.usuarios[0],
+    false,
+  );
+
+  const contador = (v) => {
+    const d = acessoValido();
+    if (v === undefined) delete d.proximoIdUsuario;
+    else d.proximoIdUsuario = v;
+    return validarDadosAcesso(d).dados.proximoIdUsuario;
+  };
+  assert.equal(contador(1), 3);
+  assert.equal(contador(10), 10);
+  assert.equal(contador(undefined), 3);
+});
+
+test('AU22: estruturas inválidas são recusadas', () => {
+  const casos = [
+    ['null', () => null],
+    ['texto', () => 'x'],
+    ['versao ausente', (d) => (delete d.versao, d)],
+    ['versao 2', (d) => ((d.versao = 2), d)],
+    ['usuarios vazio', (d) => ((d.usuarios = []), d)],
+    ['usuarios texto', (d) => ((d.usuarios = 'x'), d)],
+    ['id repetido', (d) => ((d.usuarios[1].id = 1), d)],
+    ['id 0', (d) => ((d.usuarios[1].id = 0), d)],
+    ['usuario repetido', (d) => ((d.usuarios[1].usuario = 'admin'), d)],
+    ['usuario maiúsculo', (d) => ((d.usuarios[0].usuario = 'Admin'), d)],
+    ['usuario curto', (d) => ((d.usuarios[0].usuario = 'a'), d)],
+    ['usuario html', (d) => ((d.usuarios[0].usuario = '<b>'), d)],
+    ['nome vazio', (d) => ((d.usuarios[1].nome = ''), d)],
+    ['nome com espaço', (d) => ((d.usuarios[1].nome = ' Ana'), d)],
+    ['perfil root', (d) => ((d.usuarios[1].perfil = 'root'), d)],
+    ['ativo 1', (d) => ((d.usuarios[1].ativo = 1), d)],
+    ['geracao -1', (d) => ((d.usuarios[1].geracao = -1), d)],
+    ['geracao 1.5', (d) => ((d.usuarios[1].geracao = 1.5), d)],
+    ['geracao ausente', (d) => (delete d.usuarios[1].geracao, d)],
+    ['salt 31', (d) => ((d.usuarios[1].salt = 'a'.repeat(31)), d)],
+    ['salt maiúsculo', (d) => ((d.usuarios[1].salt = 'A'.repeat(32)), d)],
+    ['salt ausente', (d) => (delete d.usuarios[1].salt, d)],
+    ['hash 63', (d) => ((d.usuarios[1].hash = 'a'.repeat(63)), d)],
+    ['hash não hex', (d) => ((d.usuarios[1].hash = 'z'.repeat(64)), d)],
+    ['iteracoes 99999', (d) => ((d.usuarios[1].iteracoes = 99999), d)],
+    ['iteracoes 5000001', (d) => ((d.usuarios[1].iteracoes = 5000001), d)],
+    ['iteracoes texto', (d) => ((d.usuarios[1].iteracoes = '600000'), d)],
+  ];
+  for (const [nome, montar] of casos) {
+    const r = validarDadosAcesso(montar(acessoValido()));
+    assert.equal(r.ok, false, nome);
+    assert.equal(typeof r.erro, 'string', nome);
+  }
+});
+
+test('AU23: sem administrador ativo é recusado', () => {
+  const semAtivo = acessoValido();
+  semAtivo.usuarios[0].ativo = false;
+  assert.deepStrictEqual(validarDadosAcesso(semAtivo), {
+    ok: false,
+    erro: 'Nenhum administrador ativo.',
+  });
+  const soOperadores = acessoValido();
+  soOperadores.usuarios[0].perfil = 'operador';
+  assert.deepStrictEqual(validarDadosAcesso(soOperadores), {
+    ok: false,
+    erro: 'Nenhum administrador ativo.',
+  });
+});
+
+test('AU24: permissões inválidas nos dados de acesso', () => {
+  const ruim = acessoValido();
+  ruim.permissoes = { gestor: ['gerenciar_usuarios'], operador: [] };
+  assert.deepStrictEqual(validarDadosAcesso(ruim), {
+    ok: false,
+    erro: 'Permissões inválidas.',
+  });
+  const ausente = acessoValido();
+  delete ausente.permissoes;
+  assert.deepStrictEqual(validarDadosAcesso(ausente), {
+    ok: false,
+    erro: 'Permissões inválidas.',
+  });
+});
+
+test('AU25: atrasoLogin', () => {
+  for (const [falhas, ms] of [
+    [0, 0],
+    [1, 0],
+    [4, 0],
+    [5, 1000],
+    [6, 2000],
+    [7, 4000],
+    [8, 8000],
+    [9, 16000],
+    [10, 30000],
+    [11, 30000],
+    [1000, 30000],
+  ]) {
+    assert.equal(atrasoLogin(falhas), ms, String(falhas));
+  }
+  for (const x of [-1, 1.5, '6', NaN, null]) assert.equal(atrasoLogin(x), 0);
+});
+
+test('AU26: as funções puras não alteram entradas congeladas', () => {
+  const usuarios = congelarFundo([
+    usr(),
+    usr({ id: 3, usuario: 'chefe', nome: 'Chefe' }),
+    operadorAna(),
+  ]);
+  const perms = congelarFundo(structuredClone(PERMISSOES_PADRAO));
+  const dados = congelarFundo({
+    usuario: ' Novo ',
+    nome: ' Novo ',
+    perfil: 'gestor',
+  });
+  const acesso = congelarFundo(acessoValido());
+  const copias = [usuarios, perms, dados, acesso].map((x) =>
+    structuredClone(x),
+  );
+  assert.doesNotThrow(() => {
+    validarNovoUsuario(dados, usuarios);
+    permissoesDoPerfil('gestor', perms);
+    temPermissao(usuarios[2], 'movimentar', perms);
+    validarAlteracaoUsuario(usuarios, 1, { perfil: 'gestor' });
+    validarPermissoes(perms);
+    validarDadosAcesso(acesso);
+  });
+  assert.deepStrictEqual([usuarios, perms, dados, acesso], copias);
 });

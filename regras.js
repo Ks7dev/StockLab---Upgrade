@@ -470,6 +470,8 @@
 
   /**
    * Nome, SKU e estoque do formulário de produto (o preço é validarPreco).
+   * Obsoleta desde a issue #23: o formulário usa validarProduto. Mantida na API
+   * (U20, RP9) sem mudança de comportamento.
    * Nome e SKU com trim e obrigatórios; estoque inteiro >= 0. Com novalidate,
    * campo vazio chega como '': não pode virar 0.
    * @param {{nome: string, sku: string, estoque: string}} campos Valores crus.
@@ -800,6 +802,103 @@
     return Math.min(1000 * 2 ** Math.min(falhas - 5, 5), 30000);
   }
 
+  // ---- Issue #23: cadastro de produto (SKU único, categorias fixas) ----
+
+  /** Categorias do cadastro e do filtro, nesta ordem (premissa da pergunta 10 da #10). */
+  const CATEGORIAS = Object.freeze(['Informática', 'Escritório', 'Acessórios']);
+  const PRODUTO_NOME_MAXIMO = 70;
+  const SKU_MAXIMO = 20;
+
+  /** SKU como é gravado e comparado: sem espaços nas pontas e em maiúsculas. */
+  const normalizarSku = (sku) =>
+    typeof sku === 'string' ? sku.trim().toUpperCase() : '';
+
+  /**
+   * Valida e normaliza o produto do formulário (cadastro ou edição). Agrega todos
+   * os erros, no máximo um por campo, na ordem do formulário: nome, sku,
+   * categoria, preco, estoque.
+   * - nome: trim, obrigatório, até 70 caracteres (pode repetir: vínculo por id);
+   * - sku: trim + maiúsculas, obrigatório, até 20 (depois de normalizar) e único
+   *   entre os produtos, comparando os dois lados normalizados e ignorando o
+   *   produto idAtual (igualdade estrita);
+   * - categoria: exatamente um item de CATEGORIAS;
+   * - preco: número, pelas regras de validarPreco (não arredonda: D2/R06);
+   * - estoque: inteiro seguro >= 0; texto vazio não vira 0; -0 vira 0.
+   * A unicidade não é exigida na carga dos dados (ver skusDuplicados).
+   * @param {{nome: string, sku: string, categoria: string, preco: number, estoque: number|string}} dados
+   * @param {Array<object>} produtos Produtos gravados (itens que não são objeto são ignorados).
+   * @param {number|null} [idAtual] Id do produto em edição; null ou ausente no cadastro.
+   * @returns {{ok: true, produto: {name: string, sku: string, category: string, price: number, stock: number}}
+   *   | {ok: false, erros: Array<{campo: 'nome'|'sku'|'categoria'|'preco'|'estoque', mensagem: string}>}}
+   */
+  function validarProduto(dados, produtos, idAtual) {
+    const d = ehObjeto(dados) ? dados : {};
+    const lista = Array.isArray(produtos) ? produtos : [];
+    const erros = [];
+    const erro = (campo, mensagem) => erros.push({ campo, mensagem });
+
+    const nome = typeof d.nome === 'string' ? d.nome.trim() : '';
+    if (!nome) erro('nome', 'Informe o nome do produto.');
+    else if (tamanho(nome) > PRODUTO_NOME_MAXIMO)
+      erro('nome', 'O nome do produto pode ter no máximo 70 caracteres.');
+
+    const sku = normalizarSku(d.sku);
+    if (!sku) erro('sku', 'Informe o SKU.');
+    else if (tamanho(sku) > SKU_MAXIMO)
+      erro('sku', 'O SKU pode ter no máximo 20 caracteres.');
+    else if (
+      lista.some(
+        (p) => ehObjeto(p) && p.id !== idAtual && normalizarSku(p.sku) === sku,
+      )
+    )
+      erro('sku', `SKU ${sku} já cadastrado.`);
+
+    const categoria = CATEGORIAS.includes(d.categoria) ? d.categoria : '';
+    if (!categoria) erro('categoria', 'Escolha uma categoria da lista.');
+
+    const preco = validarPreco(d.preco);
+    if (!preco.ok) erro('preco', preco.erro);
+
+    const estoque =
+      typeof d.estoque === 'number'
+        ? d.estoque
+        : typeof d.estoque === 'string' && d.estoque.trim() !== ''
+          ? Number(d.estoque)
+          : NaN;
+    if (!Number.isSafeInteger(estoque) || estoque < 0)
+      erro('estoque', 'Informe uma quantidade inteira maior ou igual a zero.');
+
+    if (erros.length) return { ok: false, erros };
+    return {
+      ok: true,
+      produto: {
+        name: nome,
+        sku,
+        category: categoria,
+        price: preco.preco,
+        stock: estoque === 0 ? 0 : estoque, // "-0" vira 0
+      },
+    };
+  }
+
+  /**
+   * SKUs repetidos entre os produtos (comparação normalizada), na ordem da 1ª
+   * ocorrência, com quantos produtos usam cada um. SKU vazio, ausente ou que não
+   * é texto é ignorado. Só informa: não altera nem recusa os dados (issue #23).
+   * @returns {Array<{sku: string, quantidade: number}>} Array novo.
+   */
+  function skusDuplicados(produtos) {
+    const contagem = new Map();
+    for (const p of Array.isArray(produtos) ? produtos : []) {
+      if (!ehObjeto(p)) continue;
+      const sku = normalizarSku(p.sku);
+      if (sku) contagem.set(sku, (contagem.get(sku) || 0) + 1);
+    }
+    return [...contagem]
+      .filter(([, quantidade]) => quantidade > 1)
+      .map(([sku, quantidade]) => ({ sku, quantidade }));
+  }
+
   return Object.freeze({
     aplicarMovimentacao,
     calcularValorEmEstoque,
@@ -832,5 +931,8 @@
     filtrarProdutos,
     montarCsvProdutos,
     validarCamposProduto,
+    CATEGORIAS,
+    validarProduto,
+    skusDuplicados,
   });
 });

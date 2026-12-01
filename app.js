@@ -25,6 +25,8 @@
     'filtrarProdutos',
     'montarCsvProdutos',
     'validarCamposProduto',
+    'validarProduto',
+    'skusDuplicados',
   ];
   const regras = window.StockLabRegras;
   if (!regras || NECESSARIAS.some((n) => typeof regras[n] !== 'function')) {

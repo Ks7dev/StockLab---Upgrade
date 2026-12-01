@@ -1,8 +1,7 @@
-STOCKLAB - VERSAO 1.5 (EM DESENVOLVIMENTO) | SISTEMA FICTICIO PARA ANALISE DE PROJETO
+STOCKLAB - VERSAO 1.5 | SISTEMA FICTICIO PARA ANALISE DE PROJETO
 
-A versao 1.5 ainda nao foi lancada: ela esta na branch develop e sera
-lancada quando for integrada em master. A lista do que mudou em relacao a
-versao 1.4 esta no arquivo CHANGELOG.md.
+A versao 1.5 foi lancada em 01/12/2026 (branch master). A lista do que
+mudou em relacao a versao 1.4 esta no arquivo CHANGELOG.md.
 
 PARA QUEM E
 Operadores e gestores de um pequeno comercio de bairro que controlam

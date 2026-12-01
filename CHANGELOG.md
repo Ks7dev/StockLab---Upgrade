@@ -4,9 +4,9 @@ Todas as mudanças relevantes do StockLab ficam registradas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). As versões seguem a numeração do produto (1.4, 1.5, ...). Os códigos D1 a D14 são os defeitos do catálogo em [docs/codigo/regras-de-negocio.md](docs/codigo/regras-de-negocio.md#4-catálogo-de-defeitos).
 
-## [1.5] - Não lançada
+## [1.5] - 2026-12-01
 
-Em desenvolvimento na branch `develop`; a versão será lançada quando a `develop` for integrada em `master`. Quem já usava a v1.4 no mesmo navegador deve ler [Atenção ao atualizar](#atenção-ao-atualizar) antes de abrir a v1.5.
+Lançada em 2026-12-01, com a integração da `develop` em `master`. Quem já usava a v1.4 no mesmo navegador deve ler [Atenção ao atualizar](#atenção-ao-atualizar) antes de abrir a v1.5.
 
 ### Corrigido
 
@@ -73,6 +73,11 @@ Em desenvolvimento na branch `develop`; a versão será lançada quando a `devel
 - No primeiro acesso depois de atualizar, crie a senha do administrador. Guarde-a: se o único administrador esquecer a senha, é preciso apagar a chave `stocklab.acesso.v15` nas ferramentas do desenvolvedor (os usuários são perdidos; os produtos ficam). ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
 - Abas já abertas antes da atualização precisam ser recarregadas e pedem o login. ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
 
+### Pendências conhecidas
+
+- A execução manual do roteiro de regressão em Chrome real, Firefox, celular real e leitor de tela não foi registrada. A versão foi validada pela suíte automatizada no Chromium (unitários e de navegador). ([#11](https://github.com/Ks7dev/StockLab---Upgrade/issues/11))
+- As 14 perguntas de requisito ainda estão em aberto com o cliente. As decisões adotadas na v1.5 (por exemplo, saldo nunca negativo) estão registradas na documentação. ([#10](https://github.com/Ks7dev/StockLab---Upgrade/issues/10))
+
 ## [1.4] - Estado herdado
 
 Versão recebida da empresa anterior e importada sem alterações (commit `ceb1b68`). Não há data de lançamento registrada.
@@ -81,5 +86,5 @@ Versão recebida da empresa anterior e importada sem alterações (commit `ceb1b
 - Cadastro, edição e exclusão de produtos; entradas e saídas; situação pelo saldo ("Sem estoque", "Estoque baixo" abaixo de 5 unidades, "Disponível"); busca, filtro por categoria, exportação CSV e "Restaurar dados".
 - Defeitos conhecidos catalogados como D1 a D14 em [docs/codigo/regras-de-negocio.md](docs/codigo/regras-de-negocio.md#4-catálogo-de-defeitos); D1 a D6 e D10 foram corrigidos na 1.5.
 
-[1.5]: https://github.com/Ks7dev/StockLab---Upgrade/compare/ceb1b68...develop
+[1.5]: https://github.com/Ks7dev/StockLab---Upgrade/compare/ceb1b68...master
 [1.4]: https://github.com/Ks7dev/StockLab---Upgrade/tree/ceb1b68

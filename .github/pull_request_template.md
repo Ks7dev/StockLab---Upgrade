@@ -11,7 +11,7 @@ Responsável:
 
 ## Por que essa solução foi escolhida
 
-## Como a equipe conferiu o resultado
+## Como o resultado foi conferido
 <!-- testes executados, evidência antes/depois (print, saída dos testes) -->
 
 ## Definition of Done
@@ -19,7 +19,7 @@ Responsável:
 - [ ] Testes automatizados passando (`npm test`)
 - [ ] Roteiro de testes manual do cartão executado (`docs/testes-v1.5.md`)
 - [ ] Documentação atualizada (LEIA-ME / docs)
-- [ ] Demonstração validada pela equipe
+- [ ] Demonstração validada pelo autor
 - [ ] Pendências e riscos registrados abaixo
 
 ## Pendências e riscos

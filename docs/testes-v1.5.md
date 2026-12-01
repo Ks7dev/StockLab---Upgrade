@@ -165,28 +165,28 @@ Pendente: este ambiente só tem Chromium headless; Firefox, Chrome real, celular
 
 | ID | Chrome desktop | Chrome 390 px (DevTools) | Firefox desktop | Firefox 390 px | Celular real | Leitor de tela | Responsável | Data | Observações |
 |---|---|---|---|---|---|---|---|---|---|
-| T1 (T1.1–T1.6) | ☐ | ☐ | ☐ | ☐ | ☐ | — | Integrante 1 | | |
-| T2 (T2.1–T2.4) | ☐ | ☐ | ☐ | ☐ | ☐ | — | Integrante 2 | | |
-| T3 (T3.1–T3.8) | ☐ | ☐ | ☐ | ☐ | ☐ | — | Integrante 3 | | Conferir a validação nativa do campo de preço (T3.4, T3.6, T3.7), sobretudo no Firefox |
-| T4 (T4.1–T4.5) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | Integrante 4 | | Leitor de tela em T4.4 e T4.5 |
-| T5 (T5.1–T5.5) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | Integrante 2 | | Leitor de tela nos avisos de T5.4 e T5.5 |
-| R1 – R5 | ☐ | ☐ | ☐ | ☐ | ☐ | — | Integrante 3 | | |
-| R6 | ☐ | ☐ | ☐ | ☐ | ☐ | — | Integrante 3 | | Menu, rolagem das tabelas e diálogos em 390 px |
+| T1 (T1.1–T1.6) | ☐ | ☐ | ☐ | ☐ | ☐ | — | Kauan Sousa | | |
+| T2 (T2.1–T2.4) | ☐ | ☐ | ☐ | ☐ | ☐ | — | Kauan Sousa | | |
+| T3 (T3.1–T3.8) | ☐ | ☐ | ☐ | ☐ | ☐ | — | Kauan Sousa | | Conferir a validação nativa do campo de preço (T3.4, T3.6, T3.7), sobretudo no Firefox |
+| T4 (T4.1–T4.5) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | Kauan Sousa | | Leitor de tela em T4.4 e T4.5 |
+| T5 (T5.1–T5.5) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | Kauan Sousa | | Leitor de tela nos avisos de T5.4 e T5.5 |
+| R1 – R5 | ☐ | ☐ | ☐ | ☐ | ☐ | — | Kauan Sousa | | |
+| R6 | ☐ | ☐ | ☐ | ☐ | ☐ | — | Kauan Sousa | | Menu, rolagem das tabelas e diálogos em 390 px |
 
 **Critério de aceite vigente:** todos os casos passam no Chromium automatizado (feito) e na execução manual em Chrome e Firefox, desktop e 390 px (pendente). Qualquer falha vira um cartão em *Em andamento* antes da apresentação.
 
 ### Registro anterior (até o cartão 07, histórico)
 
-Mantido sem alterações (antigo título "Registro de execução"). O registro vigente está nas seções "Registro da execução automatizada" e "Registro manual (pendente)" acima.
+Mantido sem alterações (antigo título "Registro de execução"), exceto a coluna Responsável, que passou a "Kauan Sousa" na adaptação para projeto individual. O registro vigente está nas seções "Registro da execução automatizada" e "Registro manual (pendente)" acima.
 
 | ID | Chrome | Firefox | Desktop | Celular | Responsável | Observações |
 |---|---|---|---|---|---|---|
-| T1.1 – T1.6 | ☐ | ☐ | ☐ | ☐ | Integrante 1 | Automatizado (Chromium headless): `npm run test:e2e`; Firefox e celular: manual pendente |
-| T2.1 – T2.4 | ☐ | ☐ | ☐ | ☐ | Integrante 2 | Automatizado (Chromium headless): npm run test:e2e (test/e2e/valor.e2e.test.js); Firefox e celular: manual pendente |
-| T3.1 – T3.5 | ☐ | ☐ | ☐ | ☐ | Integrante 3 | Automatizado (Chromium headless): npm run test:e2e (test/e2e/produto.e2e.test.js, EP1–EP17); mensagem exibida em T3.5: "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva."; Firefox e celular: manual pendente |
-| T4.1 – T4.5 | ☐ | ☐ | ☐ | ☐ | Integrante 4 | Automatizado (Chromium headless): npm run test:e2e (test/e2e/exclusao.e2e.test.js, EX1–EX18); aviso exibido em T4.4: "Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido"." (texto atualizado na issue #5; na #4 era "Ela continuará no histórico de movimentações, com o nome do produto."); Firefox e celular: manual pendente |
-| T5.1 – T5.5 | ☐ | ☐ | ☐ | ☐ | Integrante 2 | Automatizado (Chromium headless): npm run test:e2e (test/e2e/historico.e2e.test.js, EH1–EH16) e npm run test:unit (M1–M11, VD1–VD8, PM1–PM7, C1–C9); excluído: chip "Produto removido" com "id N"; migradas sem produto: "Produto removido"/"Produto não identificado" com o nome registrado; Firefox e celular: manual pendente |
-| R1 – R6 | ☐ | ☐ | ☐ | ☐ | Integrante 3 | |
+| T1.1 – T1.6 | ☐ | ☐ | ☐ | ☐ | Kauan Sousa | Automatizado (Chromium headless): `npm run test:e2e`; Firefox e celular: manual pendente |
+| T2.1 – T2.4 | ☐ | ☐ | ☐ | ☐ | Kauan Sousa | Automatizado (Chromium headless): npm run test:e2e (test/e2e/valor.e2e.test.js); Firefox e celular: manual pendente |
+| T3.1 – T3.5 | ☐ | ☐ | ☐ | ☐ | Kauan Sousa | Automatizado (Chromium headless): npm run test:e2e (test/e2e/produto.e2e.test.js, EP1–EP17); mensagem exibida em T3.5: "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva."; Firefox e celular: manual pendente |
+| T4.1 – T4.5 | ☐ | ☐ | ☐ | ☐ | Kauan Sousa | Automatizado (Chromium headless): npm run test:e2e (test/e2e/exclusao.e2e.test.js, EX1–EX18); aviso exibido em T4.4: "Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido"." (texto atualizado na issue #5; na #4 era "Ela continuará no histórico de movimentações, com o nome do produto."); Firefox e celular: manual pendente |
+| T5.1 – T5.5 | ☐ | ☐ | ☐ | ☐ | Kauan Sousa | Automatizado (Chromium headless): npm run test:e2e (test/e2e/historico.e2e.test.js, EH1–EH16) e npm run test:unit (M1–M11, VD1–VD8, PM1–PM7, C1–C9); excluído: chip "Produto removido" com "id N"; migradas sem produto: "Produto removido"/"Produto não identificado" com o nome registrado; Firefox e celular: manual pendente |
+| R1 – R6 | ☐ | ☐ | ☐ | ☐ | Kauan Sousa | |
 
 **Critério de aceite:** todos os casos T1–T5 e R1–R6 passam nos dois navegadores. Qualquer falha vira um cartão em *Em andamento* antes da apresentação.
 

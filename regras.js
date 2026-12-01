@@ -162,7 +162,23 @@
   const ehObjeto = (x) =>
     x !== null && typeof x === 'object' && !Array.isArray(x);
   const ehId = (x) => Number.isSafeInteger(x) && x > 0;
+  const temProp = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const SEM_VINCULO = ['nome-inexistente', 'nome-repetido'];
+  // Issue #29: tipo, quantidade e data da movimentação, quando presentes, no
+  // formato que o app sempre gravou (v1.4 e v1.5). Ausentes continuam aceitos
+  // (M5). Quantidade com Number.isInteger: a v1.4 aceitava inteiros acima do
+  // seguro. Observação não é validada (o histórico já mostra qualquer valor).
+  function camposDaMovimentacaoValidos(m) {
+    if (temProp(m, 'type') && m.type !== 'entrada' && m.type !== 'saida')
+      return false;
+    if (
+      temProp(m, 'quantity') &&
+      !(Number.isInteger(m.quantity) && m.quantity > 0)
+    )
+      return false;
+    if (temProp(m, 'date') && typeof m.date !== 'string') return false;
+    return true;
+  }
 
   // Produtos com id inteiro > 0 único, nome e SKU em texto. Preço, estoque e
   // categoria não são exigidos aqui (calcularValorEmEstoque já ignora os inválidos).
@@ -201,7 +217,8 @@
    * Produtos são copiados como estão; id, type, quantity, note e date das
    * movimentações também (só os campos presentes). Contadores: maior id + 1.
    * Forma inválida (raiz, listas, produto sem id/nome/SKU, id repetido,
-   * movimentação sem id ou sem nome) recusa tudo: nada é migrado.
+   * movimentação sem id ou sem nome, ou com tipo, quantidade ou data presentes
+   * e fora do formato) recusa tudo: nada é migrado.
    * @param {*} v14 Objeto lido da chave stocklab.demo.v14 (já com JSON.parse).
    * @returns {{ok: true, dados: object, relatorio: {produtos: number, movimentacoes: number, vinculadas: number, nomeInexistente: number, nomeRepetido: number}} | {ok: false, erro: string}}
    */
@@ -219,7 +236,8 @@
         !ehObjeto(m) ||
         !ehId(m.id) ||
         idsMov.has(m.id) ||
-        typeof m.product !== 'string'
+        typeof m.product !== 'string' ||
+        !camposDaMovimentacaoValidos(m)
       ) {
         return { ok: false, erro: 'Lista de movimentações da v1.4 inválida.' };
       }
@@ -275,8 +293,9 @@
    * Exige: raiz objeto; products e movements listas; produto com id inteiro > 0
    * único, name e sku em texto; movimentação com id inteiro > 0 único e
    * produtoId inteiro > 0 ou null (com null: produtoNome em texto e semVinculo
-   * 'nome-inexistente' ou 'nome-repetido'). Não valida preço, estoque, tipo,
-   * quantidade, observação nem data (como na v1.4).
+   * 'nome-inexistente' ou 'nome-repetido'). Tipo ('entrada'/'saida'),
+   * quantidade (inteiro > 0) e data (texto) só são exigidos quando presentes;
+   * preço, estoque, categoria e observação não são validados (EV11).
    * Contadores: proximoIdProduto = maior entre o gravado (se inteiro >= 1), o maior
    * id de produto + 1 e o maior produtoId das movimentações + 1; proximoIdMovimentacao
    * = maior entre o gravado e o maior id de movimentação + 1.
@@ -300,7 +319,12 @@
           (m.produtoId === null &&
             typeof m.produtoNome === 'string' &&
             SEM_VINCULO.includes(m.semVinculo)));
-      if (!vinculoOk || !ehId(m.id) || ids.has(m.id)) {
+      if (
+        !vinculoOk ||
+        !ehId(m.id) ||
+        ids.has(m.id) ||
+        !camposDaMovimentacaoValidos(m)
+      ) {
         return { ok: false, erro: 'Lista de movimentações inválida.' };
       }
       ids.add(m.id);
@@ -360,6 +384,108 @@
     };
   }
 
+  // ---- Issue #29: regras do painel (movidas do app.js, comportamento idêntico) ----
+
+  /** Estoque abaixo deste número conta como "Estoque baixo" (cartão 11 pode mudar). */
+  const LIMITE_ESTOQUE_BAIXO = 5;
+
+  /**
+   * Situação exibida para um saldo. Mesma expressão da v1.5: igualdade estrita
+   * com 0 e comparação < com o limite (sem coerção nova).
+   * @returns {{rotulo: string, classe: 'zero'|'low'|'good'}} Objeto novo.
+   */
+  function situacaoDoEstoque(estoque) {
+    if (estoque === 0) return { rotulo: 'Sem estoque', classe: 'zero' };
+    if (estoque < LIMITE_ESTOQUE_BAIXO)
+      return { rotulo: 'Estoque baixo', classe: 'low' };
+    return { rotulo: 'Disponível', classe: 'good' };
+  }
+
+  /** Produtos abaixo do limite, do menor para o maior saldo (sort estável). Array novo. */
+  function produtosEmAlerta(produtos) {
+    if (!Array.isArray(produtos)) return [];
+    return produtos
+      .filter((p) => ehObjeto(p) && p.stock < LIMITE_ESTOQUE_BAIXO)
+      .sort((a, b) => a.stock - b.stock);
+  }
+
+  /** Quantidade de produtos e soma dos saldos (como o painel sempre somou). */
+  function totaisDoPainel(produtos) {
+    if (!Array.isArray(produtos)) return { produtos: 0, unidades: 0 };
+    return {
+      produtos: produtos.length,
+      unidades: produtos.reduce((soma, p) => soma + p.stock, 0),
+    };
+  }
+
+  /**
+   * Movimentações da mais recente para a mais antiga, pela ordem de registro
+   * (a do array, não a data). n ausente: todas. Não altera a entrada.
+   */
+  function ultimasMovimentacoes(movimentos, n) {
+    if (!Array.isArray(movimentos)) return [];
+    const todas = [...movimentos].reverse();
+    return n === undefined ? todas : todas.slice(0, n);
+  }
+
+  /**
+   * Filtro da aba Produtos: categoria exata e busca (com trim) contida no nome
+   * ou no SKU, diferenciando maiúsculas e acentos (cartão 23 muda isso).
+   * @param {{busca?: string, categoria?: string}} filtro
+   */
+  function filtrarProdutos(produtos, filtro) {
+    if (!Array.isArray(produtos)) return [];
+    const f = ehObjeto(filtro) ? filtro : {};
+    const busca = typeof f.busca === 'string' ? f.busca.trim() : '';
+    const categoria = typeof f.categoria === 'string' ? f.categoria : '';
+    return produtos.filter(
+      (p) =>
+        (!categoria || p.category === categoria) &&
+        (!busca || p.name.includes(busca) || p.sku.includes(busca)),
+    );
+  }
+
+  /**
+   * CSV dos produtos, sem BOM (quem gera o arquivo acrescenta): todo campo entre
+   * aspas, aspas internas dobradas, separador ";" e linhas com \r\n. Formato e
+   * fórmulas ficam como na v1.5 (cartão 24 muda isso).
+   */
+  function montarCsvProdutos(produtos) {
+    const cabecalho = ['Código', 'Nome', 'Categoria', 'Preço', 'Estoque'];
+    const linhas = (Array.isArray(produtos) ? produtos : []).map((p) => [
+      p.sku,
+      p.name,
+      p.category,
+      p.price,
+      p.stock,
+    ]);
+    return [cabecalho, ...linhas]
+      .map((a) =>
+        a
+          .map((value) => '"' + String(value).replace(/"/g, '""') + '"')
+          .join(';'),
+      )
+      .join('\r\n');
+  }
+
+  /**
+   * Nome, SKU e estoque do formulário de produto (o preço é validarPreco).
+   * Nome e SKU com trim e obrigatórios; estoque inteiro >= 0. Com novalidate,
+   * campo vazio chega como '': não pode virar 0.
+   * @param {{nome: string, sku: string, estoque: string}} campos Valores crus.
+   * @returns {{ok: true, nome: string, sku: string, estoque: number} | {ok: false}}
+   */
+  function validarCamposProduto(campos) {
+    const c = ehObjeto(campos) ? campos : {};
+    const nome = typeof c.nome === 'string' ? c.nome.trim() : '';
+    const sku = typeof c.sku === 'string' ? c.sku.trim() : '';
+    const estoque =
+      c.estoque === '' || c.estoque === undefined ? NaN : Number(c.estoque);
+    if (!nome || !sku || !Number.isInteger(estoque) || estoque < 0)
+      return { ok: false };
+    return { ok: true, nome, sku, estoque };
+  }
+
   // ---- Issue #30: usuários, perfis e permissões (login local, sem servidor) ----
 
   const PERFIS = Object.freeze(['administrador', 'gestor', 'operador']);
@@ -412,7 +538,6 @@
   const tamanho = (s) => [...s].length; // pontos de código (emoji conta 1)
   // eslint-disable-next-line no-control-regex
   const CONTROLE = /[\u0000-\u001f\u007f]/;
-  const temProp = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   /** Usuário como é gravado e comparado: sem espaços nas pontas e em minúsculas. */
   function normalizarUsuario(usuario) {
@@ -699,5 +824,13 @@
     validarPermissoes,
     validarDadosAcesso,
     atrasoLogin,
+    LIMITE_ESTOQUE_BAIXO,
+    situacaoDoEstoque,
+    produtosEmAlerta,
+    totaisDoPainel,
+    ultimasMovimentacoes,
+    filtrarProdutos,
+    montarCsvProdutos,
+    validarCamposProduto,
   });
 });

@@ -6,8 +6,7 @@ versao 1.4 esta no arquivo CHANGELOG.md.
 
 PARA QUEM E
 Operadores e gestores de um pequeno comercio de bairro que controlam
-produtos, saldos e movimentacoes de estoque, e a equipe que mantem o
-sistema.
+produtos, saldos e movimentacoes de estoque, e quem mantem o sistema.
 
 COMO USAR
 1) Extraia todo o arquivo ZIP para uma pasta no computador.
@@ -183,7 +182,7 @@ Se os dados de acesso (usuarios) estiverem danificados, eles sao guardados
 em stocklab.acesso.v15.corrompido e o sistema volta ao primeiro acesso.
 
 SOBRE O PROJETO
-O sistema foi recebido de uma empresa anterior. A equipe atual devera compreender
+O sistema foi recebido de uma empresa anterior. O autor devera compreender
 as funcionalidades existentes e elaborar um PLANO DE EVOLUCAO DO SOFTWARE.
 O objetivo NAO e desenvolver casos de teste formais nesta atividade.
 

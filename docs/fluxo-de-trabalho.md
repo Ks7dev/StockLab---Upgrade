@@ -8,7 +8,7 @@ Regra de ouro: **uma demanda por vez**. Cada cartão do Trello vira uma issue no
 |---|---|---|
 | `master` | **Versão estável.** Hoje guarda o StockLab v1.4 original, intacto. Só recebe a v1.5 quando a entrega for aprovada | Só por PR de `develop`, após aprovação |
 | `develop` | **Integração.** Reúne as melhorias já testadas e aprovadas | Só por PR das branches de trabalho |
-| `tipo/NN-resumo` | **Branch de trabalho**, uma por cartão. `tipo` = `fix`, `feat` ou `docs`; **`NN` = número do cartão do Trello com 2 dígitos**. Ex.: `docs/07-plano-v15`, `feat/11-estoque-minimo` | Quem é responsável pelo cartão |
+| `tipo/NN-resumo` | **Branch de trabalho**, uma por cartão. `tipo` = `fix`, `feat` ou `docs`; **`NN` = número do cartão do Trello com 2 dígitos**. Ex.: `docs/07-plano-v15`, `feat/11-estoque-minimo` | O autor (projeto individual) |
 
 Os cartões 01 a 05 usaram `fix/1-saida-reduz-saldo`, `fix/2-valor-em-estoque`, `fix/3-edicao-salva-preco`, `feat/4-confirmar-exclusao` e `fix/5-movimentacao-por-id`. Na época o cartão e a issue tinham o mesmo número; essas branches ficam como estão.
 
@@ -55,15 +55,15 @@ Os cartões 01 a 05 usaram `fix/1-saida-reduz-saldo`, `fix/2-valor-em-estoque`, 
 2. **Construir** a mudança em commits pequenos (Conventional Commits: `fix:`, `feat:`, `docs:`, `test:`, `chore:`), com `(#N)` no título e `Refs #N` no corpo.
 3. **Testar:** testes automatizados (`npm test`) e um teste que prova a correção. Para conferir, reintroduza o defeito (mutante) e veja o teste falhar.
 4. **Validação independente antes do PR:** critérios de aceite da issue, regressão acumulada dos cartões anteriores, ataques de segurança e o roteiro de `docs/testes-v1.5.md`.
-5. **Abrir o PR para `develop`** com o modelo `.github/pull_request_template.md` (7 seções: cartão e responsável, situação antes, o que foi modificado, por que essa solução, como a equipe conferiu, Definition of Done com checklist e pendências e riscos).
-6. **Review formal no GitHub:** outro integrante usa "Review changes → Approve". O GitHub não deixa o autor aprovar o próprio PR. Se só houver uma conta disponível, registre uma review "Comment" com "Aprovado por <nome>" e anote a limitação no PR.
+5. **Abrir o PR para `develop`** com o modelo `.github/pull_request_template.md` (7 seções: cartão e responsável, situação antes, o que foi modificado, por que essa solução, como o resultado foi conferido, Definition of Done com checklist e pendências e riscos).
+6. **Revisão do autor:** o projeto é individual, então o próprio autor revisa o PR (diff, testes e checklist da Definition of Done), aprova e faz o merge. O GitHub não deixa o autor aprovar o próprio PR com "Review changes → Approve"; por isso a revisão fica registrada no merge feito pelo autor e no comentário de validação da issue (ou em um comentário no PR).
 7. **Merge** em `develop`.
 8. **Validação repetida na `develop` após o merge**, registrada no comentário "Validação do cartão" da issue.
 9. **Fechar a issue** e mover o cartão para *Concluído*. Só então nasce a próxima branch.
 
 Nenhuma branch de trabalho nasce antes de a anterior ser aprovada e integrada em `develop`, para evitar conflito no `app.js`.
 
-*Nota:* nos PRs #6, #7, #31, #32 e #33 a aprovação foi feita fora do GitHub (nenhum review registrado). A regra do passo 6 vale a partir do cartão 07.
+*Nota:* nenhum PR tem review registrado no GitHub, porque o GitHub não permite aprovar o próprio PR. Nos PRs #6, #7, #31, #32 e #33 a aprovação foi feita fora do GitHub. A partir do cartão 07 vale a revisão do autor do passo 6; por exemplo, os PRs #36, #37 e #38 foram mergeados pelo autor, com a validação registrada nas issues #19, #12 e #30.
 
 ## 4. Etiquetas e milestones
 
@@ -95,7 +95,7 @@ A etiqueta `v1.5` fica só nas issues da v1.5 (nas demais, a versão é dada pel
 |---|---|
 | Planejado | Issue aberta, sem branch |
 | Em andamento | Branch criada ou PR aberto |
-| Concluído | PR aprovado (review registrado, a partir do cartão 07), integrado em `develop` e validado após o merge |
+| Concluído | PR revisado e mergeado pelo autor, integrado em `develop` e validado após o merge (comentário na issue) |
 
 ## 6. Ordem
 

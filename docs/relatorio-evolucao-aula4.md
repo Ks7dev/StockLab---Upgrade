@@ -3,9 +3,9 @@
 ## 1. Identificação
 
 - Projeto: StockLab, upgrade da v1.4 para a v1.5
-- Autor: (preencher nome) — projeto individual
+- Autor: Kauan Sousa — projeto individual
 - Data: 01/12/2026
-- Cartão Trello 28, issue #30 ("28 - Front - Login e perfis: tela de login, admin, configuração de perfil e permissões"), branch `feat/28-login-perfis-permissoes`, PR para `develop`: (a abrir)
+- Cartão Trello 28, issue #30 ("28 - Front - Login e perfis: tela de login, admin, configuração de perfil e permissões"), branch `feat/28-login-perfis-permissoes`, PR para `develop`: #38 (mergeado em 2026-12-01, `6d9ec8f`)
 - Tipo: Melhoria, prioridade Alta, milestone v1.5 — Entrega e documentação
 
 ## 2. Demanda
@@ -134,6 +134,5 @@ Riscos aceitos: sessão forjada com o id e a geração corretos do admin, e edi�
 ## 7. Próxima ação
 
 - Verificação manual no Firefox via `file://` (Web Crypto).
-- PR para `develop` com review.
-- Validação depois do merge.
+- Feito: PR #38 mergeado e validado na `develop` (129/129 unitários, 136/136 e2e).
 - v2.0: autenticação no back-end Node.js (cartões 13 e 14), com sessão no servidor.

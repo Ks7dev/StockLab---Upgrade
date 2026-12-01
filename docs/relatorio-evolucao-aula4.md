@@ -113,11 +113,26 @@ Critérios de aceite da issue #30:
 - ✔ `npm test` passa: regras novas com testes unitários, e2e de login e permissões, suíte antiga adaptada para entrar logada
 - ✔ LEIA-ME e CHANGELOG atualizados, com a limitação de segurança; capturas antes e depois
 
+Revisão de segurança (01/12/2026, commit `c8c2b27`): 18 ataques do plano, com 28 verificações automatizadas fora da suíte. Todas passaram.
+
+- Sem sessão, nenhum dado aparece.
+- Ações do Operador forçadas pelo DOM e pelo console são recusadas, sem download, sem `confirm()` e sem gravação.
+- Sessões forjadas inválidas voltam ao login.
+- O nome com `<img onerror>` aparece como texto.
+- Nenhuma senha em texto no armazenamento nem na URL.
+- Tempo de login para usuário inexistente e para senha errada: cerca de 222 ms e 228 ms.
+- Atraso progressivo ativo.
+- Desativação cruzada simultânea dos dois admins (5 rodadas): sempre sobra um admin ativo.
+- A aba de um usuário desativado volta ao login.
+- "Restaurar dados" preserva os usuários.
+- Iterações absurdas no armazenamento são tratadas como dado corrompido, sem travar.
+
+Riscos aceitos: sessão forjada com o id e a geração corretos do admin, e edição manual do `localStorage`. Ver a limitação abaixo.
+
 > **Limitação de segurança (leia antes de usar):** sem back-end, quem tem acesso ao navegador pode alterar o `localStorage`, apagar os usuários ou forjar a sessão da aba. Isto é **controle de uso, não proteção forte**. A proteção real vem com o back-end Node.js (v2.0, cartões 13 e 14), com a sessão no servidor.
 
 ## 7. Próxima ação
 
-- Revisão de segurança (lista de ataques do plano do cartão).
 - Verificação manual no Firefox via `file://` (Web Crypto).
 - PR para `develop` com review.
 - Validação depois do merge.

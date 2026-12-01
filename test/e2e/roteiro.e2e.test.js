@@ -301,6 +301,7 @@ for (const [perfil, opts] of PERFIS) {
       const errosB = [];
       abaB.on('pageerror', (e) => errosB.push(e));
       await abaB.goto(h.URL_APP);
+      await h.entrar(abaB);
 
       await abrirEdicao(abaA, 2);
       await abaA.fill('#input-price', '99.9');

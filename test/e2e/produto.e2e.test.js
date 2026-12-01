@@ -211,6 +211,7 @@ test('EP8 duas abas: produto excluído em outra aba (T3.5)', async () => {
     const errosB = [];
     abaB.on('pageerror', (e) => errosB.push(e));
     await abaB.goto(h.URL_APP);
+    await h.entrar(abaB);
     await abrirEdicao(abaB, 2);
     await abaB.fill('#input-price', '99.9');
 

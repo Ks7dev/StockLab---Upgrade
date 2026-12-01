@@ -33,18 +33,44 @@ async function iniciarNavegador() {
   }
 }
 
-// Contexto novo = localStorage limpo = dados iniciais da demonstração.
+// Senha usada só pelos testes (o app não tem senha padrão).
+const SENHA_ADMIN = 'Senha-de-teste-1';
+
+// Contexto novo = localStorage e sessionStorage limpos = primeiro acesso.
+// Por padrão cria a senha do admin e entra; { semLogin: true } para na tela de entrada.
 async function abrirApp(browser, opts = {}) {
+  const { semLogin = false, ...contexto } = opts;
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
     acceptDownloads: true,
-    ...opts,
+    ...contexto,
   });
   const page = await context.newPage();
   const erros = [];
   page.on('pageerror', (e) => erros.push(e));
   await page.goto(URL_APP);
+  if (!semLogin) await primeiroAcesso(page);
   return { context, page, erros };
+}
+
+async function primeiroAcesso(page, senha = SENHA_ADMIN) {
+  await page.fill('#pa-senha', senha);
+  await page.fill('#pa-confirmacao', senha);
+  await page.click('#pa-enviar');
+  await page.locator('#layout').waitFor();
+}
+
+// Entra numa aba que já está na tela de login (ex.: segunda aba após goto).
+async function entrar(page, usuario = 'admin', senha = SENHA_ADMIN) {
+  await page.fill('#login-usuario', usuario);
+  await page.fill('#login-senha', senha);
+  await page.click('#login-enviar');
+  await page.locator('#layout').waitFor();
+}
+
+async function sair(page) {
+  await page.click('#logout-btn');
+  await page.locator('#login-screen').waitFor();
 }
 
 async function abrirDialogoMovimentacao(page) {
@@ -107,7 +133,11 @@ module.exports = {
   URL_APP,
   carregarPlaywright,
   iniciarNavegador,
+  SENHA_ADMIN,
   abrirApp,
+  primeiroAcesso,
+  entrar,
+  sair,
   abrirDialogoMovimentacao,
   registrarMovimentacao,
   texto,

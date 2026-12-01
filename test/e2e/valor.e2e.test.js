@@ -153,6 +153,7 @@ test('EV10 duas abas: a outra aba atualiza o valor sem recarregar', async () => 
     const errosB = [];
     abaB.on('pageerror', (e) => errosB.push(e));
     await abaB.goto(h.URL_APP);
+    await h.entrar(abaB);
 
     await h.registrarMovimentacao(abaB, {
       produtoId: 2,

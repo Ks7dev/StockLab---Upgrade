@@ -10,7 +10,37 @@
   <script defer src="app.js"></script>
 </head>
 <body>
-  <div class="layout">
+  <noscript><p class="load-error" role="alert">O StockLab precisa do JavaScript habilitado no navegador.</p></noscript>
+  <main id="login-screen" class="login-screen" hidden>
+    <div class="login-card">
+      <div class="brand login-brand"><span class="brand-icon">S<span class="brand-dot">.</span></span><div><strong>StockLab</strong><small>Gestão simplificada</small></div></div>
+      <p id="login-aviso" class="form-warning" role="status" hidden></p>
+      <section id="login-painel" aria-labelledby="login-titulo" hidden>
+        <h1 id="login-titulo">Entrar no StockLab</h1>
+        <p class="login-sub">Informe o seu usuário e a sua senha.</p>
+        <form id="login-form" class="form-grid login-form" novalidate>
+          <label class="full">Usuário<input id="login-usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
+          <label class="full">Senha<input id="login-senha" name="senha" type="password" autocomplete="current-password" maxlength="128" required></label>
+          <p id="login-erro" class="form-alert full" role="alert" hidden></p>
+          <button id="login-enviar" class="button primary full" type="submit">Entrar</button>
+        </form>
+      </section>
+      <section id="primeiro-acesso" aria-labelledby="pa-titulo" hidden>
+        <h1 id="pa-titulo">Primeiro acesso</h1>
+        <p class="login-sub">Nenhum usuário foi cadastrado neste navegador. Crie a senha do administrador para começar. O usuário é <strong>admin</strong>.</p>
+        <form id="primeiro-acesso-form" class="form-grid login-form" novalidate>
+          <label class="full">Usuário<input id="pa-usuario" value="admin" readonly autocomplete="username"></label>
+          <label class="full">Nome de exibição<input id="pa-nome" value="Administrador" maxlength="60" autocomplete="name" required></label>
+          <div class="field full"><label for="pa-senha">Senha</label><input id="pa-senha" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="pa-regra"><p id="pa-regra" class="form-hint">Mínimo de 8 caracteres.</p></div>
+          <label class="full">Confirmar senha<input id="pa-confirmacao" type="password" autocomplete="new-password" maxlength="128" required></label>
+          <p id="pa-erro" class="form-alert full" role="alert" hidden></p>
+          <button id="pa-enviar" class="button primary full" type="submit">Criar administrador e entrar</button>
+        </form>
+      </section>
+      <p class="login-nota">Os usuários e as senhas ficam só neste navegador. Sem servidor, isto é um controle de uso, não uma proteção forte.</p>
+    </div>
+  </main>
+  <div class="layout" id="layout" hidden>
     <aside class="sidebar">
       <div class="brand"><span class="brand-icon">S<span class="brand-dot">.</span></span><div><strong>StockLab</strong><small>Gestão simplificada</small></div></div>
       <p class="nav-caption">ESPAÇO DE TRABALHO</p>
@@ -23,10 +53,10 @@
       <div class="sidebar-bottom"><div class="mini-pulse"></div><div><strong>Ambiente local</strong><small>Dados neste navegador</small></div></div>
     </aside>
     <div class="page">
-      <header class="topbar"><div class="breadcrumbs">Workspace <span>/</span> <strong id="crumb">Visão geral</strong></div><div class="top-right"><span class="pill demo">● Demonstração</span><span class="avatar">SL</span></div></header>
+      <header class="topbar"><div class="breadcrumbs">Workspace <span>/</span> <strong id="crumb">Visão geral</strong></div><div class="top-right"><span class="pill demo">● Demonstração</span><div class="user-chip"><span class="avatar" id="user-avatar" role="img" aria-label="" title="">SL</span><span class="user-info"><strong id="user-name"></strong><small id="user-role"></small></span></div><button type="button" class="button ghost compact" id="logout-btn">Sair</button></div></header>
       <main class="main">
         <p id="storage-alert" class="form-warning" role="alert" hidden></p>
-        <section class="hero"><div><div class="eyebrow">SISTEMA DE GESTÃO · VERSÃO 1.5</div><h1 id="page-title">Visão geral do estoque</h1><p id="page-description">Acompanhe os produtos, o saldo disponível e as últimas movimentações.</p></div><div class="hero-actions"><button class="button ghost" id="reset-btn" title="Voltar aos dados iniciais">↻ Restaurar dados</button><button class="button primary" id="add-btn">＋ Novo produto</button></div></section>
+        <section class="hero"><div><div class="eyebrow">SISTEMA DE GESTÃO · VERSÃO 1.5</div><h1 id="page-title" tabindex="-1">Visão geral do estoque</h1><p id="page-description">Acompanhe os produtos, o saldo disponível e as últimas movimentações.</p></div><div class="hero-actions"><button class="button ghost" id="reset-btn" title="Voltar aos dados iniciais">↻ Restaurar dados</button><button class="button primary" id="add-btn">＋ Novo produto</button></div></section>
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
         <section class="tab-content" id="tab-inicio">
           <div class="stat-grid">

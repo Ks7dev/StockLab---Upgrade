@@ -186,14 +186,14 @@ As horas reais não foram registradas. Como a implementação teve apoio de agen
 Só títulos e issues, sem detalhar. A ordem segue o plano do backlog. Cada item: cartão — issue — título da issue.
 
 ### v1.5 — Entrega e documentação (restante)
-Objetivo: fechar a v1.5 com plano, testes de regressão, LEIA-ME/CHANGELOG, documento e apresentação; concluída quando a `develop` for aprovada e integrada em `master`.
+Objetivo: fechar a v1.5 com plano, testes de regressão, LEIA-ME/CHANGELOG, documento e apresentação; concluída em 01/12/2026, com a `develop` integrada em `master` (PR #42, `a0326ba`).
 
 1. cartão 07 — issue #9 — 07 - Doc - Plano da versão 1.5: escopo, atividades, riscos e esforço *(concluído: PR #34, issue fechada)*
-2. cartão 09 — issue #11 — 09 - QA - Testes de regressão da 1ª entrega: roteiro e execução *(PR #35 integrado; issue aberta: falta a execução manual)*
-3. cartão 17 — issue #19 — 17 - Doc - LEIA-ME e CHANGELOG: atualizar para a v1.5 *(PR #36 integrado e mergeado pelo autor, com a revisão do autor registrada; issue aberta)*
-4. cartão 10 — issue #12 — 10 - Doc - Documento da entrega e apresentação de 3 minutos *(PR #37 integrado em 2026-12-01; issue aberta: faltam as pendências do autor)*
+2. cartão 09 — issue #11 — 09 - QA - Testes de regressão da 1ª entrega: roteiro e execução *(concluído: PR #35; issue fechada no lançamento; execução manual como pendência conhecida)*
+3. cartão 17 — issue #19 — 17 - Doc - LEIA-ME e CHANGELOG: atualizar para a v1.5 *(PR #36 integrado e mergeado pelo autor, com a revisão do autor registrada; issue fechada)*
+4. cartão 10 — issue #12 — 10 - Doc - Documento da entrega e apresentação de 3 minutos *(concluído: PR #37; issue fechada no lançamento; horas reais e ensaio com o autor)*
 5. cartão 28 — issue #30 — 28 - Front - Login e perfis: tela de login, admin, configuração de perfil e permissões *(concluído: PR #38, merge 6d9ec8f em 2026-12-01, issue fechada; saiu da v2.0 para a v1.5 por pedido do cliente)*
-6. Release `develop` → `master`.
+6. Release `develop` → `master` *(feito: PRs #41 e #42 em 2026-12-01; milestones da v1.5 fechadas)*.
 
 Em paralelo: cartão 08 — issue #10 — 08 - Doc - Perguntas pendentes ao cliente: 14 dúvidas de requisito.
 

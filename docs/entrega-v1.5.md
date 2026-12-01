@@ -119,7 +119,7 @@ Os cartões usam as etiquetas **Correção, Melhoria, Dúvida de requisito e Doc
 
 ![Quadro Trello StockLab - Upgrade em 30/11/2026: Ideias/pendências (17), Planejado (1), Em andamento (3) e Concluído (7)](img/quadro-trello-2026-11-30.png)
 
-*Imagem gerada a partir dos dados do quadro via API do Trello em 30/11/2026; substituir por captura de tela se o autor preferir. Depois da imagem, o cartão 28 (login e perfis, issue #30) passou para a v1.5 por pedido do cliente e foi concluído em 01/12/2026 (PR #38, merge `6d9ec8f`).*
+*Imagem gerada a partir dos dados do quadro via API do Trello em 30/11/2026; substituir por captura de tela se o autor preferir. Depois da imagem, o cartão 28 (login e perfis, issue #30) passou para a v1.5 por pedido do cliente e foi concluído em 01/12/2026 (PR #38, merge `6d9ec8f`). No lançamento da v1.5 (01/12/2026), os cartões 08, 09, 10 e 17 também foram para Concluído.*
 
 ---
 
@@ -225,13 +225,14 @@ Datas do GitHub em UTC. Links: issues em https://github.com/Ks7dev/StockLab---Up
 | 04 Exclusão com confirmação | [#4](https://github.com/Ks7dev/StockLab---Upgrade/issues/4) | [#32](https://github.com/Ks7dev/StockLab---Upgrade/pull/32) | 2026-11-30 17:25, `019c08e` | Issue fechada |
 | 05 Movimentação por id | [#5](https://github.com/Ks7dev/StockLab---Upgrade/issues/5) | [#33](https://github.com/Ks7dev/StockLab---Upgrade/pull/33) | 2026-11-30 18:42, `85a1e89` | Issue fechada |
 | 07 Plano da v1.5 | [#9](https://github.com/Ks7dev/StockLab---Upgrade/issues/9) | [#34](https://github.com/Ks7dev/StockLab---Upgrade/pull/34) | 2026-11-30 21:58, `3d6b4d0` | Issue fechada |
-| 09 Testes de regressão | [#11](https://github.com/Ks7dev/StockLab---Upgrade/issues/11) | [#35](https://github.com/Ks7dev/StockLab---Upgrade/pull/35) | 2026-11-30 22:50, `e12b25a` | Issue aberta: falta a execução manual |
-| 17 LEIA-ME e CHANGELOG | [#19](https://github.com/Ks7dev/StockLab---Upgrade/issues/19) | [#36](https://github.com/Ks7dev/StockLab---Upgrade/pull/36) | 2026-11-30 23:43, `6e9bfe9` | Revisão do autor registrada (PR #36 aprovado e mergeado pelo autor); issue aberta |
-| 10 Documento e apresentação | [#12](https://github.com/Ks7dev/StockLab---Upgrade/issues/12) | [#37](https://github.com/Ks7dev/StockLab---Upgrade/pull/37) | 2026-12-01 01:05, `6e11f45` | PR mergeado pelo autor; issue aberta: faltam as pendências do autor (8.3) |
+| 09 Testes de regressão | [#11](https://github.com/Ks7dev/StockLab---Upgrade/issues/11) | [#35](https://github.com/Ks7dev/StockLab---Upgrade/pull/35) | 2026-11-30 22:50, `e12b25a` | Issue fechada no lançamento (PR #41); execução manual registrada como pendência conhecida |
+| 17 LEIA-ME e CHANGELOG | [#19](https://github.com/Ks7dev/StockLab---Upgrade/issues/19) | [#36](https://github.com/Ks7dev/StockLab---Upgrade/pull/36) | 2026-11-30 23:43, `6e9bfe9` | Revisão do autor registrada (PR #36 aprovado e mergeado pelo autor); issue fechada |
+| 10 Documento e apresentação | [#12](https://github.com/Ks7dev/StockLab---Upgrade/issues/12) | [#37](https://github.com/Ks7dev/StockLab---Upgrade/pull/37) | 2026-12-01 01:05, `6e11f45` | Issue fechada no lançamento (PR #41); horas reais e ensaio com o autor (8.3) |
 | 28 Login e perfis | [#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30) | [#38](https://github.com/Ks7dev/StockLab---Upgrade/pull/38) | 2026-12-01 09:42, `6d9ec8f` | Issue fechada |
-| 08 Perguntas ao cliente | [#10](https://github.com/Ks7dev/StockLab---Upgrade/issues/10) | — | — | Issue aberta: as 14 perguntas ainda não foram enviadas |
+| 08 Perguntas ao cliente | [#10](https://github.com/Ks7dev/StockLab---Upgrade/issues/10) | — | — | Issue fechada no lançamento (PR #41); as 14 perguntas seguem como pendência conhecida com o cliente |
+| Lançamento da v1.5 | — | [#41](https://github.com/Ks7dev/StockLab---Upgrade/pull/41) e [#42](https://github.com/Ks7dev/StockLab---Upgrade/pull/42) | 2026-12-01, `master` em `a0326ba` | Milestones da v1.5 fechadas |
 
-Nenhum dos PRs (#6 a #38) tem review formal registrado no GitHub: o projeto é individual e o GitHub não permite aprovar o próprio PR. A revisão é do autor, que faz o merge e registra a validação em comentário na issue (ver `docs/fluxo-de-trabalho.md`, passo 6). A `develop` ainda não foi integrada em `master`: no `CHANGELOG.md`, a v1.5 aparece como "Não lançada". O Plano B não foi acionado.
+Nenhum dos PRs (#6 a #42) tem review formal registrado no GitHub: o projeto é individual e o GitHub não permite aprovar o próprio PR. A revisão é do autor, que faz o merge e registra a validação em comentário na issue (ver `docs/fluxo-de-trabalho.md`, passo 6). A v1.5 foi lançada em 01/12/2026: a `develop` foi integrada em `master` (PR #42, `a0326ba`), e o `CHANGELOG.md` registra `[1.5] - 2026-12-01` com as pendências conhecidas. O Plano B não foi acionado.
 
 ### 8.2 Testes
 
@@ -247,7 +248,7 @@ Nenhum dos PRs (#6 a #38) tem review formal registrado no GitHub: o projeto é i
 3. Ensaiar a apresentação com cronômetro (até 3:00), usando [`apresentacao-v1.5.md`](apresentacao-v1.5.md), e registrar o tempo.
 4. Enviar as 14 perguntas ao cliente e registrar as respostas (issue #10).
 5. Opcional: trocar a imagem do quadro (seção 5) por uma captura de tela do Trello.
-6. Integrar a `develop` em `master` (lançamento da v1.5).
+6. Criar a release `v1.5.0` no GitHub (tag em `a0326ba`, notas da seção `[1.5]` do CHANGELOG). O lançamento em `master` já foi feito (PR #42).
 
 ---
 

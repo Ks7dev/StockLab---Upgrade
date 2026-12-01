@@ -444,3 +444,548 @@ test('AC12: sem crypto.subtle o login avisa e não dá erro', async () => {
     await context.close();
   }
 });
+
+// ---- Aba "Perfil e acesso" e permissões entre abas (AC13-AC24) ----
+
+const SENHA_GESTOR = 'Gestor-teste-1';
+const SENHA_OPERADOR = 'Operador-teste-1';
+const ERRO_USUARIO =
+  'O usuário deve ter de 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.';
+const ULTIMO_ADMIN = 'É preciso manter pelo menos um administrador ativo.';
+const SEM_GERENCIAR =
+  'Seu perfil não tem permissão para gerenciar usuários e permissões.';
+
+const irPara = (page, aba) => page.click(`.nav-link[data-tab="${aba}"]`);
+const acesso = async (page) => JSON.parse(await local(page, KEY_ACESSO));
+const limparToast = (page) =>
+  page.evaluate(() => {
+    document.getElementById('toast').textContent = '';
+  });
+const esperarTexto = (page, id, texto) =>
+  page.waitForFunction(
+    ([i, t]) => document.getElementById(i).textContent === t,
+    [id, texto],
+  );
+const esperarToast = (page, texto) => esperarTexto(page, 'toast', texto);
+const linhaUsuario = (page, usuario) =>
+  page.locator('#usuarios-tabela tr', {
+    has: page.locator(`strong:text-is("${usuario}")`),
+  });
+
+async function preencherNovoUsuario(
+  page,
+  { usuario, nome, perfil = 'operador', senha, confirmacao = senha },
+) {
+  await page.fill('#novo-usuario', usuario);
+  await page.fill('#novo-nome', nome);
+  await page.selectOption('#novo-perfil', perfil);
+  await page.fill('#novo-senha', senha);
+  await page.fill('#novo-confirmacao', confirmacao);
+}
+
+async function criarUsuario(
+  page,
+  { usuario, nome = usuario, perfil = 'operador', senha },
+) {
+  await irPara(page, 'perfil');
+  await preencherNovoUsuario(page, { usuario, nome, perfil, senha });
+  await page.click('#novo-usuario-criar');
+  await esperarToast(page, `Usuário ${usuario} criado.`);
+}
+
+// Nova aba (sessão própria) já logada.
+async function abaComo(app, usuario, senha) {
+  const aba = await novaAba(app);
+  await h.entrar(aba, usuario, senha);
+  return aba;
+}
+
+async function esperarEntrada(page, aviso) {
+  await page.locator('#login-screen').waitFor();
+  assert.equal(await h.texto(page, '#login-aviso'), aviso);
+}
+
+test('AC13: o administrador cria gestor e operador e valida os campos', () =>
+  comApp(async (app) => {
+    const { page } = app;
+    await irPara(page, 'perfil');
+    const base = {
+      usuario: 'novo1',
+      nome: 'Novo Um',
+      senha: 'Senha-boa-123',
+    };
+    const casos = [
+      [{ usuario: 'a' }, ERRO_USUARIO],
+      [{ usuario: 'ADMIN' }, 'Este usuário já existe.'],
+      [{ nome: '' }, 'Informe o nome de exibição.'],
+      [
+        { senha: 'curta', confirmacao: 'curta' },
+        'A senha precisa ter pelo menos 8 caracteres.',
+      ],
+      [
+        { confirmacao: 'Outra-senha-123' },
+        'A confirmação não confere com a senha.',
+      ],
+    ];
+    for (const [mudanca, erro] of casos) {
+      await preencherNovoUsuario(page, { ...base, ...mudanca });
+      await page.click('#novo-usuario-criar');
+      await esperarTexto(page, 'novo-usuario-erro', erro);
+      assert.equal(await visivel(page, '#novo-usuario-erro'), true);
+      assert.equal((await acesso(page)).usuarios.length, 1, erro);
+    }
+    await criarUsuario(page, {
+      usuario: 'gestor1',
+      nome: 'Gestora Um',
+      perfil: 'gestor',
+      senha: SENHA_GESTOR,
+    });
+    await criarUsuario(page, {
+      usuario: 'oper1',
+      nome: 'Operador Um',
+      perfil: 'operador',
+      senha: SENHA_OPERADOR,
+    });
+    assert.equal(await page.locator('#usuarios-tabela tr').count(), 3);
+    assert.equal(
+      await linhaUsuario(page, 'oper1').locator('select').inputValue(),
+      'operador',
+    );
+    assert.equal(
+      await linhaUsuario(page, 'gestor1').locator('select').inputValue(),
+      'gestor',
+    );
+    const b = await abaComo(app, 'oper1', SENHA_OPERADOR);
+    assert.equal(await h.texto(b, '#user-role'), 'Operador');
+    const c = await abaComo(app, 'gestor1', SENHA_GESTOR);
+    assert.equal(await h.texto(c, '#user-role'), 'Gestor');
+  }));
+
+test('AC14: o gestor tem os padrões e não vê usuários nem permissões', () =>
+  comApp(async (app) => {
+    await criarUsuario(app.page, {
+      usuario: 'gestor1',
+      perfil: 'gestor',
+      senha: SENHA_GESTOR,
+    });
+    const g = await abaComo(app, 'gestor1', SENHA_GESTOR);
+    assert.equal(await visivel(g, '#add-btn'), true);
+    assert.equal(await visivel(g, '#reset-btn'), false);
+    await irPara(g, 'produtos');
+    assert.equal(await visivel(g, '#export-btn'), true);
+    assert.ok((await g.locator('[data-edit]').count()) > 0);
+    assert.ok((await g.locator('[data-remove]').count()) > 0);
+    await irPara(g, 'perfil');
+    assert.equal(await visivel(g, '#painel-meu-perfil'), true);
+    assert.equal(await visivel(g, '#painel-usuarios'), false);
+    assert.equal(await visivel(g, '#painel-permissoes'), false);
+    await g.click('#add-btn');
+    await g.fill('#input-name', 'Produto do gestor');
+    await g.fill('#input-sku', 'GES-001');
+    await g.fill('#input-price', '10');
+    await g.fill('#input-stock', '3');
+    await g.click('#product-save-btn');
+    await esperarToast(g, 'Produto cadastrado.');
+  }));
+
+test('AC15: o operador não tem botões e as ações são recusadas mesmo forçando o DOM', () =>
+  comApp(async (app) => {
+    await criarUsuario(app.page, {
+      usuario: 'oper1',
+      senha: SENHA_OPERADOR,
+    });
+    const o = await abaComo(app, 'oper1', SENHA_OPERADOR);
+    let dialogos = 0;
+    let downloads = 0;
+    o.on('dialog', (d) => {
+      dialogos += 1;
+      d.dismiss();
+    });
+    o.on('download', () => {
+      downloads += 1;
+    });
+    for (const id of ['add-btn', 'reset-btn']) {
+      assert.equal(await visivel(o, `#${id}`), false, id);
+      assert.equal(await o.$eval(`#${id}`, (el) => el.hidden), true, id);
+    }
+    await irPara(o, 'produtos');
+    assert.equal(await visivel(o, '#export-btn'), false);
+    assert.equal(await o.$eval('#export-btn', (el) => el.hidden), true);
+    assert.equal(await o.locator('[data-edit]').count(), 0);
+    assert.equal(await o.locator('[data-remove]').count(), 0);
+    assert.equal(
+      await o
+        .locator('#product-table tr')
+        .first()
+        .locator('td')
+        .last()
+        .innerText(),
+      '—',
+    );
+    await irPara(o, 'movimentacoes');
+    assert.equal(await visivel(o, '#move-btn'), true);
+    await h.registrarMovimentacao(o, {
+      produtoId: 3,
+      tipo: 'entrada',
+      quantidade: 1,
+    });
+    await esperarToast(o, 'Movimentação registrada com sucesso.');
+    const produtos = async () =>
+      JSON.parse(await local(o, KEY)).products.length;
+    assert.equal(await produtos(), 8);
+
+    // (a) exportar
+    await irPara(o, 'produtos');
+    await limparToast(o);
+    await o.evaluate(() => {
+      document.getElementById('export-btn').hidden = false;
+    });
+    await o.click('#export-btn');
+    await esperarToast(o, 'Seu perfil não tem permissão para exportar CSV.');
+    // (b) excluir
+    await limparToast(o);
+    await o.evaluate(() => {
+      document
+        .querySelector('#product-table tr td:last-child')
+        .insertAdjacentHTML('beforeend', '<button data-remove="2">x</button>');
+    });
+    await o.click('#product-table [data-remove="2"]');
+    await esperarToast(
+      o,
+      'Seu perfil não tem permissão para excluir produtos.',
+    );
+    assert.equal(await o.$eval('#remove-dialog', (el) => el.open), false);
+    // (c) cadastrar produto
+    await limparToast(o);
+    await o.evaluate(() =>
+      document.getElementById('product-dialog').showModal(),
+    );
+    await o.fill('#input-name', 'Produto forçado');
+    await o.fill('#input-sku', 'FOR-001');
+    await o.fill('#input-price', '10');
+    await o.fill('#input-stock', '1');
+    await o.click('#product-save-btn');
+    await esperarToast(
+      o,
+      'Seu perfil não tem permissão para cadastrar ou editar produtos.',
+    );
+    assert.equal(await o.$eval('#product-dialog', (el) => el.open), false);
+    assert.equal(await produtos(), 8);
+    // (d) restaurar
+    await limparToast(o);
+    await o.evaluate(() => {
+      document.getElementById('reset-btn').hidden = false;
+    });
+    await o.click('#reset-btn');
+    await esperarToast(
+      o,
+      'Seu perfil não tem permissão para restaurar os dados.',
+    );
+    assert.equal(dialogos, 0);
+    // (e) criar usuário
+    await irPara(o, 'perfil');
+    const antes = await local(o, KEY_ACESSO);
+    await limparToast(o);
+    await o.evaluate(() => {
+      document.getElementById('painel-usuarios').hidden = false;
+    });
+    await preencherNovoUsuario(o, {
+      usuario: 'forcado',
+      nome: 'Forçado',
+      perfil: 'administrador',
+      senha: 'Forcado-123',
+    });
+    await o.click('#novo-usuario-criar');
+    await esperarToast(o, SEM_GERENCIAR);
+    assert.equal(await local(o, KEY_ACESSO), antes);
+    // (f) salvar permissões
+    await limparToast(o);
+    await o.evaluate(() => {
+      document.getElementById('painel-permissoes').hidden = false;
+    });
+    await o.click('#permissoes-salvar');
+    await esperarToast(o, SEM_GERENCIAR);
+    assert.equal(await local(o, KEY_ACESSO), antes);
+    assert.equal(downloads, 0);
+    assert.equal(dialogos, 0);
+  }));
+
+test('AC16: a matriz de permissões muda a interface das outras abas', () =>
+  comApp(async (app) => {
+    const { page } = app;
+    await criarUsuario(page, {
+      usuario: 'gestor1',
+      perfil: 'gestor',
+      senha: SENHA_GESTOR,
+    });
+    await criarUsuario(page, { usuario: 'oper1', senha: SENHA_OPERADOR });
+    assert.equal(await page.locator('[data-perfil="gestor"]').count(), 5);
+    assert.equal(await page.locator('[data-perfil="operador"]').count(), 5);
+    assert.equal(
+      await page.locator('[data-permissao="gerenciar_usuarios"]').count(),
+      0,
+    );
+    const colunaAdmin = page.locator(
+      '#permissoes-tabela td:nth-child(2) input',
+    );
+    assert.equal(await colunaAdmin.count(), 6);
+    for (let i = 0; i < 6; i += 1) {
+      assert.equal(await colunaAdmin.nth(i).isDisabled(), true);
+      assert.equal(await colunaAdmin.nth(i).isChecked(), true);
+    }
+    const b = await abaComo(app, 'gestor1', SENHA_GESTOR);
+    await irPara(b, 'produtos');
+    assert.equal(await visivel(b, '#export-btn'), true);
+    await page.uncheck('#perm-gestor-exportar');
+    await page.check('#perm-operador-produto_excluir');
+    await page.click('#permissoes-salvar');
+    await esperarToast(page, 'Permissões salvas.');
+    await b.waitForFunction(() => document.getElementById('export-btn').hidden);
+    assert.equal(await visivel(b, '#export-btn'), false);
+    assert.deepEqual((await acesso(page)).permissoes, {
+      gestor: ['movimentar', 'produto_editar', 'produto_excluir'],
+      operador: ['movimentar', 'produto_excluir'],
+    });
+    const c = await abaComo(app, 'oper1', SENHA_OPERADOR);
+    await irPara(c, 'produtos');
+    assert.ok((await c.locator('[data-remove]').count()) > 0);
+    assert.equal(await c.locator('[data-edit]').count(), 0);
+  }));
+
+test('AC17: usuário desativado perde a sessão e volta ao ser reativado', () =>
+  comApp(async (app) => {
+    const { page } = app;
+    await criarUsuario(page, { usuario: 'oper1', senha: SENHA_OPERADOR });
+    const b = await abaComo(app, 'oper1', SENHA_OPERADOR);
+    const linha = linhaUsuario(page, 'oper1');
+    await linha.locator('[data-alternar-ativo]').click();
+    await esperarToast(page, 'Usuário oper1 desativado.');
+    assert.equal(await linha.locator('.state-badge').innerText(), 'Inativo');
+    await esperarEntrada(b, AVISO_SESSAO_ENCERRADA);
+    assert.equal(await tentar(b, 'oper1', SENHA_OPERADOR), LOGIN_INVALIDO);
+    await linha.locator('[data-alternar-ativo]').click();
+    await esperarToast(page, 'Usuário oper1 ativado.');
+    await h.entrar(b, 'oper1', SENHA_OPERADOR);
+    assert.equal(await h.texto(b, '#user-name'), 'oper1');
+  }));
+
+test('AC18: perfil e permissões alterados em outra aba reaplicam a tela', () =>
+  comApp(async (app) => {
+    const { page } = app;
+    await criarUsuario(page, { usuario: 'oper1', senha: SENHA_OPERADOR });
+    const b = await abaComo(app, 'oper1', SENHA_OPERADOR);
+    await h.abrirDialogoMovimentacao(b);
+    assert.equal(await h.dialogoAberto(b), true);
+    const select = linhaUsuario(page, 'oper1').locator('select');
+    await select.selectOption('gestor');
+    await esperarToast(page, 'Perfil de oper1 alterado para Gestor.');
+    await b.waitForFunction(
+      () => document.getElementById('user-role').textContent === 'Gestor',
+    );
+    assert.equal(await visivel(b, '#add-btn'), true);
+    await select.selectOption('operador');
+    await esperarToast(page, 'Perfil de oper1 alterado para Operador.');
+    await page.uncheck('#perm-operador-movimentar');
+    await page.click('#permissoes-salvar');
+    await esperarToast(page, 'Permissões salvas.');
+    await b.waitForFunction(
+      () => !document.getElementById('movement-dialog').open,
+    );
+    assert.equal(await h.dialogoAberto(b), false);
+    await b.waitForFunction(() => document.getElementById('move-btn').hidden);
+    assert.equal(await visivel(b, '#move-btn'), false);
+    await limparToast(b);
+    await b.evaluate(() =>
+      document.getElementById('movement-dialog').showModal(),
+    );
+    await b.click('#movement-form button[type="submit"]');
+    await esperarToast(
+      b,
+      'Seu perfil não tem permissão para registrar movimentações.',
+    );
+  }));
+
+test('AC19: o último administrador ativo não pode ser rebaixado nem desativado', () =>
+  comApp(async ({ page }) => {
+    await irPara(page, 'perfil');
+    const antes = await local(page, KEY_ACESSO);
+    const linhaAdmin = linhaUsuario(page, 'admin');
+    await linhaAdmin.locator('select').selectOption('gestor');
+    await esperarToast(page, ULTIMO_ADMIN);
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-perfil-de="1"]').value ===
+        'administrador',
+    );
+    assert.equal(await local(page, KEY_ACESSO), antes);
+    await limparToast(page);
+    await linhaAdmin.locator('[data-alternar-ativo]').click();
+    await esperarToast(page, ULTIMO_ADMIN);
+    assert.equal(await local(page, KEY_ACESSO), antes);
+    assert.equal(await visivel(page, '#layout'), true);
+    await criarUsuario(page, {
+      usuario: 'admin2',
+      perfil: 'administrador',
+      senha: SENHA_GESTOR,
+    });
+    const linha2 = linhaUsuario(page, 'admin2');
+    await linha2.locator('[data-alternar-ativo]').click();
+    await esperarToast(page, 'Usuário admin2 desativado.');
+    await linha2.locator('[data-alternar-ativo]').click();
+    await esperarToast(page, 'Usuário admin2 ativado.');
+    assert.equal(await linhaAdmin.locator('[data-redefinir-senha]').count(), 0);
+    assert.equal(await linha2.locator('[data-redefinir-senha]').count(), 1);
+  }));
+
+test('AC20: trocar a senha exige a atual; nome de exibição', () =>
+  comApp(async (app) => {
+    const { page } = app;
+    const NOVA = 'Nova-senha-123';
+    const b = await abaComo(app, 'admin', h.SENHA_ADMIN);
+    await irPara(page, 'perfil');
+    const hashAntes = (await acesso(page)).usuarios[0].hash;
+    const trocar = async (atualSenha, nova) => {
+      await page.fill('#senha-atual', atualSenha);
+      await page.fill('#senha-nova', nova);
+      await page.fill('#senha-confirmacao', nova);
+      await page.click('#perfil-senha-salvar');
+    };
+    await trocar('errada-123', NOVA);
+    await esperarTexto(page, 'perfil-senha-erro', 'A senha atual não confere.');
+    assert.equal((await acesso(page)).usuarios[0].hash, hashAntes);
+    await trocar(h.SENHA_ADMIN, 'curta');
+    await esperarTexto(
+      page,
+      'perfil-senha-erro',
+      'A senha precisa ter pelo menos 8 caracteres.',
+    );
+    assert.equal((await acesso(page)).usuarios[0].hash, hashAntes);
+    await trocar(h.SENHA_ADMIN, NOVA);
+    await esperarToast(page, 'Senha alterada.');
+    const depois = (await acesso(page)).usuarios[0];
+    assert.equal(depois.geracao, 1);
+    assert.notEqual(depois.hash, hashAntes);
+    assert.equal(await visivel(page, '#layout'), true);
+    await esperarEntrada(b, AVISO_SESSAO_ENCERRADA);
+    await h.sair(page);
+    assert.equal(await tentar(page, 'admin', h.SENHA_ADMIN), LOGIN_INVALIDO);
+    await h.entrar(page, 'admin', NOVA);
+    await irPara(page, 'perfil');
+    await page.fill('#perfil-nome', 'Admin Geral');
+    await page.click('#perfil-nome-salvar');
+    await esperarToast(page, 'Nome atualizado.');
+    assert.equal(await h.texto(page, '#user-name'), 'Admin Geral');
+    assert.equal(await h.texto(page, '#user-avatar'), 'AG');
+    await page.fill('#perfil-nome', '');
+    await page.click('#perfil-nome-salvar');
+    await esperarTexto(page, 'perfil-nome-erro', 'Informe o nome de exibição.');
+  }));
+
+test('AC21: o administrador redefine a senha de outro usuário', () =>
+  comApp(async (app) => {
+    const { page } = app;
+    await criarUsuario(page, { usuario: 'oper1', senha: SENHA_OPERADOR });
+    const b = await abaComo(app, 'oper1', SENHA_OPERADOR);
+    const NOVA = 'Redefinida-123';
+    await linhaUsuario(page, 'oper1').locator('[data-redefinir-senha]').click();
+    await page.waitForSelector('#senha-usuario-dialog[open]');
+    assert.equal(
+      await h.texto(page, '#senha-usuario-desc'),
+      'Nova senha para oper1.',
+    );
+    await page.fill('#redef-senha', 'curta');
+    await page.fill('#redef-confirmacao', 'curta');
+    await page.click('#redef-salvar');
+    await esperarTexto(
+      page,
+      'redef-erro',
+      'A senha precisa ter pelo menos 8 caracteres.',
+    );
+    await page.fill('#redef-senha', NOVA);
+    await page.fill('#redef-confirmacao', NOVA);
+    await page.click('#redef-salvar');
+    await esperarToast(page, 'Senha de oper1 redefinida.');
+    assert.equal(
+      await page.$eval('#senha-usuario-dialog', (el) => el.open),
+      false,
+    );
+    await esperarEntrada(b, AVISO_SESSAO_ENCERRADA);
+    assert.equal(await tentar(b, 'oper1', SENHA_OPERADOR), LOGIN_INVALIDO);
+    await h.entrar(b, 'oper1', NOVA);
+    assert.equal(await h.texto(b, '#user-role'), 'Operador');
+  }));
+
+test('AC22: nome com HTML é mostrado como texto', () =>
+  comApp(async (app) => {
+    const { page } = app;
+    const NOME = '<img src=x onerror="window.__xss=1">';
+    await criarUsuario(page, {
+      usuario: 'xss1',
+      nome: NOME,
+      senha: SENHA_OPERADOR,
+    });
+    const celula = linhaUsuario(page, 'xss1').locator('td').nth(1);
+    assert.equal(await celula.textContent(), NOME);
+    assert.equal(await page.locator('#usuarios-tabela img').count(), 0);
+    const b = await abaComo(app, 'xss1', SENHA_OPERADOR);
+    assert.equal(await h.texto(b, '#user-name'), NOME);
+    assert.equal(
+      await b.evaluate(() => document.querySelectorAll('img').length),
+      0,
+    );
+    assert.equal(await b.evaluate(() => window.__xss), undefined);
+    assert.equal(await page.evaluate(() => window.__xss), undefined);
+    await preencherNovoUsuario(page, {
+      usuario: '<b>x',
+      nome: 'Teste',
+      senha: 'Senha-boa-123',
+    });
+    await page.click('#novo-usuario-criar');
+    await esperarTexto(page, 'novo-usuario-erro', ERRO_USUARIO);
+  }));
+
+test('AC23: cada usuário tem salt e hash próprios e nenhuma senha é guardada', () =>
+  comApp(async (app) => {
+    const { page } = app;
+    const MESMA = 'Mesma-senha-12';
+    await criarUsuario(page, { usuario: 'usr1', senha: MESMA });
+    await criarUsuario(page, { usuario: 'usr2', senha: MESMA });
+    const [, u1, u2] = (await acesso(page)).usuarios;
+    assert.notEqual(u1.salt, u2.salt);
+    assert.notEqual(u1.hash, u2.hash);
+    assert.equal(u1.iteracoes, 600000);
+    assert.equal(u2.iteracoes, 600000);
+    const b = await abaComo(app, 'usr1', MESMA);
+    for (const aba of [page, b]) {
+      const tudo = await aba.evaluate(() =>
+        JSON.stringify([
+          Object.entries(localStorage),
+          Object.entries(sessionStorage),
+        ]),
+      );
+      assert.ok(!tudo.includes(MESMA));
+      assert.ok(!tudo.includes(h.SENHA_ADMIN));
+    }
+  }));
+
+test('AC24: a aba Perfil e acesso cabe em 390 px', () =>
+  comApp(
+    async ({ page }) => {
+      await criarUsuario(page, { usuario: 'oper1', senha: SENHA_OPERADOR });
+      assert.ok((await largura(page)) <= 390, 'largura');
+      for (const id of ['painel-usuarios', 'painel-permissoes']) {
+        assert.equal(await visivel(page, `#${id}`), true, id);
+        const caixa = await page.locator(`#${id}`).boundingBox();
+        assert.ok(caixa.x >= 0 && caixa.x + caixa.width <= 390, id);
+      }
+      assert.equal(await visivel(page, '#novo-usuario-criar'), true);
+      await linhaUsuario(page, 'oper1')
+        .locator('[data-redefinir-senha]')
+        .click();
+      await page.waitForSelector('#senha-usuario-dialog[open]');
+      const caixa = await page.locator('#senha-usuario-dialog').boundingBox();
+      assert.ok(caixa.x >= 0 && caixa.x + caixa.width <= 390, 'diálogo');
+      assert.ok((await largura(page)) <= 390, 'largura com diálogo');
+    },
+    { viewport: { width: 390, height: 844 } },
+  ));

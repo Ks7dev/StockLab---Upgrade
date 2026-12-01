@@ -663,7 +663,7 @@ for (const [perfil, opts] of PERFIS) {
           }),
         };
       });
-      assert.equal(menu.links.length, 4);
+      assert.equal(menu.links.length, 5); // cartão 28: + "Perfil e acesso"
       if (celular) {
         assert.equal(menu.direcao, 'row', `direção=${menu.direcao}`);
         assert.ok(
@@ -675,7 +675,7 @@ for (const [perfil, opts] of PERFIS) {
             Math.abs(l.top - menu.links[0].top) <= 1,
             `tops=${menu.links.map((x) => x.top)}`,
           );
-        for (let i = 1; i < 4; i += 1)
+        for (let i = 1; i < menu.links.length; i += 1)
           assert.ok(
             menu.links[i].left > menu.links[i - 1].left,
             `lefts=${menu.links.map((x) => x.left)}`,
@@ -687,7 +687,7 @@ for (const [perfil, opts] of PERFIS) {
             Math.abs(l.left - menu.links[0].left) <= 1,
             `lefts=${menu.links.map((x) => x.left)}`,
           );
-        for (let i = 1; i < 4; i += 1)
+        for (let i = 1; i < menu.links.length; i += 1)
           assert.ok(
             menu.links[i].top > menu.links[i - 1].top,
             `tops=${menu.links.map((x) => x.top)}`,

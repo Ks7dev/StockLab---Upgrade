@@ -15,6 +15,9 @@
     'normalizarUsuario',
     'temPermissao',
     'atrasoLogin',
+    'validarNovoUsuario',
+    'validarAlteracaoUsuario',
+    'validarPermissoes',
   ];
   const regras = window.StockLabRegras;
   if (!regras || NECESSARIAS.some((n) => typeof regras[n] !== 'function')) {
@@ -40,7 +43,13 @@
     normalizarUsuario,
     temPermissao,
     atrasoLogin,
+    validarNovoUsuario,
+    validarAlteracaoUsuario,
+    validarPermissoes,
     PERMISSOES_PADRAO,
+    PERMISSOES_CONFIGURAVEIS,
+    ROTULOS_PERMISSAO,
+    PERFIS,
     ROTULOS_PERFIL,
   } = regras;
   const KEY = 'stocklab.demo.v15';
@@ -89,6 +98,7 @@
     restaurar: 'restaurar os dados',
     gerenciar_usuarios: 'gerenciar usuários e permissões',
   };
+  const USE_MEU_PERFIL = 'Para trocar a sua senha, use Meu perfil.';
   const semPermissao = (p) => `Seu perfil não tem permissão para ${ACOES[p]}.`;
   const initialData = () => ({
     products: [
@@ -429,8 +439,10 @@
       ['product-dialog', 'produto_editar'],
       ['movement-dialog', 'movimentar'],
       ['remove-dialog', 'produto_excluir'],
+      ['senha-usuario-dialog', 'gerenciar_usuarios'],
     ])
       if (!pode(permissao) && $(dialogo).open) $(dialogo).close();
+    if (currentTab === 'perfil') renderPerfil();
   }
   let currentTab = 'inicio';
   let removeTarget = null; // { id, index } do produto no diálogo de exclusão
@@ -469,11 +481,17 @@
         'Conheça o StockLab',
         'Informações para a equipe responsável pela evolução desta solução.',
       ],
+      perfil: [
+        'Perfil e acesso',
+        'Perfil e acesso',
+        'Altere o seu nome e a sua senha. O administrador também gerencia usuários e permissões.',
+      ],
     };
     const [crumb, title, desc] = titles[name];
     $('crumb').textContent = crumb;
     $('page-title').textContent = title;
     $('page-description').textContent = desc;
+    if (name === 'perfil') renderPerfil();
     render();
   }
   const status = (p) =>
@@ -870,6 +888,390 @@
     setTimeout(() => URL.revokeObjectURL(url), 500);
     notify('Exportação concluída.');
   }
+  // ---- Issue #30: aba Perfil e acesso ----
+  let assinaturaMatriz = null; // permissões desenhadas na matriz (preserva marcas não salvas)
+  let gestaoOcupada = false;
+  function renderPerfil() {
+    if (!atual) return;
+    const { usuario, acesso } = atual;
+    $('perfil-usuario').textContent = usuario.usuario;
+    $('perfil-perfil').textContent =
+      ROTULOS_PERFIL[usuario.perfil] ?? usuario.perfil;
+    if (document.activeElement !== $('perfil-nome'))
+      $('perfil-nome').value = usuario.nome;
+    const gerencia = pode('gerenciar_usuarios');
+    $('painel-usuarios').hidden = !gerencia;
+    $('painel-permissoes').hidden = !gerencia;
+    if (!gerencia) {
+      $('usuarios-tabela').innerHTML = '';
+      $('permissoes-tabela').innerHTML = '';
+      assinaturaMatriz = null;
+      return;
+    }
+    $('usuarios-tabela').innerHTML = [...acesso.usuarios]
+      .sort((a, b) => a.id - b.id)
+      .map((u) => {
+        const proprio = u.id === usuario.id;
+        return `<tr data-usuario-id="${u.id}"><td><strong>${escape(u.usuario)}</strong>${proprio ? ' <small>(você)</small>' : ''}</td><td>${escape(u.nome)}</td><td class="usuarios-acoes"><select data-perfil-de="${u.id}" aria-label="Perfil de ${escape(u.usuario)}">${PERFIS.map((p) => `<option value="${p}"${p === u.perfil ? ' selected' : ''}>${ROTULOS_PERFIL[p]}</option>`).join('')}</select></td><td><span class="state-badge ${u.ativo ? 'good' : 'neutral'}">${u.ativo ? 'Ativo' : 'Inativo'}</span></td><td><div class="table-actions"><button type="button" data-alternar-ativo="${u.id}">${u.ativo ? 'Desativar' : 'Ativar'}</button>${proprio ? '' : `<button type="button" data-redefinir-senha="${u.id}">Redefinir senha</button>`}</div></td></tr>`;
+      })
+      .join('');
+    const assinatura = JSON.stringify(acesso.permissoes);
+    if (assinatura === assinaturaMatriz) return;
+    assinaturaMatriz = assinatura;
+    const caixa = (perfil, p) =>
+      `<td><input type="checkbox" id="perm-${perfil}-${p}" data-perfil="${perfil}" data-permissao="${p}" aria-label="${ROTULOS_PERFIL[perfil]}: ${ROTULOS_PERMISSAO[p]}"${acesso.permissoes[perfil].includes(p) ? ' checked' : ''}></td>`;
+    $('permissoes-tabela').innerHTML =
+      PERMISSOES_CONFIGURAVEIS.map(
+        (p) =>
+          `<tr><td>${ROTULOS_PERMISSAO[p]}</td><td><input type="checkbox" checked disabled aria-label="Administrador: ${ROTULOS_PERMISSAO[p]} (fixo)"></td>${caixa('gestor', p)}${caixa('operador', p)}</tr>`,
+      ).join('') +
+      `<tr><td>${ROTULOS_PERMISSAO.gerenciar_usuarios}</td><td><input type="checkbox" checked disabled aria-label="Administrador: ${ROTULOS_PERMISSAO.gerenciar_usuarios} (fixo)"></td><td><span aria-label="Não disponível">—</span></td><td><span aria-label="Não disponível">—</span></td></tr>`;
+  }
+  async function comTrava(botao, acao) {
+    if (gestaoOcupada) return;
+    gestaoOcupada = true;
+    $(botao).disabled = true;
+    try {
+      await acao();
+    } finally {
+      gestaoOcupada = false;
+      $(botao).disabled = false;
+    }
+  }
+  function limparErros(ids, camposInvalidos) {
+    for (const id of ids) {
+      $(id).textContent = '';
+      $(id).hidden = true;
+    }
+    for (const id of camposInvalidos) $(id).removeAttribute('aria-invalid');
+  }
+  function marcarInvalido(erroId, texto, campoId) {
+    mostrarErro(erroId, texto);
+    $(campoId).setAttribute('aria-invalid', 'true');
+    $(campoId).focus();
+  }
+  // Relê o acesso; sem acesso legível a sessão não vale mais.
+  function acessoAtual() {
+    const r = lerAcesso();
+    if (r.estado !== 'ok') {
+      encerrarSessao(AVISO_SESSAO_ENCERRADA);
+      return null;
+    }
+    return r.acesso;
+  }
+  // Grava, reaplica a sessão e a tela. sessaoNova: usuário cuja sessão continua nesta aba.
+  function salvarAcesso(acesso, mensagem, sessaoNova) {
+    if (!gravarAcesso(acesso)) {
+      assinaturaMatriz = null;
+      notify(FALHA_GRAVAR_ACESSO);
+      renderPerfil();
+      return false;
+    }
+    if (sessaoNova) gravarSessao(sessaoNova);
+    const s = sessaoValida();
+    if (!s) {
+      encerrarSessao(AVISO_SESSAO_ENCERRADA);
+      return true;
+    }
+    atual = s;
+    aplicarPermissoes();
+    if (mensagem) notify(mensagem);
+    return true;
+  }
+  function salvarNome(event) {
+    event.preventDefault();
+    limparErros(['perfil-nome-erro'], ['perfil-nome']);
+    const s = sessaoValida();
+    if (!s) {
+      encerrarSessao(AVISO_SESSAO_ENCERRADA);
+      return;
+    }
+    atual = s;
+    const v = validarNomeExibicao($('perfil-nome').value);
+    if (!v.ok) {
+      marcarInvalido('perfil-nome-erro', v.erro, 'perfil-nome');
+      return;
+    }
+    const acesso = acessoAtual();
+    if (!acesso) return;
+    const u = acesso.usuarios.find((x) => x.id === s.usuario.id);
+    if (!u) {
+      encerrarSessao(AVISO_SESSAO_ENCERRADA);
+      return;
+    }
+    u.nome = v.nome;
+    salvarAcesso(acesso, 'Nome atualizado.');
+  }
+  async function trocarSenha() {
+    const campos = ['senha-atual', 'senha-nova', 'senha-confirmacao'];
+    limparErros(['perfil-senha-erro'], campos);
+    const s = sessaoValida();
+    if (!s) {
+      encerrarSessao(AVISO_SESSAO_ENCERRADA);
+      return;
+    }
+    atual = s;
+    const senhaAtual = $('senha-atual').value;
+    const nova = $('senha-nova').value;
+    const confirmacao = $('senha-confirmacao').value;
+    let confere = false;
+    try {
+      confere = await senhaConfere(s.usuario, senhaAtual);
+    } catch {}
+    if (!confere) {
+      $('senha-atual').value = '';
+      marcarInvalido(
+        'perfil-senha-erro',
+        'A senha atual não confere.',
+        'senha-atual',
+      );
+      return;
+    }
+    const v = validarSenha(nova, confirmacao);
+    if (!v.ok) {
+      marcarInvalido(
+        'perfil-senha-erro',
+        v.erro,
+        v.campo === 'senha' ? 'senha-nova' : 'senha-confirmacao',
+      );
+      return;
+    }
+    let cred = null;
+    try {
+      cred = await novaCredencial(nova);
+    } catch {}
+    const s2 = sessaoValida();
+    if (!s2) {
+      encerrarSessao(AVISO_SESSAO_ENCERRADA);
+      return;
+    }
+    if (!cred) {
+      notify(FALHA_GRAVAR_ACESSO);
+      return;
+    }
+    const acesso = acessoAtual();
+    if (!acesso) return;
+    const u = acesso.usuarios.find((x) => x.id === s2.usuario.id);
+    if (!u || u.ativo !== true) {
+      encerrarSessao(AVISO_SESSAO_ENCERRADA);
+      return;
+    }
+    Object.assign(u, cred);
+    u.geracao += 1;
+    if (!salvarAcesso(acesso, 'Senha alterada.', u)) return;
+    for (const id of campos) $(id).value = '';
+  }
+  async function criarUsuario() {
+    const campos = [
+      'novo-usuario',
+      'novo-nome',
+      'novo-perfil',
+      'novo-senha',
+      'novo-confirmacao',
+    ];
+    const mapa = {
+      usuario: 'novo-usuario',
+      nome: 'novo-nome',
+      perfil: 'novo-perfil',
+      senha: 'novo-senha',
+      confirmacao: 'novo-confirmacao',
+    };
+    limparErros(['novo-usuario-erro'], campos);
+    if (!exigir('gerenciar_usuarios')) return;
+    const acesso0 = acessoAtual();
+    if (!acesso0) return;
+    const dados = {
+      usuario: $('novo-usuario').value,
+      nome: $('novo-nome').value,
+      perfil: $('novo-perfil').value,
+    };
+    const senha = $('novo-senha').value;
+    const dadosOk = validarNovoUsuario(dados, acesso0.usuarios);
+    const v = dadosOk.ok
+      ? validarSenha(senha, $('novo-confirmacao').value)
+      : dadosOk;
+    if (!v.ok) {
+      marcarInvalido('novo-usuario-erro', v.erro, mapa[v.campo]);
+      return;
+    }
+    let cred = null;
+    try {
+      cred = await novaCredencial(senha);
+    } catch {}
+    // Outra aba pode ter mudado usuários ou permissões durante o cálculo do hash.
+    if (!exigir('gerenciar_usuarios')) return;
+    const acesso = acessoAtual();
+    if (!acesso) return;
+    const n = validarNovoUsuario(dados, acesso.usuarios);
+    if (!n.ok) {
+      marcarInvalido('novo-usuario-erro', n.erro, mapa[n.campo]);
+      return;
+    }
+    if (!cred) {
+      notify(FALHA_GRAVAR_ACESSO);
+      return;
+    }
+    const id = acesso.proximoIdUsuario;
+    acesso.usuarios.push({
+      id,
+      usuario: n.usuario,
+      nome: n.nome,
+      perfil: n.perfil,
+      ativo: true,
+      geracao: 0,
+      ...cred,
+    });
+    acesso.proximoIdUsuario = id + 1;
+    if (!salvarAcesso(acesso, `Usuário ${n.usuario} criado.`)) return;
+    $('novo-usuario-form').reset();
+  }
+  function mudarPerfil(select) {
+    const id = Number(select.dataset.perfilDe);
+    const perfil = select.value;
+    if (!exigir('gerenciar_usuarios')) return;
+    const acesso = acessoAtual();
+    if (!acesso) return;
+    const v = validarAlteracaoUsuario(acesso.usuarios, id, { perfil });
+    if (!v.ok) {
+      notify(v.erro);
+      renderPerfil();
+      return;
+    }
+    acesso.usuarios = acesso.usuarios.map((u) => (u.id === id ? v.usuario : u));
+    salvarAcesso(
+      acesso,
+      `Perfil de ${v.usuario.usuario} alterado para ${ROTULOS_PERFIL[perfil]}.`,
+    );
+  }
+  function alternarAtivo(id) {
+    if (!exigir('gerenciar_usuarios')) return;
+    const acesso = acessoAtual();
+    if (!acesso) return;
+    const alvo = acesso.usuarios.find((u) => u.id === id);
+    const v = validarAlteracaoUsuario(acesso.usuarios, id, {
+      ativo: alvo ? !alvo.ativo : true,
+    });
+    if (!v.ok) {
+      notify(v.erro);
+      renderPerfil();
+      return;
+    }
+    acesso.usuarios = acesso.usuarios.map((u) => (u.id === id ? v.usuario : u));
+    salvarAcesso(
+      acesso,
+      `Usuário ${v.usuario.usuario} ${v.usuario.ativo ? 'ativado' : 'desativado'}.`,
+    );
+  }
+  function abrirRedefinirSenha(id) {
+    if (!exigir('gerenciar_usuarios')) return;
+    if (id === atual.usuario.id) {
+      notify(USE_MEU_PERFIL);
+      return;
+    }
+    const alvo = atual.acesso.usuarios.find((u) => u.id === id);
+    if (!alvo) {
+      notify(validarAlteracaoUsuario([], id, {}).erro);
+      renderPerfil();
+      return;
+    }
+    $('senha-usuario-form').reset();
+    limparErros(['redef-erro'], ['redef-senha', 'redef-confirmacao']);
+    $('redef-id').value = String(id);
+    $('senha-usuario-desc').textContent = `Nova senha para ${alvo.usuario}.`;
+    $('senha-usuario-dialog').showModal();
+    $('redef-senha').focus();
+  }
+  async function redefinirSenha() {
+    limparErros(['redef-erro'], ['redef-senha', 'redef-confirmacao']);
+    if (!exigir('gerenciar_usuarios')) {
+      $('senha-usuario-dialog').close();
+      return;
+    }
+    const id = Number($('redef-id').value);
+    if (id === atual.usuario.id) {
+      notify(USE_MEU_PERFIL);
+      return;
+    }
+    const senha = $('redef-senha').value;
+    const v = validarSenha(senha, $('redef-confirmacao').value);
+    if (!v.ok) {
+      marcarInvalido(
+        'redef-erro',
+        v.erro,
+        v.campo === 'senha' ? 'redef-senha' : 'redef-confirmacao',
+      );
+      return;
+    }
+    let cred = null;
+    try {
+      cred = await novaCredencial(senha);
+    } catch {}
+    if (!exigir('gerenciar_usuarios')) {
+      $('senha-usuario-dialog').close();
+      return;
+    }
+    const acesso = acessoAtual();
+    if (!acesso) return;
+    const alvo = acesso.usuarios.find((u) => u.id === id);
+    if (!alvo) {
+      notify(validarAlteracaoUsuario(acesso.usuarios, id, {}).erro);
+      $('senha-usuario-dialog').close();
+      renderPerfil();
+      return;
+    }
+    if (!cred) {
+      notify(FALHA_GRAVAR_ACESSO);
+      return;
+    }
+    Object.assign(alvo, cred);
+    alvo.geracao += 1;
+    if (!salvarAcesso(acesso, `Senha de ${alvo.usuario} redefinida.`)) return;
+    $('senha-usuario-dialog').close();
+  }
+  function salvarPermissoes() {
+    // Lê as marcas antes de exigir(), que redesenha a aba com o que está gravado.
+    const marcadas = { gestor: [], operador: [] };
+    for (const c of $('permissoes-tabela').querySelectorAll(
+      'input[data-perfil][data-permissao]:checked',
+    ))
+      marcadas[c.dataset.perfil]?.push(c.dataset.permissao);
+    if (!exigir('gerenciar_usuarios')) return;
+    const v = validarPermissoes(marcadas);
+    if (!v.ok) {
+      notify(v.erro);
+      return;
+    }
+    const acesso = acessoAtual();
+    if (!acesso) return;
+    acesso.permissoes = v.permissoes;
+    if (salvarAcesso(acesso, 'Permissões salvas.')) render();
+  }
+  function ligarEventosPerfil() {
+    $('perfil-nome-form').addEventListener('submit', salvarNome);
+    $('perfil-senha-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      comTrava('perfil-senha-salvar', trocarSenha);
+    });
+    $('novo-usuario-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      comTrava('novo-usuario-criar', criarUsuario);
+    });
+    $('senha-usuario-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      comTrava('redef-salvar', redefinirSenha);
+    });
+    $('usuarios-tabela').addEventListener('change', (e) => {
+      const select = e.target.closest('[data-perfil-de]');
+      if (select) mudarPerfil(select);
+    });
+    $('usuarios-tabela').addEventListener('click', (e) => {
+      const ativo = e.target.closest('[data-alternar-ativo]');
+      const redef = e.target.closest('[data-redefinir-senha]');
+      if (ativo) alternarAtivo(Number(ativo.dataset.alternarAtivo));
+      if (redef) abrirRedefinirSenha(Number(redef.dataset.redefinirSenha));
+    });
+    $('permissoes-salvar').addEventListener('click', salvarPermissoes);
+  }
   function ligarEventosPainel() {
     document
       .querySelectorAll('.nav-link')
@@ -903,6 +1305,7 @@
     $('move-type').addEventListener('change', onMovementFieldChange);
     $('move-quantity').addEventListener('input', onMovementFieldChange);
     $('export-btn').addEventListener('click', exportCsv);
+    ligarEventosPerfil();
     // Mudança feita em outra aba: atualiza a tela e a prévia de saldo.
     window.addEventListener('storage', (e) => {
       if (e.key === null || e.key === KEY_ACESSO) {

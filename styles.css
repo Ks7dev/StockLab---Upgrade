@@ -45,3 +45,15 @@
 .muted-cell{color:var(--muted)}
 #page-title:focus{outline:none}
 @media(max-width:700px){.top-right{gap:10px}.pill.demo,.user-info{display:none}.login-card{padding:24px 18px}}
+/* Issue #30 - aba Perfil e acesso */
+.tab-content .panel+.panel{margin-top:20px}
+.perfil-grid{display:grid;align-items:start;grid-template-columns:1fr 1fr;gap:28px;padding:0 24px 24px}
+.perfil-grid h3{margin:0;font-size:14px}
+.perfil-form{padding:0 24px 20px}
+.form-actions{display:flex;justify-content:flex-end;gap:10px}
+.perm-table td,.perm-table th{text-align:center}
+.perm-table td:first-child,.perm-table th:first-child{text-align:left}
+.perm-table input[type="checkbox"]{width:18px;height:18px;accent-color:var(--violet)}
+.usuarios-acoes select{height:34px;border-radius:8px;border:1px solid #dfe4ec;background:#fff;padding:4px 8px;font:inherit;font-size:12px}
+@media(max-width:1050px){.perfil-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.perfil-grid{padding:0 16px 16px}.perfil-form{padding:0 16px 16px}}

@@ -1,51 +1,57 @@
-# Documentação do código — StockLab v1.4
+# Documentação do código — StockLab v1.5
 
-Versão documentada: StockLab v1.4 (app.js 65 linhas, index.html 54 linhas, styles.css minificado)
+Versão documentada: StockLab v1.5, branch develop no commit 9f2fa7c (app.js 1575 linhas, regras.js 836, index.html 210, styles.css 59). As referências app.js Lnnn, regras.js Lnnn e index.html Lnnn são desse commit; referências da v1.4 vêm marcadas com "(v1.4)".
 
-O StockLab é um sistema fictício de controle de estoque para um comércio de bairro (`index.html` L46), feito só com HTML, CSS e JavaScript puros: sem backend, sem etapa de build e sem dependências externas. Os dados ficam apenas no navegador (`app.js` L4, L27–L29). Esta documentação descreve o que o código faz **hoje**, na v1.4, inclusive os defeitos; a lista completa está em [regras-de-negocio.md](regras-de-negocio.md).
+O StockLab é um sistema fictício de controle de estoque para um comércio de bairro (`comércio de bairro` em `index.html` L79), feito só com HTML, CSS e JavaScript puros: sem backend, sem etapa de build e sem dependências externas em tempo de execução. Os dados ficam apenas no navegador, e o acesso é por login local com perfis (ver [acesso-e-perfis.md](acesso-e-perfis.md)). Esta documentação descreve o que o código faz **hoje**, na branch develop, inclusive os defeitos que restam; a lista completa está em [regras-de-negocio.md](regras-de-negocio.md).
 
 ## Índice
 
 | Arquivo | Conteúdo |
 |---|---|
 | [README.md](README.md) | Esta visão geral: como executar, mapa dos arquivos, arquitetura, glossário e resumo de defeitos. |
+| [Acesso e perfis](acesso-e-perfis.md) | Login, primeiro acesso, PBKDF2, sessão por aba, perfis, permissões e a aba Perfil e acesso. |
 | [app.js — referência](app-js.md) | Funções, estado, persistência e eventos do `app.js`, com linhas. |
-| [Modelo de dados](modelo-de-dados.md) | Estruturas `products` e `movements`, chave do `localStorage` e dados de demonstração. |
+| [Modelo de dados](modelo-de-dados.md) | Estruturas `products`, `movements` e do acesso, chaves de armazenamento e dados de demonstração. |
 | [Interface HTML](interface-html.md) | Estrutura do `index.html`: seções, ids, formulários e diálogos. |
 | [CSS](css.md) | Variáveis, componentes, breakpoints e estados do `styles.css` (citado por seletor). |
-| [Casos de uso](casos-de-uso.md) | Atores e casos de uso UC-01 a UC-12 com diagramas. |
-| [Regras de negócio](regras-de-negocio.md) | Regras R01 a R29 como implementadas e defeitos D1 a D14. |
+| [Casos de uso](casos-de-uso.md) | Atores e casos de uso UC-01 a UC-19 com diagramas. |
+| [Regras de negócio](regras-de-negocio.md) | Regras R01 a R36 como implementadas e defeitos D1 a D14. |
 
 ## Como abrir e executar
 
 1. Extraia a pasta do projeto e abra `index.html` no Google Chrome ou Microsoft Edge (LEIA-ME.txt, passos 1 e 2).
 2. Se o navegador restringir o armazenamento local para arquivos abertos via `file://`, use a extensão Live Server do VS Code ou um servidor HTTP simples, por exemplo `python3 -m http.server` na pasta do projeto e acesso a `http://localhost:8000` (LEIA-ME.txt, seção AMBIENTE).
-3. Não é preciso instalar Node, banco de dados ou Docker.
+3. Não é preciso instalar Node, banco de dados ou Docker para usar o sistema.
+4. **Primeiro acesso:** na primeira abertura, a tela de entrada pede o nome e a senha do administrador (o usuário é sempre `admin`). Depois disso, a tela pede usuário e senha (ver [acesso-e-perfis.md](acesso-e-perfis.md)). O login depende da Web Crypto: use Chrome ou Edge, abrindo o arquivo ou por `http://localhost`.
 
-Para voltar ao estado inicial: botão **Restaurar dados** (`index.html` L27, UC-10; pede confirmação em `app.js` L63) ou apagar a chave `stocklab.demo.v15` em DevTools > Application > Local Storage (v1.5, issue #5: se a chave `stocklab.demo.v14` ainda existir, os dados dela são migrados de novo na próxima carga; para voltar aos dados de exemplo, use o botão). Na v1.4 a chave era `stocklab.demo.v14`.
+Para voltar ao estado inicial dos dados de estoque: botão **Restaurar dados** (UC-10), que exige a permissão `restaurar` (só o Administrador, por padrão) e pede confirmação; ele grava só `stocklab.demo.v15` e não apaga usuários. Também é possível apagar a chave `stocklab.demo.v15` em DevTools > Application > Local Storage (se a chave `stocklab.demo.v14` ainda existir, os dados dela são migrados de novo na próxima carga; para voltar aos dados de exemplo, use o botão). Apagar a chave `stocklab.acesso.v15` volta ao primeiro acesso: os usuários são perdidos e os produtos são mantidos.
 
 ## Mapa dos arquivos
 
 | Arquivo | Tamanho | Papel |
 |---|---|---|
-| `index.html` | 54 linhas | Estrutura da interface: 38 ids, 2 elementos `<dialog>` (`index.html` L51, L52), 4 seções de aba (L29, L39, L45, L46). Carrega `styles.css` (L8) e `app.js` (L9). |
-| `styles.css` | 1 linha minificada, cerca de 9,6 KB | Aparência: 12 variáveis em `:root`, 2 breakpoints (`@media(max-width:1050px)` e `@media(max-width:700px)`). |
-| `app.js` | 65 linhas | Regras da aplicação e armazenamento local. IIFE com `'use strict'` (L2–L3, L65); nada é exposto em `window`. |
-| `LEIA-ME.txt` | texto | Instruções de execução e contexto do projeto. |
+| `index.html` | 210 linhas | Estrutura da interface: 118 ids, 4 elementos `<dialog>`, 5 seções de aba, a tela de entrada e a aba Perfil. Carrega `styles.css` por `href="styles.css"` (`index.html` L8), `regras.js` por `src="regras.js"` (`index.html` L9) e `app.js` por `src="app.js"` (`index.html` L10). |
+| `styles.css` | 59 linhas, cerca de 14 KB | Aparência: 15 variáveis CSS, 2 breakpoints (`@media(max-width:1050px)` e `@media(max-width:700px)`). |
+| `regras.js` | 836 linhas | Regras de negócio puras, sem DOM; 31 exports (24 funções e 7 constantes). É um UMD: `window.StockLabRegras` no navegador e `module.exports` no Node. |
+| `app.js` | 1575 linhas | Interface, armazenamento e acesso. IIFE com `'use strict'` que lê `window.StockLabRegras` e não expõe nada. |
+| `test/` | pastas `unit` e `e2e` | Testes automatizados (`npm test`). |
+| `LEIA-ME.txt` | texto | Instruções de execução, acesso e contexto do projeto. |
 | `CHANGELOG.md` | Markdown | Mudanças por versão (a partir da v1.5). |
+| `package.json` | JSON | Scripts de teste e formatação. |
 | `Roteiro_Alunos_StockLab.pdf` | PDF | Orientações da atividade; não é documentado aqui. |
 
 ## Arquitetura
 
-O sistema tem três camadas:
+O sistema tem quatro camadas:
 
+- **Entrada e acesso:** tela de login ou de primeiro acesso, sessão por aba e verificação de permissões (`mostrarEntrada`, `exigir`; ver [acesso-e-perfis.md](acesso-e-perfis.md)).
 - **Apresentação:** `index.html` (estrutura) e `styles.css` (aparência).
-- **Lógica:** `app.js`, com o estado único `data` em memória (L26), funções de renderização e tratadores de eventos.
-- **Armazenamento:** `localStorage` do navegador, na chave `stocklab.demo.v15` (v1.5, issue #5; na v1.4: `stocklab.demo.v14`, L4). A v14 é só lida, uma vez, para migrar.
+- **Lógica:** `app.js` (eventos, telas, armazenamento) e `regras.js` (regras puras: movimentação, preço, situação do estoque, validação de usuários e permissões). O `app.js` confere no início que as 23 funções de `NECESSARIAS` (`app.js` L4–L28) existem em `window.StockLabRegras`; se faltar `regras.js`, mostra um aviso `.load-error` (`app.js` L30–L37) em vez de quebrar em silêncio.
+- **Armazenamento:** `localStorage` (`stocklab.demo.v15` para o estoque e `stocklab.acesso.v15` para usuários e permissões, mais as cópias `.corrompido`) e `sessionStorage` por aba (sessão, tentativas de login e aviso de uso único).
 
-O script é carregado com `<script defer src="app.js">` (`index.html` L9), portanto executa depois de o HTML ser analisado.
+Os scripts são carregados com `defer` (`regras.js` primeiro, depois `app.js`), portanto executam depois de o HTML ser analisado.
 
-O padrão é de estado único mutável: toda alteração segue a sequência "validar, mutar `data`, `persist()` (L29), `render()` (L35–L45) e `notify()` (L32)". O `render()` redesenha as áreas dinâmicas por `innerHTML`, sem virtual DOM. Os eventos são ligados uma única vez (L55–L63); a tabela de produtos usa delegação de eventos em `#product-table` (L59). Valores de usuário inseridos em HTML passam por `escape` (L25).
+O padrão das ações é: **exigir a permissão (relendo a sessão), sincronizar com o armazenamento, validar, mutar `data`, `persist()`, `render()` e `notify()`**. O `render()` chama `desenharPainel` dentro de `comProtecao` (`app.js` L572), que registra o erro no console e mostra um aviso em vez de deixar a tela pela metade. O `render()` redesenha as áreas dinâmicas por `innerHTML`, sem virtual DOM. Valores de usuário inseridos em HTML passam por `escape` (`app.js` L222). Só o trecho de criptografia é assíncrono.
 
 ### Diagrama 1 — Componentes
 
@@ -54,89 +60,110 @@ flowchart LR
     USR["Usuário"]
     HTML["index.html"]
     CSS["styles.css"]
+    RG["regras.js (StockLabRegras)"]
     JS["app.js"]
-    LS["localStorage stocklab.demo.v15 (v1.4: v14)"]
+    LS["localStorage: stocklab.demo.v15 e stocklab.acesso.v15"]
+    SS["sessionStorage: sessão, tentativas e aviso"]
+    CR["Web Crypto (PBKDF2)"]
     USR -->|"clica e digita"| HTML
     HTML -->|"eventos"| JS
     JS -->|"innerHTML e textContent"| HTML
     CSS -->|"estiliza"| HTML
+    JS -->|"chama regras puras"| RG
     JS <-->|"getItem / setItem"| LS
+    JS <-->|"getItem / setItem"| SS
+    JS -->|"deriveBits"| CR
 ```
 
 ### Diagrama 2 — Inicialização
 
-A carga ocorre em `app.js` L27–L28; os listeners em L55–L63; a primeira renderização em L64. A aba Visão geral já está visível pelo HTML, pois `#tab-inicio` não tem a classe `hidden` (`index.html` L29).
+Os scripts rodam depois do HTML. O `app.js` confere `NECESSARIAS` (`app.js` L4–L28) e a guarda `regras` (`app.js` L29); depois define as funções e liga os listeners da tela de entrada (`$('login-form')` e `$('primeiro-acesso-form')`, `app.js` L1570–L1571). A última etapa decide entre painel e entrada: `const inicial = sessaoValida()` (`app.js` L1572), `iniciarPainel(inicial, false)` (`app.js` L1573) ou `mostrarEntrada()` (`app.js` L1574). Os dados do estoque **só** são carregados depois do login (`let data = null`, `app.js` L286): `iniciarPainel` (`app.js` L1345) chama `carregar` (`app.js` L1351) na primeira vez.
 
 ```mermaid
 flowchart TD
-    A["Início do script (L27)"] --> B["Ler localStorage e fazer JSON.parse"]
-    B --> C{"products e movements existem?"}
-    C -->|"sim"| D["data = dados salvos"]
-    C -->|"não"| E["data = initialData()"]
-    B -->|"erro (L28)"| E
-    D --> F["Registrar listeners (L55 a L63)"]
-    E --> F
-    F --> G["render() (L64)"]
-    G --> H["Aba Visão geral visível (tab-inicio sem hidden)"]
+    A["Início do script"] --> B{"regras.js carregou (NECESSARIAS)"}
+    B -->|"não"| X["Aviso load-error e fim"]
+    B -->|"sim"| C["Listeners de entrada (L1570 e L1571)"]
+    C --> D{"sessaoValida (L1572)"}
+    D -->|"sim"| P["iniciarPainel(s, false)"]
+    D -->|"não"| E["mostrarEntrada"]
+    E --> F["Login ou primeiro acesso"]
+    F --> P
+    P --> G["carregar, ligarEventosPainel e aplicarCarga (só na primeira vez)"]
+    G --> H["aplicarPermissoes e render"]
 ```
 
 ### Diagrama 3 — Ciclo de uma ação
 
-Padrão seguido por `saveProduct` (L50), `removeProduct` (L51), `saveMovement` (L53) e pelo botão de restaurar (L63). `removeProduct` não tem etapa de validação.
+Padrão seguido por `saveProduct` (`app.js` L674), `confirmRemoveProduct` (`app.js` L781), `saveMovement` (`app.js` L850) e pelo botão de restaurar (`reset-btn`, `app.js` L1310). `removeProduct` (`app.js` L753) só abre a confirmação.
 
 ```mermaid
 flowchart LR
-    EV["Evento"] --> HD["Handler"]
-    HD --> VL{"Valida"}
-    VL -->|"falha"| NF["notify() e retorna"]
+    EV["Evento"] --> EX{"exigir permissão (relê a sessão)"}
+    EX -->|"não"| NF["notify(semPermissao) e retorna"]
+    EX -->|"sim"| SY["syncFromStorage"]
+    SY --> VL{"Valida"}
+    VL -->|"falha"| ER["Erro no campo ou notify, e retorna"]
     VL -->|"ok"| MT["Muta data"]
     MT --> PS["persist()"]
     PS --> RD["render()"]
     RD --> NT["notify()"]
 ```
 
+Na prática a ordem entre `syncFromStorage` e a validação varia: `saveProduct` valida os campos antes de sincronizar; `saveMovement` sincroniza antes de validar.
+
 > [!NOTE]
 > **Comportamento atual**
-> `app.js` L64: a carga chama `render()`, mas não `persist()`. Os dados de demonstração só são gravados no `localStorage` após a primeira ação que chame `persist()` (L50, L51, L53, L63).
+> A carga dos dados (`carregar`) não grava, exceto a migração da v1.4 e a cópia `.corrompido`. Os dados de demonstração só são gravados no `localStorage` após a primeira ação que chame `persist()`. `saveProduct` (`app.js` L674) e `confirmRemoveProduct` (`app.js` L781) conferem o retorno de `persist()` antes do toast de sucesso; `saveMovement` (`persist()` em `app.js` L875) e o reset (`persist()` em `app.js` L1318) ainda mostram o toast de sucesso depois de uma gravação que falhou (ver R04).
 
 ## Glossário
 
 | Termo | Significado no código |
 |---|---|
-| Produto | Item do catálogo com `id`, `name`, `sku`, `category`, `price` e `stock` (`app.js` L7–L14, L50). |
-| SKU | Código do produto, texto de até 20 caracteres pelo HTML (`index.html` L51); a unicidade não é verificada (D8). |
-| Movimentação | Registro de `entrada` ou `saida` com produto, quantidade, observação e data (`app.js` L17–L19, L53). Desde a v1.5 (issue #5) guarda o `produtoId`, e não o nome do produto. |
-| Entrada / saída | Valores do select `#move-type` (`index.html` L52). |
-| Alerta | Produto com estoque menor que 5, incluindo os zerados (`app.js` L39, L40); alimenta o card "Produtos com alerta" e a lista "Estoque em atenção". |
-| Situação | Rótulo do produto na tabela: Sem estoque (0), Estoque baixo (menor que 5) ou Disponível (`app.js` L34). |
-| Toast | Aviso flutuante no canto inferior direito (`#toast`, `index.html` L28), exibido por `notify` por 3500 ms (`app.js` L32). |
-| Aba | Cada uma das 4 seções: Visão geral, Produtos, Movimentações e Sobre o sistema; alternadas por `tab()` (`app.js` L33). |
+| Produto | Item do catálogo com `id`, `name`, `sku`, `category`, `price` e `stock`; os de demonstração estão em `initialData` (`app.js` L122). |
+| SKU | Código do produto, texto de até 20 caracteres pelo HTML (`input-sku` em `index.html` L134). Na develop a unicidade não é verificada (D8); o cartão 21 (PR #43) passa a recusar SKU repetido. |
+| Movimentação | Registro de `entrada` ou `saida` com `produtoId`, quantidade, observação e data, criado por `saveMovement` (`app.js` L850; `produtoId: p.id`, `app.js` L868). |
+| Entrada / saída | Valores do select `#move-type` (`move-type` em `index.html` L158). |
+| Alerta | Produto com estoque menor que `LIMITE_ESTOQUE_BAIXO` (`regras.js` L390, valor 5), incluindo os zerados (`produtosEmAlerta`, `regras.js` L405); alimenta o card "Produtos com alerta" e a lista "Estoque em atenção". |
+| Situação | Rótulo do produto na tabela: Sem estoque (0), Estoque baixo (menor que 5) ou Disponível, devolvido por `situacaoDoEstoque` (`regras.js` L397). |
+| Toast | Aviso flutuante no canto inferior direito (`toast` em `index.html` L61), exibido por `notify` (`app.js` L481) por 3500 ms. |
+| Aba | Cada uma das 5 seções: Visão geral, Produtos, Movimentações, Sobre o sistema e Perfil e acesso; alternadas por `tab` (`app.js` L515) a partir de `TITULOS_ABAS` (`app.js` L488–L514). |
+| Usuário | Conta de acesso com `usuario`, `nome`, `perfil`, `ativo`, `geracao` e a credencial (`salt`, `hash`, `iteracoes`); formato em `USUARIO_FORMATO` (`regras.js` L527). |
+| Perfil | Um de `PERFIS` (`regras.js` L491): administrador, gestor ou operador. |
+| Permissão | Um de `PERMISSOES` (`regras.js` L497); o perfil define quais o usuário tem (`permissoesDoPerfil`, `regras.js` L637). |
+| Sessão | `{usuarioId, geracao}` no `sessionStorage` da aba (`KEY_SESSAO`, `app.js` L91), relida por `sessaoValida` (`app.js` L406). |
+| Geração | Contador do usuário que sobe quando a senha é trocada ou redefinida; derruba as outras sessões dele (`trocarSenha`, `app.js` L1000). |
 
 ## Resumo de defeitos conhecidos
 
-Os seis primeiros defeitos catalogados, mais D10 (corrigido junto com D5), são os seguintes. Lista completa D1 a D14 em [regras-de-negocio.md](regras-de-negocio.md).
+Situação dos 14 defeitos catalogados na develop. Lista completa D1 a D14 em [regras-de-negocio.md](regras-de-negocio.md). Corrigidos: D1 a D6, D10 e D11; parcial: D7; abertos: D8 (o cartão 21, PR #43, o corrige), D9, D12, D13 e D14.
 
-| ID | Título | Linha | Plano v1.5 |
+| ID | Título | Situação na develop | Linha atual |
 |---|---|---|---|
-| D1 | Saída não reduz o estoque | `app.js` L53 | cartão #1 |
-| D2 | Edição não grava o preço (**corrigido na v1.5**) | `app.js` L50 (v1.4) | cartão #3 |
-| D3 | "Valor em estoque" soma só os preços unitários (**corrigido na v1.5**) | `app.js` L38 (v1.4) | cartão #2 |
-| D4 | Exclusão de produto sem confirmação (**corrigido na v1.5**, issue #4) | `app.js` L51, L59 (v1.4) | cartão #4 |
-| D5 | Movimentação referencia o produto pelo nome (**corrigido na v1.5**) | `app.js` L53, L51 (v1.4) | cartão #5 |
-| D6 | "Produto atualizado." exibido mesmo se o id não for encontrado (**corrigido na v1.5**) | `app.js` L50 (v1.4) | cartão #3 (citado) |
-| D10 | IDs por `max+1` podem ser reutilizados (**corrigido na v1.5**, issue #5, junto com D5) | `app.js` L50, L53 (v1.4) | cartão #5 (junto com D5) |
-
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D1: Saída não reduz o estoque**
-> `app.js` L53: `if(type==='entrada')p.stock+=quantity;` — não existe ramo para `saida`.
-> Efeito: a movimentação de saída é gravada no histórico e a mensagem de sucesso aparece, mas o saldo do produto permanece igual. A validação de estoque insuficiente na saída (L53) existe, porém não tem efeito prático. Tratado no plano v1.5, cartão #1.
+| D1 | Saída não reduz o estoque | Corrigido (issue #1) | `aplicarMovimentacao` (`regras.js` L21), `saveMovement` (`app.js` L850) |
+| D2 | Edição não grava o preço | Corrigido (issue #3) | `validarPreco` (`regras.js` L113), `saveProduct` (`app.js` L674) |
+| D3 | "Valor em estoque" soma só os preços unitários | Corrigido (issue #2) | `calcularValorEmEstoque` (`regras.js` L87), `desenharPainel` (`app.js` L548) |
+| D4 | Exclusão de produto sem confirmação | Corrigido (issue #4) | `removeProduct` (`app.js` L753), `confirmRemoveProduct` (`app.js` L781) |
+| D5 | Movimentação referencia o produto pelo nome | Corrigido (issue #5) | `produtoDaMovimentacao` (`regras.js` L361), `saveMovement` (`app.js` L850) |
+| D6 | "Produto atualizado." mesmo se o id não for encontrado | Corrigido (issue #3) | `saveProduct` (`app.js` L674) |
+| D7 | Rótulos divergentes entre painel e histórico | Parcial (issue #29): o tipo inválido não entra mais, mas movimentação sem `type` ainda diverge | `linhaMovimentoPainel` (`app.js` L532, linha L534), `linhaMovimentoTabela` (`app.js` L541, linha L546) |
+| D8 | SKU duplicado permitido | Aberto na develop; o cartão 21 (PR #43) o corrige | `saveProduct` (`app.js` L674) |
+| D9 | Busca sensível a maiúsculas e acentos | Aberto | `filtrarProdutos` (`regras.js` L436) |
+| D10 | IDs por `max+1` podem ser reutilizados | Corrigido (issue #5, junto com D5) | `saveProduct` (`app.js` L674), `validarDadosV15` (`regras.js` L306) |
+| D11 | `tab()` com nome inexistente lança `TypeError` | Corrigido (issue #29) | `tab` (`app.js` L515, guarda na L517) |
+| D12 | CSV exporta preço bruto com ponto decimal | Aberto | `montarCsvProdutos` (`regras.js` L453), `exportCsv` (`app.js` L880) |
+| D13 | Dados de demonstração inconsistentes | Aberto (informativo) | `initialData` (`app.js` L122) |
+| D14 | Foco da busca sem indicador e variáveis CSS sem uso | Aberto | `styles.css`, seletor `.searchbox input`; sem uso: `--purple`, `--white` e `--green` |
 
 ## Atores
 
-O código não possui autenticação, perfis nem verificação de permissão. **Operador** e **Gestor** são papéis apenas conceituais, sugeridos pelo texto "Público: Operadores e gestores" (`index.html` L46); qualquer pessoa que abra a página executa qualquer caso de uso. O navegador (`localStorage`) é o ator secundário (`app.js` L27, L29, L63). Detalhes em [casos-de-uso.md](casos-de-uso.md).
+**Administrador**, **Gestor** e **Operador** são perfis reais: o usuário entra com usuário e senha e o perfil define as permissões (`PERFIS`, `regras.js` L491). O Administrador tem todas as permissões, fixas; Gestor e Operador têm permissões padrão que o Administrador pode mudar. Há ainda o **Navegador** (`localStorage` e `sessionStorage`) como ator secundário. Detalhes em [casos-de-uso.md](casos-de-uso.md) e em [acesso-e-perfis.md](acesso-e-perfis.md).
+
+> [!WARNING]
+> Sem servidor, o login é um controle de uso, não uma proteção forte: quem usa as ferramentas do navegador pode alterar o acesso ou forjar a sessão (ver [acesso-e-perfis.md](acesso-e-perfis.md), seção 12).
 
 ## Limites desta documentação
 
 - Não cobre o PDF `Roteiro_Alunos_StockLab.pdf`.
-- O CSS é citado por seletor, pois `styles.css` é um arquivo de uma linha só.
-- Nenhum código foi executado para produzir este material; valores numéricos (por exemplo o total de 61 unidades e o valor exibido de R$ 4.382,10 na v1.4 nos dados de demonstração; na v1.5 o card mostra R$ 25.072,00) foram calculados à mão a partir de `initialData` (`app.js` L5–L21).
+- O CSS é citado por seletor e, quando útil, por linha (`styles.css`, 59 linhas).
+- Os números (linhas, contagens de ids, variáveis e funções) foram conferidos por comando no commit 9f2fa7c. Os valores da demonstração (8 produtos, 61 unidades, R$ 25.072,00 e 4 produtos em alerta) foram calculados a partir de `initialData` (`app.js` L122).

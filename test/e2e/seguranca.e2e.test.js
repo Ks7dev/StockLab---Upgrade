@@ -32,6 +32,7 @@ test('S1 duas abas: a segunda saída (saldo já consumido pela outra aba) é rec
     const errosB = [];
     abaB.on('pageerror', (e) => errosB.push(e));
     await abaB.goto(h.URL_APP);
+    await h.entrar(abaB);
 
     await preparaSaida(abaA, 3);
     await preparaSaida(abaB, 3);

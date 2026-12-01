@@ -360,6 +360,321 @@
     };
   }
 
+  // ---- Issue #30: usuários, perfis e permissões (login local, sem servidor) ----
+
+  const PERFIS = Object.freeze(['administrador', 'gestor', 'operador']);
+  const ROTULOS_PERFIL = Object.freeze({
+    administrador: 'Administrador',
+    gestor: 'Gestor',
+    operador: 'Operador',
+  });
+  const PERMISSOES = Object.freeze([
+    'movimentar',
+    'produto_editar',
+    'produto_excluir',
+    'exportar',
+    'restaurar',
+    'gerenciar_usuarios',
+  ]);
+  // gerenciar_usuarios é exclusiva e fixa do Administrador: não entra na matriz
+  // (um Gestor que gerenciasse usuários poderia se promover a admin).
+  const PERMISSOES_CONFIGURAVEIS = Object.freeze(
+    PERMISSOES.filter((p) => p !== 'gerenciar_usuarios'),
+  );
+  const ROTULOS_PERMISSAO = Object.freeze({
+    movimentar: 'Registrar movimentação',
+    produto_editar: 'Cadastrar e editar produtos',
+    produto_excluir: 'Excluir produtos',
+    exportar: 'Exportar CSV',
+    restaurar: 'Restaurar dados',
+    gerenciar_usuarios: 'Gerenciar usuários e permissões',
+  });
+  const PERMISSOES_PADRAO = Object.freeze({
+    gestor: Object.freeze([
+      'movimentar',
+      'produto_editar',
+      'produto_excluir',
+      'exportar',
+    ]),
+    operador: Object.freeze(['movimentar']),
+  });
+  const USUARIO_FORMATO = /^[a-z0-9._-]{3,32}$/;
+  const ERRO_USUARIO =
+    'O usuário deve ter de 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.';
+  const NOME_MAXIMO = 60;
+  const SENHA_MINIMO = 8;
+  const SENHA_MAXIMO = 128;
+  const ITERACOES_MINIMO = 100000;
+  const ITERACOES_MAXIMO = 5000000;
+  const HEX_32 = /^[0-9a-f]{32}$/;
+  const HEX_64 = /^[0-9a-f]{64}$/;
+  const ehTexto = (x) => typeof x === 'string';
+  const tamanho = (s) => [...s].length; // pontos de código (emoji conta 1)
+  // eslint-disable-next-line no-control-regex
+  const CONTROLE = /[\u0000-\u001f\u007f]/;
+  const temProp = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  /** Usuário como é gravado e comparado: sem espaços nas pontas e em minúsculas. */
+  function normalizarUsuario(usuario) {
+    return ehTexto(usuario) ? usuario.trim().toLowerCase() : '';
+  }
+
+  /**
+   * Nome de exibição: 1 a 60 caracteres depois do trim, sem caracteres de controle.
+   * @returns {{ok: true, nome: string} | {ok: false, campo: 'nome', erro: string}}
+   */
+  function validarNomeExibicao(nome) {
+    const n = ehTexto(nome) ? nome.trim() : '';
+    if (!n)
+      return { ok: false, campo: 'nome', erro: 'Informe o nome de exibição.' };
+    if (tamanho(n) > NOME_MAXIMO)
+      return {
+        ok: false,
+        campo: 'nome',
+        erro: 'O nome pode ter no máximo 60 caracteres.',
+      };
+    if (CONTROLE.test(n))
+      return {
+        ok: false,
+        campo: 'nome',
+        erro: 'O nome não pode ter caracteres de controle.',
+      };
+    return { ok: true, nome: n };
+  }
+
+  /**
+   * Novo usuário. Ordem: usuario (formato, depois unicidade sem diferenciar
+   * maiúsculas), nome, perfil.
+   * @param {{usuario: *, nome: *, perfil: *}} dados
+   * @param {Array<{usuario: string}>} usuarios Usuários já cadastrados.
+   * @returns {{ok: true, usuario: string, nome: string, perfil: string} | {ok: false, campo: string, erro: string}}
+   */
+  function validarNovoUsuario(dados, usuarios) {
+    const d = ehObjeto(dados) ? dados : {};
+    const usuario = normalizarUsuario(d.usuario);
+    if (!USUARIO_FORMATO.test(usuario))
+      return { ok: false, campo: 'usuario', erro: ERRO_USUARIO };
+    const lista = Array.isArray(usuarios) ? usuarios : [];
+    if (
+      lista.some((u) => ehObjeto(u) && normalizarUsuario(u.usuario) === usuario)
+    )
+      return { ok: false, campo: 'usuario', erro: 'Este usuário já existe.' };
+    const nome = validarNomeExibicao(d.nome);
+    if (!nome.ok) return nome;
+    if (!PERFIS.includes(d.perfil))
+      return {
+        ok: false,
+        campo: 'perfil',
+        erro: 'Selecione um perfil válido.',
+      };
+    return { ok: true, usuario, nome: nome.nome, perfil: d.perfil };
+  }
+
+  /**
+   * Senha nova: 8 a 128 caracteres (pontos de código), não só espaços, e
+   * confirmação idêntica. A senha não sofre trim.
+   * @returns {{ok: true} | {ok: false, campo: 'senha'|'confirmacao', erro: string}}
+   */
+  function validarSenha(senha, confirmacao) {
+    if (!ehTexto(senha) || tamanho(senha) < SENHA_MINIMO)
+      return {
+        ok: false,
+        campo: 'senha',
+        erro: 'A senha precisa ter pelo menos 8 caracteres.',
+      };
+    if (tamanho(senha) > SENHA_MAXIMO)
+      return {
+        ok: false,
+        campo: 'senha',
+        erro: 'A senha pode ter no máximo 128 caracteres.',
+      };
+    if (!senha.trim())
+      return {
+        ok: false,
+        campo: 'senha',
+        erro: 'A senha não pode ter só espaços.',
+      };
+    if (confirmacao !== senha)
+      return {
+        ok: false,
+        campo: 'confirmacao',
+        erro: 'A confirmação não confere com a senha.',
+      };
+    return { ok: true };
+  }
+
+  /**
+   * Permissões efetivas de um perfil, na ordem de PERMISSOES. Administrador:
+   * todas (fixas). Gestor/Operador: as da configuração que forem configuráveis.
+   * Configuração ausente ou inválida, ou perfil desconhecido: [] (falha fechada).
+   * @returns {string[]} Array novo.
+   */
+  function permissoesDoPerfil(perfil, permissoes) {
+    if (perfil === 'administrador') return [...PERMISSOES];
+    if (perfil !== 'gestor' && perfil !== 'operador') return [];
+    const lista =
+      ehObjeto(permissoes) && Array.isArray(permissoes[perfil])
+        ? permissoes[perfil]
+        : [];
+    return PERMISSOES_CONFIGURAVEIS.filter((p) => lista.includes(p));
+  }
+
+  /** true só para usuário ativo (ativo === true) cujo perfil tem a permissão. */
+  function temPermissao(usuario, permissao, permissoes) {
+    if (!ehObjeto(usuario) || usuario.ativo !== true) return false;
+    return permissoesDoPerfil(usuario.perfil, permissoes).includes(permissao);
+  }
+
+  /**
+   * Mudança de perfil e/ou situação de um usuário, simulada sobre a lista
+   * recebida (que o app relê do armazenamento). Nunca deixa a lista sem
+   * administrador ativo. Não altera a entrada.
+   * @param {Array} usuarios
+   * @param {number} id
+   * @param {{perfil?: string, ativo?: boolean}} mudanca
+   * @returns {{ok: true, usuario: object} | {ok: false, campo: string, erro: string}}
+   */
+  function validarAlteracaoUsuario(usuarios, id, mudanca) {
+    const lista = Array.isArray(usuarios) ? usuarios.filter(ehObjeto) : [];
+    const alvo = lista.find((u) => u.id === id);
+    if (!alvo)
+      return {
+        ok: false,
+        campo: 'usuario',
+        erro: 'Usuário não encontrado; ele pode ter sido alterado em outra aba. Nenhuma alteração foi salva.',
+      };
+    const m = ehObjeto(mudanca) ? mudanca : {};
+    const mudaPerfil = temProp(m, 'perfil');
+    const mudaAtivo = temProp(m, 'ativo');
+    if (mudaPerfil && !PERFIS.includes(m.perfil))
+      return {
+        ok: false,
+        campo: 'perfil',
+        erro: 'Selecione um perfil válido.',
+      };
+    if (mudaAtivo && typeof m.ativo !== 'boolean')
+      return { ok: false, campo: 'ativo', erro: 'Situação inválida.' };
+    const novo = { ...alvo };
+    if (mudaPerfil) novo.perfil = m.perfil;
+    if (mudaAtivo) novo.ativo = m.ativo;
+    const adminsAtivos = lista
+      .map((u) => (u === alvo ? novo : u))
+      .filter((u) => u.perfil === 'administrador' && u.ativo === true).length;
+    if (adminsAtivos === 0)
+      return {
+        ok: false,
+        campo: mudaAtivo && m.ativo === false ? 'ativo' : 'perfil',
+        erro: 'É preciso manter pelo menos um administrador ativo.',
+      };
+    return { ok: true, usuario: novo };
+  }
+
+  /**
+   * Configuração de permissões {gestor: [], operador: []}: só ids configuráveis.
+   * Devolve listas novas em ordem canônica e sem repetição; chaves extras são ignoradas.
+   * @returns {{ok: true, permissoes: {gestor: string[], operador: string[]}} | {ok: false, erro: string}}
+   */
+  function validarPermissoes(permissoes) {
+    const erro = { ok: false, erro: 'Permissões inválidas.' };
+    if (!ehObjeto(permissoes)) return erro;
+    const saida = {};
+    for (const perfil of ['gestor', 'operador']) {
+      const lista = permissoes[perfil];
+      if (
+        !Array.isArray(lista) ||
+        lista.some((p) => !PERMISSOES_CONFIGURAVEIS.includes(p))
+      )
+        return erro;
+      saida[perfil] = PERMISSOES_CONFIGURAVEIS.filter((p) => lista.includes(p));
+    }
+    return { ok: true, permissoes: saida };
+  }
+
+  function usuarioGravadoValido(u) {
+    return (
+      ehObjeto(u) &&
+      ehId(u.id) &&
+      ehTexto(u.usuario) &&
+      USUARIO_FORMATO.test(u.usuario) &&
+      validarNomeExibicao(u.nome).nome === u.nome &&
+      PERFIS.includes(u.perfil) &&
+      typeof u.ativo === 'boolean' &&
+      Number.isSafeInteger(u.geracao) &&
+      u.geracao >= 0 &&
+      ehTexto(u.salt) &&
+      HEX_32.test(u.salt) &&
+      ehTexto(u.hash) &&
+      HEX_64.test(u.hash) &&
+      Number.isSafeInteger(u.iteracoes) &&
+      u.iteracoes >= ITERACOES_MINIMO &&
+      u.iteracoes <= ITERACOES_MAXIMO
+    );
+  }
+
+  /**
+   * Valida o conteúdo da chave stocklab.acesso.v15 (já com JSON.parse).
+   * Exige versao 1, pelo menos 1 usuário, ids e usuários únicos, campos no
+   * formato e pelo menos 1 administrador ativo. Devolve cópia só com os campos
+   * conhecidos e proximoIdUsuario = max(gravado válido ou 1, maior id + 1).
+   * @returns {{ok: true, dados: object} | {ok: false, erro: string}}
+   */
+  function validarDadosAcesso(dados) {
+    if (!ehObjeto(dados) || dados.versao !== 1)
+      return {
+        ok: false,
+        erro: 'Dados de acesso ausentes ou fora do formato.',
+      };
+    const lista = dados.usuarios;
+    const erroLista = { ok: false, erro: 'Lista de usuários inválida.' };
+    if (!Array.isArray(lista) || lista.length === 0) return erroLista;
+    const ids = new Set();
+    const nomes = new Set();
+    for (const u of lista) {
+      if (!usuarioGravadoValido(u) || ids.has(u.id) || nomes.has(u.usuario))
+        return erroLista;
+      ids.add(u.id);
+      nomes.add(u.usuario);
+    }
+    if (!lista.some((u) => u.perfil === 'administrador' && u.ativo === true))
+      return { ok: false, erro: 'Nenhum administrador ativo.' };
+    const p = validarPermissoes(dados.permissoes);
+    if (!p.ok) return p;
+    const usuarios = lista.map((u) => ({
+      id: u.id,
+      usuario: u.usuario,
+      nome: u.nome,
+      perfil: u.perfil,
+      ativo: u.ativo,
+      geracao: u.geracao,
+      salt: u.salt,
+      hash: u.hash,
+      iteracoes: u.iteracoes,
+    }));
+    const contador =
+      Number.isSafeInteger(dados.proximoIdUsuario) &&
+      dados.proximoIdUsuario >= 1
+        ? dados.proximoIdUsuario
+        : 1;
+    return {
+      ok: true,
+      dados: {
+        versao: 1,
+        usuarios,
+        permissoes: p.permissoes,
+        proximoIdUsuario: Math.max(contador, maiorId(usuarios, 'id') + 1),
+      },
+    };
+  }
+
+  /**
+   * Espera, em ms, antes da próxima tentativa de login, dado o número de falhas
+   * seguidas na aba: 0 até 4 falhas; da 5ª em diante 1 s, 2 s, 4 s, 8 s, 16 s e 30 s (teto).
+   */
+  function atrasoLogin(falhas) {
+    if (!Number.isSafeInteger(falhas) || falhas < 5) return 0;
+    return Math.min(1000 * 2 ** Math.min(falhas - 5, 5), 30000);
+  }
+
   return Object.freeze({
     aplicarMovimentacao,
     calcularValorEmEstoque,
@@ -368,5 +683,21 @@
     migrarV14paraV15,
     validarDadosV15,
     produtoDaMovimentacao,
+    PERFIS,
+    ROTULOS_PERFIL,
+    PERMISSOES,
+    PERMISSOES_CONFIGURAVEIS,
+    ROTULOS_PERMISSAO,
+    PERMISSOES_PADRAO,
+    normalizarUsuario,
+    validarNomeExibicao,
+    validarNovoUsuario,
+    validarSenha,
+    permissoesDoPerfil,
+    temPermissao,
+    validarAlteracaoUsuario,
+    validarPermissoes,
+    validarDadosAcesso,
+    atrasoLogin,
   });
 });

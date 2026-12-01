@@ -716,6 +716,7 @@ test('EH10 duas abas: movimentação, migração concorrente e aba antiga gravan
       const errosB = [];
       abaB.on('pageerror', (e) => errosB.push(e));
       await abaB.goto(h.URL_APP);
+      await h.entrar(abaB);
       await irParaHistorico(abaB);
       await h.registrarMovimentacao(abaA, {
         produtoId: 2,
@@ -747,6 +748,7 @@ test('EH10 duas abas: movimentação, migração concorrente e aba antiga gravan
       abaB.on('pageerror', (e) => errosB.push(e));
       await semearJson(abaA, KEY_V14, V14_CASOS);
       await abaB.goto(h.URL_APP);
+      await h.entrar(abaB);
       assert.deepStrictEqual(await aviso(abaB), {
         visivel: true,
         texto: AVISO_MIGRADO_2,

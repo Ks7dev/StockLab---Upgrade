@@ -366,6 +366,7 @@ test('EX8 duas abas: movimentação da outra aba não é sobrescrita', async () 
     const errosB = [];
     abaB.on('pageerror', (e) => errosB.push(e));
     await abaB.goto(h.URL_APP);
+    await h.entrar(abaB);
     await irParaProdutos(abaA);
     await h.abrirExclusao(abaA, 8);
     await h.registrarMovimentacao(abaB, {
@@ -411,6 +412,7 @@ test('EX10 produto excluído em outra aba com o diálogo aberto', async () => {
     const errosB = [];
     abaB.on('pageerror', (e) => errosB.push(e));
     await abaB.goto(h.URL_APP);
+    await h.entrar(abaB);
     await irParaProdutos(abaA);
     await h.abrirExclusao(abaA, 2);
     await irParaProdutos(abaB);

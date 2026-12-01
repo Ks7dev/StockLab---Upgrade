@@ -29,6 +29,17 @@ Em desenvolvimento na branch `develop`; a versão será lançada quando a `devel
 - Arquivo `regras.js` com as regras de negócio puras (movimentação, valor em estoque, preço, contagem de movimentações e migração dos dados). ([#1](https://github.com/Ks7dev/StockLab---Upgrade/issues/1), [#2](https://github.com/Ks7dev/StockLab---Upgrade/issues/2), [#3](https://github.com/Ks7dev/StockLab---Upgrade/issues/3), [#4](https://github.com/Ks7dev/StockLab---Upgrade/issues/4), [#5](https://github.com/Ks7dev/StockLab---Upgrade/issues/5))
 - Testes automatizados: unitários (`npm run test:unit`) e de navegador (`npm run test:e2e`), incluindo o roteiro de regressão da v1.5 em desktop e em 390 px. ([#1](https://github.com/Ks7dev/StockLab---Upgrade/issues/1)–[#5](https://github.com/Ks7dev/StockLab---Upgrade/issues/5), [#11](https://github.com/Ks7dev/StockLab---Upgrade/issues/11))
 - Documentação: plano da v1.5 (`docs/plano-v1.5.md`), roteiro de testes (`docs/testes-v1.5.md`) e este CHANGELOG. ([#9](https://github.com/Ks7dev/StockLab---Upgrade/issues/9), [#11](https://github.com/Ks7dev/StockLab---Upgrade/issues/11), [#19](https://github.com/Ks7dev/StockLab---Upgrade/issues/19))
+- Tela de login (usuário e senha) antes do painel. A sessão vale por aba, e o botão "Sair" fica na barra superior, ao lado do nome e do perfil. Sem sessão, nenhum dado do estoque é mostrado. ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
+- Primeiro acesso: sem usuários cadastrados, o sistema pede para criar a senha do usuário `admin`. Não existe senha padrão. ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
+- Perfis Administrador, Gestor e Operador, com as permissões registrar movimentação, cadastrar/editar produto, excluir produto, exportar CSV, restaurar dados e gerenciar usuários. ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
+  - As do Administrador são fixas.
+  - O Gestor tem, por padrão, tudo menos restaurar e gerenciar.
+  - O Operador tem, por padrão, só movimentar.
+  - Botões sem permissão ficam ocultos.
+- Aba "Perfil e acesso":
+  - Meu perfil: nome e troca de senha, com a senha atual.
+  - Para o administrador: usuários (criar, mudar perfil, ativar/desativar, redefinir senha) e a matriz de permissões do Gestor e do Operador. ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
+- Regras puras de usuários e permissões em `regras.js`, com testes unitários, e testes de navegador do login e das permissões (`test/e2e/acesso.e2e.test.js`). ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
 
 ### Alterado
 
@@ -37,12 +48,20 @@ Em desenvolvimento na branch `develop`; a versão será lançada quando a `devel
 - A quantidade da movimentação é validada pelo sistema (inteiro maior que zero, mensagem "Informe uma quantidade inteira maior que zero."), e não mais pelo balão do navegador. ([#1](https://github.com/Ks7dev/StockLab---Upgrade/issues/1))
 - A tela mostra a versão 1.5 no cabeçalho e na aba Sobre o sistema. ([#19](https://github.com/Ks7dev/StockLab---Upgrade/issues/19))
 - O `LEIA-ME.txt` foi reescrito para a v1.5 (público, uso, regras de estoque, glossário e atualização) e não orienta mais usar "Restaurar dados" depois de atualizar. ([#19](https://github.com/Ks7dev/StockLab---Upgrade/issues/19))
+- Os testes de navegador entram logados pelo helper `abrirApp` (primeiro acesso), e o menu tem 5 itens. ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
 
 ### Segurança
 
 - Duas abas abertas não furam mais o bloqueio de saída: a decisão usa o saldo gravado, não o que está em memória. ([#1](https://github.com/Ks7dev/StockLab---Upgrade/issues/1); ver [revisão de segurança](docs/revisao-seguranca-issue-1.md))
 - Uma entrada que deixaria o saldo acima do maior inteiro que o navegador calcula com exatidão é recusada. ([#1](https://github.com/Ks7dev/StockLab---Upgrade/issues/1))
 - Os dados lidos do navegador são validados antes de serem usados, e o nome de produto vindo da v1.4 é exibido como texto, nunca como HTML. ([#5](https://github.com/Ks7dev/StockLab---Upgrade/issues/5))
+- Senhas guardadas só como hash PBKDF2-SHA-256 (Web Crypto, 600 000 iterações) com salt aleatório por usuário, na chave própria `stocklab.acesso.v15`. "Restaurar dados" não apaga essa chave. ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
+- Login com mensagem genérica ("Usuário ou senha inválidos.") e o mesmo custo de verificação para usuário inexistente, senha errada ou usuário desativado. A partir da 5ª falha seguida na aba, há uma espera progressiva (1 s a 30 s). ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
+- A permissão é conferida na tela e de novo em cada ação, relendo o usuário e o perfil do armazenamento. ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
+  - O último administrador ativo não pode ser desativado nem rebaixado.
+  - Outra aba que desativa o usuário ou redefine a senha encerra as sessões dele.
+- Nome e usuário são exibidos sempre como texto, nunca como HTML. ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
+- **Limitação:** sem back-end, quem tem acesso ao navegador pode alterar o `localStorage` ou forjar a sessão da aba. Isto é controle de uso, não proteção forte; a proteção real vem com o back-end Node.js (v2.0, cartões 13 e 14). ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
 
 ### Atenção ao atualizar
 
@@ -51,6 +70,8 @@ Em desenvolvimento na branch `develop`; a versão será lançada quando a `devel
 - **Confira os saldos.** Na v1.4 a saída não baixava o estoque, e a migração copia os saldos como estavam, sem recalcular. O saldo de um produto que teve saídas registradas na v1.4 pode estar acima do real, e o sistema não mostra aviso sobre isso. Compare com a contagem física e corrija pelo botão "Editar" do produto, campo "Quantidade" (a edição não cria movimentação). ([#1](https://github.com/Ks7dev/StockLab---Upgrade/issues/1), [#5](https://github.com/Ks7dev/StockLab---Upgrade/issues/5))
 - O card "Valor em estoque" mostra um número diferente do da v1.4, porque agora multiplica o preço pela quantidade. ([#2](https://github.com/Ks7dev/StockLab---Upgrade/issues/2))
 - Voltar para a v1.4 lê de novo a chave `stocklab.demo.v14`, sem o que foi feito depois da migração.
+- No primeiro acesso depois de atualizar, crie a senha do administrador. Guarde-a: se o único administrador esquecer a senha, é preciso apagar a chave `stocklab.acesso.v15` nas ferramentas do desenvolvedor (os usuários são perdidos; os produtos ficam). ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
+- Abas já abertas antes da atualização precisam ser recarregadas e pedem o login. ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
 
 ## [1.4] - Estado herdado
 

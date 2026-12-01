@@ -47,7 +47,7 @@ Os cartões 01 a 05 usaram `fix/1-saida-reduz-saldo`, `fix/2-valor-em-estoque`, 
 | 25 | #27 | UX | v1.6 — Qualidade, UX e acessibilidade | Mensagens de erro: específicas por campo e sem sobrescrever o aviso |
 | 26 | #28 | UX | v1.6 — Qualidade, UX e acessibilidade | Glossário: padronizar textos e botões por aba |
 | 27 | #29 | Front | v1.6 — Qualidade, UX e acessibilidade | Refatoração do app.js: eliminar código duplicado e separar regra da tela |
-| 28 | #30 | Back | v2.0 — Node.js com dados em arquivo | Login e perfis: avaliar autenticação e permissões por perfil |
+| 28 | #30 | Front | v1.5 — Entrega e documentação | Login e perfis: tela de login, admin, configuração de perfil e permissões |
 
 ## 3. Ciclo de cada cartão
 
@@ -85,9 +85,9 @@ A etiqueta `v1.5` fica só nas issues da v1.5 (nas demais, a versão é dada pel
 | Milestone | Issues |
 |---|---|
 | v1.5 — Primeira entrega | #1 a #5 (cartões 01 a 05) |
-| v1.5 — Entrega e documentação | #8, #9, #10, #11, #12 e #19 (cartões 06, 07, 08, 09, 10 e 17) |
+| v1.5 — Entrega e documentação | #8, #9, #10, #11, #12, #19 e #30 (cartões 06, 07, 08, 09, 10, 17 e 28) |
 | v1.6 — Qualidade, UX e acessibilidade | #13 e #20 a #29 (cartões 11 e 18 a 27) |
-| v2.0 — Node.js com dados em arquivo | #14 a #18 e #30 (cartões 12 a 16 e 28) |
+| v2.0 — Node.js com dados em arquivo | #14 a #18 (cartões 12 a 16) |
 
 ## 5. Trello × GitHub
 

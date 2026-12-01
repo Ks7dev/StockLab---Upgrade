@@ -371,6 +371,39 @@ Lista factual do que o código não garante:
 - **Limite de tamanho:** o código não limita a quantidade de registros; o limite é o do `localStorage` do navegador, e a falha de gravação gera apenas o toast descrito na seção 2 (`app.js` L29).
 - **Concorrência:** tratamento parcial (desde a v1.5/#1 a #4). Antes de decidir qualquer gravação, o app relê a chave (`syncFromStorage`) e o evento `storage` atualiza a tela; ainda existe uma janela de corrida entre a leitura e a gravação (a mesma de antes, inclusive para os contadores de id). Uma aba antiga (código da v1.4) grava na v14 e não é vista pela v1.5. Histórico (v1.4): duas abas mantinham cópias separadas em memória e a última gravação vencia, pois a leitura só ocorria na carga (`app.js` L27, L29).
 
+## 9.1 Acesso: usuários e permissões (v1.5, issue #30)
+
+Os usuários e as permissões ficam numa chave própria do `localStorage`, separada dos dados do estoque. A sessão e o controle de tentativas ficam no `sessionStorage`, por aba.
+
+| Item | Valor | Observação |
+|---|---|---|
+| `stocklab.acesso.v15` (`localStorage`) | `{versao, usuarios, permissoes, proximoIdUsuario}` | Usuários, perfis, hashes de senha e permissões do Gestor e do Operador. **"Restaurar dados" não apaga** esta chave: ele só grava `stocklab.demo.v15`. |
+| `stocklab.acesso.v15.corrompido` (`localStorage`) | cópia literal do texto ilegível ou fora do formato | Criada quando a chave de acesso não pode ser lida (ou não tem nenhum administrador ativo). O sistema volta ao primeiro acesso. |
+| `stocklab.sessao.v15` (`sessionStorage`) | `{usuarioId, geracao}` | Vale só para a aba. A cada ação, o usuário e o perfil são relidos do `localStorage`. A `geracao` muda quando a senha é trocada ou redefinida e derruba as outras abas do usuário. |
+| `stocklab.tentativas.v15` (`sessionStorage`) | `{falhas, liberarEm}` | Atraso progressivo do login: da 5ª falha seguida em diante, espera de 1, 2, 4, 8, 16 e 30 s (teto). `liberarEm` é `Date.now()` + a espera. Zera quando o login dá certo. |
+| `stocklab.aviso-login.v15` (`sessionStorage`) | texto | Aviso de uso único mostrado na tela de login (por exemplo, "Sua sessão foi encerrada…"). |
+
+Formato de cada campo da chave `stocklab.acesso.v15`:
+
+| Campo | Regra |
+|---|---|
+| `versao` | `1` |
+| `usuarios[].id` | inteiro; o próximo vem de `proximoIdUsuario`, que nunca fica abaixo do maior id + 1 |
+| `usuarios[].usuario` | `^[a-z0-9._-]{3,32}$`, gravado já normalizado (sem espaços nas pontas, em minúsculas) e único |
+| `usuarios[].nome` | de 1 a 60 pontos de código depois do `trim`, sem caracteres de controle |
+| `usuarios[].perfil` | `administrador`, `gestor` ou `operador` |
+| `usuarios[].ativo` | booleano |
+| `usuarios[].geracao` | inteiro maior ou igual a 0 |
+| `usuarios[].salt` | 32 caracteres hexadecimais (16 bytes aleatórios por usuário) |
+| `usuarios[].hash` | 64 caracteres hexadecimais (PBKDF2-HMAC-SHA-256, 32 bytes). A senha nunca é gravada |
+| `usuarios[].iteracoes` | inteiro de 100 000 a 5 000 000 (valor atual: 600 000). O teto evita que um armazenamento editado trave o login |
+| `permissoes.gestor`, `permissoes.operador` | subconjunto ordenado e sem repetição de `movimentar`, `produto_editar`, `produto_excluir`, `exportar` e `restaurar`. `gerenciar_usuarios` não é configurável: é exclusiva e fixa do Administrador |
+| `proximoIdUsuario` | inteiro |
+
+Regras de integridade: a chave exige pelo menos 1 usuário e pelo menos 1 administrador ativo. Toda gravação relê a chave, aplica a mudança e passa o resultado por `validarDadosAcesso`, que nunca deixa gravar uma estrutura inválida. As permissões são fail-closed: configuração ausente ou inválida vale "nenhuma permissão", e usuário inativo não tem nenhuma.
+
+Limitação: sem back-end, quem tem acesso ao navegador pode editar ou apagar esses dados e forjar a sessão. O login é controle de uso, não proteção forte (ver LEIA-ME).
+
 ## 10. Referência cruzada
 
 O cartão #5 do plano v1.5 vinculou as movimentações por `produtoId` e criou a chave `stocklab.demo.v15` (feito na v1.5; na v1.4 não existia). Ver [plano-v1.5.md](../plano-v1.5.md), [regras-de-negocio.md](regras-de-negocio.md) (R01 a R04, R09 a R12, R14 a R19) e [app-js.md](app-js.md).

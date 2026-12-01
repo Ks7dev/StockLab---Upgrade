@@ -135,3 +135,104 @@ test('RF3 CSV com aspas e ponto e vírgula dentro do campo', () =>
       linhas.includes('"ACE;9";"Cabo ""HDMI""; 2 m";"Acessórios";"99.9";"7"'),
     );
   }));
+
+const AVISO_FALHA =
+  'Não foi possível exibir todos os dados na tela. Recarregue a página.';
+
+test('RF4 menu forjado com nome de aba inexistente não quebra a navegação', () =>
+  comApp(async ({ page }) => {
+    await page.click('.nav-link[data-tab="produtos"]');
+    for (const nome of [
+      'inexistente',
+      'constructor',
+      'toString',
+      '__proto__',
+      '',
+    ]) {
+      await page.evaluate((n) => {
+        document.querySelectorAll('.nav-link')[3].dataset.tab = n;
+      }, nome);
+      await page.locator('.nav-link').nth(3).click();
+      assert.equal(
+        await h.texto(page, '#page-title'),
+        'Catálogo de produtos',
+        nome,
+      );
+      assert.equal(await h.texto(page, '#crumb'), 'Produtos', nome);
+      assert.equal(
+        await page
+          .locator('#tab-produtos')
+          .evaluate((e) => e.classList.contains('hidden')),
+        false,
+        nome,
+      );
+      assert.equal(await page.locator('.nav-link.active').count(), 1, nome);
+      assert.equal(
+        await page.locator('.nav-link.active').getAttribute('data-tab'),
+        'produtos',
+        nome,
+      );
+    }
+    await page.evaluate(() => {
+      document.querySelectorAll('.nav-link')[3].dataset.tab = 'sobre';
+    });
+    await page.locator('.nav-link').nth(3).click();
+    assert.equal(await h.texto(page, '#page-title'), 'Conheça o StockLab');
+    await page.click('.nav-link[data-tab="inicio"]');
+    assert.equal(await h.texto(page, '#page-title'), 'Visão geral do estoque');
+  }));
+
+test('RF5 "Ver todas" forjado com nome de aba inexistente é ignorado', () =>
+  comApp(async ({ page }) => {
+    await page.evaluate(() => {
+      document.querySelector('[data-open-tab]').dataset.openTab = 'x';
+    });
+    await page.locator('[data-open-tab]').first().click();
+    assert.equal(await h.texto(page, '#page-title'), 'Visão geral do estoque');
+    assert.equal(
+      await page
+        .locator('#tab-inicio')
+        .evaluate((e) => e.classList.contains('hidden')),
+      false,
+    );
+    await page.evaluate(() => {
+      document.querySelector('[data-open-tab]').dataset.openTab =
+        'movimentacoes';
+    });
+    await page.locator('[data-open-tab]').first().click();
+    assert.equal(await h.texto(page, '#page-title'), 'Entradas e saídas');
+  }));
+
+test('RF6 falha no desenho mostra aviso, registra no console e não derruba a navegação', () =>
+  comApp(async ({ page }) => {
+    const consoleErros = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') consoleErros.push(m.text());
+    });
+    await page.evaluate(() =>
+      document.getElementById('metric-products').remove(),
+    );
+    await page.click('.nav-link[data-tab="produtos"]');
+    assert.equal(await h.texto(page, '#page-title'), 'Catálogo de produtos');
+    assert.equal(await page.locator('#storage-alert').isVisible(), true);
+    assert.equal(await h.texto(page, '#storage-alert'), AVISO_FALHA);
+    assert.ok(
+      consoleErros.some((t) =>
+        t.includes('StockLab: falha ao desenhar a tela.'),
+      ),
+      consoleErros.join('|'),
+    );
+    await page.click('.nav-link[data-tab="sobre"]');
+    assert.equal(await h.texto(page, '#page-title'), 'Conheça o StockLab');
+  }));
+
+test('RF7 falha ao redesenhar pela busca também é tratada', () =>
+  comApp(async ({ page }) => {
+    await page.click('.nav-link[data-tab="produtos"]');
+    await page.evaluate(() =>
+      document.getElementById('table-summary').remove(),
+    );
+    await page.fill('#search-input', 'ACE');
+    assert.equal(await page.locator('#storage-alert').isVisible(), true);
+    assert.equal(await h.texto(page, '#storage-alert'), AVISO_FALHA);
+  }));

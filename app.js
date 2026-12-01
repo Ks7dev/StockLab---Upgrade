@@ -82,6 +82,8 @@
     'Os dados da versão 1.4 foram atualizados para a versão 1.5.';
   const PRODUTO_NAO_ENCONTRADO =
     'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.';
+  const AVISO_FALHA_TELA =
+    'Não foi possível exibir todos os dados na tela. Recarregue a página.';
   // Quantas movimentações a Visão geral mostra (apresentação; a ordem é regra).
   const RECENTES_NO_PAINEL = 4;
   const KEY_ACESSO = 'stocklab.acesso.v15';
@@ -229,6 +231,9 @@
           "'": '&#39;',
         })[ch],
     );
+  // Linhas de uma lista, ou a mensagem de lista vazia.
+  const listaOuVazio = (itens, linha, vazio) =>
+    itens.length ? itens.map(linha).join('') : vazio;
   // Texto gravado na chave v15 → dados válidos (contadores normalizados) ou null (issue #5).
   const interpretar = (bruto) => {
     try {
@@ -407,16 +412,19 @@
     if (!u || u.ativo !== true || u.geracao !== sessao.geracao) return null;
     return { usuario: u, acesso: r.acesso };
   }
+  // Sessão válida ou, se não houver, encerra (recarrega para o login).
+  function sessaoOuEncerrar() {
+    const s = sessaoValida();
+    if (!s) encerrarSessao(AVISO_SESSAO_ENCERRADA);
+    return s;
+  }
   let atual = null; // {usuario, acesso} da última leitura: só para desenhar
   const pode = (p) =>
     Boolean(atual) && temPermissao(atual.usuario, p, atual.acesso.permissoes);
   // Entrada de toda ação: relê usuário e perfil do armazenamento.
   function exigir(p) {
-    const s = sessaoValida();
-    if (!s) {
-      encerrarSessao(AVISO_SESSAO_ENCERRADA);
-      return false;
-    }
+    const s = sessaoOuEncerrar();
+    if (!s) return false;
     atual = s;
     aplicarPermissoes();
     if (!temPermissao(s.usuario, p, s.acesso.permissoes)) {
@@ -424,6 +432,12 @@
       return false;
     }
     return true;
+  }
+  // Ação a partir de um diálogo: sem permissão (ou sem sessão), fecha o diálogo.
+  function exigirOuFechar(permissao, dialogo) {
+    if (exigir(permissao)) return true;
+    $(dialogo).close();
+    return false;
   }
   function encerrarSessao(aviso) {
     try {
@@ -459,9 +473,9 @@
       ['senha-usuario-dialog', 'gerenciar_usuarios'],
     ])
       if (!pode(permissao) && $(dialogo).open) $(dialogo).close();
-    if (currentTab === 'perfil') renderPerfil();
+    // Aba Perfil visível (tab() alterna a classe hidden das seções).
+    if (!$('tab-perfil').classList.contains('hidden')) renderPerfil();
   }
-  let currentTab = 'inicio';
   let removeTarget = null; // { id, index } do produto no diálogo de exclusão
   let notificationTimer;
   function notify(message) {
@@ -471,47 +485,67 @@
     clearTimeout(notificationTimer);
     notificationTimer = setTimeout(() => el.classList.remove('visible'), 3500);
   }
+  const TITULOS_ABAS = {
+    inicio: [
+      'Visão geral',
+      'Visão geral do estoque',
+      'Acompanhe os produtos, o saldo disponível e as últimas movimentações.',
+    ],
+    produtos: [
+      'Produtos',
+      'Catálogo de produtos',
+      'Cadastre e mantenha as informações dos itens comercializados.',
+    ],
+    movimentacoes: [
+      'Movimentações',
+      'Entradas e saídas',
+      'Consulte o histórico de movimentações e registre novas operações.',
+    ],
+    sobre: [
+      'Sobre o sistema',
+      'Conheça o StockLab',
+      'Informações para a equipe responsável pela evolução desta solução.',
+    ],
+    perfil: [
+      'Perfil e acesso',
+      'Perfil e acesso',
+      'Altere o seu nome e a sua senha. O administrador também gerencia usuários e permissões.',
+    ],
+  };
   function tab(name) {
-    currentTab = name;
+    // D11: nome de aba desconhecido é ignorado, sem efeito colateral.
+    if (!Object.prototype.hasOwnProperty.call(TITULOS_ABAS, name)) return;
     for (const b of document.querySelectorAll('.nav-link'))
       b.classList.toggle('active', b.dataset.tab === name);
     for (const s of document.querySelectorAll('.tab-content'))
       s.classList.toggle('hidden', s.id !== `tab-${name}`);
-    const titles = {
-      inicio: [
-        'Visão geral',
-        'Visão geral do estoque',
-        'Acompanhe os produtos, o saldo disponível e as últimas movimentações.',
-      ],
-      produtos: [
-        'Produtos',
-        'Catálogo de produtos',
-        'Cadastre e mantenha as informações dos itens comercializados.',
-      ],
-      movimentacoes: [
-        'Movimentações',
-        'Entradas e saídas',
-        'Consulte o histórico de movimentações e registre novas operações.',
-      ],
-      sobre: [
-        'Sobre o sistema',
-        'Conheça o StockLab',
-        'Informações para a equipe responsável pela evolução desta solução.',
-      ],
-      perfil: [
-        'Perfil e acesso',
-        'Perfil e acesso',
-        'Altere o seu nome e a sua senha. O administrador também gerencia usuários e permissões.',
-      ],
-    };
-    const [crumb, title, desc] = titles[name];
+    const [crumb, title, desc] = TITULOS_ABAS[name];
     $('crumb').textContent = crumb;
     $('page-title').textContent = title;
     $('page-description').textContent = desc;
     if (name === 'perfil') renderPerfil();
     render();
   }
-  function render() {
+  // Painel e histórico desenham a mesma movimentação de formas diferentes de
+  // propósito (lista × tabela, dia × dia e hora, rótulo de tipo); não unificar
+  // sem decidir o novo HTML.
+  function linhaMovimentoPainel(m) {
+    const prod = produtoDaMovimentacao(m, data.products);
+    const tipo = m.type === 'saida' ? 'Saída' : 'Entrada';
+    const dia = new Date(m.date).toLocaleDateString('pt-BR');
+    const textos = prod.vinculado
+      ? `<div class="item-name">${escape(prod.nome)}</div><div class="item-sub">${tipo} · ${dia}</div>`
+      : `<div class="item-name"><span class="state-badge neutral">${escape(prod.rotulo)}</span></div><div class="item-sub"><span class="removed-detail">${escape(prod.detalhe)}</span> · ${tipo} · ${dia}</div>`;
+    return `<div class="item-row"><div class="movement-meta"><span class="movement-type ${m.type === 'saida' ? 'saida' : ''}">${m.type === 'saida' ? '↗' : '↙'}</span><div>${textos}</div></div><strong>${m.type === 'saida' ? '-' : '+'}${number(m.quantity)}</strong></div>`;
+  }
+  function linhaMovimentoTabela(m) {
+    const prod = produtoDaMovimentacao(m, data.products);
+    const celula = prod.vinculado
+      ? `<strong>${escape(prod.nome)}</strong>`
+      : `<span class="state-badge neutral">${escape(prod.rotulo)}</span><small class="removed-detail">${escape(prod.detalhe)}</small>`;
+    return `<tr><td>${new Date(m.date).toLocaleString('pt-BR')}</td><td>${celula}</td><td><span class="state-badge ${m.type === 'entrada' ? 'good' : 'low'}">${m.type === 'entrada' ? 'Entrada' : 'Saída'}</span></td><td>${number(m.quantity)}</td><td>${escape(m.note || '—')}</td></tr>`;
+  }
+  function desenharPainel() {
     const totais = totaisDoPainel(data.products);
     $('metric-products').textContent = number(totais.produtos);
     $('metric-units').textContent = number(totais.unidades);
@@ -520,29 +554,34 @@
     );
     const low = produtosEmAlerta(data.products);
     $('metric-alerts').textContent = number(low.length);
-    $('low-stock-list').innerHTML = low.length
-      ? low
-          .map(
-            (p) =>
-              `<div class="item-row"><div><div class="item-name">${escape(p.name)}</div><div class="item-sub">${escape(p.sku)} · ${escape(p.category)}</div></div><span class="qty-tag">${number(p.stock)} unidade(s)</span></div>`,
-          )
-          .join('')
-      : '<div class="empty">Nenhum produto em atenção neste momento.</div>';
-    const movimentoPainel = (m) => {
-      const prod = produtoDaMovimentacao(m, data.products);
-      const tipo = m.type === 'saida' ? 'Saída' : 'Entrada';
-      const dia = new Date(m.date).toLocaleDateString('pt-BR');
-      const textos = prod.vinculado
-        ? `<div class="item-name">${escape(prod.nome)}</div><div class="item-sub">${tipo} · ${dia}</div>`
-        : `<div class="item-name"><span class="state-badge neutral">${escape(prod.rotulo)}</span></div><div class="item-sub"><span class="removed-detail">${escape(prod.detalhe)}</span> · ${tipo} · ${dia}</div>`;
-      return `<div class="item-row"><div class="movement-meta"><span class="movement-type ${m.type === 'saida' ? 'saida' : ''}">${m.type === 'saida' ? '↗' : '↙'}</span><div>${textos}</div></div><strong>${m.type === 'saida' ? '-' : '+'}${number(m.quantity)}</strong></div>`;
-    };
-    const latest = ultimasMovimentacoes(data.movements, RECENTES_NO_PAINEL);
-    $('recent-movements').innerHTML = latest.length
-      ? latest.map((m) => movimentoPainel(m)).join('')
-      : '<div class="empty">Ainda não há movimentações registradas.</div>';
+    $('low-stock-list').innerHTML = listaOuVazio(
+      low,
+      (p) =>
+        `<div class="item-row"><div><div class="item-name">${escape(p.name)}</div><div class="item-sub">${escape(p.sku)} · ${escape(p.category)}</div></div><span class="qty-tag">${number(p.stock)} unidade(s)</span></div>`,
+      '<div class="empty">Nenhum produto em atenção neste momento.</div>',
+    );
+    $('recent-movements').innerHTML = listaOuVazio(
+      ultimasMovimentacoes(data.movements, RECENTES_NO_PAINEL),
+      linhaMovimentoPainel,
+      '<div class="empty">Ainda não há movimentações registradas.</div>',
+    );
     renderProducts();
     renderMovements();
+  }
+  // Erro ao desenhar (ex.: elemento ausente): avisa em vez de deixar a tela pela metade.
+  function comProtecao(desenhar) {
+    try {
+      desenhar();
+    } catch (erro) {
+      console.error('StockLab: falha ao desenhar a tela.', erro);
+      try {
+        $('storage-alert').textContent = AVISO_FALHA_TELA;
+        $('storage-alert').hidden = false;
+      } catch {}
+    }
+  }
+  function render() {
+    comProtecao(desenharPainel);
   }
   function filtered() {
     return filtrarProdutos(data.products, {
@@ -554,63 +593,55 @@
     let products = filtered();
     $('table-summary').textContent =
       `Exibindo ${products.length} de ${data.products.length} produto(s)`;
-    $('product-table').innerHTML = products.length
-      ? products
-          .map((p) => {
-            const { rotulo: s, classe: c } = situacaoDoEstoque(p.stock);
-            const botoes =
-              (pode('produto_editar')
-                ? `<button type="button" data-edit="${p.id}">Editar</button>`
-                : '') +
-              (pode('produto_excluir')
-                ? `<button type="button" class="danger" data-remove="${p.id}">Excluir</button>`
-                : '');
-            const acoes = botoes
-              ? `<div class="table-actions">${botoes}</div>`
-              : '<span class="muted-cell" aria-label="Sem ações disponíveis">—</span>';
-            return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="state-badge ${c}">${s}</span></td><td>${acoes}</td></tr>`;
-          })
-          .join('')
-      : '<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>';
+    $('product-table').innerHTML = listaOuVazio(
+      products,
+      (p) => {
+        const { rotulo: s, classe: c } = situacaoDoEstoque(p.stock);
+        const botoes =
+          (pode('produto_editar')
+            ? `<button type="button" data-edit="${p.id}">Editar</button>`
+            : '') +
+          (pode('produto_excluir')
+            ? `<button type="button" class="danger" data-remove="${p.id}">Excluir</button>`
+            : '');
+        const acoes = botoes
+          ? `<div class="table-actions">${botoes}</div>`
+          : '<span class="muted-cell" aria-label="Sem ações disponíveis">—</span>';
+        return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="state-badge ${c}">${s}</span></td><td>${acoes}</td></tr>`;
+      },
+      '<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>',
+    );
   }
   function renderMovements() {
-    $('movement-table').innerHTML = data.movements.length
-      ? ultimasMovimentacoes(data.movements)
-          .map((m) => {
-            const prod = produtoDaMovimentacao(m, data.products);
-            const celula = prod.vinculado
-              ? `<strong>${escape(prod.nome)}</strong>`
-              : `<span class="state-badge neutral">${escape(prod.rotulo)}</span><small class="removed-detail">${escape(prod.detalhe)}</small>`;
-            return `<tr><td>${new Date(m.date).toLocaleString('pt-BR')}</td><td>${celula}</td><td><span class="state-badge ${m.type === 'entrada' ? 'good' : 'low'}">${m.type === 'entrada' ? 'Entrada' : 'Saída'}</span></td><td>${number(m.quantity)}</td><td>${escape(m.note || '—')}</td></tr>`;
-          })
-          .join('')
-      : '<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>';
+    $('movement-table').innerHTML = listaOuVazio(
+      ultimasMovimentacoes(data.movements),
+      linhaMovimentoTabela,
+      '<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>',
+    );
   }
   function clearPriceError() {
-    $('input-price-error').textContent = '';
-    $('input-price-error').hidden = true;
-    $('input-price').removeAttribute('aria-invalid');
+    limparErros(['input-price-error'], ['input-price']);
     $('product-save-btn').disabled = false;
   }
   function showPriceError(message) {
-    $('input-price-error').textContent = message;
-    $('input-price-error').hidden = false;
-    $('input-price').setAttribute('aria-invalid', 'true');
+    marcarInvalido('input-price-error', message, 'input-price');
     $('product-save-btn').disabled = true;
-    $('input-price').focus();
+  }
+  // Troca o conteúdo do diálogo pelo aviso de produto não encontrado e o botão Fechar.
+  function mostrarProdutoNaoEncontrado(alertaId, ocultarIds, fecharId) {
+    $(alertaId).textContent = PRODUTO_NAO_ENCONTRADO;
+    $(alertaId).hidden = false;
+    for (const el of ocultarIds) $(el).classList.add('hidden');
+    $(fecharId).classList.remove('hidden');
+    $(fecharId).focus();
   }
   // Produto sumiu (excluído em outra aba): só o aviso e o botão Fechar.
   function showProductNotFound() {
-    $('product-form-alert').textContent = PRODUTO_NAO_ENCONTRADO;
-    $('product-form-alert').hidden = false;
-    for (const el of [
-      'product-fields',
-      'product-cancel-btn',
-      'product-save-btn',
-    ])
-      $(el).classList.add('hidden');
-    $('product-close-btn').classList.remove('hidden');
-    $('product-close-btn').focus();
+    mostrarProdutoNaoEncontrado(
+      'product-form-alert',
+      ['product-fields', 'product-cancel-btn', 'product-save-btn'],
+      'product-close-btn',
+    );
   }
   function resetProductDialog() {
     $('product-form-alert').textContent = '';
@@ -642,10 +673,7 @@
   }
   function saveProduct(event) {
     event.preventDefault();
-    if (!exigir('produto_editar')) {
-      $('product-dialog').close();
-      return;
-    }
+    if (!exigirOuFechar('produto_editar', 'product-dialog')) return;
     const id = Number($('product-id').value);
     const category = $('input-category').value,
       precoBruto = $('input-price').value;
@@ -712,19 +740,21 @@
     $('remove-dialog-desc').hidden = true;
     $('remove-warning').textContent = '';
     $('remove-warning').hidden = true;
-    $('remove-alert').textContent = PRODUTO_NAO_ENCONTRADO;
-    $('remove-alert').hidden = false;
-    for (const el of ['remove-cancel-btn', 'remove-confirm-btn'])
-      $(el).classList.add('hidden');
-    $('remove-close-btn').classList.remove('hidden');
-    $('remove-close-btn').focus();
+    mostrarProdutoNaoEncontrado(
+      'remove-alert',
+      ['remove-cancel-btn', 'remove-confirm-btn'],
+      'remove-close-btn',
+    );
   }
+  const botoesExcluir = () => [
+    ...$('product-table').querySelectorAll('[data-remove]'),
+  ];
   // "Excluir" só abre a confirmação; nada é apagado aqui.
   function removeProduct(id) {
     if (!exigir('produto_excluir')) return;
     // Outra aba pode ter excluído o produto ou registrado movimentações.
     syncFromStorage();
-    const botoes = [...$('product-table').querySelectorAll('[data-remove]')];
+    const botoes = botoesExcluir();
     removeTarget = {
       id,
       index: botoes.findIndex((b) => Number(b.dataset.remove) === id),
@@ -750,10 +780,7 @@
   }
   function confirmRemoveProduct() {
     if (!removeTarget) return;
-    if (!exigir('produto_excluir')) {
-      $('remove-dialog').close();
-      return;
-    }
+    if (!exigirOuFechar('produto_excluir', 'remove-dialog')) return;
     const { id } = removeTarget;
     // Decide sobre o que está gravado: não sobrescreve o que outra aba gravou.
     syncFromStorage();
@@ -775,7 +802,7 @@
   // linha; se ela sumiu, à linha que ocupou o lugar; sem linhas, à busca.
   function restoreRemoveFocus() {
     if (!removeTarget) return;
-    const botoes = [...$('product-table').querySelectorAll('[data-remove]')];
+    const botoes = botoesExcluir();
     const alvo =
       botoes.find((b) => Number(b.dataset.remove) === removeTarget.id) ??
       botoes[Math.min(Math.max(removeTarget.index, 0), botoes.length - 1)] ??
@@ -796,23 +823,12 @@
           `<option value="${p.id}">${escape(p.name)} · ${escape(p.sku)}</option>`,
       )
       .join('');
-    clearMovementError();
+    limparErros(['move-quantity-error'], ['move-quantity']);
     updateMovementBalance();
     $('movement-dialog').showModal();
   }
   function selectedMovementProduct() {
     return data.products.find((x) => x.id === Number($('move-product').value));
-  }
-  function clearMovementError() {
-    $('move-quantity-error').textContent = '';
-    $('move-quantity-error').hidden = true;
-    $('move-quantity').removeAttribute('aria-invalid');
-  }
-  function showMovementError(message) {
-    $('move-quantity-error').textContent = message;
-    $('move-quantity-error').hidden = false;
-    $('move-quantity').setAttribute('aria-invalid', 'true');
-    $('move-quantity').focus();
   }
   function updateMovementBalance() {
     const p = selectedMovementProduct();
@@ -828,15 +844,12 @@
     $('move-balance').textContent = text;
   }
   function onMovementFieldChange() {
-    clearMovementError();
+    limparErros(['move-quantity-error'], ['move-quantity']);
     updateMovementBalance();
   }
   function saveMovement(event) {
     event.preventDefault();
-    if (!exigir('movimentar')) {
-      $('movement-dialog').close();
-      return;
-    }
+    if (!exigirOuFechar('movimentar', 'movement-dialog')) return;
     syncFromStorage();
     const type = $('move-type').value,
       quantity = Number($('move-quantity').value),
@@ -844,7 +857,8 @@
       p = selectedMovementProduct();
     const result = aplicarMovimentacao(p, type, quantity);
     if (!result.ok) {
-      if (result.campo === 'quantidade') showMovementError(result.erro);
+      if (result.campo === 'quantidade')
+        marcarInvalido('move-quantity-error', result.erro, 'move-quantity');
       else notify(result.erro);
       return;
     }
@@ -955,11 +969,8 @@
       return false;
     }
     if (sessaoNova) gravarSessao(sessaoNova);
-    const s = sessaoValida();
-    if (!s) {
-      encerrarSessao(AVISO_SESSAO_ENCERRADA);
-      return true;
-    }
+    const s = sessaoOuEncerrar();
+    if (!s) return true;
     atual = s;
     aplicarPermissoes();
     if (mensagem) notify(mensagem);
@@ -968,11 +979,8 @@
   function salvarNome(event) {
     event.preventDefault();
     limparErros(['perfil-nome-erro'], ['perfil-nome']);
-    const s = sessaoValida();
-    if (!s) {
-      encerrarSessao(AVISO_SESSAO_ENCERRADA);
-      return;
-    }
+    const s = sessaoOuEncerrar();
+    if (!s) return;
     atual = s;
     const v = validarNomeExibicao($('perfil-nome').value);
     if (!v.ok) {
@@ -992,11 +1000,8 @@
   async function trocarSenha() {
     const campos = ['senha-atual', 'senha-nova', 'senha-confirmacao'];
     limparErros(['perfil-senha-erro'], campos);
-    const s = sessaoValida();
-    if (!s) {
-      encerrarSessao(AVISO_SESSAO_ENCERRADA);
-      return;
-    }
+    const s = sessaoOuEncerrar();
+    if (!s) return;
     atual = s;
     const senhaAtual = $('senha-atual').value;
     const nova = $('senha-nova').value;
@@ -1027,11 +1032,8 @@
     try {
       cred = await novaCredencial(nova);
     } catch {}
-    const s2 = sessaoValida();
-    if (!s2) {
-      encerrarSessao(AVISO_SESSAO_ENCERRADA);
-      return;
-    }
+    const s2 = sessaoOuEncerrar();
+    if (!s2) return;
     if (!cred) {
       notify(FALHA_GRAVAR_ACESSO);
       return;
@@ -1170,10 +1172,7 @@
   }
   async function redefinirSenha() {
     limparErros(['redef-erro'], ['redef-senha', 'redef-confirmacao']);
-    if (!exigir('gerenciar_usuarios')) {
-      $('senha-usuario-dialog').close();
-      return;
-    }
+    if (!exigirOuFechar('gerenciar_usuarios', 'senha-usuario-dialog')) return;
     const id = Number($('redef-id').value);
     if (id === atual.usuario.id) {
       notify(USE_MEU_PERFIL);
@@ -1193,10 +1192,7 @@
     try {
       cred = await novaCredencial(senha);
     } catch {}
-    if (!exigir('gerenciar_usuarios')) {
-      $('senha-usuario-dialog').close();
-      return;
-    }
+    if (!exigirOuFechar('gerenciar_usuarios', 'senha-usuario-dialog')) return;
     const acesso = acessoAtual();
     if (!acesso) return;
     const alvo = acesso.usuarios.find((u) => u.id === id);
@@ -1284,8 +1280,12 @@
     });
     $('remove-confirm-btn').addEventListener('click', confirmRemoveProduct);
     $('remove-dialog').addEventListener('close', restoreRemoveFocus);
-    $('search-input').addEventListener('input', renderProducts);
-    $('category-filter').addEventListener('change', renderProducts);
+    $('search-input').addEventListener('input', () =>
+      comProtecao(renderProducts),
+    );
+    $('category-filter').addEventListener('change', () =>
+      comProtecao(renderProducts),
+    );
     $('move-btn').addEventListener('click', openMovement);
     $('movement-form').addEventListener('submit', saveMovement);
     $('move-product').addEventListener('change', onMovementFieldChange);
@@ -1296,11 +1296,8 @@
     // Mudança feita em outra aba: atualiza a tela e a prévia de saldo.
     window.addEventListener('storage', (e) => {
       if (e.key === null || e.key === KEY_ACESSO) {
-        const s = sessaoValida();
-        if (!s) {
-          encerrarSessao(AVISO_SESSAO_ENCERRADA);
-          return;
-        }
+        const s = sessaoOuEncerrar();
+        if (!s) return;
         atual = s;
         aplicarPermissoes();
         render();
@@ -1504,9 +1501,7 @@
   async function criarAdministrador(event) {
     event.preventDefault();
     if (ocupado) return;
-    for (const id of ['pa-nome', 'pa-senha', 'pa-confirmacao'])
-      $(id).removeAttribute('aria-invalid');
-    $('pa-erro').hidden = true;
+    limparErros(['pa-erro'], ['pa-nome', 'pa-senha', 'pa-confirmacao']);
     const nome = validarNomeExibicao($('pa-nome').value);
     const senha = $('pa-senha').value;
     const checagem = nome.ok
@@ -1518,9 +1513,7 @@
         senha: 'pa-senha',
         confirmacao: 'pa-confirmacao',
       }[checagem.campo];
-      mostrarErro('pa-erro', checagem.erro);
-      $(campo).setAttribute('aria-invalid', 'true');
-      $(campo).focus();
+      marcarInvalido('pa-erro', checagem.erro, campo);
       return;
     }
     if (lerAcesso().estado === 'ok') {

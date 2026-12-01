@@ -2,9 +2,25 @@
 
 **Unidade:** Projetos de Software · Técnico em Desenvolvimento de Sistemas (SENAI-SP)  
 **Cenário:** sistema fictício de controle de estoque, herdado de uma empresa anterior (versão 1.4)  
-**Equipe:** Integrante 1, Integrante 2, Integrante 3 e Integrante 4 *(substituir pelos nomes)*  
+**Equipe:** Integrante 1, Integrante 2, Integrante 3 e Integrante 4 *(marcadores: a equipe substitui pelos nomes reais)*  
 **Quadro de backlog (Trello):** https://trello.com/b/t4hgfb1b/stocklab-upgrade  
 **Protótipo (Figma):** https://www.figma.com/design/BjoS4TYbN8XDma920m1Z2W/Sem-t%C3%ADtulo  
+
+> **Pendente para a equipe antes da entrega:** trocar "Integrante 1–4" pelos nomes reais, preencher as horas realizadas, registrar a revisão de todos os integrantes na issue [#12](https://github.com/Ks7dev/StockLab---Upgrade/issues/12) e ensaiar a apresentação com cronômetro. A lista completa está na seção 8.3.
+
+**Itens pedidos pela atividade (etapa 6 do roteiro) e onde estão neste documento:**
+
+| Item | Onde |
+|---|---|
+| (1) Identificação e resumo do software | Seção 1 |
+| (2) Funcionalidades existentes | Seção 2 |
+| (3) Usuários e necessidades | Seção 3 |
+| (4) Pelo menos cinco demandas justificadas | Seção 4 |
+| (5) Link ou captura do backlog | Seção 5 |
+| (6) Proposta da primeira versão, cronograma, recursos e risco | Seção 6 |
+| (7) Perguntas pendentes para o cliente | Seção 7 |
+| Resultado da entrega (issues, PRs, testes, pendências) | Seção 8 |
+| Apresentação de 3 minutos | "Roteiro da apresentação" e [`apresentacao-v1.5.md`](apresentacao-v1.5.md) |
 
 ---
 
@@ -88,17 +104,22 @@ O backlog completo tem **28 cartões** no Trello, todos com contexto, tipo, prio
 
 ## 5. Backlog
 
-**Link:** https://trello.com/b/t4hgfb1b/stocklab-upgrade — colunas *Ideias/pendências → Priorizado → Planejado → Em andamento → Concluído*.
+**Link:** https://trello.com/b/t4hgfb1b/stocklab-upgrade — colunas *Ideias/pendências → Planejado → Em andamento → Concluído*. O quadro tem também a lista *repo*, com um único cartão que guarda o link do repositório (https://github.com/Ks7dev/StockLab---Upgrade). Não há coluna *Priorizado* (recomendada no roteiro da atividade): a prioridade fica nas etiquetas Alta, Média e Baixa.
+
+Situação em 30/11/2026 (28 cartões de trabalho):
 
 | Coluna | Cartões | Conteúdo |
 |---|---|---|
-| Ideias/pendências | 18 | Demandas que ficaram para a próxima entrega |
-| Priorizado | 0 | (as 5 demandas da v1.5 já foram planejadas) |
-| Planejado | 9 | As 5 demandas da v1.5, plano da versão, perguntas ao cliente, testes e este documento |
-| Em andamento | 0 | — |
-| Concluído | 1 | Análise do sistema v1.4 |
+| Ideias/pendências | 17 | Cartões 11 a 16 e 18 a 28: demandas das próximas versões (v1.6 e v2.0; ver `docs/plano-v1.5.md`, seção 11) |
+| Planejado | 1 | 08 — perguntas pendentes ao cliente (ainda não enviadas, issue #10) |
+| Em andamento | 3 | 09 — testes de regressão e 17 — LEIA-ME e CHANGELOG (PRs #35 e #36 integrados; falta a parte da equipe, seção 8); 10 — este documento |
+| Concluído | 7 | 01 a 05 (as 5 demandas da v1.5), 06 (análise da v1.4) e 07 (plano da v1.5) |
 
-Os cartões usam as etiquetas **Correção, Melhoria, Dúvida de requisito e Documentação** (tipo) e **Alta, Média e Baixa** (prioridade). *Captura do quadro:* anexar ao PDF final.
+Os cartões usam as etiquetas **Correção, Melhoria, Dúvida de requisito e Documentação** (tipo) e **Alta, Média e Baixa** (prioridade).
+
+![Quadro Trello StockLab - Upgrade em 30/11/2026: Ideias/pendências (17), Planejado (1), Em andamento (3) e Concluído (7)](img/quadro-trello-2026-11-30.png)
+
+*Imagem gerada a partir dos dados do quadro via API do Trello em 30/11/2026; substituir por captura de tela se a equipe preferir.*
 
 ---
 
@@ -129,7 +150,7 @@ Os cartões usam as etiquetas **Correção, Melhoria, Dúvida de requisito e Doc
 | 2 | Demandas 3, 4 e 5 integradas; migração de dados v14 → v15 testada |
 | 3 | Testes de regressão (ver `docs/testes-v1.5.md`), LEIA-ME e apresentação |
 
-*Realizado:* PRs abertos a partir de 2026-11-27; demandas 1 a 5 integradas entre 2026-11-28 e 2026-11-30 (ver `docs/plano-v1.5.md`, seções 8 e 9). As perguntas ao cliente **ainda não foram enviadas** (issue #10). A semana 3 segue nos cartões 09 (#11), 17 (#19) e 10 (#12).
+*Realizado:* PRs abertos a partir de 2026-11-27; demandas 1 a 5 integradas entre 2026-11-28 e 2026-11-30 (PRs [#6](https://github.com/Ks7dev/StockLab---Upgrade/pull/6), [#7](https://github.com/Ks7dev/StockLab---Upgrade/pull/7), [#31](https://github.com/Ks7dev/StockLab---Upgrade/pull/31), [#32](https://github.com/Ks7dev/StockLab---Upgrade/pull/32) e [#33](https://github.com/Ks7dev/StockLab---Upgrade/pull/33)). Da semana 3, já estão integrados em 2026-11-30 o plano (cartão 07, PR [#34](https://github.com/Ks7dev/StockLab---Upgrade/pull/34)), o roteiro de regressão automatizado (cartão 09, PR [#35](https://github.com/Ks7dev/StockLab---Upgrade/pull/35)) e o LEIA-ME com o CHANGELOG (cartão 17, PR [#36](https://github.com/Ks7dev/StockLab---Upgrade/pull/36)). Faltam a execução manual dos testes, as revisões da equipe e este documento (cartão 10, issue #12). As perguntas ao cliente **ainda não foram enviadas** (issue #10). Detalhes na seção 8 e em `docs/plano-v1.5.md`, seções 8 e 9.
 
 ### Recursos
 4 integrantes; navegador Chrome/Edge com DevTools; VS Code; Git (uma branch por cartão); Trello; Figma; Prettier; dados de exemplo da v1.4 como massa de teste. Armazenamento: `localStorage` do navegador (sem banco, sem servidor). Para a próxima etapa: Node.js LTS + npm e arquivo `data/dados.js`.
@@ -138,29 +159,31 @@ Os cartões usam as etiquetas **Correção, Melhoria, Dúvida de requisito e Doc
 
 | Risco | Prevenção |
 |---|---|
-| **Principal:** dados já gravados no navegador (saldos "inflados", movimentações por nome) ficam inconsistentes depois das correções | Migração explícita v14 → v15 para a chave `stocklab.demo.v15`; testar com dados antigos e novos; avisar no LEIA-ME para usar "Restaurar dados" |
+| **Principal:** dados já gravados no navegador (saldos "inflados", movimentações por nome) ficam inconsistentes depois das correções | Migração automática v14 → v15 para a chave `stocklab.demo.v15`, com a chave v14 mantida como cópia; testar com dados antigos e novos; o LEIA-ME e o CHANGELOG orientam fechar as abas da v1.4 e conferir os saldos, e **não** usar "Restaurar dados" depois de atualizar (ele apaga o que foi cadastrado no navegador) |
 | `app.js` minificado em poucas linhas gera conflito de merge entre quatro pessoas | Formatar antes, em commit separado; uma branch por cartão; merge em ordem |
 | Cliente não responder as perguntas | Adotar o padrão mais seguro (bloquear saldo negativo; confirmar antes de excluir) e registrar como premissa |
 | Cinco demandas não caberem no prazo | **Plano B:** demandas 4 e 5 voltam para *Ideias/pendências*; a entrega fica com 1, 2 e 3 (não acionado: 4 e 5 integradas) |
 
-### Esforço por integrante
+### Esforço por integrante (estimativa)
 
-| Integrante | Atividades | Horas |
-|---|---|---|
-| Integrante 1 | Formatar `app.js` (2 h) + demanda 1 (4 h) | 6 h |
-| Integrante 2 | Demanda 2 (2 h) + demanda 5 (6 h) | 8 h |
-| Integrante 3 | Demanda 3 (3 h) + testes de regressão (3 h) | 6 h |
-| Integrante 4 | Demanda 4 (3 h) + LEIA-ME, documento e apresentação (4 h) | 7 h |
-| Todos | Planejamento, Trello e apresentação (2 h cada) | 8 h |
-| **Total** | | **35 h** |
+| Integrante | Atividades | Horas estimadas | Horas realizadas |
+|---|---|---|---|
+| Integrante 1 | Formatar `app.js` (2 h) + demanda 1 (4 h) | 6 h | (a preencher) |
+| Integrante 2 | Demanda 2 (2 h) + demanda 5 (6 h) | 8 h | (a preencher) |
+| Integrante 3 | Demanda 3 (3 h) + testes de regressão (3 h) | 6 h | (a preencher) |
+| Integrante 4 | Demanda 4 (3 h) + LEIA-ME, documento e apresentação (4 h) | 7 h | (a preencher) |
+| Todos | Planejamento, Trello e apresentação (2 h cada) | 8 h | (a preencher) |
+| **Total** | | **35 h** | (a preencher) |
 
-*Premissa de custo (opcional):* 35 h × R$ 40/h = **R$ 1.400** (valor ilustrativo de hora de estágio/júnior).
+*As horas são estimativas do planejamento. As horas reais não foram registradas: a equipe preenche a última coluna antes da entrega (ver também `docs/plano-v1.5.md`, seção 9). Como a implementação teve apoio de agentes de IA, o prazo realizado não serve de base para estimar trabalho manual.*
+
+*Premissa de custo (opcional):* 35 h estimadas × R$ 40/h = **R$ 1.400** (valor ilustrativo de hora de estágio/júnior).
 
 ### Protótipo
 Telas do que muda na interface, no Figma (link no topo): diálogo de confirmação de exclusão (demanda 4), registrar movimentação com saldo e erro (demanda 1), editar produto com validação de preço e produto não encontrado (demanda 3), card de valor corrigido e tabela com "Produto removido" (demandas 2 e 5).
 
 ### Definition of Done (por cartão)
-Mudança implementada no arquivo correto • testes automatizados passando (`npm test`: unitários + e2e) • teste que prova a correção (fica vermelho com o defeito reintroduzido — mutantes) • validação independente antes do PR e repetida na `develop` após o merge (critérios de aceite, regressão acumulada, ataques de segurança) • documentação atualizada (LEIA-ME/docs) • review formal registrado no PR (a partir do cartão 07) • demonstração validada pela equipe. Em cartões só de documentação, "testes" = `npm test` continua verde.
+Mudança implementada no arquivo correto • testes automatizados passando (`npm test`: unitários + e2e) • teste que prova a correção (fica vermelho com o defeito reintroduzido — mutantes) • validação independente antes do PR e repetida na `develop` após o merge (critérios de aceite, regressão acumulada, ataques de segurança) • documentação atualizada (LEIA-ME/docs) • review formal registrado no PR (regra a partir do cartão 07, ainda não cumprida: nenhum PR, do #6 ao #36, tem review registrado no GitHub; pendência da equipe, seção 8.3) • demonstração validada pela equipe. Em cartões só de documentação, "testes" = `npm test` continua verde.
 
 ---
 
@@ -189,16 +212,60 @@ Mudança implementada no arquivo correto • testes automatizados passando (`npm
 
 ---
 
+## 8. Resultado da entrega (30/11/2026)
+
+### 8.1 Issues, PRs e merges
+
+Datas do GitHub em UTC. Links: issues em https://github.com/Ks7dev/StockLab---Upgrade/issues e PRs em https://github.com/Ks7dev/StockLab---Upgrade/pulls.
+
+| Cartão | Issue | PR | Merge em `develop` (UTC, commit) | Situação |
+|---|---|---|---|---|
+| 01 Saída reduz o saldo | [#1](https://github.com/Ks7dev/StockLab---Upgrade/issues/1) | [#6](https://github.com/Ks7dev/StockLab---Upgrade/pull/6) | 2026-11-28 00:42, `521398e` | Issue fechada |
+| 02 Valor em estoque | [#2](https://github.com/Ks7dev/StockLab---Upgrade/issues/2) | [#7](https://github.com/Ks7dev/StockLab---Upgrade/pull/7) | 2026-11-30 12:18, `2f673b0` | Issue fechada |
+| 03 Edição salva o preço | [#3](https://github.com/Ks7dev/StockLab---Upgrade/issues/3) | [#31](https://github.com/Ks7dev/StockLab---Upgrade/pull/31) | 2026-11-30 14:24, `36be054` | Issue fechada |
+| 04 Exclusão com confirmação | [#4](https://github.com/Ks7dev/StockLab---Upgrade/issues/4) | [#32](https://github.com/Ks7dev/StockLab---Upgrade/pull/32) | 2026-11-30 17:25, `019c08e` | Issue fechada |
+| 05 Movimentação por id | [#5](https://github.com/Ks7dev/StockLab---Upgrade/issues/5) | [#33](https://github.com/Ks7dev/StockLab---Upgrade/pull/33) | 2026-11-30 18:42, `85a1e89` | Issue fechada |
+| 07 Plano da v1.5 | [#9](https://github.com/Ks7dev/StockLab---Upgrade/issues/9) | [#34](https://github.com/Ks7dev/StockLab---Upgrade/pull/34) | 2026-11-30 21:58, `3d6b4d0` | Issue fechada |
+| 09 Testes de regressão | [#11](https://github.com/Ks7dev/StockLab---Upgrade/issues/11) | [#35](https://github.com/Ks7dev/StockLab---Upgrade/pull/35) | 2026-11-30 22:50, `e12b25a` | Issue aberta: falta a execução manual |
+| 17 LEIA-ME e CHANGELOG | [#19](https://github.com/Ks7dev/StockLab---Upgrade/issues/19) | [#36](https://github.com/Ks7dev/StockLab---Upgrade/pull/36) | 2026-11-30 23:43, `6e9bfe9` | Issue aberta: falta a revisão por outro integrante |
+| 10 Documento e apresentação | [#12](https://github.com/Ks7dev/StockLab---Upgrade/issues/12) | a abrir | — | Em andamento: falta a parte da equipe (8.3) |
+| 08 Perguntas ao cliente | [#10](https://github.com/Ks7dev/StockLab---Upgrade/issues/10) | — | — | Issue aberta: as 14 perguntas ainda não foram enviadas |
+
+Nenhum dos PRs (#6 a #36) tem review formal registrado no GitHub; as aprovações foram feitas fora dele. A `develop` ainda não foi integrada em `master`: no `CHANGELOG.md`, a v1.5 aparece como "Não lançada". O Plano B não foi acionado.
+
+### 8.2 Testes
+
+- **Automatizados (`npm test`):** 103 testes unitários e 112 e2e (navegador), todos passando. Registro em [`testes-v1.5.md`](testes-v1.5.md), código no commit `e66b1f9`, Chromium headless. Conferido de novo em 2026-11-30 na `develop` `6e9bfe9`, antes deste documento: 103/103 e 112/112.
+- **Roteiro de regressão:** os 34 casos (T1.1 a T5.5 e R1 a R6) estão automatizados em `test/e2e/roteiro.e2e.test.js` e passaram em 1280×800 e em 390×844 emulado (16 testes: RT1 a RT8 nos dois tamanhos). Nenhum defeito do aplicativo foi encontrado.
+- **Prova das correções:** cada demanda tem teste que fica vermelho quando o defeito é reintroduzido (mutantes registrados nas issues #1 a #5).
+- **Pendente (manual, equipe):** Chrome real, Firefox (desktop e 390 px), celular real e leitor de tela, na tabela "Registro manual (pendente)" de `testes-v1.5.md` (issue #11). A emulação de 390 px não substitui o celular real.
+
+### 8.3 Pendências da equipe (não feitas por agentes)
+
+1. Trocar "Integrante 1–4" pelos nomes reais (cabeçalho e seção 6).
+2. Preencher as horas realizadas (seção 6 e `docs/plano-v1.5.md`, seção 9).
+3. Executar os testes manuais e registrar o resultado (issue #11).
+4. Revisar o LEIA-ME e o CHANGELOG por outro integrante (issue #19).
+5. Revisar este documento com todos os integrantes, com um comentário na issue #12, e registrar o review formal nos PRs (`docs/fluxo-de-trabalho.md`, passo 6).
+6. Ensaiar a apresentação com cronômetro (até 3:00), usando [`apresentacao-v1.5.md`](apresentacao-v1.5.md).
+7. Enviar as 14 perguntas ao cliente e registrar as respostas (issue #10).
+8. Opcional: trocar a imagem do quadro (seção 5) por uma captura de tela do Trello.
+9. Depois da aprovação, integrar a `develop` em `master` (lançamento da v1.5).
+
+---
+
 ## Roteiro da apresentação (3 minutos)
 
 | Tempo | Conteúdo |
 |---|---|
 | 0:00–0:30 | **Problema:** o sistema mostra números errados (saldo e valor em estoque) e o gestor decide com base neles |
 | 0:30–1:30 | **Demandas e priorização:** as 5 correções, por que vêm primeiro (valor para o usuário, risco, esforço, dependências) e por que migração, CSS e estoque mínimo ficam para depois |
-| 1:30–2:30 | **Plano:** 3 atividades em sequência, responsáveis, 35 h, risco principal (dados antigos no navegador) e o Plano B (não acionado) |
-| 2:30–3:00 | **Próximos passos:** perguntas ao cliente, depois estoque mínimo, Node.js com dados em arquivo e CSS |
+| 1:30–2:30 | **Plano:** 3 atividades em sequência, responsáveis, 35 h estimadas, risco principal (dados antigos no navegador) e o Plano B (não acionado) |
+| 2:30–3:00 | **Próximos passos:** enviar as perguntas ao cliente; na v1.6, estoque mínimo e CSS (estrutura e acessibilidade); na v2.0, Node.js com dados em arquivo |
 
-Mostrar o quadro Trello e, no Figma, o diálogo de confirmação de exclusão e a tela de movimentação com erro.
+Mostrar o quadro Trello (ou a imagem da seção 5) e, no Figma, o diálogo de confirmação de exclusão e a tela de movimentação com erro.
+
+A fala de cada bloco, a contagem de palavras e o que mostrar estão em [`apresentacao-v1.5.md`](apresentacao-v1.5.md). A fala tem cerca de 310 palavras, o que dá uns 2 min 25 s a 130 palavras por minuto e deixa folga para trocar de tela. O ensaio cronometrado fica com a equipe.
 
 ---
 
@@ -206,3 +273,7 @@ Mostrar o quadro Trello e, no Figma, o diálogo de confirmação de exclusão e 
 - `docs/codigo/` — documentação do código v1.4 (referência do `app.js`, modelo de dados, interface, CSS, regras de negócio e casos de uso com diagramas)
 - `docs/plano-v1.5.md` — plano detalhado
 - `docs/testes-v1.5.md` — roteiro de testes de regressão
+- `docs/apresentacao-v1.5.md` — roteiro de fala da apresentação de 3 minutos
+- `docs/fluxo-de-trabalho.md` — branches, PRs e review
+- `CHANGELOG.md` e `LEIA-ME.txt` — mudanças da v1.5 e orientação ao atualizar
+- Issues: https://github.com/Ks7dev/StockLab---Upgrade/issues · PRs: https://github.com/Ks7dev/StockLab---Upgrade/pulls?q=is%3Apr

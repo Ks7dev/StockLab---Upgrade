@@ -180,7 +180,7 @@ As horas reais não foram registradas. Como a implementação teve apoio de agen
 | Aba da v1.4 aberta continua gravando na chave v14 | Fechar as abas antigas antes de abrir a v1.5 (aviso no `LEIA-ME.txt`) |
 | Decisões sem confirmação do cliente | As 14 perguntas ainda não foram enviadas (issue #10); valem as premissas adotadas |
 | Aprovações sem registro no GitHub; `develop` sem proteção de branch | A API retorna 404 "Branch not protected" para `develop`. A regra de review formal a partir do cartão 07 ainda não foi cumprida (PRs #34 a #36 também sem review); exigir aprovação na `develop` fica como sugestão para a equipe decidir |
-| `docs/entrega-v1.5.pdf` desatualizado | Será regenerado no cartão 10 (issue #12) |
+| `docs/entrega-v1.5.pdf` | Regenerado no cartão 10 (issue #12) a partir de `docs/entrega-v1.5.md`, com a imagem do quadro; precisa ser regenerado se o documento mudar (por exemplo, com os nomes e as horas reais) |
 | Remanescentes da revisão de segurança | Sem Content-Security-Policy no `index.html`. A validação de carga do `localStorage` cobre só a forma mínima dos dados (ver comentário de `regras.js`); demais itens em [revisao-seguranca-issue-1.md](revisao-seguranca-issue-1.md) |
 
 ## 11. Próximas versões

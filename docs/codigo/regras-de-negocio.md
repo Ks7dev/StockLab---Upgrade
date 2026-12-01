@@ -1,23 +1,19 @@
 # Regras de negócio e catálogo de defeitos
 
-Versão documentada: StockLab v1.4 (app.js 65 linhas, index.html 54 linhas, styles.css minificado)
+Versão documentada: StockLab v1.5, develop após o PR #43 (cartão 21, issue #23; origem `0a670f8` e `fc64997`): `app.js` 1625 linhas, `regras.js` 938, `index.html` 227, `styles.css` 62. As referências `app.js` Lnnn, `regras.js` Lnnn e `index.html` Lnnn são desse código; referências da v1.4 vêm marcadas com "(v1.4)".
 
 [Voltar ao README](README.md)
 
-> **Nota de versão (v1.5).** Este documento descreve a v1.4, exceto onde marcado "v1.5". A issue #1 corrigiu D1: R15 e R17 e o fluxo da
-> seção 3.3 foram atualizados. A issue #2 corrigiu D3: R22 e a seção D3 foram atualizadas (o card "Valor em estoque" agora soma preço × quantidade
-> com `calcularValorEmEstoque`, em `regras.js`). A issue #3 corrigiu D2 e D6: R06 e R11, as seções D2 e D6 e a seção 6 foram atualizadas (a edição grava o
-> preço; o preço é validado por `validarPreco`, em `regras.js`; produto excluído em outra aba mostra "Produto não encontrado" sem gravar). A issue #4 corrigiu D4: R12 e as seções D4,
-> D5 e D6 foram atualizadas ("Excluir" abre uma confirmação; o aviso de movimentações usa `contarMovimentacoes`, em `regras.js`). A issue #5 corrigiu D5 e D10: R01, R02, R03, R10, R12 e R18, as seções D4, D5 e D10, a matriz e as constantes foram atualizadas (a movimentação guarda o `produtoId`; o histórico mostra o nome atual, ou "Produto removido"; os ids não são reaproveitados; os dados da v1.4 são migrados para a chave `stocklab.demo.v15`; dados ilegíveis não deixam a tela em branco). As referências `Lnn` são da v1.4 original (commit `ceb1b68`), pois o `app.js` foi reformatado com Prettier.
+> **Nota de versão.** Este documento descreve a develop com o cartão 21 (PR #43, issue #23): a v1.5 com as issues #1 a #5, a refatoração do `app.js` (issue #29), o acesso por login, perfis e permissões (issue #30) e o produto com SKU único e categorias fixas (issue #23). O histórico da v1.4 foi mantido e vem marcado com "(v1.4)"; as referências `Lnn` sem essa marca são do código atual. Algumas correções antigas aparecem como "Corrigido na v1.5 (issue #n)" nas regras e nos defeitos correspondentes. R05, R08, R09 e D8 descrevem o código com o cartão 21 e guardam o comportamento anterior no "Histórico".
 
-Este documento é o ponto único de verdade das regras de negócio e dos defeitos do StockLab v1.4. Os demais
+Este documento é o ponto único de verdade das regras de negócio e dos defeitos do StockLab v1.5. Os demais
 documentos de `docs/codigo/` apenas referenciam os IDs `R..` (regras) e `D..` (defeitos) definidos aqui.
 
 ## 1. Como ler este documento
 
 "Regra" significa **a regra como o código a aplica hoje**, não o que deveria acontecer. Onde o comportamento
 esperado e o implementado divergem, a divergência aparece como defeito (`D..`). Referências de linha usam o
-formato `app.js L53` e `index.html L51`; para o CSS (uma linha só) usa-se o seletor, por exemplo `styles.css .searchbox input`.
+formato `app.js` Lnnn, `regras.js` Lnnn e `index.html` Lnnn, sempre do código da develop com o cartão 21 (as da v1.4 vêm marcadas); para o CSS (62 linhas) usa-se o seletor e, quando útil, a linha, por exemplo `.searchbox input` ou `#page-title:focus` (`styles.css` L46).
 
 **Status da regra**
 
@@ -41,14 +37,14 @@ formato `app.js L53` e `index.html L51`; para o CSS (uma linha só) usa-se o sel
 
 | Status | Quantidade | Regras |
 |---|---|---|
-| Correto | 22 | R01, R05, R06, R07, R10, R11, R12, R13, R14, R15, R16, R17, R18, R20, R21, R22, R23, R25, R26, R27, R28, R29 |
+| Correto | 31 | R01, R05, R06, R07, R08, R09, R10, R11, R12, R13, R14, R15, R16, R17, R18, R19, R20, R21, R22, R23, R25, R26, R27, R28, R29, R30, R31, R32, R34, R35, R36 |
 | Defeituoso | 0 | — |
-| Limitação | 6 | R02, R03, R04, R08, R19, R24 |
-| Ausente | 1 | R09 |
-| **Total** | **29** | |
+| Limitação | 5 | R02, R03, R04, R24, R33 |
+| Ausente | 0 | — |
+| **Total** | **36** | |
 
 Observações de classificação: R26 carrega ressalva ("correto / limitação por D12") e foi contada como Correto.
-Na v1.5 (issue #1), R15 passou a efetiva e R17 passou de Defeituoso a Correto (D1 corrigido). Na v1.5 (issue #2), R22 passou de Defeituoso a Correto (D3 corrigido). Na v1.5 (issue #3), R06 passou de Limitação a Correto e R11 passou de Defeituoso a Correto (D2 e D6 corrigidos). Na v1.5 (issue #4), R12 passou de Defeituoso a Limitação (D4 corrigido; D5 continuava pendente). Na v1.5 (issue #5), R10, R12 e R18 passaram a Correto (D5 e D10 corrigidos); R01, R02 e R03 continuam com o status anterior, com o texto atualizado.
+Na v1.5 (issue #1), R15 passou a efetiva e R17 passou de Defeituoso a Correto (D1 corrigido). Na v1.5 (issue #2), R22 passou de Defeituoso a Correto (D3 corrigido). Na v1.5 (issue #3), R06 passou de Limitação a Correto e R11 passou de Defeituoso a Correto (D2 e D6 corrigidos). Na v1.5 (issue #4), R12 passou de Defeituoso a Limitação (D4 corrigido; D5 continuava pendente). Na v1.5 (issue #5), R10, R12 e R18 passaram a Correto (D5 e D10 corrigidos); R01, R02 e R03 continuam com o status anterior, com o texto atualizado. Na refatoração (issue #29), R19 passou de Limitação a Correto (o tipo é validado em `aplicarMovimentacao` e na carga). R30 a R36 são novas (issue #30). Com o cartão 21 (issue #23), R08 passou de Limitação a Correto e R09 de Ausente a Correto (D8 corrigido); R09 carrega a ressalva de que a carga só avisa sobre SKU repetido de dados antigos, e foi contada como Correto.
 
 Defeitos com cartão no plano v1.5 (ver [plano-v1.5.md](../plano-v1.5.md)):
 
@@ -59,9 +55,12 @@ Defeitos com cartão no plano v1.5 (ver [plano-v1.5.md](../plano-v1.5.md)):
 | D3 | "Valor em estoque" soma só os preços unitários | #2 (**corrigido na v1.5**) |
 | D4 | Exclusão de produto sem confirmação | #4 (**corrigido na v1.5**) |
 | D5 | Movimentação referencia o produto pelo nome | #5 (**corrigido na v1.5**) |
+| D7 | Rótulos divergentes entre painel e histórico | #29 (**parcialmente corrigido na v1.5**) |
+| D8 | SKU duplicado permitido | #23, cartão 21 (**corrigido no cartão 21**) |
 | D10 | IDs por `max+1` podem ser reutilizados | #5 (**corrigido na v1.5**, junto com D5) |
+| D11 | `tab()` com nome inexistente lança `TypeError` | #29 (**corrigido na v1.5**) |
 
-D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D10 não tinha cartão próprio; a issue #5 o corrigiu junto com D5, porque o vínculo por id exige que os ids não sejam reaproveitados. D7, D8, D9 e D11 a D14 não têm cartão (o plano os deixa fora do escopo ou não os menciona).
+D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D10 não tinha cartão próprio; a issue #5 o corrigiu junto com D5, porque o vínculo por id exige que os ids não sejam reaproveitados. D7 foi corrigido em parte e D11 por inteiro na refatoração (issue #29, que não era um cartão de defeito). D8 tem o cartão 21 (PR #43, em revisão). D9, D12, D13 e D14 não têm cartão (o plano os deixa fora do escopo ou não os menciona).
 
 ## 3. Regras por domínio
 
@@ -72,11 +71,12 @@ D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D10 não tinha cart
 > [!NOTE]
 > **Corrigido na v1.5 (issue #5) — D5: nova chave `stocklab.demo.v15`.** Os dados ficam em `localStorage['stocklab.demo.v15']`, como JSON `{products, movements, proximoIdProduto, proximoIdMovimentacao}` (os dois contadores resolvem D10). A chave `stocklab.demo.v14` é só **lida**, uma vez, para migrar; o código **nunca** a grava nem a apaga (ela fica como cópia de segurança). A chave `stocklab.demo.v15.corrompido` recebe uma cópia literal do texto da v15 quando ele não pôde ser lido (R02).
 
-**Regra implementada (v1.5):** os dados ficam em `localStorage['stocklab.demo.v15']`, serializados como JSON `{products, movements, proximoIdProduto, proximoIdMovimentacao}`. Constantes `KEY`, `KEY_V14` e `KEY_CORROMPIDO` em `app.js`; `persist` grava só `KEY`.
+**Regra implementada (v1.5):** os dados ficam em `localStorage['stocklab.demo.v15']`, serializados como JSON `{products, movements, proximoIdProduto, proximoIdMovimentacao}`. Constantes `KEY` (`app.js` L72), `KEY_V14` (`app.js` L74) e `KEY_CORROMPIDO` (`app.js` L76); `persist` (`app.js` L304) grava só `KEY`. O acesso (usuários e permissões) fica em outra chave, `stocklab.acesso.v15` (`KEY_ACESSO`, `app.js` L100; ver R30 a R36).
 
 **Histórico (v1.4):** os dados ficavam em `localStorage['stocklab.demo.v14']`, como JSON `{products, movements}`. Código `app.js` L4 e L29 (v1.4).
 
 ```js
+// v1.4
 const KEY = 'stocklab.demo.v14';
 const persist = () => {try {localStorage.setItem(KEY,JSON.stringify(data));}catch {notify('O navegador não conseguiu salvar os dados localmente.');}};
 ```
@@ -88,13 +88,14 @@ const persist = () => {try {localStorage.setItem(KEY,JSON.stringify(data));}catc
 > [!NOTE]
 > **Corrigido na v1.5 (issue #5) — D5: a carga valida a forma, migra a v1.4 e avisa.** A carga (`carregar`, em `app.js`) segue este fluxo: (1) se a v15 existe e passa em `validarDadosV15` (`regras.js`), usa-a, sem aviso e sem gravar; (2) se a v15 existe e é ilegível (JSON inválido ou fora do formato), copia o texto para `stocklab.demo.v15.corrompido`, abre com os dados de exemplo e mostra o aviso "Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo." (se a cópia falhar: "Os dados salvos neste navegador não puderam ser lidos. O StockLab abriu com os dados de exemplo."); a carga **não** sobrescreve a v15 ilegível, só a primeira ação do usuário grava; (3) se não há v15, mas há v1.4, `migrarV14paraV15` converte os dados (ver D5 e [modelo-de-dados.md](modelo-de-dados.md) §4.1), grava a v15 uma vez e mostra "Os dados da versão 1.4 foram atualizados para a versão 1.5." (com a contagem das movimentações sem produto, se houver); (4) se a v1.4 é ilegível, abre com os dados de exemplo, mostra "Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo." e não grava nada; (5) sem nenhuma das chaves, abre com os dados de exemplo sem gravar. Toda releitura durante o uso (`readStorage`, usada por `syncFromStorage` e pelo evento `storage`) também valida; se a v15 estiver ilegível, mantém o que está em memória.
 
-**Regra implementada (v1.5):** a carga usa a v15 quando ela passa em `validarDadosV15`: raiz objeto; `products` com `id` inteiro > 0 único, `name` e `sku` em texto; `movements` com `id` inteiro > 0 único e `produtoId` inteiro > 0 (ou `null` com `produtoNome` e `semVinculo`). Os contadores de id são normalizados (R10). **Não** são validados preço, estoque, categoria, tipo, quantidade, observação nem data (continua Limitação: um preço fora do domínio é aceito; a #5 não saneia preços).
+**Regra implementada (v1.5):** a carga usa a v15 quando ela passa em `validarDadosV15`: raiz objeto; `products` com `id` inteiro > 0 único, `name` e `sku` em texto; `movements` com `id` inteiro > 0 único e `produtoId` inteiro > 0 (ou `null` com `produtoNome` e `semVinculo`). Os contadores de id são normalizados (R10). Desde a refatoração (issue #29), a carga também recusa tipo, quantidade e data fora do formato **quando presentes** (`camposDaMovimentacaoValidos`, `regras.js` L171): tipo 'entrada' ou 'saida', quantidade inteira maior que zero e data em texto. **Não** são validados preço, estoque, categoria nem observação (continua Limitação: um preço fora do domínio é aceito; a #5 não saneia preços).
 
-**Código:** `carregar`, `interpretar`, `readStorage` (`app.js`) e `validarDadosV15`, `migrarV14paraV15` (`regras.js`).
+**Código:** `carregar` (`app.js` L267), `interpretar` (`app.js` L249), `readStorage` (`app.js` L258), `validarDadosV15` (`regras.js` L306) e `migrarV14paraV15` (`regras.js` L225).
 
 **Histórico (v1.4):** na carga, usava o objeto salvo se `products` e `movements` existissem (verificação de valor "truthy"). Se não existisse, ou se o `JSON.parse` falhasse, usava `initialData()` sem avisar o usuário. O conteúdo não tinha os tipos validados. Código `app.js` L27–L28 (v1.4).
 
 ```js
+// v1.4
 try { const saved = JSON.parse(localStorage.getItem(KEY)); data = saved?.products && saved?.movements ? saved : initialData(); }
 catch { data = initialData(); }
 ```
@@ -112,11 +113,12 @@ catch { data = initialData(); }
 > [!NOTE]
 > **Atualizado na v1.5 (issue #5) — D5: duas exceções controladas.** (1) A **migração** da v1.4 grava a v15 **uma única vez**, no fim da carga (`persist()` antes do `render()` final); se a gravação falhar, aparece o aviso de falha de `persist` e a migração roda de novo na próxima carga. (2) A cópia `stocklab.demo.v15.corrompido` é gravada na carga quando a v15 está ilegível (R02). Fora isso, abrir a aplicação continua só lendo: os dados de exemplo (sem nenhuma chave, v14 ilegível ou v15 ilegível) só são gravados depois da primeira ação que chama `persist()`.
 
-**Regra implementada:** abrir a aplicação só lê, exceto a migração e a cópia `.corrompido` (nota acima). A demonstração só é gravada no `localStorage` depois da primeira ação que chama `persist()`.
+**Regra implementada:** abrir a aplicação só lê, exceto a migração e a cópia `.corrompido` (nota acima). A demonstração só é gravada no `localStorage` depois da primeira ação que chama `persist()`. A carga dos dados do estoque só acontece depois do login: `iniciarPainel` (`app.js` L1395) chama `carregar` (`app.js` L1401) na primeira vez.
 
-**Código:** fim de `app.js` (bloco "Fim da carga (issue #5)"). Na v1.4: `app.js` L64 (a carga terminava em `render()`, sem `persist()`).
+**Código:** `aplicarCarga` (`app.js` L1380), chamada por `iniciarPainel`. Na v1.4 era `app.js` L64 (v1.4): a carga terminava em `render()`, sem `persist()`.
 
 ```js
+// v1.4
 render();
 ```
 
@@ -127,9 +129,10 @@ render();
 **Regra implementada:** se `setItem` lançar erro (cota cheia, armazenamento bloqueado), `persist()` mostra um toast de erro. A alteração
 permanece apenas em memória e se perde ao recarregar.
 
-**Código:** `app.js` L29 (bloco `catch`) e, por exemplo, L50.
+**Código:** `persist` (`app.js` L304), cujo bloco `catch` mostra o toast de falha (`app.js` L308). Na v1.4: `app.js` L29 e L50 (v1.4).
 
 ```js
+// v1.4
 persist();render();$('product-dialog').close();notify(id?'Produto atualizado.':'Produto cadastrado.');
 ```
 
@@ -137,9 +140,7 @@ persist();render();$('product-dialog').close();notify(id?'Produto atualizado.':'
 
 > [!NOTE]
 > **Comportamento atual**
-> Em todos os fluxos (`app.js` L50, L51, L53, L63) `persist()` é seguido de um `notify(...)` de sucesso. Como `notify`
-> (L32) substitui o texto do mesmo elemento `#toast`, a mensagem de erro de gravação é sobrescrita imediatamente pela mensagem de sucesso,
-> e o usuário praticamente não a vê. A mensagem de sucesso é exibida mesmo quando a gravação falhou.
+> Na v1.4, todos os fluxos faziam `persist()` seguido de um `notify(...)` de sucesso (`app.js` L50, L51, L53 e L63, v1.4). Na develop, `persist` devolve `true` ou `false`: `saveProduct` (`app.js` L719) e `confirmRemoveProduct` (`app.js` L821) conferem o retorno e só mostram o toast de sucesso se gravou. `saveMovement` (`persist();` em `app.js` L915) e o reset (`persist();` em `app.js` L1368) **não** conferem o retorno: como `notify` (`app.js` L492) substitui o texto do mesmo elemento `#toast`, a mensagem de erro de gravação é sobrescrita pela mensagem de sucesso e o usuário praticamente não a vê. Nesses dois fluxos a mensagem de sucesso é exibida mesmo quando a gravação falhou.
 
 ### 3.2 Produto
 
@@ -185,25 +186,30 @@ else if (tamanho(sku) > SKU_MAXIMO)
 **Regra implementada (v1.5):** o preço precisa ser um número finito maior que zero, de no máximo R$ 1.000.000,00 e com no máximo 2 casas decimais. O campo vazio ou não numérico cai na primeira mensagem.
 O HTML do preço usa `min="0.01" max="1000000" step="0.01"` apenas como dica (o formulário tem `novalidate`); a regra efetiva é a do JS.
 
-**Código:** `validarPreco` (`regras.js`), usada em `saveProduct` (`app.js`).
+**Código:** `validarPreco` (`regras.js` L113), chamada por `validarProduto` (`regras.js` L834), que `saveProduct` (`app.js` L719) usa; o erro do preço é mostrado por `mostrarErrosProduto` (`app.js` L658).
 
 ```js
-const preco = validarPreco(precoBruto === '' ? NaN : Number(precoBruto));
-if (!preco.ok) showPriceError(preco.erro);
+// em validarProduto (regras.js); o app passa o preço vazio como NaN
+const preco = validarPreco(d.preco);
+if (!preco.ok) erro('preco', preco.erro);
 ```
 
 **Status:** Correto (v1.5). **Defeito relacionado:** D2. **UC afetado:** UC-04, UC-05.
 
 **Histórico (v1.4):** o preço precisava ser um número finito. O HTML exigia `min="0" step="0.01" required` (`index.html` L51), mas o JS
-não repetia o limite inferior: zero ou negativo passavam se o HTML fosse contornado (por exemplo, pelo DevTools). Código (`app.js` L50): `price=Number($('input-price').value) ... !Number.isFinite(price)`. Status na v1.4: Limitação.
+não repetia o limite inferior: zero ou negativo passavam se o HTML fosse contornado (por exemplo, pelo DevTools). Código (`app.js` L50, v1.4): `price=Number($('input-price').value) ... !Number.isFinite(price)`. Status na v1.4: Limitação.
 
 ### R07 — Estoque: inteiro maior ou igual a zero
 
-**Regra implementada:** o estoque precisa ser inteiro e não negativo. O HTML também usa `min="0" step="1" required` (`index.html` L51).
+**Regra implementada:** o estoque precisa ser inteiro e não negativo. O HTML também limita o campo (`input-stock`, `index.html` L156) com `min="0" step="1" required`. Desde o cartão 21, `validarProduto` aceita número ou texto não vazio, exige inteiro seguro maior ou igual a zero e não deixa o texto vazio virar 0; `-0` vira 0.
 
-**Código:** `app.js` L50.
+**Código:** `validarProduto` (`regras.js` L834), chamada por `saveProduct` (`app.js` L719); a `validarCamposProduto` (`regras.js` L480), que fazia isso até a v1.5 sem o cartão 21, está obsoleta e sem uso; `app.js` L50 (v1.4).
 
 ```js
+// validarProduto (cartão 21)
+if (!Number.isSafeInteger(estoque) || estoque < 0)
+  erro('estoque', 'Informe uma quantidade inteira maior ou igual a zero.');
+// v1.4
 !Number.isInteger(stock)||stock<0
 ```
 
@@ -262,11 +268,12 @@ else if (
 
 **Regra implementada (v1.5):** `saveProduct` e `saveMovement` usam os contadores; "Restaurar dados" volta os contadores a 9 e 4 junto com os dados de exemplo.
 
-**Código:** `saveProduct`, `saveMovement` (`app.js`) e `validarDadosV15` (`regras.js`).
+**Código:** `saveProduct` (`app.js` L719), `saveMovement` (`app.js` L890) e `validarDadosV15` (`regras.js` L306).
 
 **Histórico (v1.4):** produtos (L50) e movimentações (L53) recebiam `max(id) + 1`; lista vazia gerava id 1. Código `app.js` L50 e L53 (v1.4).
 
 ```js
+// v1.4
 id:Math.max(0,...data.products.map(p=>p.id))+1
 id:Math.max(0,...data.movements.map(m=>m.id))+1
 ```
@@ -280,7 +287,7 @@ id:Math.max(0,...data.movements.map(m=>m.id))+1
 
 **Regra implementada (v1.5):** na edição, o código atualiza nome, SKU, categoria, **preço** e estoque do produto encontrado após sincronizar com o armazenamento. A mensagem "Produto atualizado." só aparece depois de `persist()` retornar `true`.
 
-**Código:** `saveProduct` (`app.js`).
+**Código:** `saveProduct` (`app.js` L719).
 
 ```js
 p.name = name;
@@ -295,12 +302,13 @@ p.stock = stock;
 **Histórico (v1.4):** na edição, o código atualizava nome, SKU, categoria e estoque. O preço era lido e validado, mas não era copiado para o produto. Status na v1.4: Defeituoso.
 
 ```js
+// v1.4
 if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}
 ```
 
 > [!WARNING]
 > **Histórico (v1.4) — D2: Edição não grava o preço**
-> `app.js` L50: `if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}` — não havia `p.price=price`.
+> `app.js` L50 (v1.4): `if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}` — não havia `p.price=price`.
 > Efeito: o usuário alterava o preço, via "Produto atualizado." e o valor antigo permanecia. Corrigido na v1.5, cartão #3.
 
 ### R12 — Exclusão com confirmação; movimentações mantidas no histórico como "Produto removido"
@@ -313,7 +321,7 @@ if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}
 
 **Regra implementada (v1.5):** clicar em "Excluir" abre a confirmação "Excluir produto?" com a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita.". Se o produto tem movimentações, o diálogo mostra um aviso âmbar com a contagem e o botão passa a "Excluir mesmo assim". Ao abrir e ao confirmar, o código sincroniza com o armazenamento (`syncFromStorage`) antes de decidir; se o produto não existe mais, mostra "Produto não encontrado" e não grava nada. A mensagem "Produto excluído." só aparece depois de `persist()` retornar `true`; se a gravação falhar, o produto volta à lista (rollback em memória). As movimentações não são alteradas (continuam com o `produtoId`) e passam a aparecer no histórico como "Produto removido", com o id.
 
-**Código:** `removeProduct`, `confirmRemoveProduct`, `restoreRemoveFocus` (`app.js`) e `contarMovimentacoes` (`regras.js`).
+**Código:** `removeProduct` (`app.js` L793), `confirmRemoveProduct` (`app.js` L821), `restoreRemoveFocus` (`app.js` L843) e `contarMovimentacoes` (`regras.js` L148). Exige a permissão `produto_excluir` (`exigir('produto_excluir')`, `app.js` L794).
 
 **Status:** Correto (v1.5). **Defeito relacionado:** D4 (corrigido), D5 (corrigido). **UC afetado:** UC-06.
 
@@ -323,17 +331,18 @@ if(p){p.name=name;p.sku=sku;p.category=category;p.stock=stock;}
 **Histórico (v1.4):** clicar em "Excluir" removia o produto na hora, persistia e re-renderizava. As movimentações não eram alteradas. Código `app.js` L51 e L59 (v1.4). Status na v1.4: Defeituoso.
 
 ```js
+// v1.4
 function removeProduct(id){data.products=data.products.filter(p=>p.id!==id);persist();render();notify('Produto excluído.');}
 ```
 
 > [!WARNING]
 > **Histórico (v1.4) — D4: Exclusão de produto sem confirmação**
-> `app.js` L51 e L59: `removeProduct(Number(remove.dataset.remove))` era chamado direto no clique, sem `confirm` nem diálogo.
+> `app.js` L51 e L59 (v1.4): `removeProduct(Number(remove.dataset.remove))` era chamado direto no clique, sem `confirm` nem diálogo.
 > Efeito: um clique acidental apagava o produto de forma irreversível. Corrigido na v1.5, cartão #4.
 
 ### 3.3 Movimentação
 
-O diagrama resume as decisões de `saveMovement` (v1.4 L53) e, desde a v1.5, de `aplicarMovimentacao` (`regras.js`), na ordem em que são avaliadas.
+O diagrama resume as decisões de `saveMovement` (`app.js` L890) e de `aplicarMovimentacao` (`regras.js` L21), na ordem em que são avaliadas.
 
 ```mermaid
 flowchart TD
@@ -344,18 +353,19 @@ flowchart TD
     C -->|"Nao"| D{"Tipo e entrada"}
     D -->|"Sim"| F["Soma a quantidade ao estoque"]
     D -->|"Nao"| G["Subtrai a quantidade do estoque"]
-    F --> H["Acrescenta movimentacao com nome do produto e data ISO UTC"]
+    F --> H["Acrescenta movimentacao com o id do produto e data ISO UTC"]
     G --> H
     H --> I["persist, render, fecha dialogo, toast de sucesso"]
 ```
 
 ### R13 — Só abre movimentação com produto cadastrado
 
-**Regra implementada:** o diálogo de movimentação só abre se existir ao menos um produto.
+**Regra implementada:** o diálogo de movimentação só abre com a permissão `movimentar` e se existir ao menos um produto.
 
-**Código:** `app.js` L52.
+**Código:** `openMovement` (`app.js` L853): `exigir('movimentar')` (`app.js` L854) e a guarda `'Cadastre um produto antes de movimentar.'` (`app.js` L856). Na v1.4: `app.js` L52 (v1.4).
 
 ```js
+// v1.4
 if(!data.products.length){notify('Cadastre um produto antes de movimentar.');return;}
 ```
 
@@ -364,13 +374,14 @@ if(!data.products.length){notify('Cadastre um produto antes de movimentar.');ret
 ### R14 — Produto existente e quantidade inteira maior ou igual a 1
 
 **Regra implementada:** a movimentação exige que o produto escolhido exista e que a quantidade seja inteira e maior ou igual a 1.
-O HTML também usa `min="1" step="1" required` (`index.html` L52).
+O HTML também usa `min="1" step="1" required` (`index.html` L52, v1.4).
 
-**v1.5 (issue #1):** a validação passou para `aplicarMovimentacao` (`regras.js`), que recusa quantidade que não seja número inteiro seguro maior que zero, com a mensagem `Informe uma quantidade inteira maior que zero.` exibida sob o campo Quantidade. O `#movement-form` agora tem `novalidate`, então 0, negativo, decimal e vazio chegam ao JS e recebem essa mensagem em qualquer navegador. O texto e o código abaixo são da v1.4.
+**v1.5 (issue #1):** a validação passou para `aplicarMovimentacao` (`regras.js` L21), que recusa quantidade que não seja número inteiro seguro maior que zero, com a mensagem `Informe uma quantidade inteira maior que zero.` exibida sob o campo Quantidade. O `#movement-form` agora tem `novalidate`, então 0, negativo, decimal e vazio chegam ao JS e recebem essa mensagem em qualquer navegador. O texto e o código abaixo são da v1.4.
 
-**Código (v1.4):** `app.js` L53.
+**Código:** `'Informe uma quantidade inteira maior que zero.'` (`regras.js` L53), em `aplicarMovimentacao`, chamada por `saveMovement` (`app.js` L890). Na v1.4: `app.js` L53 (v1.4).
 
 ```js
+// v1.4
 if(!p||!Number.isInteger(quantity)||quantity<1){notify('Verifique os dados da movimentação.');return;}
 ```
 
@@ -380,9 +391,10 @@ if(!p||!Number.isInteger(quantity)||quantity<1){notify('Verifique os dados da mo
 
 **Regra implementada:** se o tipo for `saida` e a quantidade for maior que o estoque registrado do produto, a operação é recusada e o diálogo continua aberto.
 
-**Código:** `app.js` L53.
+**Código:** a mensagem de saída acima do saldo está em `aplicarMovimentacao` (`regras.js` L73). Na v1.4: `app.js` L53 (v1.4).
 
 ```js
+// v1.4
 if(type==='saida'&&quantity>p.stock){notify('A quantidade solicitada supera o estoque disponível.');return;}
 ```
 
@@ -394,11 +406,12 @@ if(type==='saida'&&quantity>p.stock){notify('A quantidade solicitada supera o es
 
 ### R16 — Entrada soma ao estoque
 
-**Regra implementada:** em movimentação de entrada, a quantidade é somada a `p.stock`.
+**Regra implementada:** em movimentação de entrada, a quantidade é somada a `p.stock` (hoje o novo saldo vem de `aplicarMovimentacao`).
 
-**Código:** `app.js` L53.
+**Código:** `aplicarMovimentacao` (`regras.js` L21), usada por `saveMovement` (`app.js` L890). Na v1.4: `app.js` L53 (v1.4).
 
 ```js
+// v1.4
 if(type==='entrada')p.stock+=quantity;
 ```
 
@@ -408,7 +421,7 @@ if(type==='entrada')p.stock+=quantity;
 
 **Regra implementada (v1.5):** em movimentação de saída, a quantidade é subtraída de `p.stock` (`p.stock = result.estoque`, com `result` vindo de `aplicarMovimentacao`). Na v1.4 não existia ramo para `saida`: o registro entrava no histórico e o saldo ficava igual.
 
-**Código:** `regras.js` (`aplicarMovimentacao`) e `saveMovement` em `app.js`.
+**Código:** `aplicarMovimentacao` (`regras.js` L21) e `saveMovement` (`app.js` L890), que faz `p.stock = result.estoque` (`app.js` L905).
 
 **Status:** Correto (v1.5). **Defeito relacionado:** D1 (corrigido). **UC afetado:** UC-07.
 
@@ -424,11 +437,12 @@ if(type==='entrada')p.stock+=quantity;
 
 **Regra implementada (v1.5):** o registro grava `produtoId: p.id` (inteiro) e `date: new Date().toISOString()` (UTC, com sufixo `Z`). Os nomes `type`, `quantity`, `note` e `date` foram mantidos em inglês (a issue sugere `tipo`, `quantidade`, `observacao`, `data`; desvio registrado no PR).
 
-**Código:** `saveMovement` (`app.js`).
+**Código:** `saveMovement` (`app.js` L890; `produtoId: p.id` em `app.js` L908) e `produtoDaMovimentacao` (`regras.js` L361).
 
 **Histórico (v1.4):** o registro gravava `product: p.name` (texto) e `date: new Date().toISOString()`. Código `app.js` L53 (v1.4).
 
 ```js
+// v1.4
 data.movements.push({id:Math.max(0,...data.movements.map(m=>m.id))+1,product:p.name,type,quantity,note,date:new Date().toISOString()});
 ```
 
@@ -436,68 +450,78 @@ data.movements.push({id:Math.max(0,...data.movements.map(m=>m.id))+1,product:p.n
 
 > [!WARNING]
 > **Histórico (v1.4) — D5: Movimentação referencia o produto pelo nome**
-> `app.js` L53: `product:p.name` — o vínculo era um texto, não o id; renomear (L50) ou excluir (L51) não atualizava o histórico.
+> `app.js` L53 (v1.4): `product:p.name` — o vínculo era um texto, não o id; renomear (L50) ou excluir (L51) não atualizava o histórico.
 > Efeito: histórico desatualizado, órfão ou confundido entre produtos de mesmo nome. Corrigido na v1.5, cartão #5.
 
-### R19 — Tipo de movimentação não é validado no JS
+### R19 — Tipo de movimentação validado
 
-**Regra implementada:** o JS aceita qualquer texto em `type`. Só `entrada` soma ao estoque; qualquer outro valor é gravado sem alterar o saldo.
-O HTML só oferece `entrada` e `saida` (`index.html` L52).
+> [!NOTE]
+> **Corrigido na refatoração (issue #29).** Na v1.4 o JS aceitava qualquer texto em `type` (R19 era Limitação, ligada ao D7). Hoje o tipo é validado em dois pontos.
 
-**Código:** `app.js` L53.
+**Regra implementada:** `aplicarMovimentacao` recusa tipo diferente de 'entrada' e 'saida' com `'Tipo de operação inválido.'` (`regras.js` L41), mostrada por toast (o erro não é de um campo do diálogo). A carga dos dados também recusa um tipo presente fora desse formato (`camposDaMovimentacaoValidos`, `regras.js` L171). O HTML só oferece `entrada` e `saida` (`move-type` em `index.html` L175).
+
+**Código:** `aplicarMovimentacao` (`regras.js` L21), chamada por `saveMovement` (`app.js` L890).
 
 ```js
-type=$('move-type').value
+if (tipo !== 'entrada' && tipo !== 'saida') {
 ```
 
-**Status:** Limitação. **Defeito relacionado:** D7. **UC afetado:** UC-07, UC-08, UC-01.
+**Histórico (v1.4):** o JS aceitava qualquer texto em `type`; só `entrada` somava ao estoque e qualquer outro valor era gravado sem alterar o saldo. Código `app.js` L53 (v1.4): `type=$('move-type').value`.
+
+**Status:** Correto. **Defeito relacionado:** D7 (parcialmente corrigido). **UC afetado:** UC-07, UC-08, UC-01.
 
 ### 3.4 Indicadores e situação
 
-A situação do produto é função do estoque (`status`, `app.js` L34).
+A situação do produto é função do estoque: `situacaoDoEstoque` (`regras.js` L397) compara o saldo com `LIMITE_ESTOQUE_BAIXO` (`regras.js` L390).
 
 ```mermaid
 flowchart LR
     S["Estoque do produto"] --> Z{"igual a 0"}
     Z -->|"Sim"| ZERO["Sem estoque - classe zero"]
-    Z -->|"Nao"| L{"menor que 5"}
+    Z -->|"Nao"| L{"menor que LIMITE_ESTOQUE_BAIXO (5)"}
     L -->|"Sim"| LOW["Estoque baixo - classe low"]
     L -->|"Nao"| GOOD["Disponivel - classe good"]
 ```
 
 ### R20 — Situação do produto
 
-**Regra implementada:** estoque 0 vira "Sem estoque" (`zero`); estoque menor que 5 vira "Estoque baixo" (`low`); caso contrário "Disponível" (`good`).
-O limite 5 é um literal repetido em três lugares (L34, L39, L40).
+**Regra implementada:** estoque 0 vira "Sem estoque" (`zero`); estoque menor que 5 vira "Estoque baixo" (`low`); caso contrário "Disponível" (`good`). O limite é uma constante só, `LIMITE_ESTOQUE_BAIXO` (valor 5), usada por `situacaoDoEstoque`, por `produtosEmAlerta` e pela tabela de produtos (`renderProducts`, `app.js` L615).
 
-**Código:** `app.js` L34.
+**Código:** `situacaoDoEstoque` (`regras.js` L397).
 
 ```js
-const status = p => p.stock===0 ? ['Sem estoque','zero'] : p.stock<5 ? ['Estoque baixo','low'] : ['Disponível','good'];
+if (estoque === 0) return { rotulo: 'Sem estoque', classe: 'zero' };
+if (estoque < LIMITE_ESTOQUE_BAIXO)
+  return { rotulo: 'Estoque baixo', classe: 'low' };
+return { rotulo: 'Disponível', classe: 'good' };
 ```
+
+**Histórico (v1.4):** `const status = p => p.stock===0 ? ['Sem estoque','zero'] : p.stock<5 ? ['Estoque baixo','low'] : ['Disponível','good'];` em `app.js` L34 (v1.4), com o literal 5 repetido em três lugares (L34, L39 e L40, v1.4).
 
 **Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-03 (coluna Situação), UC-01.
 
 ### R21 — Alertas de estoque
 
-**Regra implementada:** o indicador de alertas e a lista "Estoque em atenção" contam os produtos com estoque menor que 5, inclusive os zerados.
-A lista é ordenada por estoque crescente.
+**Regra implementada:** o indicador de alertas e a lista "Estoque em atenção" contam os produtos com estoque menor que `LIMITE_ESTOQUE_BAIXO`, inclusive os zerados. A lista é ordenada por estoque crescente (sort estável).
 
-**Código:** `app.js` L39–L41.
+**Código:** `produtosEmAlerta` (`regras.js` L405), usada por `desenharPainel` (`app.js` L570).
 
 ```js
-$('metric-alerts').textContent=number(data.products.filter(p=>p.stock<5).length);
-const low=data.products.filter(p=>p.stock<5).sort((a,b)=>a.stock-b.stock);
+return produtos
+  .filter((p) => ehObjeto(p) && p.stock < LIMITE_ESTOQUE_BAIXO)
+  .sort((a, b) => a.stock - b.stock);
 ```
 
-**Status:** Correto. **Defeito relacionado:** nenhum (mas depende de D1 para refletir saídas). **UC afetado:** UC-01.
+**Histórico (v1.4):** `app.js` L39–L41 (v1.4): `data.products.filter(p=>p.stock<5)`.
+
+**Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-01.
 
 ### R22 — "Valor em estoque" soma preço × quantidade
 
 **Regra implementada (v1.5):** o indicador mostra a soma de `price × stock` de todos os produtos, calculada em centavos inteiros por `calcularValorEmEstoque(data.products)` (`regras.js`) e formatada por `money()`.
 Itens inválidos (`price` não finito ou negativo, `stock` que não seja inteiro seguro ≥ 0, qualquer valor que não seja número — inclusive strings numéricas — e elementos que não sejam objetos) são ignorados, sem coerção de tipo; lista vazia ou entrada que não seja array vale R$ 0,00. A legenda do card é "Soma de preço × quantidade em estoque.".
 
-**Código (v1.5):** `render` em `app.js` (linha do `metric-value`) e `calcularValorEmEstoque` em `regras.js`.
+**Código (v1.5):** `desenharPainel` (`app.js` L570) e `calcularValorEmEstoque` (`regras.js` L87).
 
 ```js
 $('metric-value').textContent = money(calcularValorEmEstoque(data.products));
@@ -512,9 +536,10 @@ $('metric-value').textContent = money(calcularValorEmEstoque(data.products));
 **Histórico (v1.4):**
 
 - **Regra implementada:** o indicador somava `price` de cada produto, sem multiplicar por `stock`.
-- **Código:** `app.js` L38.
+- **Código:** `app.js` L38 (v1.4).
 
 ```js
+// v1.4
 $('metric-value').textContent=money(data.products.reduce((sum,p)=>sum+p.price,0));
 ```
 
@@ -522,13 +547,16 @@ $('metric-value').textContent=money(data.products.reduce((sum,p)=>sum+p.price,0)
 
 ### R23 — Painel mostra as 4 movimentações mais recentes
 
-**Regra implementada:** o painel copia a lista, inverte a ordem de inserção e mantém as 4 primeiras. A ordem é a de inserção, não a ordenação por data.
+**Regra implementada:** o painel pede as últimas movimentações em ordem de registro (da mais recente para a mais antiga) e mostra as `RECENTES_NO_PAINEL` (4) primeiras. A ordem é a de inserção, não a ordenação por data. O histórico da aba Movimentações usa a mesma função, sem limite.
 
-**Código:** `app.js` L42.
+**Código:** `ultimasMovimentacoes` (`regras.js` L425) e `RECENTES_NO_PAINEL` (`app.js` L99), usados em `desenharPainel` (`app.js` L570).
 
 ```js
-const latest=[...data.movements].reverse().slice(0,4);
+const todas = [...movimentos].reverse();
+return n === undefined ? todas : todas.slice(0, n);
 ```
+
+**Histórico (v1.4):** `app.js` L42 (v1.4): `const latest=[...data.movements].reverse().slice(0,4);`.
 
 **Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-01.
 
@@ -536,64 +564,74 @@ const latest=[...data.movements].reverse().slice(0,4);
 
 ### R24 — Busca por texto e categoria
 
-**Regra implementada:** a busca é substring (`includes`) em nome OU SKU, combinada (E) com a categoria escolhida. O texto da busca passa por `trim()`, mas a
-comparação é sensível a maiúsculas e a acentos.
+**Regra implementada:** a busca é substring (`includes`) em nome OU SKU, combinada (E) com a categoria escolhida. O texto da busca passa por `trim()`, mas a comparação é sensível a maiúsculas e a acentos.
 
-**Código:** `app.js` L46.
+**Código:** `filtrarProdutos` (`regras.js` L436), chamada por `filtered` (`app.js` L609).
 
 ```js
-return data.products.filter(p=>(!cat||p.category===cat)&&(!query||p.name.includes(query)||p.sku.includes(query)));
+(!categoria || p.category === categoria) &&
+(!busca || p.name.includes(busca) || p.sku.includes(busca))
 ```
+
+**Histórico (v1.4):** `app.js` L46 (v1.4): `return data.products.filter(p=>(!cat||p.category===cat)&&(!query||p.name.includes(query)||p.sku.includes(query)));`.
 
 **Status:** Limitação. **Defeito relacionado:** D9. **UC afetado:** UC-03, UC-09.
 
 ### R25 — Filtros afetam só a tabela e o CSV
 
-**Regra implementada:** os filtros alimentam `renderProducts` (L47) e `exportCsv` (L54). As métricas e os alertas do painel (L36–L41) usam `data.products` inteiro e não mudam.
+**Regra implementada:** os filtros alimentam `renderProducts` (`app.js` L615) e `exportCsv` (`app.js` L920), por `filtered`. As métricas e os alertas do painel usam `data.products` inteiro e não mudam. A busca e o filtro de categoria redesenham a tabela por `comProtecao(renderProducts)`.
 
-**Código:** `app.js` L47, L54 e L60.
+**Código:** `comProtecao(renderProducts)` (`app.js` L1334 e `app.js` L1337).
 
 ```js
-$('search-input').addEventListener('input',renderProducts);$('category-filter').addEventListener('change',renderProducts);
+$('search-input').addEventListener('input', () =>
+  comProtecao(renderProducts),
+);
 ```
+
+**Histórico (v1.4):** `app.js` L47, L54 e L60 (v1.4): `$('search-input').addEventListener('input',renderProducts);`.
 
 **Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-03, UC-09, UC-01.
 
 ### R26 — Exportação CSV
 
-**Regra implementada:** exporta os produtos filtrados com as colunas Código, Nome, Categoria, Preço, Estoque. Separador `;`, quebra de linha CRLF,
-BOM UTF-8 no início, todas as células entre aspas (aspas internas duplicadas). Nome do arquivo `stocklab-produtos.csv`.
+**Regra implementada:** exporta os produtos filtrados com as colunas Código, Nome, Categoria, Preço, Estoque, e exige a permissão `exportar`. Separador `;`, quebra de linha CRLF, BOM UTF-8 no início (acrescentado por `exportCsv`), todas as células entre aspas (aspas internas duplicadas). Nome do arquivo `stocklab-produtos.csv`. O preço sai bruto (`p.price`).
 
-**Código:** `app.js` L54.
+**Código:** `montarCsvProdutos` (`regras.js` L453; cabeçalho na L454) e `exportCsv` (`app.js` L920), com `exigir('exportar')` (`app.js` L921) e o nome `stocklab-produtos.csv` (`app.js` L927).
 
 ```js
-const header=['Código','Nome','Categoria','Preço','Estoque'];const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
-const csv=[header,...lines].map(a=>a.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(';')).join('\r\n');
-const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+const cabecalho = ['Código', 'Nome', 'Categoria', 'Preço', 'Estoque'];
 ```
+
+**Histórico (v1.4):** `app.js` L54 (v1.4): montagem do CSV dentro do próprio handler.
 
 **Status:** Correto, com a limitação do formato do preço (D12). **Defeito relacionado:** D12. **UC afetado:** UC-09.
 
 ### 3.6 Sistema e interface
 
-### R27 — Restaurar a demonstração exige confirmação
+### R27 — Restaurar a demonstração exige a permissão `restaurar` e confirmação
 
-**Regra implementada:** pede `confirm`; se aceito, recria `initialData()`, grava, limpa busca e categoria, re-renderiza e avisa. Não troca de aba.
+**Regra implementada:** o botão "Restaurar dados" fica escondido sem a permissão `restaurar` (`aplicarPermissoes`, `reset-btn` em `app.js` L477) e o clique chama `exigir('restaurar')` (`app.js` L1361). Com a permissão, pede `confirm` (`app.js` L1363); se aceito, recria `initialData()`, grava, limpa busca e categoria, esconde o aviso `#storage-alert`, re-renderiza e avisa. Não troca de aba e **não apaga usuários** (grava só `stocklab.demo.v15`). Por padrão só o Administrador tem a permissão.
 
-**Código:** `app.js` L63.
+**Código:** listener do `reset-btn` (`app.js` L1360).
 
 ```js
-if(confirm('Restaurar os dados iniciais da demonstração? As alterações feitas neste navegador serão perdidas.')){data=initialData();persist();$('search-input').value='';$('category-filter').value='';render();notify('Dados da demonstração restaurados.');}
+if (!exigir('restaurar')) return;
+if (confirm('Restaurar os dados iniciais da demonstração? As alterações feitas neste navegador serão perdidas.')) {
+  data = initialData();
+  persist();
 ```
+
+**Histórico (v1.4):** `app.js` L63 (v1.4): sem permissão, só `confirm`.
 
 **Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-10.
 
 ### R28 — Escape de texto do usuário
 
 **Regra implementada:** textos de produto e movimentação inseridos via `innerHTML` passam por `escape` (troca `& < > " '` por entidades), o que impede injeção de HTML.
-O `escape` é definido em L25 e usado em L41, L43, L47, L48 e L52.
+O `escape` (`app.js` L233) é usado em toda linha desenhada por `innerHTML`, por exemplo em `linhaMovimentoPainel` (`app.js` L543) e `linhaMovimentoTabela` (`app.js` L552). Na v1.4 era `app.js` L25 (v1.4).
 
-**Código:** `app.js` L25.
+**Código:** `escape` (`app.js` L233).
 
 ```js
 const escape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -605,7 +643,7 @@ const escape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<
 
 **Regra implementada:** o toast some após 3500 ms; uma nova mensagem cancela o temporizador anterior e reinicia a contagem.
 
-**Código:** `app.js` L32.
+**Código:** `notify` (`app.js` L492), com o prazo de 3500 ms (`app.js` L497). Na v1.4: `app.js` L32 (v1.4).
 
 ```js
 clearTimeout(notificationTimer); notificationTimer=setTimeout(()=>el.classList.remove('visible'),3500);
@@ -613,15 +651,126 @@ clearTimeout(notificationTimer); notificationTimer=setTimeout(()=>el.classList.r
 
 **Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** todos que exibem mensagem.
 
+### 3.7 Acesso (issue #30)
+
+As regras R30 a R36 valem desde a issue #30 (login local, perfis e permissões). O detalhe de cada fluxo, com diagramas, está em [acesso-e-perfis.md](acesso-e-perfis.md). Sem servidor, tudo é conferido no navegador (ver R33).
+
+### R30 — Login com mensagem única e custo igual
+
+**Regra implementada:** o login confere o usuário e a senha e, em qualquer falha (usuário inexistente, usuário inativo ou senha errada), mostra a mesma mensagem, `LOGIN_INVALIDO` (`app.js` L107): "Usuário ou senha inválidos.". Usuário inexistente ou inativo também paga o PBKDF2, contra uma `CREDENCIAL_FICTICIA` (`app.js` L358): a mensagem e o tempo não revelam se o usuário existe. O hash é comparado em tempo constante (`hashesIguais`, `app.js` L350).
+
+**Código:** `entrarComSenha` (`app.js` L1495).
+
+```js
+confere = await senhaConfere(u ?? CREDENCIAL_FICTICIA, senha);
+// ...
+if (!u || u.ativo !== true || !confere) {
+```
+
+**Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-13.
+
+### R31 — Atraso progressivo por aba
+
+**Regra implementada:** a partir da 5ª falha seguida na aba, o login exige uma espera antes da próxima tentativa; durante a espera, nenhum hash é calculado e a tela mostra `muitasTentativas` (`app.js` L121). O contador fica no `sessionStorage` (`KEY_TENTATIVAS`) e é zerado no login certo.
+
+| Falhas seguidas | Espera |
+|---|---|
+| 0 a 4 | nenhuma |
+| 5ª | 1 s |
+| 6ª | 2 s |
+| 7ª | 4 s |
+| 8ª | 8 s |
+| 9ª | 16 s |
+| 10ª em diante | 30 s (teto) |
+
+**Código:** `atrasoLogin` (`regras.js` L800), usada em `entrarComSenha` por `atrasoLogin(falhas)` (`app.js` L1529).
+
+```js
+return Math.min(1000 * 2 ** Math.min(falhas - 5, 5), 30000);
+```
+
+**Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-13.
+
+### R32 — Primeiro acesso cria o administrador `admin`
+
+**Regra implementada:** sem usuários gravados (`lerAcesso` = 'vazio' ou 'corrompido'), a tela de entrada pede nome e senha e cria o usuário `admin`, com perfil Administrador, `geracao` 0, as permissões padrão de `PERMISSOES_PADRAO` e `proximoIdUsuario: 2`. O código relê o acesso antes e depois de calcular o hash: se outra aba criou o administrador, mostra `ADMIN_JA_CRIADO` e não grava.
+
+**Código:** `criarAdministrador` (`app.js` L1551); o usuário é montado em `id: 1` (`app.js` L1590) e `usuario: 'admin'` (`app.js` L1591).
+
+```js
+const usuario = {
+  id: 1,
+  usuario: 'admin',
+  nome: nome.nome,
+  perfil: 'administrador',
+  ativo: true,
+  geracao: 0,
+  ...cred,
+};
+```
+
+**Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-14.
+
+### R33 — Sessão por aba, relida a cada ação, com geração
+
+**Regra implementada:** a sessão é `{usuarioId, geracao}` no `sessionStorage` da aba (`KEY_SESSAO`). `sessaoValida` relê a sessão **e** o acesso: vale se o usuário existe, está ativo e a `geracao` é igual. `exigir` relê a sessão a cada ação. Trocar ou redefinir a senha sobe a `geracao` do usuário e derruba as outras abas dele; desativar o usuário também derruba; mudar o perfil não derruba (a aba é atualizada). Sair remove a sessão e recarrega a página.
+
+**Limitação:** sem servidor, quem usa as ferramentas do navegador pode forjar a sessão ou editar o acesso gravado (ver [acesso-e-perfis.md](acesso-e-perfis.md), seção 12). Por isso a regra é uma Limitação.
+
+**Código:** `sessaoValida` (`app.js` L417), `exigir` (`app.js` L436), `encerrarSessao` (`app.js` L453).
+
+```js
+if (!u || u.ativo !== true || u.geracao !== sessao.geracao) return null;
+```
+
+**Status:** Limitação. **Defeito relacionado:** nenhum. **UC afetado:** UC-13, UC-15, UC-17, UC-18.
+
+### R34 — Permissões por perfil, falha fechada
+
+**Regra implementada:** o perfil define as permissões. O Administrador tem todas, fixas; `gerenciar_usuarios` é exclusiva dele e não entra na matriz. Gestor e Operador têm as permissões configuráveis gravadas (padrão: Gestor = `movimentar`, `produto_editar`, `produto_excluir` e `exportar`; Operador = `movimentar`; `restaurar` só do Administrador). Perfil desconhecido, configuração inválida ou usuário inativo: nenhuma permissão. Ver painel, produtos, movimentações, Sobre e a própria aba Perfil não exige permissão. Cada ação chama `exigir`, então esconder ou mostrar botões pelo DOM não muda o resultado.
+
+**Código:** `permissoesDoPerfil` (`regras.js` L639) e `temPermissao` (`regras.js` L650).
+
+```js
+if (!ehObjeto(usuario) || usuario.ativo !== true) return false;
+return permissoesDoPerfil(usuario.perfil, permissoes).includes(permissao);
+```
+
+**Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-18, UC-19 (e todos os que exigem permissão).
+
+### R35 — Sempre há um administrador ativo
+
+**Regra implementada:** mudar o perfil ou desativar um usuário só é aceito se sobrar pelo menos um administrador ativo; senão a mudança é recusada com "É preciso manter pelo menos um administrador ativo.". A leitura do acesso também recusa um acesso sem administrador ativo ("Nenhum administrador ativo."), tratando-o como corrompido.
+
+**Código:** `validarAlteracaoUsuario` (`regras.js` L664) e `validarDadosAcesso` (`regras.js` L748).
+
+```js
+if (adminsAtivos === 0)
+```
+
+**Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-18.
+
+### R36 — Validação de usuário, nome e senha
+
+**Regra implementada:** o usuário é normalizado (sem espaços nas pontas e em minúsculas) e precisa seguir `USUARIO_FORMATO` (`/^[a-z0-9._-]{3,32}$/`, `regras.js` L529) e ser único. O nome de exibição tem de 1 a 60 caracteres, sem caracteres de controle. A senha tem de 8 a 128 caracteres, não pode ter só espaços e precisa da confirmação idêntica; não sofre `trim`. As mensagens literais estão em [acesso-e-perfis.md](acesso-e-perfis.md), seção 11.
+
+**Código:** `validarNovoUsuario` (`regras.js` L579), `validarNomeExibicao` (`regras.js` L553) e `validarSenha` (`regras.js` L605).
+
+```js
+const USUARIO_FORMATO = /^[a-z0-9._-]{3,32}$/;
+```
+
+**Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-14, UC-16, UC-17, UC-18.
+
 ## 4. Catálogo de defeitos
 
-Os cenários abaixo partem dos dados de demonstração (`app.js` L5–L21) e foram derivados da leitura do código, não de execução.
+Os cenários abaixo partem dos dados de demonstração (`initialData`, `app.js` L133) e foram derivados da leitura do código, não de execução.
 
 ### D1 — Saída não reduz o estoque (corrigido na v1.5, issue #1)
 
 **Histórico (v1.4):**
 
-- **Onde:** `app.js` L53. **Gravidade:** Alta. **Plano v1.5:** cartão #1.
+- **Onde:** `app.js` L53 (v1.4). **Gravidade:** Alta. **Plano v1.5:** cartão #1.
 - **Código:**
 
 ```js
@@ -634,7 +783,7 @@ if(type==='saida'&&quantity>p.stock){notify('A quantidade solicitada supera o es
   2. Escolha "Mouse sem fio Pro · ACE-202" (estoque 3), tipo "Saída", quantidade 2, e registre.
   3. Em Produtos, o Mouse continua com estoque 3 e situação "Estoque baixo".
   4. Repita quantas vezes quiser: a verificação `quantity>p.stock` compara sempre com 3, então saídas de 2 nunca são bloqueadas.
-- **Efeito:** saldo, indicador de unidades (`app.js` L37), alertas (L39–L41) e a situação (L34) ficam acima do real; o bloqueio de R15 só age para quantidades maiores que o saldo original.
+- **Efeito:** saldo, indicador de unidades (`app.js` L37, v1.4), alertas (L39–L41, v1.4) e a situação (L34, v1.4) ficam acima do real; o bloqueio de R15 só age para quantidades maiores que o saldo original.
 
 **Correção (v1.5, issue #1):**
 
@@ -652,7 +801,7 @@ if(type==='saida'&&quantity>p.stock){notify('A quantidade solicitada supera o es
 
 **Histórico (v1.4):**
 
-- **Onde:** `app.js` L50. **Gravidade:** Alta. **Plano v1.5:** cartão #3.
+- **Onde:** `app.js` L50 (v1.4). **Gravidade:** Alta. **Plano v1.5:** cartão #3.
 - **Código:**
 
 ```js
@@ -685,7 +834,7 @@ if(id){const p=data.products.find(x=>x.id===id);if(p){p.name=name;p.sku=sku;p.ca
 
 **Histórico (v1.4):**
 
-- **Onde:** `app.js` L38. **Gravidade:** Alta. **Plano v1.5:** cartão #2.
+- **Onde:** `app.js` L38 (v1.4). **Gravidade:** Alta. **Plano v1.5:** cartão #2.
 - **Código:**
 
 ```js
@@ -733,7 +882,7 @@ $('metric-value').textContent=money(data.products.reduce((sum,p)=>sum+p.price,0)
 
 **Histórico (v1.4):**
 
-- **Onde:** `app.js` L51 e L59. **Gravidade:** Média. **Plano v1.5:** cartão #4.
+- **Onde:** `app.js` L51 e L59 (v1.4). **Gravidade:** Média. **Plano v1.5:** cartão #4.
 - **Código:**
 
 ```js
@@ -764,7 +913,7 @@ if(remove)removeProduct(Number(remove.dataset.remove));
 
 **Histórico (v1.4):**
 
-- **Onde:** `app.js` L53 (gravava `product:p.name`) e L51 (excluir não tocava em `movements`). **Gravidade:** Média. **Plano v1.5:** cartão #5.
+- **Onde:** `app.js` L53 (v1.4, gravava `product:p.name`) e L51 (v1.4) (excluir não tocava em `movements`). **Gravidade:** Média. **Plano v1.5:** cartão #5.
 - **Código:**
 
 ```js
@@ -787,7 +936,7 @@ product:p.name,type,quantity,note,date:new Date().toISOString()
 
 **Histórico (v1.4):**
 
-- **Onde:** `app.js` L50. **Gravidade:** Baixa. **Plano v1.5:** citado no cartão #3 ("Produto não encontrado").
+- **Onde:** `app.js` L50 (v1.4). **Gravidade:** Baixa. **Plano v1.5:** citado no cartão #3 ("Produto não encontrado").
 - **Código:**
 
 ```js
@@ -795,7 +944,7 @@ const p=data.products.find(x=>x.id===id);if(p){...}}else{...}persist();render();
 ```
 
 - **Comportamento atual:** se `find` não achar o produto, nada é alterado, mas o fluxo segue, grava e mostra o toast de sucesso.
-- **Cenário de reprodução:** pela interface normal não é alcançável (o id vem de uma linha existente, e o diálogo é modal); só com alteração manual do campo oculto `#product-id` (`index.html` L51) por DevTools.
+- **Cenário de reprodução:** pela interface normal não é alcançável (o id vem de uma linha existente, e o diálogo é modal); só com alteração manual do campo oculto `#product-id` (`index.html` L51, v1.4) por DevTools.
 - **Efeito:** mensagem de sucesso enganosa.
 
 **Correção (v1.5, issue #3):**
@@ -806,12 +955,16 @@ const p=data.products.find(x=>x.id===id);if(p){...}}else{...}persist();render();
 - Não coberto aqui: o diálogo aberto não é fechado nem avisado quando o produto some (o handler do evento `storage` não foi alterado), e a exclusão ainda não sincroniza antes de agir (issue #4) (resolvido na v1.5 pela issue #4).
 - **Testes:** `test/e2e/produto.e2e.test.js` (EP8 com duas abas, EP9 sem evento `storage`, EP10).
 
-### D7 — Tipo de movimentação não validado; divergência entre painel e histórico
+### D7 — Tipo de movimentação: rótulos divergentes entre painel e histórico (parcialmente corrigido na v1.5, issue #29)
 
-- **Onde:** `app.js` L53, L43 e L48. **Gravidade:** Baixa (o HTML só oferece `entrada` e `saida`, `index.html` L52).
+> [!NOTE]
+> **Parcialmente corrigido na refatoração (issue #29).** O tipo inválido não entra mais: `aplicarMovimentacao` o recusa e a carga também (R19). Mas uma movimentação gravada **sem** o campo `type` (aceita pela carga, caso M5) ainda aparece como "Entrada" no painel (`linhaMovimentoPainel`; `m.type === 'saida' ? 'Saída' : 'Entrada'` em `app.js` L545) e como "Saída" no histórico (`linhaMovimentoTabela`; `m.type === 'entrada' ? 'Entrada' : 'Saída'` em `app.js` L557). O texto abaixo descreve a v1.4.
+
+- **Onde:** `app.js` L53, L43 e L48 (v1.4). **Gravidade:** Baixa (o HTML só oferece `entrada` e `saida`, `index.html` L52, v1.4).
 - **Código:**
 
 ```js
+// v1.4
 m.type==='saida'?'Saída':'Entrada'        // L43 (painel)
 m.type==='entrada'?'Entrada':'Saída'      // L48 (histórico)
 ```
@@ -836,10 +989,11 @@ m.type==='entrada'?'Entrada':'Saída'      // L48 (histórico)
 
 ### D9 — Busca sensível a maiúsculas e acentos
 
-- **Onde:** `app.js` L46. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo.
+- **Onde:** `filtrarProdutos` (`regras.js` L436); na v1.4, `app.js` L46 (v1.4). **Gravidade:** Baixa. **Plano v1.5:** fora do escopo.
 - **Código:**
 
 ```js
+// v1.4
 (!query||p.name.includes(query)||p.sku.includes(query))
 ```
 
@@ -855,10 +1009,11 @@ m.type==='entrada'?'Entrada':'Saída'      // L48 (histórico)
 
 **Histórico (v1.4):**
 
-- **Onde:** `app.js` L50 e L53. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo (corrigido junto com D5, cartão #5).
+- **Onde:** `app.js` L50 e L53 (v1.4). **Gravidade:** Baixa. **Plano v1.5:** fora do escopo (corrigido junto com D5, cartão #5).
 - **Código:**
 
 ```js
+// v1.4
 id:Math.max(0,...data.products.map(p=>p.id))+1
 ```
 
@@ -866,26 +1021,32 @@ id:Math.max(0,...data.products.map(p=>p.id))+1
   o id é reaproveitado. Para movimentações o efeito é só teórico, pois a interface não exclui movimentações (apenas "Restaurar dados" recria tudo).
 - **Efeito:** risco futuro se algo passar a referenciar o id (por exemplo, o cartão #5).
 
-### D11 — `tab()` com nome inexistente lança `TypeError`
+### D11 — `tab()` com nome inexistente lança `TypeError` (corrigido na v1.5, issue #29)
 
-- **Onde:** `app.js` L33. **Gravidade:** Baixa. **Plano v1.5:** não tratado.
+> [!NOTE]
+> **Corrigido na refatoração (issue #29).** `tab` (`app.js` L526) começa com uma guarda: um nome que não é chave de `TITULOS_ABAS` é ignorado, sem efeito colateral (`Object.prototype.hasOwnProperty.call(TITULOS_ABAS, name)`, `app.js` L528). Nomes como `inexistente`, `constructor` e `__proto__` também são ignorados. a variável que guardava a aba atual deixou de existir e os títulos agora vêm de `TITULOS_ABAS` (`app.js` L499–L525). Cobertura: RF4 e RF5 em `test/e2e/refatoracao.e2e.test.js`.
+
+**Histórico (v1.4):**
+
+- **Onde:** `app.js` L33 (v1.4). **Gravidade:** Baixa. **Plano v1.5:** não tratado.
 - **Código:**
 
 ```js
+// v1.4
 const [crumb,title,desc]=titles[name];
 ```
 
-- **Comportamento atual:** `tab` atribui `currentTab`, alterna as classes dos botões e das seções, e só depois desestrutura `titles[name]`. Para nome fora de `inicio`, `produtos`, `movimentacoes`, `sobre`,
-  o valor é `undefined` e a desestruturação lança `TypeError`, antes de `render()`. Nesse ponto todas as seções já ficaram ocultas.
-- **Cenário de reprodução:** só alcançável se um elemento com `data-tab` ou `data-open-tab` inválido for adicionado ao HTML (os listeners estão em L55 e L56). Com o HTML atual não ocorre.
-- **Efeito:** tela em branco na área de conteúdo até uma navegação válida.
+- **Comportamento (v1.4):** a função `tab` alternava as classes dos botões e das seções, e só depois desestruturava `titles[name]`. Para nome fora de `inicio`, `produtos`, `movimentacoes`, `sobre`, o valor era `undefined` e a desestruturação lançava `TypeError`, antes de `render()`. Nesse ponto todas as seções já ficavam ocultas.
+- **Cenário de reprodução (v1.4):** só alcançável se um elemento com `data-tab` ou `data-open-tab` inválido fosse adicionado ao HTML.
+- **Efeito (v1.4):** tela em branco na área de conteúdo até uma navegação válida.
 
 ### D12 — CSV exporta preço bruto com ponto decimal
 
-- **Onde:** `app.js` L54. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("melhorias do CSV").
+- **Onde:** `montarCsvProdutos` (`regras.js` L453); na v1.4, `app.js` L54 (v1.4). **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("melhorias do CSV").
 - **Código:**
 
 ```js
+// v1.4
 const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 ```
 
@@ -900,13 +1061,13 @@ const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 
 ### D13 — Dados de demonstração inconsistentes
 
-- **Onde:** `app.js` L7–L19. **Gravidade:** Informativo. **Plano v1.5:** não tratado.
-- **Comportamento atual:** o estoque de cada produto é um literal; não é derivado das movimentações de exemplo. Por exemplo, o Mouse tem estoque 3 e uma saída de 2 registrada (L8, L17), sem relação calculada entre os dois.
+- **Onde:** `initialData` (`app.js` L133); na v1.4, `app.js` L7–L19 (v1.4). **Gravidade:** Informativo. **Plano v1.5:** não tratado.
+- **Comportamento atual:** o estoque de cada produto é um literal; não é derivado das movimentações de exemplo. Por exemplo, o Mouse tem estoque 3 e uma saída de 2 registrada (L8 e L17 do `app.js` da v1.4), sem relação calculada entre os dois.
 - **Efeito:** o histórico de demonstração não "fecha" com os saldos. É um dado de exemplo, não um erro de lógica.
 
 ### D14 — Foco da busca sem indicador e variáveis CSS sem uso
 
-- **Onde:** `styles.css .searchbox input` e `:root`. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("reestruturação do CSS e acessibilidade").
+- **Onde:** `.searchbox input` (`styles.css` L1) e `:root`. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("reestruturação do CSS e acessibilidade").
 - **Código:**
 
 ```css
@@ -914,58 +1075,77 @@ const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 :root{--navy:#0d1730;...;--purple:#e9e7fd;...;--white:#fff;--green:#167e59;--red:#be4a42;...}
 ```
 
-- **Comportamento atual:** `outline:none` remove o contorno de foco do campo de busca. Em `styles.css` não há uso de `var(--purple)`, `var(--white)`, `var(--green)` nem `var(--red)`: as variáveis são declaradas e não consumidas.
+- **Comportamento atual:** `outline:none` remove o contorno de foco do campo de busca. Em `styles.css` não há uso de `var(--purple)`, `var(--white)` nem `var(--green)`: as três variáveis são declaradas e não consumidas. `var(--red)` é usada 8 vezes (por exemplo em `.field-error`, `.form-alert` e `.button.danger`) e não é mais variável morta.
 - **Efeito:** usuários de teclado perdem a indicação de foco nesse campo; o CSS carrega valores mortos.
+- **Observação:** `#page-title:focus{outline:none}` (`styles.css` L46) é intencional: o título recebe foco programático depois do login (`iniciarPainel(s, true)` chama `focus()` em `page-title`) e não é um controle de teclado.
 
 ## 5. Matriz de rastreabilidade
 
 | Regra | Defeito | UC | Linha |
 |---|---|---|---|
-| R01 | D5 (corrigido) | UC-12 | `KEY`, `KEY_V14`, `KEY_CORROMPIDO`, `persist` (`app.js`); v1.4: `app.js` L4, L29 |
-| R02 | D5 (corrigido) | UC-01, UC-12 | `carregar`, `interpretar`, `readStorage` (`app.js`) e `validarDadosV15`, `migrarV14paraV15` (`regras.js`); v1.4: `app.js` L27–L28 |
-| R03 | — | UC-01, UC-12 | fim de `app.js` ("Fim da carga"); v1.4: `app.js` L64 |
-| R04 | — | UC-12 | `app.js` L29 |
-| R05 | — | UC-04, UC-05 | `app.js` L50; `index.html` L51 |
-| R06 | D2 (corrigido) | UC-04, UC-05 | `validarPreco` (`regras.js`) e `saveProduct` (`app.js`); v1.4: `app.js` L50; `index.html` L51 |
-| R07 | — | UC-04, UC-05 | `app.js` L50; `index.html` L51 |
-| R08 | — | UC-03, UC-04, UC-05 | `app.js` L49, L50; `index.html` L41, L51 |
-| R09 | D8 | UC-04, UC-05 | `app.js` L50 |
-| R10 | D10 (corrigido) | UC-04, UC-07 | `saveProduct`, `saveMovement` (`app.js`) e `validarDadosV15` (`regras.js`); v1.4: `app.js` L50, L53 |
-| R11 | D2, D6 (corrigidos) | UC-05 | `saveProduct` (`app.js`); v1.4: `app.js` L50 |
-| R12 | D4 (corrigido), D5 (corrigido) | UC-06 | `removeProduct`, `confirmRemoveProduct` (`app.js`) e `contarMovimentacoes` (`regras.js`); v1.4: `app.js` L51, L59 |
-| R13 | — | UC-07 | `app.js` L52 |
-| R14 | — | UC-07 | `app.js` L53 |
-| R15 | D1 | UC-07 | `app.js` L53 |
-| R16 | — | UC-07 | `app.js` L53 |
-| R17 | D1 | UC-07 | `app.js` L53 |
-| R18 | D5 (corrigido) | UC-07, UC-08 | `saveMovement` (`app.js`) e `produtoDaMovimentacao` (`regras.js`); v1.4: `app.js` L53 |
-| R19 | D7 | UC-07, UC-08, UC-01 | `app.js` L53, L43, L48 |
-| R20 | — | UC-01, UC-03 | `app.js` L34, L39, L40 |
-| R21 | — | UC-01 | `app.js` L39–L41 |
-| R22 | D3 (corrigido) | UC-01 | `render` (`app.js`) e `calcularValorEmEstoque` (`regras.js`); v1.4: `app.js` L38 |
-| R23 | — | UC-01 | `app.js` L42–L43 |
-| R24 | D9 | UC-03, UC-09 | `app.js` L46 |
-| R25 | — | UC-03, UC-09, UC-01 | `app.js` L47, L54, L60 |
-| R26 | D12 | UC-09 | `app.js` L54 |
-| R27 | — | UC-10 | `app.js` L63 |
-| R28 | — | UC-01, UC-03, UC-07, UC-08 | `app.js` L25, L41, L43, L47, L48, L52 |
-| R29 | — | todos com mensagem | `app.js` L32 |
+| R01 | D5 (corrigido) | UC-12 | `KEY` (`app.js` L72), `KEY_V14` (`app.js` L74), `KEY_CORROMPIDO` (`app.js` L76), `persist` (`app.js` L304); v1.4: `app.js` L4, L29 (v1.4) |
+| R02 | D5 (corrigido) | UC-01, UC-12 | `carregar` (`app.js` L267), `interpretar` (`app.js` L249), `readStorage` (`app.js` L258) e `validarDadosV15` (`regras.js` L306), `migrarV14paraV15` (`regras.js` L225), `camposDaMovimentacaoValidos` (`regras.js` L171); v1.4: `app.js` L27–L28 (v1.4) |
+| R03 | — | UC-01, UC-12 | `iniciarPainel` (`app.js` L1395), `aplicarCarga` (`app.js` L1380); v1.4: `app.js` L64 (v1.4) |
+| R04 | — | UC-12 | `persist` (`app.js` L304), `saveMovement` (`app.js` L890), `reset-btn` (`app.js` L1360); v1.4: `app.js` L29 (v1.4) |
+| R05 | — | UC-04, UC-05 | `validarProduto` (`regras.js` L834), `saveProduct` (`app.js` L719), `mostrarErrosProduto` (`app.js` L658); v1.4: `app.js` L50, `index.html` L51 (v1.4) |
+| R06 | D2 (corrigido) | UC-04, UC-05 | `validarPreco` (`regras.js` L113), `validarProduto` (`regras.js` L834) e `saveProduct` (`app.js` L719); v1.4: `app.js` L50, `index.html` L51 (v1.4) |
+| R07 | — | UC-04, UC-05 | `validarProduto` (`regras.js` L834), `saveProduct` (`app.js` L719) (`validarCamposProduto`, `regras.js` L480, obsoleta); v1.4: `app.js` L50, `index.html` L51 (v1.4) |
+| R08 | — | UC-03, UC-04, UC-05 | `CATEGORIAS` (`regras.js` L808), `validarProduto` (`regras.js` L834), `preencherCategorias` (`app.js` L1299), `openProduct` (`app.js` L698); v1.4: `app.js` L49, L50 (v1.4), `index.html` L41, L51 (v1.4) |
+| R09 | D8 (corrigido) | UC-04, UC-05 | `validarProduto` (`regras.js` L834), `skusDuplicados` (`regras.js` L890), `atualizarAvisoSku` (`app.js` L560); v1.4: `app.js` L50 (v1.4) |
+| R10 | D10 (corrigido) | UC-04, UC-07 | `saveProduct` (`app.js` L719), `saveMovement` (`app.js` L890) e `validarDadosV15` (`regras.js` L306); v1.4: `app.js` L50, L53 (v1.4) |
+| R11 | D2, D6 (corrigidos) | UC-05 | `saveProduct` (`app.js` L719); v1.4: `app.js` L50 (v1.4) |
+| R12 | D4 (corrigido), D5 (corrigido) | UC-06 | `removeProduct` (`app.js` L793), `confirmRemoveProduct` (`app.js` L821) e `contarMovimentacoes` (`regras.js` L148); v1.4: `app.js` L51, L59 (v1.4) |
+| R13 | — | UC-07 | `openMovement` (`app.js` L853); v1.4: `app.js` L52 (v1.4) |
+| R14 | — | UC-07 | `aplicarMovimentacao` (`regras.js` L21), `saveMovement` (`app.js` L890); v1.4: `app.js` L53 (v1.4) |
+| R15 | D1 | UC-07 | `aplicarMovimentacao` (`regras.js` L21), `saveMovement` (`app.js` L890); v1.4: `app.js` L53 (v1.4) |
+| R16 | — | UC-07 | `aplicarMovimentacao` (`regras.js` L21), `saveMovement` (`app.js` L890); v1.4: `app.js` L53 (v1.4) |
+| R17 | D1 | UC-07 | `aplicarMovimentacao` (`regras.js` L21), `saveMovement` (`app.js` L890); v1.4: `app.js` L53 (v1.4) |
+| R18 | D5 (corrigido) | UC-07, UC-08 | `saveMovement` (`app.js` L890) e `produtoDaMovimentacao` (`regras.js` L361); v1.4: `app.js` L53 (v1.4) |
+| R19 | D7 (parcial) | UC-07, UC-08, UC-01 | `aplicarMovimentacao` (`regras.js` L21), `camposDaMovimentacaoValidos` (`regras.js` L171); v1.4: `app.js` L53, L43, L48 (v1.4) |
+| R20 | — | UC-01, UC-03 | `situacaoDoEstoque` (`regras.js` L397), `LIMITE_ESTOQUE_BAIXO` (`regras.js` L390); v1.4: `app.js` L34, L39, L40 (v1.4) |
+| R21 | — | UC-01 | `produtosEmAlerta` (`regras.js` L405); v1.4: `app.js` L39–L41 (v1.4) |
+| R22 | D3 (corrigido) | UC-01 | `desenharPainel` (`app.js` L570) e `calcularValorEmEstoque` (`regras.js` L87); v1.4: `app.js` L38 (v1.4) |
+| R23 | — | UC-01 | `ultimasMovimentacoes` (`regras.js` L425), `RECENTES_NO_PAINEL` (`app.js` L99); v1.4: `app.js` L42–L43 (v1.4) |
+| R24 | D9 | UC-03, UC-09 | `filtrarProdutos` (`regras.js` L436); v1.4: `app.js` L46 (v1.4) |
+| R25 | — | UC-03, UC-09, UC-01 | `renderProducts` (`app.js` L615), `exportCsv` (`app.js` L920), `comProtecao(renderProducts)` (`app.js` L1334); v1.4: `app.js` L47, L54, L60 (v1.4) |
+| R26 | D12 | UC-09 | `montarCsvProdutos` (`regras.js` L453), `exportCsv` (`app.js` L920); v1.4: `app.js` L54 (v1.4) |
+| R27 | — | UC-10 | `reset-btn` (`app.js` L1360), `exigir('restaurar')` (`app.js` L1361); v1.4: `app.js` L63 (v1.4) |
+| R28 | — | UC-01, UC-03, UC-07, UC-08 | `escape` (`app.js` L233); v1.4: `app.js` L25 (v1.4), L41, L43, L47, L48, L52 |
+| R29 | — | todos com mensagem | `notify` (`app.js` L492); v1.4: `app.js` L32 (v1.4) |
+| R30 | — | UC-13 | `entrarComSenha` (`app.js` L1495), `CREDENCIAL_FICTICIA` (`app.js` L358), `LOGIN_INVALIDO` (`app.js` L107) |
+| R31 | — | UC-13 | `atrasoLogin` (`regras.js` L800), `lerTentativas` (`app.js` L1482) |
+| R32 | — | UC-14 | `criarAdministrador` (`app.js` L1551) |
+| R33 | — | UC-13, UC-15, UC-17, UC-18 | `sessaoValida` (`app.js` L417), `exigir` (`app.js` L436), `encerrarSessao` (`app.js` L453) |
+| R34 | — | UC-18, UC-19 | `permissoesDoPerfil` (`regras.js` L639), `temPermissao` (`regras.js` L650), `aplicarPermissoes` (`app.js` L468) |
+| R35 | — | UC-18 | `validarAlteracaoUsuario` (`regras.js` L664), `validarDadosAcesso` (`regras.js` L748) |
+| R36 | — | UC-14, UC-16, UC-17, UC-18 | `validarNovoUsuario` (`regras.js` L579), `validarNomeExibicao` (`regras.js` L553), `validarSenha` (`regras.js` L605) |
 
-Defeitos sem regra própria: D11 (`app.js` L33, UC-02), D13 (`app.js` L7–L19, UC-10 e UC-01), D14 (`styles.css`, UC-03).
+Defeitos sem regra própria: D11 (corrigido, `tab` em `app.js` L526, UC-02), D13 (`initialData` em `app.js` L133, UC-10 e UC-01), D14 (`styles.css`, UC-03).
 
 ## 6. Constantes de negócio embutidas
 
 | Constante | Valor | Onde | Observação |
 |---|---|---|---|
-| Limite de alerta de estoque | 5 | `app.js` L34, L39, L40 | Três ocorrências do literal; mudar o limite exige alterar as três. |
-| Categorias | Informática, Escritório, Acessórios | `index.html` L41 (filtro), L51 (cadastro) | Duas listas a manter em paralelo; o JS não as valida. |
-| Categoria padrão | "Informática" | `app.js` L49 | Usada ao abrir um novo cadastro. |
-| Duração do toast | 3500 ms | `app.js` L32 | |
-| Movimentações recentes no painel | 4 | `app.js` L42 | `slice(0,4)` |
-| Nome do arquivo CSV | `stocklab-produtos.csv` | `app.js` L54 | |
-| Teto de preço unitário | R$ 1.000.000,00 | `regras.js` (`PRECO_MAXIMO`) | Inclusivo; decisão a confirmar com o cliente. |
+| Limite de alerta de estoque | 5 | `LIMITE_ESTOQUE_BAIXO` (`regras.js` L390) | Uma ocorrência só; usada por `situacaoDoEstoque` e `produtosEmAlerta`. Na v1.4 eram três literais (`app.js` L34, L39, L40, v1.4). |
+| Categorias | Informática, Escritório, Acessórios | `CATEGORIAS` (`regras.js` L808) | Lista única, usada por `preencherCategorias` (`app.js` L1299) para `category-filter` e `input-category` e por `validarProduto`. Na develop sem o cartão 21 eram duas listas escritas no HTML. |
+| Categoria padrão | "Informática" | `CATEGORIAS[0]` (`app.js` L711), em `openProduct` | Usada ao abrir um novo cadastro. |
+| Limites do nome e do SKU | 70 e 20 caracteres | `PRODUTO_NOME_MAXIMO` (`regras.js` L809) e `SKU_MAXIMO` (`regras.js` L810) | O SKU é medido depois de normalizado (`normalizarSku`, `regras.js` L813); o `maxlength` do HTML repete os valores. |
+| Duração do toast | 3500 ms | `3500` (`app.js` L497), em `notify` | |
+| Movimentações recentes no painel | 4 | `RECENTES_NO_PAINEL` (`app.js` L99) | Passada a `ultimasMovimentacoes`. |
+| Nome do arquivo CSV | `stocklab-produtos.csv` | `'stocklab-produtos.csv'` (`app.js` L927), em `exportCsv` | |
+| Teto de preço unitário | R$ 1.000.000,00 | `PRECO_MAXIMO` (`regras.js` L103) | Inclusivo; decisão a confirmar com o cliente. |
 | Casas decimais do preço | 2 | `regras.js` (`validarPreco`) | Mais de 2 casas é recusado, não arredondado. |
-| Chave do armazenamento | `stocklab.demo.v15` | `KEY` (`app.js`) | v1.5 (issue #5). Na v1.4 era `stocklab.demo.v14` (`app.js` L4). |
-| Chave da v1.4 (só leitura) | `stocklab.demo.v14` | `KEY_V14` (`app.js`) | Lida uma vez para migrar; nunca gravada nem apagada. |
-| Cópia de dados ilegíveis | `stocklab.demo.v15.corrompido` | `KEY_CORROMPIDO` (`app.js`) | Cópia literal da v15 que não pôde ser lida. |
+| Chave do armazenamento | `stocklab.demo.v15` | `KEY` (`app.js` L72) | v1.5 (issue #5). Na v1.4 era `stocklab.demo.v14` (`app.js` L4, v1.4). |
+| Chave da v1.4 (só leitura) | `stocklab.demo.v14` | `KEY_V14` (`app.js` L74) | Lida uma vez para migrar; nunca gravada nem apagada. |
+| Cópia de dados ilegíveis | `stocklab.demo.v15.corrompido` | `KEY_CORROMPIDO` (`app.js` L76) | Cópia literal da v15 que não pôde ser lida. |
 | Rótulos do histórico sem produto | "Produto removido", "Produto não identificado" | `produtoDaMovimentacao` (`regras.js`) | Detalhe: "id N" ou "nome registrado: <nome>". |
+| Chave dos usuários e permissões | `stocklab.acesso.v15` | `KEY_ACESSO` (`app.js` L100) | Em `localStorage`. |
+| Cópia de acesso ilegível | `stocklab.acesso.v15.corrompido` | `KEY_ACESSO_CORROMPIDO` (`app.js` L101) | Cópia do texto de acesso que não pôde ser lido. |
+| Chave da sessão (por aba) | `stocklab.sessao.v15` | `KEY_SESSAO` (`app.js` L102) | Em `sessionStorage`. |
+| Chave das tentativas de login (por aba) | `stocklab.tentativas.v15` | `KEY_TENTATIVAS` (`app.js` L103) | Em `sessionStorage`. |
+| Aviso da tela de entrada (uso único) | `stocklab.aviso-login.v15` | `KEY_AVISO_LOGIN` (`app.js` L104) | Em `sessionStorage`. |
+| Iterações do PBKDF2 | 600 000 | `ITERACOES_PBKDF2` (`app.js` L106) | Faixa aceita na leitura: 100 000 a 5 000 000 (`ITERACOES_MINIMO`, `regras.js` L535, e `ITERACOES_MAXIMO`, `regras.js` L536). |
+| Formato do usuário | 3 a 32 caracteres, `a-z 0-9 . _ -` | `USUARIO_FORMATO` (`regras.js` L529) | |
+| Nome de exibição | até 60 caracteres | `NOME_MAXIMO` (`regras.js` L532) | |
+| Senha | 8 a 128 caracteres | `SENHA_MINIMO` (`regras.js` L533) e `SENHA_MAXIMO` (`regras.js` L534) | |
+| Atraso do login | 0 até 4 falhas; 1, 2, 4, 8 e 16 s; teto de 30 s | `atrasoLogin` (`regras.js` L800) | Ver R31. |

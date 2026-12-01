@@ -1,13 +1,13 @@
 # Modelo de dados
 
-Versão documentada: StockLab v1.4 (app.js 65 linhas, index.html 54 linhas, styles.css minificado)
+Versão documentada: StockLab v1.5, branch develop no commit 9f2fa7c (app.js 1575 linhas, regras.js 836, index.html 210, styles.css 59). As referências app.js Lnnn, regras.js Lnnn e index.html Lnnn são desse commit; referências da v1.4 vêm marcadas com "(v1.4)".
 
 Voltar para o [README](README.md).
 
 ## 1. Visão geral
 
 > [!NOTE]
-> **Atualizado na v1.5 (issue #5) — D5 e D10.** O objeto raiz ganhou dois contadores de id e a chave passou a `stocklab.demo.v15`; as movimentações guardam o `produtoId`. O texto abaixo descreve a v1.5; as referências `Lnn` são da v1.4.
+> **Atualizado na v1.5 (issues #5, #29 e #30).** Pela #5, o objeto raiz ganhou dois contadores de id, a chave passou a `stocklab.demo.v15` e as movimentações guardam o `produtoId` (D5 e D10). Pela #30, os dados do estoque só são carregados depois do login, e os usuários e as permissões ficam em outra chave do `localStorage`, com a sessão no `sessionStorage` (§9.1; ver [acesso-e-perfis.md](acesso-e-perfis.md)). Pela #29, o tipo, a quantidade e a data da movimentação passam a ser validados na carga quando presentes. O texto abaixo descreve a develop; referências da v1.4 vêm marcadas com "(v1.4)".
 
 Todo o estado da aplicação é um único objeto em memória, `data`, com duas listas e dois contadores (v1.5):
 
@@ -15,31 +15,32 @@ Todo o estado da aplicação é um único objeto em memória, `data`, com duas l
 data = { products: Product[], movements: Movement[], proximoIdProduto: number, proximoIdMovimentacao: number }
 ```
 
-Histórico (v1.4): `data = { products: Product[], movements: Movement[] }` (`app.js` L26).
+Histórico (v1.4): `data = { products: Product[], movements: Movement[] }`, em `app.js` L26 (v1.4).
 
-- Na carga, `data` vem do `localStorage` (v15 válida, ou migrada da v1.4) ou, se não houver dado utilizável, de `initialData()` (`carregar`, em `app.js`; v1.4: L27–L28).
-- A cada `persist()`, o objeto inteiro é serializado com `JSON.stringify` e gravado sob uma única chave (`KEY`, a v15; v1.4: `app.js` L29).
-- Não há banco de dados, servidor, API nem outro armazenamento. A aba "Sobre" informa "Local neste navegador" (`index.html` L46).
-- Os formatos de moeda e número usados na exibição (`money`, `number`, `app.js` L23–L24) não alteram o dado armazenado: preços ficam como números JS.
+- `data` (`app.js` L286) é `null` até o login. A carga (`carregar`, `app.js` L256) só roda em `iniciarPainel` (`app.js` L1345), depois que a sessão é validada: `data` vem do `localStorage` (v15 válida, ou migrada da v1.4) ou, se não houver dado utilizável, de `initialData` (`app.js` L122). Na v1.4 a carga era `app.js` L27–L28 (v1.4).
+- A cada `persist` (`app.js` L293), o objeto inteiro é serializado com `JSON.stringify` e gravado sob uma única chave (`KEY`, `app.js` L70, a v15; na v1.4, `app.js` L29 (v1.4)).
+- Não há banco de dados, servidor, API nem outro armazenamento. A aba "Sobre" informa `Local neste navegador` (`index.html` L79).
+- Os formatos de moeda e número usados na exibição (`money`, `app.js` L219, e `number`, `app.js` L221) não alteram o dado armazenado: preços ficam como números JS.
 
 ## 2. Armazenamento
 
 | Item | Valor | Fonte |
 |---|---|---|
-| Chave | v1.5: `stocklab.demo.v15` (`KEY`); v1.4: `stocklab.demo.v14` | `app.js` L4 (v1.4) |
-| Chave da v1.4 (só leitura) | `stocklab.demo.v14` (`KEY_V14`): lida uma vez para migrar; **nunca gravada nem apagada** | `carregar` (`app.js`) |
-| Cópia de dados ilegíveis | `stocklab.demo.v15.corrompido` (`KEY_CORROMPIDO`): cópia literal do texto da v15 que não pôde ser lido | `carregar` (`app.js`) |
-| Conteúdo | v1.5: JSON de `{products, movements, proximoIdProduto, proximoIdMovimentacao}`; v1.4: `{products, movements}` | `persist` (`app.js`); v1.4: L29 |
-| Escopo | `localStorage` da origem do navegador: cada navegador/perfil tem a sua cópia. Em `file://` o escopo depende do navegador | `app.js` L27, L29 (v1.4) |
-| Leitura | na carga (`carregar`) e, durante o uso, antes de cada decisão de gravação (`syncFromStorage`, via `readStorage`) e no evento `storage`; toda leitura da v15 passa por `validarDadosV15` | `app.js` |
-| Gravação | `persist()`, chamada por `saveProduct`, `confirmRemoveProduct`, `saveMovement` e pelo reset, mais a migração na carga | `app.js` |
-| Gravação na carga | só a **migração** (uma vez, no fim da carga) e a cópia `.corrompido`; nos demais casos a carga não grava (R03) | fim de `app.js`; `carregar` |
+| Chave | v1.5: `stocklab.demo.v15`; v1.4: `stocklab.demo.v14` | `KEY` (`app.js` L70) |
+| Chave da v1.4 (só leitura) | `stocklab.demo.v14`: lida uma vez para migrar; **nunca gravada nem apagada** | `KEY_V14` (`app.js` L72); lida em `carregar` (`app.js` L256) |
+| Cópia de dados ilegíveis | `stocklab.demo.v15.corrompido`: cópia literal do texto da v15 que não pôde ser lido | `KEY_CORROMPIDO` (`app.js` L74) |
+| Conteúdo | v1.5: JSON de `{products, movements, proximoIdProduto, proximoIdMovimentacao}`; v1.4: `{products, movements}` | `persist` (`app.js` L293) |
+| Escopo | `localStorage` da origem do navegador: cada navegador/perfil tem a sua cópia. Em `file://` o escopo depende do navegador | `readStorage` (`app.js` L247) e `persist` (`app.js` L293) |
+| Leitura | na carga (`carregar`, `app.js` L256) e, durante o uso, antes de cada decisão de gravação (`syncFromStorage`, `app.js` L289, via `readStorage`) e no evento `storage` (`app.js` L1297); toda leitura da v15 passa por `validarDadosV15` (`regras.js` L306) por meio de `interpretar` (`app.js` L238) | `syncFromStorage` (`app.js` L289) |
+| Gravação | `persist`, chamada por `saveProduct` (`app.js` L674), `confirmRemoveProduct` (`app.js` L781), `saveMovement` (`app.js` L850) e pelo listener de `reset-btn` (`app.js` L1310), mais a migração na carga | `persist` (`app.js` L293) |
+| Gravação na carga | só a **migração** (uma vez, no fim da carga) e a cópia `.corrompido`; nos demais casos a carga não grava (R03) | `aplicarCarga` (`app.js` L1330) |
+| Chaves de acesso e sessão | usuários e permissões em `stocklab.acesso.v15` (`localStorage`); sessão e tentativas de login no `sessionStorage`. **Não fazem parte de `data`**: ver §9.1 | `KEY_ACESSO` (`app.js` L89) |
 
 Tratamento de erros:
 
-- **Leitura (v1.5):** `interpretar` faz `JSON.parse` + `validarDadosV15` dentro de `try`; JSON inválido ou fora do formato vale `null`. Na carga, v15 ilegível: cópia em `.corrompido`, dados de exemplo e aviso (R02); durante o uso, `readStorage` devolve `null` e o app mantém o que está em memória.
-- **Leitura (v1.4, histórico)** (`app.js` L27–L28): `JSON.parse(localStorage.getItem(KEY))` dentro de `try`. Se o valor não existia (`null`), se `products` ou `movements` faltavam, ou se o JSON era inválido (exceção), usava-se `initialData()` sem aviso ao usuário.
-- **Gravação** (`app.js` L29): se `setItem` lançar exceção (por exemplo, cota excedida ou armazenamento bloqueado), mostra o toast "O navegador não conseguiu salvar os dados localmente." e a alteração permanece apenas em memória.
+- **Leitura (v1.5):** `interpretar` (`app.js` L238) faz `JSON.parse` + `validarDadosV15` dentro de `try`; JSON inválido ou fora do formato vale `null`. Na carga, v15 ilegível: cópia em `.corrompido`, dados de exemplo e aviso (R02); durante o uso, `readStorage` devolve `null` e o app mantém o que está em memória.
+- **Leitura (v1.4, histórico)**, em `app.js` L27–L28 (v1.4): `JSON.parse(localStorage.getItem(KEY))` dentro de `try`. Se o valor não existia (`null`), se `products` ou `movements` faltavam, ou se o JSON era inválido (exceção), usava-se `initialData()` sem aviso ao usuário.
+- **Gravação** (`persist`, `app.js` L293): se `setItem` lançar exceção (por exemplo, cota excedida ou armazenamento bloqueado), mostra o toast "O navegador não conseguiu salvar os dados localmente." e a alteração permanece apenas em memória.
 
 Estados da v1.5 (carga e gravação):
 
@@ -83,7 +84,7 @@ stateDiagram-v2
 ```
 
 > [!NOTE]
-> **Atualizado na v1.5 (issue #5) — R03.** A carga só grava a migração da v1.4 (uma vez, no fim da carga) e a cópia `.corrompido`. A demonstração só passa a existir no `localStorage` depois da primeira ação que chama `persist()`. Enquanto isso, recarregar a página recria a demo em memória. Histórico (v1.4): `app.js` L64 apenas chamava `render()`: a carga nunca gravava.
+> **Atualizado na v1.5 (issue #5) — R03.** A carga só grava a migração da v1.4 (uma vez, no fim da carga) e a cópia `.corrompido`. A demonstração só passa a existir no `localStorage` depois da primeira ação que chama `persist()`. Enquanto isso, recarregar a página recria a demo em memória. Histórico (v1.4): `app.js` L64 (v1.4) apenas chamava `render()`: a carga nunca gravava. Na develop a carga só acontece depois do login (`iniciarPainel`, `app.js` L1345).
 
 > [!NOTE]
 > **Corrigido na v1.5 (issue #5) — D5: validação na carga.** `validarDadosV15` (`regras.js`) valida a forma (listas, `id` inteiro > 0 único, `name` e `sku` em texto, `produtoId`) e normaliza os contadores; tipos de preço, estoque, quantidade, tipo e data não são validados. Histórico (v1.4): a carga aceitava qualquer objeto com `products` e `movements` "verdadeiros" (`saved?.products && saved?.movements`, `app.js` L27); listas vazias eram aceitas, pois um array vazio é verdadeiro em JS.
@@ -143,18 +144,18 @@ Cada movimentação é criada por `saveMovement` (`app.js`; v1.4: L53) e nunca m
 | `produtoId` | number (inteiro seguro > 0) ou `null` | sim | **o vínculo**; `null` só em movimentação migrada da v1.4 que não pôde ser ligada |
 | `produtoNome` | string | só se `produtoId === null` | nome gravado na v1.4 (preservado para não perder informação) |
 | `semVinculo` | `'nome-inexistente'` ou `'nome-repetido'` | só se `produtoId === null` | por que a migração não ligou |
-| `type` | string (`'entrada'` / `'saida'`) | sim | nome físico mantido; continua não validado (D7) |
-| `quantity` | number (inteiro) | sim | nome físico mantido; inteiro ≥ 1 (validado em `aplicarMovimentacao`) |
+| `type` | string (`'entrada'` / `'saida'`) | sim | nome físico mantido; validado ao registrar (`aplicarMovimentacao`, `regras.js` L21) e, na carga, quando presente (`camposDaMovimentacaoValidos`, `regras.js` L171); ver D7 |
+| `quantity` | number (inteiro) | sim | nome físico mantido; inteiro ≥ 1 (validado em `aplicarMovimentacao`, `regras.js` L21); na carga, quando presente, inteiro > 0 (`camposDaMovimentacaoValidos`, `regras.js` L171) |
 | `note` | string (pode ser vazia) | sim | nome físico mantido; `trim()` |
-| `date` | string ISO 8601 | sim | nome físico mantido; não é normalizada pela migração |
+| `date` | string ISO 8601 | sim | nome físico mantido; não é normalizada pela migração; na carga, quando presente, precisa ser texto (`camposDaMovimentacaoValidos`, `regras.js` L171) |
 
-Os nomes `type`, `quantity`, `note` e `date` seguem em inglês (a issue #5 sugere `tipo`, `quantidade`, `observacao`, `data`; desvio registrado no PR para decisão do PO). `saldoApos` não entrou (YAGNI; ver D5). O campo `product` deixou de existir. O nome mostrado vem sempre do produto atual, achado pelo id (`produtoDaMovimentacao`).
+Os nomes `type`, `quantity`, `note` e `date` seguem em inglês (a issue #5 sugere `tipo`, `quantidade`, `observacao`, `data`; desvio registrado no PR para decisão do PO). `saldoApos` não entrou (YAGNI; ver D5). O campo `product` deixou de existir. O nome mostrado vem sempre do produto atual, achado pelo id (`produtoDaMovimentacao`, `regras.js` L361).
 
-Exemplo de movimentação nova: `{ "id": 4, "produtoId": 2, "type": "saida", "quantity": 2, "note": "", "date": "2026-11-30T13:00:00.000Z" }`.
+Exemplo de movimentação nova (criada por `saveMovement`, `app.js` L850): `{ "id": 4, "produtoId": 2, "type": "saida", "quantity": 2, "note": "", "date": "2026-11-30T13:00:00.000Z" }`.
 
-**Tabela da v1.4 (histórico):**
+**Tabela da v1.4 (histórico; as referências `Lnn` abaixo são do `app.js` da v1.4):**
 
-| Campo | Tipo JS | Obrigatório | Origem no formulário | Validação JS | Validação HTML (`index.html` L52) | Quem altera |
+| Campo | Tipo JS | Obrigatório | Origem no formulário | Validação JS | Validação HTML (index.html L52 da v1.4) | Quem altera |
 |---|---|---|---|---|---|---|
 | `id` | number (inteiro) | sim | gerado | `Math.max(0,...ids)+1` (L53) | sem campo | só a criação |
 | `product` | string: o **nome** do produto, não o id | sim | `#move-product` entrega o id (`value`), mas o código grava `p.name` | produto precisa existir: `!p` bloqueia (L53) | `<select required>` (L52) | só a criação |
@@ -163,14 +164,14 @@ Exemplo de movimentação nova: `{ "id": 4, "produtoId": 2, "type": "saida", "qu
 | `note` | string (pode ser vazia) | não | `#move-note` | `trim()` (L53) | `maxlength="80"` | só a criação |
 | `date` | string ISO 8601 | sim | gerado | `new Date().toISOString()` (L53) | sem campo | só a criação |
 
-Na exibição, `note` vazia vira "—" (`app.js` L48: `escape(m.note||'—')`).
+Na exibição, `note` vazia vira "—": `linhaMovimentoTabela` (`app.js` L541) usa `escape(m.note || '—')`. Na v1.4 era `app.js` L48 (v1.4).
 
 > [!NOTE]
-> **Corrigido na v1.5 (issue #5) — D5.** Histórico (v1.4): `app.js` L53: `product:p.name`; `app.js` L51: a exclusão não tocava em `data.movements`; `app.js` L50: a edição alterava `p.name` sem atualizar movimentações antigas. Efeito: renomear ou excluir um produto deixava o histórico com o nome antigo (desatualizado ou órfão), e produtos com o mesmo nome se confundiam.
+> **Corrigido na v1.5 (issue #5) — D5.** Histórico (v1.4): `app.js` L53 (v1.4): `product:p.name`; `app.js` L51 (v1.4): a exclusão não tocava em `data.movements`; `app.js` L50 (v1.4): a edição alterava `p.name` sem atualizar movimentações antigas. Efeito: renomear ou excluir um produto deixava o histórico com o nome antigo (desatualizado ou órfão), e produtos com o mesmo nome se confundiam.
 
 ### 4.1 Migração v1.4 → v1.5
 
-Função pura `migrarV14paraV15(v14)` (`regras.js`), chamada por `carregar` (`app.js`) **uma vez**, quando a chave v15 não existe e a v14 existe.
+Função pura `migrarV14paraV15(v14)` (`regras.js` L225), chamada por `carregar` (`app.js` L256) **uma vez**, quando a chave v15 não existe e a v14 existe.
 
 - **Quando roda:** só sem v15. Depois de gravada a v15 (`persist()` no fim da carga), a v14 não é mais consultada. Se a gravação falhar, a migração roda de novo na próxima carga. Duas abas que abrem ao mesmo tempo só com a v14 produzem a **mesma** v15 (função determinística).
 - **Tudo-ou-nada:** forma exigida: raiz objeto; `products` com `id` inteiro > 0 único, `name` e `sku` em texto; `movements` com `id` inteiro > 0 único e `product` em texto. Qualquer violação recusa **tudo** (`ok: false`): abre com os dados de exemplo, aviso "Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. ..." e nada é gravado. Preço, estoque, categoria, tipo, quantidade, nota e data não são exigidos.
@@ -188,14 +189,12 @@ Função pura `migrarV14paraV15(v14)` (`regras.js`), chamada por `carregar` (`ap
 - **Chave v14 intacta:** só `getItem`; o código não tem `removeItem`. É a cópia de segurança; "Restaurar dados" não a toca. Rollback (voltar ao código anterior) relê a v14, **sem** o que foi feito depois da migração.
 - **Limitações:** (1) **aba antiga** com o código da v1.4 aberta continua gravando na v14 e o que ela fizer depois da migração não aparece na v1.5 (o evento `storage` só escuta a v15); (2) as datas dos exemplos da v1.4 não têm fuso e as novas são UTC; a migração não normaliza `date`; (3) ids de produtos excluídos **na v1.4** são desconhecidos; (4) preços e estoques fora do domínio não são saneados; (5) produto renomeado na v1.4 tem movimentações com o nome antigo e elas aparecem como "Produto removido".
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D7: Tipo de movimentação não validado no JS**
-> `app.js` L53 copia `type` sem checar a lista; a exibição trata qualquer valor diferente de `'saida'` como "Entrada" no painel (`app.js` L43) e qualquer valor diferente de `'entrada'` como "Saída" no histórico (`app.js` L48).
-> Efeito: com o HTML atual só `entrada` e `saida` são oferecidos (`index.html` L52), então o problema só aparece se o formulário for manipulado. Sem cartão no plano v1.5.
+> [!NOTE]
+> **Parcialmente corrigido na v1.5 (issue #29) — D7: tipo de movimentação.** O `type` é validado ao registrar (`aplicarMovimentacao`, `regras.js` L21, com a mensagem 'Tipo de operação inválido.') e, na carga, quando presente (`camposDaMovimentacaoValidos`, `regras.js` L171). Tipo **ausente** continua aceito, e só ele ainda diverge entre as telas: o painel trata como saída apenas `type === 'saida'` (`linhaMovimentoPainel`, `app.js` L532) e o histórico trata como entrada apenas `type === 'entrada'` (`linhaMovimentoTabela`, `app.js` L541). Um registro sem `type` aparece como "Entrada" no painel e como "Saída" no histórico. Com o HTML atual só `entrada` e `saida` são oferecidos (`index.html` L158). Histórico (v1.4): `app.js` L53 (v1.4) copiava o `type` sem checar a lista.
 
 > [!NOTE]
 > **Comportamento atual**
-> Existem dois formatos de data no mesmo campo. As movimentações da demonstração não têm fuso (`'2026-11-18T10:05:00'`, `app.js` L17–L19), e `new Date(...)` as interpreta como hora local do navegador. As movimentações novas usam `toISOString()` (`app.js` L53), com sufixo `Z` (UTC). A exibição converte ambas para o fuso local com `toLocaleDateString`/`toLocaleString('pt-BR')` (`app.js` L43, L48). O campo `date` não é usado para ordenação: o histórico é mostrado na ordem de inserção invertida (`app.js` L42, L48).
+> Existem dois formatos de data no mesmo campo. As movimentações da demonstração não têm fuso (`'2026-11-18T10:05:00'`; `date` em `app.js` L196, L204 e L212, dentro de `initialData`, `app.js` L122), e `new Date(...)` as interpreta como hora local do navegador. As movimentações novas usam `toISOString()` (`saveMovement`, `app.js` L850), com sufixo `Z` (UTC). A exibição converte ambas para o fuso local com `toLocaleDateString` (`linhaMovimentoPainel`, `app.js` L532) e `toLocaleString('pt-BR')` (`linhaMovimentoTabela`, `app.js` L541). O campo `date` não é usado para ordenação: `ultimasMovimentacoes` (`regras.js` L425) mostra o histórico na ordem de inserção invertida.
 
 ## 5. Diagrama entidade-relacionamento
 
@@ -230,11 +229,11 @@ erDiagram
     }
 ```
 
-A relação entre `PRODUCT` e `MOVEMENT` é **lógica** (v1.5): existe pela igualdade entre `Movement.produtoId` e `Product.id`. Não há chave estrangeira forte: `produtoId` pode apontar para um produto excluído, e o histórico mostra então "Produto removido"; o nome nunca se perde nem se confunde, pois o id não é reaproveitado (D5 e D10 corrigidos). Histórico (v1.4): a relação era a igualdade entre `Movement.product` e `Product.name`, e o vínculo se perdia ao renomear ou excluir o produto. A entidade `DATA` representa o objeto raiz (L26); a "chave de armazenamento" no diagrama é só uma anotação, não um campo do objeto.
+A relação entre `PRODUCT` e `MOVEMENT` é **lógica** (v1.5): existe pela igualdade entre `Movement.produtoId` e `Product.id`. Não há chave estrangeira forte: `produtoId` pode apontar para um produto excluído, e o histórico mostra então "Produto removido"; o nome nunca se perde nem se confunde, pois o id não é reaproveitado (D5 e D10 corrigidos). Histórico (v1.4): a relação era a igualdade entre `Movement.product` e `Product.name`, e o vínculo se perdia ao renomear ou excluir o produto. A entidade `DATA` representa o objeto raiz (`data`, `app.js` L286); a "chave de armazenamento" no diagrama é só uma anotação, não um campo do objeto. Os usuários e as permissões (§9.1) ficam fora do diagrama: são outra chave, sem relação com `PRODUCT` nem `MOVEMENT`.
 
 ## 6. Exemplo de JSON armazenado
 
-Valor gravado em `localStorage['stocklab.demo.v15']` logo após "Restaurar demonstração", com os dados de `initialData()` (v1.5). Na v1.4, a chave era `stocklab.demo.v14` e as movimentações tinham `product` (nome), sem os contadores. A serialização do JS escreve `2899.90` como `2899.9`, `27.50` como `27.5` e `829.00` como `829`; abaixo está o valor serializado, formatado para leitura (o navegador grava em uma linha).
+Valor gravado em `localStorage['stocklab.demo.v15']` logo após "Restaurar demonstração", com os dados de `initialData` (`app.js` L122). Na v1.4, a chave era `stocklab.demo.v14` e as movimentações tinham `product` (nome), sem os contadores. A serialização do JS escreve `2899.90` como `2899.9`, `27.50` como `27.5` e `829.00` como `829`; abaixo está o valor serializado, formatado para leitura (o navegador grava tudo numa só linha).
 
 ```json
 {
@@ -274,9 +273,32 @@ Exemplo ilustrativo de uma movimentação nova, como `saveMovement` a cria (v1.5
 
 Histórico (v1.4): `{"id": 4, "product": "Hub USB-C", "type": "entrada", "quantity": 5, "note": "Reposição do fornecedor", "date": "2026-11-26T13:00:00.000Z"}`.
 
+### 6.1 Exemplo da chave de acesso (`stocklab.acesso.v15`)
+
+Exemplo **ilustrativo** do valor gravado em `localStorage['stocklab.acesso.v15']` (issue #30), com dois usuários. Os campos são os que `validarDadosAcesso` (`regras.js` L746) aceita; `salt` e `hash` são marcadores: no armazenamento real são hexadecimais de 32 e de 64 caracteres, e nenhum dos valores abaixo é um hash verdadeiro. O navegador grava tudo numa só linha.
+
+```json
+{
+  "versao": 1,
+  "usuarios": [
+    {"id": 1, "usuario": "admin", "nome": "Administrador", "perfil": "administrador", "ativo": true, "geracao": 0,
+     "salt": "<32 hex>", "hash": "<64 hex>", "iteracoes": 600000},
+    {"id": 2, "usuario": "maria", "nome": "Maria Souza", "perfil": "operador", "ativo": true, "geracao": 0,
+     "salt": "<32 hex>", "hash": "<64 hex>", "iteracoes": 600000}
+  ],
+  "permissoes": {
+    "gestor": ["movimentar", "produto_editar", "produto_excluir", "exportar"],
+    "operador": ["movimentar"]
+  },
+  "proximoIdUsuario": 3
+}
+```
+
+`criarAdministrador` (`app.js` L1501) grava o primeiro desses objetos com `id: 1`, `usuario: "admin"`, `geracao: 0`, `proximoIdUsuario: 2` e as permissões de `PERMISSOES_PADRAO`. O valor de `stocklab.sessao.v15` (`sessionStorage`, `gravarSessao`, `app.js` L397) tem o formato `{"usuarioId": 1, "geracao": 0}`.
+
 ## 7. Dados de demonstração
 
-Produtos (`app.js` L7–L14):
+Produtos (`products`, `app.js` L123):
 
 | id | Nome | SKU | Categoria | Preço (R$) | Estoque | Situação |
 |---|---|---|---|---|---|---|
@@ -289,7 +311,7 @@ Produtos (`app.js` L7–L14):
 | 7 | Hub USB-C | ACE-207 | Acessórios | 119,00 | 5 | Disponível (limite exato) |
 | 8 | Webcam Full HD | INF-108 | Informática | 249,00 | 0 | Sem estoque |
 
-Movimentações (`app.js` L17–L19):
+Movimentações (`movements`, `app.js` L189):
 
 | id | Produto (v1.5: `produtoId`; v1.4: nome) | Tipo | Quantidade | Observação | Data |
 |---|---|---|---|---|---|
@@ -297,18 +319,18 @@ Movimentações (`app.js` L17–L19):
 | 2 | 6 (Caneta gel azul) | entrada | 12 | Reposição | 2026-11-18T11:20:00 |
 | 3 | 5 (Monitor LED 24) | saida | 1 | Pedido 387 | 2026-11-19T14:40:00 |
 
-Contadores dos dados de exemplo: `proximoIdProduto` 9 e `proximoIdMovimentacao` 4.
+Contadores dos dados de exemplo: `proximoIdProduto` 9 (`app.js` L215) e `proximoIdMovimentacao` 4 (`app.js` L216), ambos dentro de `initialData` (`app.js` L122).
 
-Valores derivados exibidos pelo painel (`render`, `app.js` L36–L39):
+Valores derivados exibidos pelo painel (`desenharPainel`, `app.js` L548):
 
 | Métrica | Cálculo no código | Valor com a demo |
 |---|---|---|
-| Produtos | `products.length` (L36) | 8 |
-| Unidades | soma de `stock` (L37) | 61 |
-| Valor em estoque | v1.5: Σ `price × stock` em centavos, por `calcularValorEmEstoque` (`regras.js`); v1.4: soma de `price` (L38) | R$ 25.072,00 (v1.4: R$ 4.382,10) |
-| Alertas | produtos com `stock < 5` (L39) | 4 (Webcam 0, Monitor 2, Mouse 3, Caderno 4) |
+| Produtos | `totaisDoPainel` (`regras.js` L413): `produtos` | 8 |
+| Unidades | `totaisDoPainel` (`regras.js` L413): `unidades`, a soma de `stock` | 61 |
+| Valor em estoque | Σ `price × stock` em centavos, por `calcularValorEmEstoque` (`regras.js` L87); v1.4: soma de `price` (`app.js` L38 (v1.4)) | R$ 25.072,00 (v1.4: R$ 4.382,10) |
+| Alertas | `produtosEmAlerta` (`regras.js` L405): produtos com `stock` abaixo de `LIMITE_ESTOQUE_BAIXO` (`regras.js` L390), que vale 5 | 4 (Webcam 0, Monitor 2, Mouse 3, Caderno 4) |
 
-Composição do valor da demonstração (preço × estoque, R$ 25.072,00): 20.299,30 + 269,70 + 1.918,80 + 110,00 + 1.658,00 + 221,20 + 595,00 + 0,00.
+Os quatro valores foram conferidos por comando sobre `initialData` (ver "Conferência dos números"). Composição do valor da demonstração (preço × estoque, R$ 25.072,00): 20.299,30 + 269,70 + 1.918,80 + 110,00 + 1.658,00 + 221,20 + 595,00 + 0,00.
 
 > [!NOTE]
 > **Corrigido na v1.5 (issue #2) — D3: "Valor em estoque" soma preço × quantidade**
@@ -316,13 +338,13 @@ Composição do valor da demonstração (preço × estoque, R$ 25.072,00): 20.29
 
 > [!NOTE]
 > **Comportamento atual — D13: dados de demonstração inconsistentes**
-> Os estoques iniciais (`app.js` L7–L14) são valores fixos e não resultam das movimentações de exemplo (L17–L19): por exemplo, o histórico registra uma entrada de 12 canetas e o estoque inicial de canetas é 28, sem qualquer saldo de partida que explique a diferença. Os dois conjuntos são independentes.
+> Os estoques iniciais (`products`, `app.js` L123) são valores fixos e não resultam das movimentações de exemplo (`movements`, `app.js` L189): por exemplo, o histórico registra uma entrada de 12 canetas e o estoque inicial de canetas é 28, sem qualquer saldo de partida que explique a diferença. Os dois conjuntos são independentes.
 
 ## 8. Ciclo de vida das entidades
 
 ### 8.1 Situação de um produto
 
-A situação é derivada de `stock` (`status`, `app.js` L34). As transições abaixo ocorrem quando `stock` muda por cadastro, edição de estoque (`app.js` L50) ou entrada de movimentação (`app.js` L53).
+A situação é derivada de `stock` por `situacaoDoEstoque` (`regras.js` L397), com o limite `LIMITE_ESTOQUE_BAIXO` (`regras.js` L390, valor 5). As transições abaixo ocorrem quando `stock` muda por cadastro ou edição de estoque (`saveProduct`, `app.js` L674) ou por movimentação, de entrada ou de saída (`saveMovement`, `app.js` L850). Na v1.4 a função era `status` em `app.js` L34 (v1.4).
 
 ```mermaid
 stateDiagram-v2
@@ -337,43 +359,51 @@ stateDiagram-v2
     Zero --> Baixo: "entrada ou edição para 1 a 4"
     Zero --> Disp: "entrada ou edição para 5 ou mais"
     Baixo --> Disp: "entrada ou edição para 5 ou mais"
-    Baixo --> Zero: "edição de estoque para 0"
-    Disp --> Baixo: "edição de estoque para 1 a 4"
-    Disp --> Zero: "edição de estoque para 0"
+    Baixo --> Zero: "saída total ou edição para 0"
+    Disp --> Baixo: "saída ou edição para 1 a 4"
+    Disp --> Zero: "saída total ou edição para 0"
 
     note right of Disp
-        Saída não gera transição na v1.4 (D1)
+        Na v1.4 a saída não gerava transição (D1, corrigido na v1.5)
     end note
 ```
 
-A única forma de o estoque diminuir na v1.4 é a edição manual do campo "Quantidade" (`app.js` L50). Uma saída válida registra a movimentação, mas deixa o produto no mesmo estado (D1).
+Histórico (v1.4): a única forma de o estoque diminuir era a edição manual do campo "Quantidade" (`app.js` L50 (v1.4)); uma saída válida registrava a movimentação, mas deixava o produto no mesmo estado (D1). Na develop, `saveMovement` reduz o estoque na saída (`aplicarMovimentacao`, `regras.js` L21).
 
 ### 8.2 Operações por entidade
 
-| Entidade | Criar | Ler | Atualizar | Excluir |
+A coluna "Permissão" é a que cada função exige com `exigir` (ver [acesso-e-perfis.md](acesso-e-perfis.md)).
+
+| Entidade | Operação | Função | Permissão | Observação |
 |---|---|---|---|---|
-| Product | sim: `saveProduct` sem id (`app.js` L50) | sim: tabela (L47), painel (L36–L41), CSV (L54) | sim: `saveProduct` com id altera nome, SKU, categoria, estoque e, desde a v1.5 (issue #3), o preço (v1.4: parcial, não o preço; L50) | sim, com confirmação desde a v1.5 (issue #4: `removeProduct` abre o diálogo e `confirmRemoveProduct` exclui e grava); v1.4: sem confirmação (`removeProduct`, `app.js` L51). `movements` continua intocada (as movimentações do produto excluído passam a aparecer como "Produto removido", com o id, desde a issue #5). Renomear um produto reflete no histórico (nome pelo id) |
-| Movement | sim: `saveMovement` (grava `produtoId`; v1.4: `app.js` L53) | sim: histórico e painel, nome pelo id (`produtoDaMovimentacao`) | não | não: só "Restaurar demonstração" apaga o histórico, substituindo todo `data` (e voltando os contadores a 9 e 4); a v14 e a cópia `.corrompido` não são tocadas |
+| Product | criar | `saveProduct` sem id (`app.js` L674) | `produto_editar` | o id vem de `proximoIdProduto` |
+| Product | ler | `renderProducts` (`app.js` L592), `desenharPainel` (`app.js` L548) e `exportCsv` (`app.js` L880) | nenhuma para ver; `exportar` para o CSV | lista filtrada por `filtrarProdutos` (`regras.js` L436) |
+| Product | atualizar | `saveProduct` com id (`app.js` L674) | `produto_editar` | altera nome, SKU, categoria, estoque e preço (o preço desde a issue #3; v1.4: não alterava) |
+| Product | excluir | `removeProduct` (`app.js` L753) abre a confirmação e `confirmRemoveProduct` (`app.js` L781) exclui | `produto_excluir` | confirmação desde a issue #4; as movimentações do produto excluído continuam e aparecem como "Produto removido", com o id (issue #5); renomear um produto reflete no histórico, pois o nome vem do id |
+| Movement | criar | `saveMovement` (`app.js` L850), que também atualiza o estoque do produto | `movimentar` | grava `produtoId`; v1.4: `app.js` L53 (v1.4) |
+| Movement | ler | `desenharPainel` (`app.js` L548) e `renderMovements` (`app.js` L615), com o nome pelo id (`produtoDaMovimentacao`, `regras.js` L361) | nenhuma | |
+| Movement | atualizar | não existe | | |
+| Movement | excluir | não existe; só "Restaurar dados" apaga o histórico, substituindo todo `data` (e voltando os contadores a 9 e 4) | `restaurar` | a v14, a cópia `.corrompido` e as chaves de acesso não são tocadas |
 
 ## 9. Integridade e restrições ausentes
 
 Lista factual do que o código não garante:
 
-- **Unicidade de SKU:** não verificada (D8, `app.js` L50).
+- **Unicidade de SKU:** não verificada na develop (D8): `saveProduct` (`app.js` L674) não procura SKU existente. O cartão 21 (PR #43) passa a recusar SKU repetido.
 - **Chave estrangeira:** `Movement.produtoId` aponta para `Product.id` (v1.5), sem FK forte: nada impede o histórico órfão, mas ele é exibido como "Produto removido" e o id não é reaproveitado (D5 e D10 corrigidos). Movimentações migradas sem vínculo têm `produtoId: null`. Histórico (v1.4): `Movement.product` guardava texto.
 - **Versão de esquema:** a única marca de versão é o sufixo da chave (`v15`); não há campo de versão dentro do JSON.
-- **Migração:** existe (v1.5): `migrarV14paraV15`, uma vez, v14 intacta (§4.1). Histórico (v1.4): não existia.
-- **Validação na carga:** v1.5: a forma é validada por `validarDadosV15` (listas, ids, `name`, `sku`, `produtoId`); tipos de preço, estoque, quantidade, tipo e data não são validados. Histórico (v1.4): só se checava a existência de `products` e `movements` (`app.js` L27).
-- **Tipo de movimentação:** não validado no JS (D7, `app.js` L53).
-- **Preço:** o JS aceita qualquer número finito, inclusive zero ou negativo, se o `min="0"` do HTML for contornado (`app.js` L50; `index.html` L51). Categoria também não é validada contra a lista (`app.js` L50).
+- **Migração:** existe (v1.5): `migrarV14paraV15` (`regras.js` L225), uma vez, v14 intacta (§4.1). Histórico (v1.4): não existia.
+- **Validação na carga:** `validarDadosV15` (`regras.js` L306) valida a forma (listas, ids, `name`, `sku`, `produtoId`) e, desde a issue #29, o tipo, a quantidade e a data da movimentação **quando presentes** (`camposDaMovimentacaoValidos`, `regras.js` L171: tipo `entrada` ou `saida`, quantidade inteira maior que zero, data em texto); movimentação sem esses campos continua aceita. Preço, estoque, categoria e observação não são validados na carga. A nota "D5: validação na carga" da seção 2 descreve a #5; a #29 acrescentou a validação dos campos da movimentação. Histórico (v1.4): só se checava a existência de `products` e `movements` (`app.js` L27 (v1.4)).
+- **Tipo de movimentação:** validado ao registrar (`aplicarMovimentacao`, `regras.js` L21) e, na carga, quando presente (#29); só o tipo ausente ainda diverge entre painel e histórico (D7, parcial). Histórico (v1.4): não validado (`app.js` L53 (v1.4)).
+- **Preço:** validado por `validarPreco` (`regras.js` L113) no cadastro e na edição (`saveProduct`, `app.js` L674): maior que zero, até R$ 1.000.000,00 e no máximo 2 casas. Dados antigos fora desse domínio continuam sendo lidos e exibidos; só são barrados quando o produto é editado. **Categoria:** não é validada contra a lista na develop (`saveProduct` grava o valor do `select`); o cartão 21 (PR #43) muda isso. Histórico (v1.4): o JS aceitava qualquer número finito (`app.js` L50 (v1.4)).
 - **Identificadores:** v1.5: contadores persistidos (`proximoIdProduto`, `proximoIdMovimentacao`), com piso pelo maior id usado; ids não são reaproveitados (D10 corrigido). Histórico (v1.4): maior id + 1, podendo ser reutilizado após exclusão.
-- **Consistência estoque x histórico:** o estoque é um valor armazenado, não calculado a partir das movimentações; saídas não o reduzem (D1) e os dados de demo não fecham entre si (D13).
-- **Limite de tamanho:** o código não limita a quantidade de registros; o limite é o do `localStorage` do navegador, e a falha de gravação gera apenas o toast descrito na seção 2 (`app.js` L29).
-- **Concorrência:** tratamento parcial (desde a v1.5/#1 a #4). Antes de decidir qualquer gravação, o app relê a chave (`syncFromStorage`) e o evento `storage` atualiza a tela; ainda existe uma janela de corrida entre a leitura e a gravação (a mesma de antes, inclusive para os contadores de id). Uma aba antiga (código da v1.4) grava na v14 e não é vista pela v1.5. Histórico (v1.4): duas abas mantinham cópias separadas em memória e a última gravação vencia, pois a leitura só ocorria na carga (`app.js` L27, L29).
+- **Consistência estoque x histórico:** o estoque é um valor armazenado, não calculado a partir das movimentações; a saída o reduz desde a issue #1 (D1 corrigido), mas nada recalcula o saldo a partir do histórico, e os dados de demo não fecham entre si (D13).
+- **Limite de tamanho:** o código não limita a quantidade de registros; o limite é o do `localStorage` do navegador, e a falha de gravação gera apenas o toast descrito na seção 2 (`persist`, `app.js` L293).
+- **Concorrência:** tratamento parcial (desde a v1.5/#1 a #4). Antes de decidir qualquer gravação, o app relê a chave (`syncFromStorage`, `app.js` L289) e o evento `storage` (`app.js` L1297) atualiza a tela; ainda existe uma janela de corrida entre a leitura e a gravação (a mesma de antes, inclusive para os contadores de id). Uma aba antiga (código da v1.4) grava na v14 e não é vista pela v1.5. Histórico (v1.4): duas abas mantinham cópias separadas em memória e a última gravação vencia, pois a leitura só ocorria na carga (`app.js` L27 e L29 (v1.4)).
 
 ## 9.1 Acesso: usuários e permissões (v1.5, issue #30)
 
-Os usuários e as permissões ficam numa chave própria do `localStorage`, separada dos dados do estoque. A sessão e o controle de tentativas ficam no `sessionStorage`, por aba.
+Os usuários e as permissões ficam numa chave própria do `localStorage`, separada dos dados do estoque. A sessão e o controle de tentativas ficam no `sessionStorage`, por aba. O detalhamento (login, PBKDF2, sessão, permissões e a aba Perfil e acesso) está em [acesso-e-perfis.md](acesso-e-perfis.md).
 
 | Item | Valor | Observação |
 |---|---|---|
@@ -382,6 +412,8 @@ Os usuários e as permissões ficam numa chave própria do `localStorage`, separ
 | `stocklab.sessao.v15` (`sessionStorage`) | `{usuarioId, geracao}` | Vale só para a aba. A cada ação, o usuário e o perfil são relidos do `localStorage`. A `geracao` muda quando a senha é trocada ou redefinida e derruba as outras abas do usuário. |
 | `stocklab.tentativas.v15` (`sessionStorage`) | `{falhas, liberarEm}` | Atraso progressivo do login: da 5ª falha seguida em diante, espera de 1, 2, 4, 8, 16 e 30 s (teto). `liberarEm` é `Date.now()` + a espera. Zera quando o login dá certo. |
 | `stocklab.aviso-login.v15` (`sessionStorage`) | texto | Aviso de uso único mostrado na tela de login (por exemplo, "Sua sessão foi encerrada…"). |
+
+No código, cada chave é uma constante do `app.js`: `KEY_ACESSO` (`app.js` L89), `KEY_ACESSO_CORROMPIDO` (`app.js` L90), `KEY_SESSAO` (`app.js` L91), `KEY_TENTATIVAS` (`app.js` L92) e `KEY_AVISO_LOGIN` (`app.js` L93). `lerAcesso` (`app.js` L359) lê e valida a chave de acesso; `gravarAcesso` (`app.js` L374) só grava o que passa por `validarDadosAcesso` (`regras.js` L746), que usa `usuarioGravadoValido` (`regras.js` L718) em cada usuário. A sessão é lida por `lerSessao` (`app.js` L384) e gravada por `gravarSessao` (`app.js` L397). Um exemplo do formato está na §6.1.
 
 Formato de cada campo da chave `stocklab.acesso.v15`:
 
@@ -406,4 +438,14 @@ Limitação: sem back-end, quem tem acesso ao navegador pode editar ou apagar es
 
 ## 10. Referência cruzada
 
-O cartão #5 do plano v1.5 vinculou as movimentações por `produtoId` e criou a chave `stocklab.demo.v15` (feito na v1.5; na v1.4 não existia). Ver [plano-v1.5.md](../plano-v1.5.md), [regras-de-negocio.md](regras-de-negocio.md) (R01 a R04, R09 a R12, R14 a R19) e [app-js.md](app-js.md).
+O cartão #5 do plano v1.5 vinculou as movimentações por `produtoId` e criou a chave `stocklab.demo.v15` (feito na v1.5; na v1.4 não existia). Ver [plano-v1.5.md](../plano-v1.5.md), [regras-de-negocio.md](regras-de-negocio.md) (R01 a R04, R09 a R12, R14 a R19 e, para o acesso, R30 a R36), [acesso-e-perfis.md](acesso-e-perfis.md) e [app-js.md](app-js.md).
+
+## Conferência dos números
+
+Comandos usados para os números e valores citados neste arquivo (na pasta do repositório, com os arquivos da develop):
+
+```bash
+wc -l app.js regras.js index.html styles.css                            # 1575, 836, 210 e 59 linhas
+# valores da demonstração: extrai `initialData` (app.js L122 a L217) e calcula com regras.js
+node -e "const fs=require('fs');const L=fs.readFileSync('app.js','utf8').split('\n');const d=eval('('+L.slice(121,217).join('\n').replace(/^  const initialData = /,'').replace(/;\s*$/,'')+')')();const r=require('./regras.js');console.log(d.products.length, r.totaisDoPainel(d.products), r.calcularValorEmEstoque(d.products), r.produtosEmAlerta(d.products).length)"   # 8, 61, 25072 e 4
+```

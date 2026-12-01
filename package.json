@@ -1,6 +1,6 @@
 {
   "name": "stocklab",
-  "version": "1.5.0-dev",
+  "version": "1.5.0",
   "private": true,
   "description": "StockLab - painel de estoque estático (HTML/CSS/JS, abre via file://)",
   "scripts": {

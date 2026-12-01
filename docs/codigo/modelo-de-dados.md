@@ -95,11 +95,13 @@ Cada produto é um objeto com seis campos armazenados (`app.js` L7–L14; criaç
 | Campo | Tipo JS | Obrigatório | Origem no formulário | Validação JS | Validação HTML (`index.html` L51) | Quem altera |
 |---|---|---|---|---|---|---|
 | `id` | number (inteiro) | sim | `#product-id` (hidden); no cadastro é gerado | gerado como `Math.max(0,...ids)+1` (L50); na edição, `Number(...)` e `if(id)` decidem entre editar e cadastrar | campo oculto, sem regra | cadastro (cria); nunca é alterado depois |
-| `name` | string | sim | `#input-name` | `trim()` e não vazio (L50) | `required`, `maxlength="70"` | cadastro e edição |
-| `sku` | string | sim | `#input-sku` | `trim()` e não vazio (L50); unicidade não verificada | `required`, `maxlength="20"` | cadastro e edição |
-| `category` | string | sim (sempre vem do select) | `#input-category` | nenhuma: o valor do select é gravado como está (L50) | `<select>` com Informática, Escritório, Acessórios (L51); padrão "Informática" no JS (`app.js` L49) | cadastro e edição |
+| `name` | string | sim | `#input-name` | `validarProduto` (`regras.js`): `trim()`, obrigatório, até 70 caracteres (pode repetir) | `required`, `maxlength="70"` | cadastro e edição |
+| `sku` | string | sim | `#input-sku` | `validarProduto`: `trim()` e maiúsculas (`normalizarSku`), obrigatório, até 20 caracteres depois de normalizar, único entre os produtos (comparação normalizada, ignorando o próprio produto na edição) | `required`, `maxlength="20"` | cadastro e edição |
+| `category` | string | sim | `#input-category` | `validarProduto`: um item de `CATEGORIAS` (`regras.js`); fora da lista é recusado | `<select>` vazio no HTML, preenchido por `preencherCategorias` (`app.js`) com `CATEGORIAS`; padrão `CATEGORIAS[0]` (Informática) em `openProduct` | cadastro e edição |
 | `price` | number | sim | `#input-price` | v1.5: `validarPreco` (`regras.js`): maior que zero, até R$ 1.000.000,00 e no máximo 2 casas (v1.4: `Number(...)` e `Number.isFinite`, L50) | v1.5: `type="number"`, `min="0.01"`, `max="1000000"`, `step="0.01"`, `required` (só dica: o formulário tem `novalidate`); v1.4: `step="0.01"`, `min="0"`, `required` | cadastro e edição (v1.5; na v1.4 somente cadastro, ver D2) |
-| `stock` | number (inteiro) | sim | `#input-stock` | `Number.isInteger` e `>= 0` (L50) | `type="number"`, `step="1"`, `min="0"`, `required` | cadastro, edição, entrada de movimentação (L53) |
+| `stock` | number (inteiro) | sim | `#input-stock` | `validarProduto`: inteiro seguro >= 0 (texto vazio é recusado; `-0` vira `0`) | `type="number"`, `step="1"`, `min="0"`, `required` | cadastro, edição, entrada de movimentação (L53) |
+
+O SKU é gravado em maiúsculas e sem espaços nas pontas a cada cadastro ou edição (cartão 21); produtos gravados antes ficam como estão até serem editados.
 
 Campo derivado (não armazenado): a **situação** do produto, calculada por `status(p)` (`app.js` L34):
 
@@ -116,10 +118,9 @@ O limite `5` é um literal repetido em L34, L39 e L40; não há constante nomead
 > Efeito na v1.4: o preço só podia ser definido no cadastro; alterá-lo no diálogo de edição não tinha efeito e a mensagem de sucesso era exibida mesmo assim. Na v1.5, `saveProduct` grava o preço também na edição, após validá-lo com `validarPreco`.
 > **O modelo de dados e a chave `stocklab.demo.v14` não mudaram na #3 (a chave passou a `stocklab.demo.v15` na issue #5, sem mudar `price`):** `price` continua sendo um número em reais no mesmo formato. Dados já gravados com preço fora do domínio da v1.5 (zero, mais de 2 casas ou acima de R$ 1.000.000,00) continuam sendo lidos e exibidos como antes; só são barrados quando o produto é editado (o usuário precisa informar um preço válido). A issue #5 **não** sanea preços: a migração da v1.4 copia os produtos como estão (pendência; o preço fora do domínio continua sendo barrado só na edição).
 
-> [!WARNING]
-> **Comportamento atual / defeito conhecido — D8: SKU duplicado permitido**
-> `app.js` L50: não há busca por SKU existente antes de gravar.
-> Efeito: dois produtos podem ter o mesmo `sku`. Sem cartão no plano v1.5.
+> [!NOTE]
+> **Corrigido no cartão 21 (issue #23) — D8: SKU duplicado.** `validarProduto` recusa SKU repetido no cadastro e na edição, comparando sem espaços nas pontas e sem diferenciar maiúsculas (ver R09).
+> Ressalva: a carga não recusa dados antigos com SKU repetido; `atualizarAvisoSku` mostra o aviso `#sku-alert` até que um dos produtos seja editado.
 
 > [!NOTE]
 > **Corrigido na v1.5 (issue #5) — D10: IDs nunca reaproveitados.** Novo produto: `id = data.proximoIdProduto`, e o contador sobe 1; excluir não o reduz. Na carga, o contador nunca é menor que o maior id usado + 1 (piso de `validarDadosV15`).

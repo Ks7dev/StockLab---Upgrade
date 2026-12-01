@@ -143,17 +143,37 @@ persist();render();$('product-dialog').close();notify(id?'Produto atualizado.':'
 
 ### 3.2 Produto
 
-### R05 — Nome e SKU obrigatórios
+### R05 — Nome e SKU obrigatórios, com limite de tamanho
 
-**Regra implementada:** nome e SKU são lidos com `trim()` e não podem ficar vazios. O HTML limita o nome a 70 e o SKU a 20 caracteres.
+> [!NOTE]
+> **Atualizado no cartão 21 (issue #23).** Nome e SKU passaram a ser validados no JS por `validarProduto` (`regras.js`), chamada por `saveProduct` (`app.js`): o limite de 70 caracteres do nome e de 20 do SKU deixou de depender só do `maxlength` do HTML, o SKU é normalizado (sem espaços nas pontas e em maiúsculas) e cada erro aparece no próprio campo.
 
-**Código:** `app.js` L50; `index.html` L51.
+**Regra implementada (cartão 21):** `validarProduto` agrega todos os erros do formulário, no máximo um por campo, na ordem `nome`, `sku`, `categoria`, `preco`, `estoque`. Para nome e SKU:
+
+- nome: lido com `trim()`; vazio (ou que não seja texto) gera `Informe o nome do produto.`; mais de 70 pontos de código gera `O nome do produto pode ter no máximo 70 caracteres.`. Nome repetido é aceito (o vínculo com as movimentações é por id);
+- SKU: normalizado por `normalizarSku` (`trim().toUpperCase()`); vazio gera `Informe o SKU.`; mais de 20 caracteres **depois de normalizar** gera `O SKU pode ter no máximo 20 caracteres.` (por exemplo, `'ß'.repeat(11)` vira 22 caracteres); a unicidade está em R09.
+
+Os demais campos do produto têm as mensagens `Escolha uma categoria da lista.` (R08), as de `validarPreco` (R06) e `Informe uma quantidade inteira maior ou igual a zero.` (R07).
+`mostrarErrosProduto` (`app.js`) escreve cada mensagem no `#…-error` do campo (`#input-name-error`, `#input-sku-error`, `#input-category-error`, `#input-price-error`, `#input-stock-error`, em `index.html`), marca o campo com `aria-invalid="true"` e foca o primeiro campo com erro.
+Se houver erro em algum campo que não seja o preço, mostra também o toast `Revise os campos do produto.`. Digitar no campo apaga o erro dele (`limparErroProduto`). O `maxlength="70"` do nome e o `maxlength="20"` do SKU continuam no HTML.
+
+**Código:** `validarProduto` (`regras.js`); `saveProduct` e `mostrarErrosProduto` (`app.js`); `index.html` (campos do produto).
 
 ```js
-const name=$('input-name').value.trim(),sku=$('input-sku').value.trim(), ... if(!name||!sku||...){notify('Revise os campos do produto.');return;}
+const nome = typeof d.nome === 'string' ? d.nome.trim() : '';
+if (!nome) erro('nome', 'Informe o nome do produto.');
+else if (tamanho(nome) > PRODUTO_NOME_MAXIMO)
+  erro('nome', 'O nome do produto pode ter no máximo 70 caracteres.');
+
+const sku = normalizarSku(d.sku);
+if (!sku) erro('sku', 'Informe o SKU.');
+else if (tamanho(sku) > SKU_MAXIMO)
+  erro('sku', 'O SKU pode ter no máximo 20 caracteres.');
 ```
 
 **Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-04, UC-05.
+
+**Histórico (até a v1.5 sem o cartão 21):** `validarCamposProduto` só exigia nome e SKU não vazios (após `trim()`); o limite de 70 e de 20 caracteres vinha apenas do `maxlength` do HTML, e o erro era só o toast `Revise os campos do produto.`. `validarCamposProduto` continua exportada, marcada como obsoleta (o formulário não a usa mais).
 
 ### R06 — Preço: maior que zero, até R$ 1.000.000,00 e com no máximo 2 casas
 
@@ -189,26 +209,51 @@ não repetia o limite inferior: zero ou negativo passavam se o HTML fosse contor
 
 **Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-04, UC-05.
 
-### R08 — Categoria vem de uma lista fixa no HTML
+### R08 — Categoria vem da lista `CATEGORIAS`
 
-**Regra implementada:** a categoria é o valor do select `#input-category` (Informática, Escritório, Acessórios). Ao abrir um novo cadastro,
-o valor padrão é "Informática". O JS não valida se a categoria pertence à lista.
+> [!NOTE]
+> **Corrigido no cartão 21 (issue #23).** A lista de categorias passou a existir uma única vez, em `regras.js`, e o JS passou a validar a escolha.
 
-**Código:** `app.js` L49 e L50; `index.html` L51 (opções) e L41 (filtro, segunda lista).
+**Regra implementada (cartão 21):** `CATEGORIAS` (`regras.js`) é a lista única (Informática, Escritório, Acessórios). `preencherCategorias` (`app.js`, chamada no início de `ligarEventosPainel`) preenche `#category-filter` e `#input-category` a partir dela: o `<select id="input-category">` do `index.html` vem vazio e o HTML não tem mais cópias das opções.
+`validarProduto` recusa categoria fora da lista (comparação exata, sem `trim`, sensível a maiúsculas) com `Escolha uma categoria da lista.`. Ao abrir um novo cadastro, `openProduct` usa `CATEGORIAS[0]` (Informática). Na edição de um produto cuja categoria não está na lista, o select abre **sem seleção** e salvar pede uma categoria.
+
+**Código:** `CATEGORIAS` e `validarProduto` (`regras.js`); `preencherCategorias` e `openProduct` (`app.js`).
 
 ```js
-$('input-category').value=p?.category??'Informática';
+const CATEGORIAS = Object.freeze(['Informática', 'Escritório', 'Acessórios']);
+// em validarProduto:
+const categoria = CATEGORIAS.includes(d.categoria) ? d.categoria : '';
+if (!categoria) erro('categoria', 'Escolha uma categoria da lista.');
 ```
 
-**Status:** Limitação. **Defeito relacionado:** nenhum. **UC afetado:** UC-04, UC-05, UC-03.
+**Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-03, UC-04, UC-05.
 
-### R09 — SKU não precisa ser único
+**Histórico (até a v1.5 sem o cartão 21):** a categoria era o valor do select `#input-category`, com as opções escritas no `index.html` (e uma segunda lista no filtro `#category-filter`); o padrão era "Informática" e o JS não validava se a categoria pertencia à lista. Status na época: Limitação.
 
-**Regra implementada:** não existe verificação de duplicidade. Dois produtos podem ter o mesmo SKU.
+### R09 — SKU único (comparação normalizada)
 
-**Código:** `app.js` L50 (nenhuma comparação de `sku` com os produtos existentes).
+> [!NOTE]
+> **Corrigido no cartão 21 (issue #23) — D8.** O cadastro e a edição passaram a recusar SKU repetido, com o erro no próprio campo (`#input-sku-error`).
 
-**Status:** Ausente. **Defeito relacionado:** D8. **UC afetado:** UC-04, UC-05.
+**Regra implementada (cartão 21):** no cadastro e na edição o SKU não pode repetir o de outro produto. A comparação normaliza os dois lados (`normalizarSku`: sem espaços nas pontas e sem diferenciar maiúsculas) e, na edição, ignora o próprio produto (`p.id !== idAtual`, igualdade estrita). A mensagem é `SKU <SKU normalizado> já cadastrado.`.
+A verificação é feita sobre o que está gravado: `saveProduct` chama `syncFromStorage` antes de `validarProduto`, para achar também o SKU cadastrado em outra aba. O SKU é gravado em maiúsculas e sem espaços nas pontas a cada cadastro ou edição.
+
+**Ressalva:** a carga **não** exige a unicidade. Dados antigos com SKU repetido abrem normalmente e nada é apagado; `atualizarAvisoSku` (`app.js`), chamada a cada desenho do painel, usa `skusDuplicados` (`regras.js`) e mostra no `#sku-alert` (`index.html`) "Há produtos com o mesmo SKU: INF-101 (2), …. Edite um deles para corrigir.". O aviso some quando o conflito é resolvido editando um dos produtos.
+
+**Código:** `validarProduto` (`regras.js`), no trecho da unicidade.
+
+```js
+else if (
+  lista.some(
+    (p) => ehObjeto(p) && p.id !== idAtual && normalizarSku(p.sku) === sku,
+  )
+)
+  erro('sku', `SKU ${sku} já cadastrado.`);
+```
+
+**Status:** Correto (com ressalva: a carga só avisa). **Defeito relacionado:** D8 (corrigido no cartão 21). **UC afetado:** UC-04, UC-05.
+
+**Histórico (até a v1.5 sem o cartão 21):** não existia verificação de duplicidade; dois produtos podiam ter o mesmo SKU. Status na época: Ausente.
 
 ### R10 — Novo id é o maior id atual mais 1
 
@@ -776,11 +821,17 @@ m.type==='entrada'?'Entrada':'Saída'      // L48 (histórico)
 - **Cenário de reprodução:** só alcançável alterando o HTML ou o DevTools, por exemplo mudando o `value` da opção "Saída" no select `#move-type` para `ajuste`, e registrando.
 - **Efeito:** a mesma movimentação aparece com rótulos contraditórios. Sem cartão no plano v1.5.
 
-### D8 — SKU duplicado permitido
+### D8 — SKU duplicado permitido (corrigido no cartão 21, issue #23)
 
-- **Onde:** `app.js` L50. **Gravidade:** Média. **Plano v1.5:** fora do escopo ("SKU único").
-- **Código:** não há comparação do `sku` com `data.products` em L50 (ver R09).
-- **Cenário de reprodução:** cadastre "Teste" com SKU `INF-101`, já usado pelo Notebook Slim 14: o cadastro é aceito. A busca por `INF-101` (R24) mostra os dois.
+> [!NOTE]
+> **Corrigido no cartão 21 (issue #23).** `validarProduto` (`regras.js`) recusa SKU repetido no cadastro e na edição, comparando sem espaços nas pontas e sem diferenciar maiúsculas (ver R09). A carga não recusa dados antigos com SKU repetido: `atualizarAvisoSku` mostra o aviso `#sku-alert` até que um dos produtos seja editado.
+> **Testes:** `test/unit/regras.test.js` (CT1, VP1–VP12, SD1–SD3 e VD12); `test/e2e/produto.e2e.test.js` (EP18–EP30).
+
+**Histórico (v1.4):**
+
+- **Onde:** `app.js` L50 (v1.4). **Gravidade:** Média. **Plano v1.5:** fora do escopo ("SKU único").
+- **Código:** não havia comparação do `sku` com `data.products` em L50 (v1.4) (ver R09).
+- **Cenário de reprodução:** cadastre "Teste" com SKU `INF-101`, já usado pelo Notebook Slim 14: o cadastro era aceito. A busca por `INF-101` (R24) mostrava os dois.
 - **Efeito:** código deixa de identificar o item de forma única.
 
 ### D9 — Busca sensível a maiúsculas e acentos

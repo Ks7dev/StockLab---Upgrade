@@ -1,10 +1,185 @@
-STOCKLAB - VERSAO 1.4 | SISTEMA FICTICIO PARA ANALISE DE PROJETO
+STOCKLAB - VERSAO 1.5 | SISTEMA FICTICIO PARA ANALISE DE PROJETO
 
+A versao 1.5 foi lancada em 01/12/2026 (branch master). A lista do que
+mudou em relacao a versao 1.4 esta no arquivo CHANGELOG.md.
+
+PARA QUEM E
+Operadores e gestores de um pequeno comercio de bairro que controlam
+produtos, saldos e movimentacoes de estoque, e a equipe que mantem o
+sistema.
+
+COMO USAR
 1) Extraia todo o arquivo ZIP para uma pasta no computador.
 2) Abra o arquivo index.html no navegador Google Chrome ou Microsoft Edge.
-3) Explore as paginas Visao geral, Produtos, Movimentacoes e Sobre o sistema.
-4) Caso precise reiniciar as informacoes, clique em "Restaurar dados".
-5) Os registros ficam apenas no navegador utilizado; nao ha servidor ou banco externo.
+   No primeiro acesso, crie a senha do administrador; depois entre com
+   usuario e senha (veja LOGIN E PERFIS).
+3) Explore as paginas Visao geral, Produtos, Movimentacoes, Perfil e acesso
+   e Sobre o sistema.
+4) Em Produtos: "Novo produto" cadastra; "Editar" e "Excluir" ficam em cada
+   linha; a busca e o filtro de categoria limitam a lista; "Exportar CSV"
+   baixa a lista filtrada.
+5) Em Movimentacoes: "Registrar movimentacao" lanca uma entrada ou uma
+   saida de um produto cadastrado.
+6) "Restaurar dados" volta aos dados de exemplo (8 produtos e
+   3 movimentacoes) depois de uma confirmacao. Atencao: isso apaga os
+   produtos e movimentacoes cadastrados neste navegador. Os usuarios e as
+   permissoes nao sao apagados.
+7) Os registros ficam apenas no navegador utilizado; nao ha servidor ou
+   banco externo.
+
+LOGIN E PERFIS (v1.5)
+- Primeiro acesso: quando nenhum usuario foi cadastrado neste navegador,
+  o sistema pede para criar a senha do usuario admin (minimo de 8
+  caracteres). Nao existe senha padrao.
+- Login: usuario e senha. A sessao vale so para a aba aberta; uma aba
+  nova pede o login de novo. O botao "Sair" fica no canto superior
+  direito, ao lado do nome e do perfil.
+- Usuario ou senha errados, ou usuario desativado: a mensagem e sempre
+  "Usuario ou senha invalidos.". Depois de 5 erros seguidos, a aba pede
+  uma espera (de 1 a 30 segundos) antes da proxima tentativa.
+- Perfis: Administrador, Gestor e Operador.
+- Aba "Perfil e acesso":
+  Meu perfil - todo usuario troca o nome de exibicao e a senha (a troca
+    de senha exige a senha atual).
+  Usuarios (so administrador) - criar usuario (usuario, nome, perfil e
+    senha inicial), mudar o perfil, ativar ou desativar e redefinir a
+    senha de outra pessoa. O ultimo administrador ativo nao pode ser
+    desativado nem rebaixado.
+  Permissoes por perfil (so administrador) - marca o que o Gestor e o
+    Operador podem fazer.
+- Botoes sem permissao ficam escondidos, e a acao tambem e recusada
+  ("Seu perfil nao tem permissao para ...").
+- Se o usuario for desativado, tiver a senha redefinida ou o perfil
+  alterado, as abas abertas dele sao encerradas ou atualizadas na hora.
+
+PERMISSOES                         Administrador  Gestor   Operador
+Ver painel, produtos e historico   sim            sim      sim
+Registrar movimentacao             sim (fixo)     sim      sim
+Cadastrar e editar produtos        sim (fixo)     sim      nao
+Excluir produtos                   sim (fixo)     sim      nao
+Exportar CSV                       sim (fixo)     sim      nao
+Restaurar dados                    sim (fixo)     nao      nao
+Gerenciar usuarios e permissoes    sim (fixo)     nao (*)  nao (*)
+Gestor e Operador: valores padrao, que o administrador pode mudar.
+(*) Nao configuravel: exclusivo do administrador.
+
+ESQUECI A SENHA
+- Outro administrador redefine a senha em "Perfil e acesso" > Usuarios.
+- Se o unico administrador esqueceu a senha: abra as ferramentas do
+  desenvolvedor do navegador (F12) > Application > Local Storage e apague
+  a chave stocklab.acesso.v15. O sistema volta ao primeiro acesso. Os
+  produtos e as movimentacoes sao mantidos; os usuarios sao perdidos.
+
+SEGURANCA (LIMITACAO)
+- As senhas sao guardadas so como hash PBKDF2-SHA-256 (600.000
+  iteracoes) com salt aleatorio por usuario, nunca em texto.
+- Sem servidor, quem tem acesso a este navegador (ferramentas do
+  desenvolvedor) pode alterar ou apagar os usuarios e as permissoes
+  guardados no localStorage, ou forjar a sessao da aba. O login e um
+  controle de uso entre as pessoas do comercio, nao uma protecao forte.
+  A protecao real vem com o back-end Node.js (versao 2.0, cartoes 13
+  e 14).
+- O login usa a criptografia do navegador (Web Crypto). Funciona ao
+  abrir o index.html direto do arquivo no Chrome ou no Edge, ou por
+  http://localhost. Por um endereco http de rede (ex.: http://192.168...)
+  o navegador bloqueia a criptografia e o sistema mostra um aviso.
+
+REGRAS DE ESTOQUE (v1.5)
+- Entrada soma ao saldo do produto. Saida subtrai do saldo.
+- O saldo nunca fica negativo: uma saida maior que o saldo e bloqueada com
+  a mensagem "Saida de X un. maior que o saldo atual (Y un.) de <produto>."
+  e nada e gravado.
+- A quantidade de uma movimentacao e um numero inteiro maior que zero. Uma
+  entrada que passaria do saldo maximo permitido e recusada (a mensagem
+  mostra o limite).
+- Ao registrar uma movimentacao, o formulario mostra o saldo atual e o
+  saldo depois da operacao.
+- No cadastro e na edicao de produto, a quantidade e um numero inteiro
+  maior ou igual a zero, e o preco precisa ser maior que zero, de ate
+  R$ 1.000.000,00 e com no maximo 2 casas decimais (valores com mais casas
+  sao recusados, nao arredondados). A edicao grava todos os campos,
+  inclusive o preco.
+- "Valor em estoque" (Visao geral) e a soma de preco unitario x quantidade
+  em estoque de todos os produtos.
+- Situacao de cada produto, pelo saldo: 0 = "Sem estoque"; de 1 a 4 =
+  "Estoque baixo"; 5 ou mais = "Disponivel". O limite de 5 unidades e fixo
+  nesta versao. Produtos com saldo abaixo de 5 (inclusive 0) entram em
+  "Produtos com alerta" e na lista "Estoque em atencao". Um estoque minimo
+  configuravel esta planejado para a versao 1.6 (cartao 11); ainda nao
+  existe.
+- "Excluir" pede confirmacao. Se o produto tem movimentacoes, o aviso
+  mostra quantas sao e o botao passa a "Excluir mesmo assim". As
+  movimentacoes continuam no historico, que passa a mostrar
+  "Produto removido" e o id do produto.
+- Cada movimentacao fica ligada ao produto pelo codigo interno (id), e nao
+  pelo nome: renomear o produto atualiza o nome no historico, e dois
+  produtos com o mesmo nome nao se confundem. Os ids de produtos e de
+  movimentacoes nao sao reaproveitados.
+- Com duas abas abertas, o sistema le de novo os dados salvos antes de
+  registrar uma movimentacao, editar ou excluir. Se o produto foi excluido
+  em outra aba, aparece "Produto nao encontrado; ele pode ter sido excluido
+  em outra aba. Nenhuma alteracao foi salva."
+
+GLOSSARIO
+Em estoque - quantidade de unidades de um produto (o saldo). E o nome da
+  coluna de quantidade na tabela de Produtos.
+Disponivel - situacao do produto com 5 unidades ou mais.
+Estoque baixo - situacao do produto com 1 a 4 unidades.
+Sem estoque - situacao do produto com 0 unidade.
+Valor em estoque - soma de preco unitario x quantidade em estoque de todos
+  os produtos (card da Visao geral).
+Unidades em estoque - soma das quantidades de todos os produtos.
+Produtos com alerta - quantos produtos tem menos de 5 unidades.
+Entrada / Saida - movimentacao que soma ou subtrai unidades do saldo.
+Produto removido - aparece no historico quando o produto da movimentacao
+  foi excluido (ou, em dados migrados da v1.4, quando o nome registrado
+  nao corresponde a nenhum produto).
+Produto nao identificado - aparece no historico de dados migrados da v1.4
+  quando havia dois ou mais produtos com o nome registrado.
+
+ATENCAO AO ATUALIZAR DA VERSAO 1.4
+1) Feche todas as abas da versao anterior antes de abrir a versao nova.
+   Uma aba antiga ainda aberta continua gravando na chave v14, e o que for
+   feito nela depois da migracao nao aparece na versao nova.
+2) Ao abrir a v1.5 pela primeira vez, os dados da v1.4 deste navegador sao
+   migrados automaticamente, uma unica vez, e aparece o aviso "Os dados da
+   versao 1.4 foram atualizados para a versao 1.5." Nada e perdido: os
+   dados passam para a chave stocklab.demo.v15, e a chave antiga
+   (stocklab.demo.v14) e mantida como copia de seguranca; o sistema nunca
+   a apaga, nem em "Restaurar dados". NAO e preciso clicar em
+   "Restaurar dados" depois de atualizar.
+3) CONFIRA OS SALDOS. Na v1.4 a saida nao baixava o estoque, e a migracao
+   copia os saldos como estavam, sem recalcular. Por isso o saldo de um
+   produto que teve saidas registradas na v1.4 pode estar acima do real.
+   O sistema nao mostra aviso sobre isso. Compare cada saldo com a
+   contagem fisica (as saidas antigas aparecem em Movimentacoes) e corrija
+   pelo botao "Editar" do produto, campo "Quantidade". A edicao muda o
+   saldo sem criar uma movimentacao.
+   Se os dados eram so de teste, "Restaurar dados" volta aos dados de
+   exemplo (apaga o que foi cadastrado neste navegador; a copia v14 fica).
+4) Os numeros da Visao geral podem mudar: "Valor em estoque" agora
+   multiplica o preco pela quantidade de cada produto.
+5) Na migracao, a movimentacao so e ligada a um produto quando o nome
+   gravado na v1.4 corresponde a exatamente um produto. Se o produto nao
+   existe mais (excluido ou renomeado na v1.4), aparece "Produto removido";
+   se ha dois produtos com o mesmo nome, aparece "Produto nao
+   identificado". Nos dois casos o nome registrado continua visivel, e o
+   aviso da migracao informa quantas movimentacoes ficaram sem produto.
+   Nada e apagado.
+6) Voltar para a versao anterior le de novo a chave v14, sem o que foi
+   feito depois da migracao.
+7) Depois de atualizar, o sistema pede para criar a senha do
+   administrador (primeiro acesso). Os produtos e as movimentacoes sao
+   mantidos.
+
+DADOS DANIFICADOS
+Se os dados salvos estiverem danificados, o sistema abre com os dados de
+exemplo e mostra um aviso. O conteudo ilegivel e guardado em
+stocklab.demo.v15.corrompido, e "Restaurar dados" nao apaga essa copia.
+Se os dados da v1.4 estiverem ilegiveis, eles sao mantidos como estavam e
+o sistema abre com os dados de exemplo.
+Se os dados de acesso (usuarios) estiverem danificados, eles sao guardados
+em stocklab.acesso.v15.corrompido e o sistema volta ao primeiro acesso.
 
 SOBRE O PROJETO
 O sistema foi recebido de uma empresa anterior. A equipe atual devera compreender
@@ -15,6 +190,12 @@ ARQUIVOS
 index.html - estrutura da interface
 styles.css - aparencia das telas
 app.js - regras da aplicacao e armazenamento local
+regras.js - regras de negocio puras (movimentacao, valor, preco, contagem, migracao,
+  usuarios e permissoes)
+CHANGELOG.md - historico de mudancas por versao
+docs/ - plano da versao, roteiro de testes e documentacao do codigo
+test/ - testes automatizados (unitarios e de navegador)
+package.json - comandos dos testes e da formatacao
 Roteiro_Alunos_StockLab.pdf - orientacoes da atividade
 
 AMBIENTE
@@ -22,5 +203,10 @@ Pode abrir diretamente no navegador, sem instalar Node, banco de dados ou Docker
 Em navegadores que restringem armazenamento local em arquivos, a turma pode
 utilizar a extensao Live Server do VS Code ou um servidor local HTTP simples.
 
+TESTES AUTOMATIZADOS (opcional, exige Node 22+)
+npm run test:unit   - regras de negocio (regras.js)
+npm run test:e2e    - navegador (exige Playwright + Chromium instalados)
+npm test            - tudo
+
 AVISO
-Software demonstrativo, sem autenticacao e sem backend; nao usar para dados reais.
+Software demonstrativo, com login local e sem backend; nao usar para dados reais.

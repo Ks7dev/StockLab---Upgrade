@@ -1,0 +1,703 @@
+/* StockLab v1.5 - regras de negócio puras (sem DOM), usadas pelo navegador e pelo Node. */
+(function (raiz, fabrica) {
+  const api = fabrica();
+  if (typeof module === 'object' && module && module.exports) {
+    module.exports = api;
+  } else {
+    raiz.StockLabRegras = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  /**
+   * Aplica uma movimentação de estoque sem alterar o produto recebido.
+   * Ordem de validação: produto, tipo, quantidade, saldo.
+   * @param {{name: string, stock: number}} produto Produto com saldo inteiro seguro >= 0.
+   * @param {'entrada'|'saida'} tipo Tipo da operação (exato, sem trim).
+   * @param {number} quantidade Número inteiro seguro maior que zero (string não é aceita).
+   * @returns {{ok: true, estoque: number} | {ok: false, estoque: number|null, campo: string, erro: string}}
+   *   Novo saldo em caso de sucesso; em caso de erro, o saldo atual (null se o produto for inválido).
+   */
+  function aplicarMovimentacao(produto, tipo, quantidade) {
+    const produtoValido =
+      produto !== null &&
+      typeof produto === 'object' &&
+      typeof produto.name === 'string' &&
+      Number.isSafeInteger(produto.stock) &&
+      produto.stock >= 0;
+    if (!produtoValido) {
+      return {
+        ok: false,
+        estoque: null,
+        campo: 'produto',
+        erro: 'Selecione um produto válido.',
+      };
+    }
+    if (tipo !== 'entrada' && tipo !== 'saida') {
+      return {
+        ok: false,
+        estoque: produto.stock,
+        campo: 'tipo',
+        erro: 'Tipo de operação inválido.',
+      };
+    }
+    if (
+      typeof quantidade !== 'number' ||
+      !Number.isSafeInteger(quantidade) ||
+      quantidade <= 0
+    ) {
+      return {
+        ok: false,
+        estoque: produto.stock,
+        campo: 'quantidade',
+        erro: 'Informe uma quantidade inteira maior que zero.',
+      };
+    }
+    if (tipo === 'entrada') {
+      const novoSaldo = produto.stock + quantidade;
+      if (!Number.isSafeInteger(novoSaldo)) {
+        return {
+          ok: false,
+          estoque: produto.stock,
+          campo: 'quantidade',
+          erro: `Entrada de ${quantidade} un. ultrapassa o saldo máximo permitido (${Number.MAX_SAFE_INTEGER} un.) de ${produto.name}.`,
+        };
+      }
+      return { ok: true, estoque: novoSaldo };
+    }
+    if (quantidade > produto.stock) {
+      return {
+        ok: false,
+        estoque: produto.stock,
+        campo: 'quantidade',
+        erro: `Saída de ${quantidade} un. maior que o saldo atual (${produto.stock} un.) de ${produto.name}.`,
+      };
+    }
+    return { ok: true, estoque: produto.stock - quantidade };
+  }
+
+  /**
+   * Valor do estoque: soma de preço × quantidade, calculada em centavos inteiros.
+   * Itens inválidos (preço não finito/negativo, saldo não inteiro seguro/negativo,
+   * tipos errados) são ignorados. Exato até Number.MAX_SAFE_INTEGER centavos.
+   * Reutilizável no back-end Node (ex.: GET /api/resumo).
+   * @param {Array<{price: number, stock: number}>} produtos
+   * @returns {number} Valor em reais (>= 0, finito, no máximo 2 casas decimais).
+   */
+  function calcularValorEmEstoque(produtos) {
+    if (!Array.isArray(produtos)) return 0;
+    let centavos = 0;
+    for (const produto of produtos) {
+      if (produto === null || typeof produto !== 'object') continue;
+      const { price, stock } = produto;
+      if (!Number.isFinite(price) || price < 0) continue;
+      if (!Number.isSafeInteger(stock) || stock < 0) continue;
+      const precoEmCentavos = Math.round(price * 100);
+      if (!Number.isSafeInteger(precoEmCentavos)) continue;
+      centavos += precoEmCentavos * stock;
+    }
+    return centavos / 100;
+  }
+
+  // Teto do preço unitário: R$ 1.000.000,00 (1e8 centavos, inteiro seguro com folga).
+  const PRECO_MAXIMO = 1000000;
+
+  /**
+   * Valida o preço unitário de um produto (em reais), sem coerção de tipo.
+   * Ordem: número finito maior que zero; até R$ 1.000.000,00; no máximo 2 casas decimais.
+   * Não arredonda: preço aceito já é um valor exato em centavos, o que mantém
+   * Math.round(price * 100) de calcularValorEmEstoque sem perda.
+   * @param {number} preco
+   * @returns {{ok: true, preco: number} | {ok: false, campo: 'preco', erro: string}}
+   */
+  function validarPreco(preco) {
+    if (typeof preco !== 'number' || !Number.isFinite(preco) || preco <= 0) {
+      return {
+        ok: false,
+        campo: 'preco',
+        erro: 'Informe um preço maior que zero.',
+      };
+    }
+    if (preco > PRECO_MAXIMO) {
+      return {
+        ok: false,
+        campo: 'preco',
+        erro: 'Informe um preço de até R$ 1.000.000,00.',
+      };
+    }
+    if (Number(preco.toFixed(2)) !== preco) {
+      return {
+        ok: false,
+        campo: 'preco',
+        erro: 'Informe o preço com no máximo 2 casas decimais.',
+      };
+    }
+    return { ok: true, preco };
+  }
+
+  /**
+   * Conta as movimentações de um produto pelo vínculo de id (issue #5):
+   * m.produtoId === produto.id (igualdade estrita; id inteiro seguro > 0).
+   * Renomear o produto não muda a contagem; produtos de mesmo nome não se
+   * confundem; movimentações migradas sem vínculo (produtoId null) não contam.
+   * Entradas inválidas valem 0, itens inválidos são ignorados e nunca lança.
+   * @param {Array<{produtoId: number|null}>} movimentos
+   * @param {{id: number}} produto
+   * @returns {number} Inteiro >= 0.
+   */
+  function contarMovimentacoes(movimentos, produto) {
+    if (!Array.isArray(movimentos)) return 0;
+    if (produto === null || typeof produto !== 'object') return 0;
+    const id = produto.id;
+    if (!Number.isSafeInteger(id) || id <= 0) return 0;
+    let total = 0;
+    for (const m of movimentos) {
+      if (m !== null && typeof m === 'object' && m.produtoId === id) total += 1;
+    }
+    return total;
+  }
+
+  // ---- Issue #5: vínculo da movimentação pelo id do produto e migração v14 -> v15 ----
+
+  const ehObjeto = (x) =>
+    x !== null && typeof x === 'object' && !Array.isArray(x);
+  const ehId = (x) => Number.isSafeInteger(x) && x > 0;
+  const SEM_VINCULO = ['nome-inexistente', 'nome-repetido'];
+
+  // Produtos com id inteiro > 0 único, nome e SKU em texto. Preço, estoque e
+  // categoria não são exigidos aqui (calcularValorEmEstoque já ignora os inválidos).
+  function produtosValidos(produtos) {
+    if (!Array.isArray(produtos)) return false;
+    const ids = new Set();
+    for (let i = 0; i < produtos.length; i += 1) {
+      const p = produtos[i];
+      if (!ehObjeto(p) || !ehId(p.id) || ids.has(p.id)) return false;
+      if (typeof p.name !== 'string' || typeof p.sku !== 'string') return false;
+      ids.add(p.id);
+    }
+    return true;
+  }
+
+  // Maior valor inteiro > 0 do campo na lista (0 se não houver); sem spread.
+  function maiorId(lista, campo) {
+    let maior = 0;
+    for (const item of lista) {
+      if (ehObjeto(item) && ehId(item[campo]) && item[campo] > maior) {
+        maior = item[campo];
+      }
+    }
+    return maior;
+  }
+
+  /**
+   * Converte os dados da v1.4 ({products, movements} com movement.product = nome)
+   * para o formato da v1.5 (movement.produtoId). Pura: não altera a entrada e a
+   * saída não compartilha objetos com ela. Regras, por movimentação, com igualdade
+   * exata do nome (sem trim, sensível a maiúsculas):
+   * - 1 produto com o nome: produtoId = id desse produto;
+   * - nenhum produto: produtoId null, produtoNome = nome, semVinculo 'nome-inexistente';
+   * - 2 ou mais produtos: produtoId null, produtoNome = nome, semVinculo 'nome-repetido'
+   *   (não escolhe um deles).
+   * Produtos são copiados como estão; id, type, quantity, note e date das
+   * movimentações também (só os campos presentes). Contadores: maior id + 1.
+   * Forma inválida (raiz, listas, produto sem id/nome/SKU, id repetido,
+   * movimentação sem id ou sem nome) recusa tudo: nada é migrado.
+   * @param {*} v14 Objeto lido da chave stocklab.demo.v14 (já com JSON.parse).
+   * @returns {{ok: true, dados: object, relatorio: {produtos: number, movimentacoes: number, vinculadas: number, nomeInexistente: number, nomeRepetido: number}} | {ok: false, erro: string}}
+   */
+  function migrarV14paraV15(v14) {
+    if (!ehObjeto(v14))
+      return { ok: false, erro: 'Dados da v1.4 ausentes ou fora do formato.' };
+    if (!produtosValidos(v14.products))
+      return { ok: false, erro: 'Lista de produtos da v1.4 inválida.' };
+    if (!Array.isArray(v14.movements))
+      return { ok: false, erro: 'Lista de movimentações da v1.4 inválida.' };
+    const idsMov = new Set();
+    for (let i = 0; i < v14.movements.length; i += 1) {
+      const m = v14.movements[i];
+      if (
+        !ehObjeto(m) ||
+        !ehId(m.id) ||
+        idsMov.has(m.id) ||
+        typeof m.product !== 'string'
+      ) {
+        return { ok: false, erro: 'Lista de movimentações da v1.4 inválida.' };
+      }
+      idsMov.add(m.id);
+    }
+    const porNome = new Map();
+    for (const p of v14.products) {
+      porNome.set(p.name, [...(porNome.get(p.name) ?? []), p.id]);
+    }
+    const relatorio = {
+      produtos: v14.products.length,
+      movimentacoes: v14.movements.length,
+      vinculadas: 0,
+      nomeInexistente: 0,
+      nomeRepetido: 0,
+    };
+    const movements = v14.movements.map((m) => {
+      const ids = porNome.get(m.product) ?? [];
+      const nova = { id: m.id };
+      if (ids.length === 1) {
+        nova.produtoId = ids[0];
+        relatorio.vinculadas += 1;
+      } else {
+        nova.produtoId = null;
+        nova.produtoNome = m.product;
+        nova.semVinculo =
+          ids.length === 0 ? 'nome-inexistente' : 'nome-repetido';
+        if (ids.length === 0) relatorio.nomeInexistente += 1;
+        else relatorio.nomeRepetido += 1;
+      }
+      for (const campo of ['type', 'quantity', 'note', 'date']) {
+        if (Object.prototype.hasOwnProperty.call(m, campo))
+          nova[campo] = m[campo];
+      }
+      return nova;
+    });
+    const products = v14.products.map((p) => ({ ...p }));
+    return {
+      ok: true,
+      dados: {
+        products,
+        movements,
+        proximoIdProduto: maiorId(products, 'id') + 1,
+        proximoIdMovimentacao: maiorId(movements, 'id') + 1,
+      },
+      relatorio,
+    };
+  }
+
+  /**
+   * Valida a forma mínima dos dados da v1.5 (chave stocklab.demo.v15) para que a
+   * tela não quebre, e normaliza os contadores de id (D10: ids nunca reaproveitados).
+   * Exige: raiz objeto; products e movements listas; produto com id inteiro > 0
+   * único, name e sku em texto; movimentação com id inteiro > 0 único e
+   * produtoId inteiro > 0 ou null (com null: produtoNome em texto e semVinculo
+   * 'nome-inexistente' ou 'nome-repetido'). Não valida preço, estoque, tipo,
+   * quantidade, observação nem data (como na v1.4).
+   * Contadores: proximoIdProduto = maior entre o gravado (se inteiro >= 1), o maior
+   * id de produto + 1 e o maior produtoId das movimentações + 1; proximoIdMovimentacao
+   * = maior entre o gravado e o maior id de movimentação + 1.
+   * Pura: não altera a entrada; devolve uma raiz nova com as mesmas listas.
+   * @param {*} dados
+   * @returns {{ok: true, dados: {products: Array, movements: Array, proximoIdProduto: number, proximoIdMovimentacao: number}} | {ok: false, erro: string}}
+   */
+  function validarDadosV15(dados) {
+    if (!ehObjeto(dados))
+      return { ok: false, erro: 'Dados ausentes ou fora do formato.' };
+    if (!produtosValidos(dados.products))
+      return { ok: false, erro: 'Lista de produtos inválida.' };
+    if (!Array.isArray(dados.movements))
+      return { ok: false, erro: 'Lista de movimentações inválida.' };
+    const ids = new Set();
+    for (let i = 0; i < dados.movements.length; i += 1) {
+      const m = dados.movements[i];
+      const vinculoOk =
+        ehObjeto(m) &&
+        (ehId(m.produtoId) ||
+          (m.produtoId === null &&
+            typeof m.produtoNome === 'string' &&
+            SEM_VINCULO.includes(m.semVinculo)));
+      if (!vinculoOk || !ehId(m.id) || ids.has(m.id)) {
+        return { ok: false, erro: 'Lista de movimentações inválida.' };
+      }
+      ids.add(m.id);
+    }
+    const contador = (x) => (Number.isSafeInteger(x) && x >= 1 ? x : 1);
+    return {
+      ok: true,
+      dados: {
+        products: dados.products,
+        movements: dados.movements,
+        proximoIdProduto: Math.max(
+          contador(dados.proximoIdProduto),
+          maiorId(dados.products, 'id') + 1,
+          maiorId(dados.movements, 'produtoId') + 1,
+        ),
+        proximoIdMovimentacao: Math.max(
+          contador(dados.proximoIdMovimentacao),
+          maiorId(dados.movements, 'id') + 1,
+        ),
+      },
+    };
+  }
+
+  /**
+   * Como exibir o produto de uma movimentação (issue #5): o nome vem sempre do
+   * produto atual, achado pelo id (igualdade estrita). Sem produto com esse id:
+   * "Produto removido" e o id. Movimentação migrada sem vínculo: "Produto removido"
+   * (nome inexistente) ou "Produto não identificado" (nome repetido) e o nome registrado.
+   * Nunca lança; textos sem escape (quem monta HTML escapa).
+   * @param {*} movimento
+   * @param {Array<{id: number, name: string}>} produtos
+   * @returns {{vinculado: true, nome: string} | {vinculado: false, rotulo: string, detalhe: string}}
+   */
+  function produtoDaMovimentacao(movimento, produtos) {
+    const m = ehObjeto(movimento) ? movimento : {};
+    if (ehId(m.produtoId)) {
+      if (Array.isArray(produtos)) {
+        for (const p of produtos) {
+          if (ehObjeto(p) && p.id === m.produtoId) {
+            return { vinculado: true, nome: String(p.name) };
+          }
+        }
+      }
+      return {
+        vinculado: false,
+        rotulo: 'Produto removido',
+        detalhe: `id ${m.produtoId}`,
+      };
+    }
+    return {
+      vinculado: false,
+      rotulo:
+        m.semVinculo === 'nome-repetido'
+          ? 'Produto não identificado'
+          : 'Produto removido',
+      detalhe: `nome registrado: ${typeof m.produtoNome === 'string' ? m.produtoNome : ''}`,
+    };
+  }
+
+  // ---- Issue #30: usuários, perfis e permissões (login local, sem servidor) ----
+
+  const PERFIS = Object.freeze(['administrador', 'gestor', 'operador']);
+  const ROTULOS_PERFIL = Object.freeze({
+    administrador: 'Administrador',
+    gestor: 'Gestor',
+    operador: 'Operador',
+  });
+  const PERMISSOES = Object.freeze([
+    'movimentar',
+    'produto_editar',
+    'produto_excluir',
+    'exportar',
+    'restaurar',
+    'gerenciar_usuarios',
+  ]);
+  // gerenciar_usuarios é exclusiva e fixa do Administrador: não entra na matriz
+  // (um Gestor que gerenciasse usuários poderia se promover a admin).
+  const PERMISSOES_CONFIGURAVEIS = Object.freeze(
+    PERMISSOES.filter((p) => p !== 'gerenciar_usuarios'),
+  );
+  const ROTULOS_PERMISSAO = Object.freeze({
+    movimentar: 'Registrar movimentação',
+    produto_editar: 'Cadastrar e editar produtos',
+    produto_excluir: 'Excluir produtos',
+    exportar: 'Exportar CSV',
+    restaurar: 'Restaurar dados',
+    gerenciar_usuarios: 'Gerenciar usuários e permissões',
+  });
+  const PERMISSOES_PADRAO = Object.freeze({
+    gestor: Object.freeze([
+      'movimentar',
+      'produto_editar',
+      'produto_excluir',
+      'exportar',
+    ]),
+    operador: Object.freeze(['movimentar']),
+  });
+  const USUARIO_FORMATO = /^[a-z0-9._-]{3,32}$/;
+  const ERRO_USUARIO =
+    'O usuário deve ter de 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.';
+  const NOME_MAXIMO = 60;
+  const SENHA_MINIMO = 8;
+  const SENHA_MAXIMO = 128;
+  const ITERACOES_MINIMO = 100000;
+  const ITERACOES_MAXIMO = 5000000;
+  const HEX_32 = /^[0-9a-f]{32}$/;
+  const HEX_64 = /^[0-9a-f]{64}$/;
+  const ehTexto = (x) => typeof x === 'string';
+  const tamanho = (s) => [...s].length; // pontos de código (emoji conta 1)
+  // eslint-disable-next-line no-control-regex
+  const CONTROLE = /[\u0000-\u001f\u007f]/;
+  const temProp = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  /** Usuário como é gravado e comparado: sem espaços nas pontas e em minúsculas. */
+  function normalizarUsuario(usuario) {
+    return ehTexto(usuario) ? usuario.trim().toLowerCase() : '';
+  }
+
+  /**
+   * Nome de exibição: 1 a 60 caracteres depois do trim, sem caracteres de controle.
+   * @returns {{ok: true, nome: string} | {ok: false, campo: 'nome', erro: string}}
+   */
+  function validarNomeExibicao(nome) {
+    const n = ehTexto(nome) ? nome.trim() : '';
+    if (!n)
+      return { ok: false, campo: 'nome', erro: 'Informe o nome de exibição.' };
+    if (tamanho(n) > NOME_MAXIMO)
+      return {
+        ok: false,
+        campo: 'nome',
+        erro: 'O nome pode ter no máximo 60 caracteres.',
+      };
+    if (CONTROLE.test(n))
+      return {
+        ok: false,
+        campo: 'nome',
+        erro: 'O nome não pode ter caracteres de controle.',
+      };
+    return { ok: true, nome: n };
+  }
+
+  /**
+   * Novo usuário. Ordem: usuario (formato, depois unicidade sem diferenciar
+   * maiúsculas), nome, perfil.
+   * @param {{usuario: *, nome: *, perfil: *}} dados
+   * @param {Array<{usuario: string}>} usuarios Usuários já cadastrados.
+   * @returns {{ok: true, usuario: string, nome: string, perfil: string} | {ok: false, campo: string, erro: string}}
+   */
+  function validarNovoUsuario(dados, usuarios) {
+    const d = ehObjeto(dados) ? dados : {};
+    const usuario = normalizarUsuario(d.usuario);
+    if (!USUARIO_FORMATO.test(usuario))
+      return { ok: false, campo: 'usuario', erro: ERRO_USUARIO };
+    const lista = Array.isArray(usuarios) ? usuarios : [];
+    if (
+      lista.some((u) => ehObjeto(u) && normalizarUsuario(u.usuario) === usuario)
+    )
+      return { ok: false, campo: 'usuario', erro: 'Este usuário já existe.' };
+    const nome = validarNomeExibicao(d.nome);
+    if (!nome.ok) return nome;
+    if (!PERFIS.includes(d.perfil))
+      return {
+        ok: false,
+        campo: 'perfil',
+        erro: 'Selecione um perfil válido.',
+      };
+    return { ok: true, usuario, nome: nome.nome, perfil: d.perfil };
+  }
+
+  /**
+   * Senha nova: 8 a 128 caracteres (pontos de código), não só espaços, e
+   * confirmação idêntica. A senha não sofre trim.
+   * @returns {{ok: true} | {ok: false, campo: 'senha'|'confirmacao', erro: string}}
+   */
+  function validarSenha(senha, confirmacao) {
+    if (!ehTexto(senha) || tamanho(senha) < SENHA_MINIMO)
+      return {
+        ok: false,
+        campo: 'senha',
+        erro: 'A senha precisa ter pelo menos 8 caracteres.',
+      };
+    if (tamanho(senha) > SENHA_MAXIMO)
+      return {
+        ok: false,
+        campo: 'senha',
+        erro: 'A senha pode ter no máximo 128 caracteres.',
+      };
+    if (!senha.trim())
+      return {
+        ok: false,
+        campo: 'senha',
+        erro: 'A senha não pode ter só espaços.',
+      };
+    if (confirmacao !== senha)
+      return {
+        ok: false,
+        campo: 'confirmacao',
+        erro: 'A confirmação não confere com a senha.',
+      };
+    return { ok: true };
+  }
+
+  /**
+   * Permissões efetivas de um perfil, na ordem de PERMISSOES. Administrador:
+   * todas (fixas). Gestor/Operador: as da configuração que forem configuráveis.
+   * Configuração ausente ou inválida, ou perfil desconhecido: [] (falha fechada).
+   * @returns {string[]} Array novo.
+   */
+  function permissoesDoPerfil(perfil, permissoes) {
+    if (perfil === 'administrador') return [...PERMISSOES];
+    if (perfil !== 'gestor' && perfil !== 'operador') return [];
+    const lista =
+      ehObjeto(permissoes) && Array.isArray(permissoes[perfil])
+        ? permissoes[perfil]
+        : [];
+    return PERMISSOES_CONFIGURAVEIS.filter((p) => lista.includes(p));
+  }
+
+  /** true só para usuário ativo (ativo === true) cujo perfil tem a permissão. */
+  function temPermissao(usuario, permissao, permissoes) {
+    if (!ehObjeto(usuario) || usuario.ativo !== true) return false;
+    return permissoesDoPerfil(usuario.perfil, permissoes).includes(permissao);
+  }
+
+  /**
+   * Mudança de perfil e/ou situação de um usuário, simulada sobre a lista
+   * recebida (que o app relê do armazenamento). Nunca deixa a lista sem
+   * administrador ativo. Não altera a entrada.
+   * @param {Array} usuarios
+   * @param {number} id
+   * @param {{perfil?: string, ativo?: boolean}} mudanca
+   * @returns {{ok: true, usuario: object} | {ok: false, campo: string, erro: string}}
+   */
+  function validarAlteracaoUsuario(usuarios, id, mudanca) {
+    const lista = Array.isArray(usuarios) ? usuarios.filter(ehObjeto) : [];
+    const alvo = lista.find((u) => u.id === id);
+    if (!alvo)
+      return {
+        ok: false,
+        campo: 'usuario',
+        erro: 'Usuário não encontrado; ele pode ter sido alterado em outra aba. Nenhuma alteração foi salva.',
+      };
+    const m = ehObjeto(mudanca) ? mudanca : {};
+    const mudaPerfil = temProp(m, 'perfil');
+    const mudaAtivo = temProp(m, 'ativo');
+    if (mudaPerfil && !PERFIS.includes(m.perfil))
+      return {
+        ok: false,
+        campo: 'perfil',
+        erro: 'Selecione um perfil válido.',
+      };
+    if (mudaAtivo && typeof m.ativo !== 'boolean')
+      return { ok: false, campo: 'ativo', erro: 'Situação inválida.' };
+    const novo = { ...alvo };
+    if (mudaPerfil) novo.perfil = m.perfil;
+    if (mudaAtivo) novo.ativo = m.ativo;
+    const adminsAtivos = lista
+      .map((u) => (u === alvo ? novo : u))
+      .filter((u) => u.perfil === 'administrador' && u.ativo === true).length;
+    if (adminsAtivos === 0)
+      return {
+        ok: false,
+        campo: mudaAtivo && m.ativo === false ? 'ativo' : 'perfil',
+        erro: 'É preciso manter pelo menos um administrador ativo.',
+      };
+    return { ok: true, usuario: novo };
+  }
+
+  /**
+   * Configuração de permissões {gestor: [], operador: []}: só ids configuráveis.
+   * Devolve listas novas em ordem canônica e sem repetição; chaves extras são ignoradas.
+   * @returns {{ok: true, permissoes: {gestor: string[], operador: string[]}} | {ok: false, erro: string}}
+   */
+  function validarPermissoes(permissoes) {
+    const erro = { ok: false, erro: 'Permissões inválidas.' };
+    if (!ehObjeto(permissoes)) return erro;
+    const saida = {};
+    for (const perfil of ['gestor', 'operador']) {
+      const lista = permissoes[perfil];
+      if (
+        !Array.isArray(lista) ||
+        lista.some((p) => !PERMISSOES_CONFIGURAVEIS.includes(p))
+      )
+        return erro;
+      saida[perfil] = PERMISSOES_CONFIGURAVEIS.filter((p) => lista.includes(p));
+    }
+    return { ok: true, permissoes: saida };
+  }
+
+  function usuarioGravadoValido(u) {
+    return (
+      ehObjeto(u) &&
+      ehId(u.id) &&
+      ehTexto(u.usuario) &&
+      USUARIO_FORMATO.test(u.usuario) &&
+      validarNomeExibicao(u.nome).nome === u.nome &&
+      PERFIS.includes(u.perfil) &&
+      typeof u.ativo === 'boolean' &&
+      Number.isSafeInteger(u.geracao) &&
+      u.geracao >= 0 &&
+      ehTexto(u.salt) &&
+      HEX_32.test(u.salt) &&
+      ehTexto(u.hash) &&
+      HEX_64.test(u.hash) &&
+      Number.isSafeInteger(u.iteracoes) &&
+      u.iteracoes >= ITERACOES_MINIMO &&
+      u.iteracoes <= ITERACOES_MAXIMO
+    );
+  }
+
+  /**
+   * Valida o conteúdo da chave stocklab.acesso.v15 (já com JSON.parse).
+   * Exige versao 1, pelo menos 1 usuário, ids e usuários únicos, campos no
+   * formato e pelo menos 1 administrador ativo. Devolve cópia só com os campos
+   * conhecidos e proximoIdUsuario = max(gravado válido ou 1, maior id + 1).
+   * @returns {{ok: true, dados: object} | {ok: false, erro: string}}
+   */
+  function validarDadosAcesso(dados) {
+    if (!ehObjeto(dados) || dados.versao !== 1)
+      return {
+        ok: false,
+        erro: 'Dados de acesso ausentes ou fora do formato.',
+      };
+    const lista = dados.usuarios;
+    const erroLista = { ok: false, erro: 'Lista de usuários inválida.' };
+    if (!Array.isArray(lista) || lista.length === 0) return erroLista;
+    const ids = new Set();
+    const nomes = new Set();
+    for (const u of lista) {
+      if (!usuarioGravadoValido(u) || ids.has(u.id) || nomes.has(u.usuario))
+        return erroLista;
+      ids.add(u.id);
+      nomes.add(u.usuario);
+    }
+    if (!lista.some((u) => u.perfil === 'administrador' && u.ativo === true))
+      return { ok: false, erro: 'Nenhum administrador ativo.' };
+    const p = validarPermissoes(dados.permissoes);
+    if (!p.ok) return p;
+    const usuarios = lista.map((u) => ({
+      id: u.id,
+      usuario: u.usuario,
+      nome: u.nome,
+      perfil: u.perfil,
+      ativo: u.ativo,
+      geracao: u.geracao,
+      salt: u.salt,
+      hash: u.hash,
+      iteracoes: u.iteracoes,
+    }));
+    const contador =
+      Number.isSafeInteger(dados.proximoIdUsuario) &&
+      dados.proximoIdUsuario >= 1
+        ? dados.proximoIdUsuario
+        : 1;
+    return {
+      ok: true,
+      dados: {
+        versao: 1,
+        usuarios,
+        permissoes: p.permissoes,
+        proximoIdUsuario: Math.max(contador, maiorId(usuarios, 'id') + 1),
+      },
+    };
+  }
+
+  /**
+   * Espera, em ms, antes da próxima tentativa de login, dado o número de falhas
+   * seguidas na aba: 0 até 4 falhas; da 5ª em diante 1 s, 2 s, 4 s, 8 s, 16 s e 30 s (teto).
+   */
+  function atrasoLogin(falhas) {
+    if (!Number.isSafeInteger(falhas) || falhas < 5) return 0;
+    return Math.min(1000 * 2 ** Math.min(falhas - 5, 5), 30000);
+  }
+
+  return Object.freeze({
+    aplicarMovimentacao,
+    calcularValorEmEstoque,
+    validarPreco,
+    contarMovimentacoes,
+    migrarV14paraV15,
+    validarDadosV15,
+    produtoDaMovimentacao,
+    PERFIS,
+    ROTULOS_PERFIL,
+    PERMISSOES,
+    PERMISSOES_CONFIGURAVEIS,
+    ROTULOS_PERMISSAO,
+    PERMISSOES_PADRAO,
+    normalizarUsuario,
+    validarNomeExibicao,
+    validarNovoUsuario,
+    validarSenha,
+    permissoesDoPerfil,
+    temPermissao,
+    validarAlteracaoUsuario,
+    validarPermissoes,
+    validarDadosAcesso,
+    atrasoLogin,
+  });
+});

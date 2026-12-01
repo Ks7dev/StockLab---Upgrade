@@ -4,6 +4,30 @@ Todas as mudanças relevantes do StockLab ficam registradas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). As versões seguem a numeração do produto (1.4, 1.5, ...). Os códigos D1 a D14 são os defeitos do catálogo em [docs/codigo/regras-de-negocio.md](docs/codigo/regras-de-negocio.md#4-catálogo-de-defeitos).
 
+## [Não lançado]
+
+### Corrigido
+
+- O SKU passa a ser único. Cadastrar um produto com um SKU já usado por outro, ou trocar o SKU de um produto para o de outro, é recusado com a mensagem `SKU <SKU> já cadastrado.` no campo. A comparação ignora espaços nas pontas e maiúsculas/minúsculas, e o SKU é gravado sem espaços nas pontas e em maiúsculas. Editar um produto mantendo o próprio SKU continua permitido, e o nome pode repetir. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23), [D8](docs/codigo/regras-de-negocio.md#d8--sku-duplicado-permitido))
+- A categoria precisa ser uma das três da lista (Informática, Escritório, Acessórios). Um produto antigo com outra categoria abre a edição sem categoria escolhida e só é salvo depois que uma for escolhida. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))
+- A quantidade do produto precisa ser um número inteiro maior ou igual a zero, dentro do limite que o navegador calcula com exatidão. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))
+
+### Adicionado
+
+- Mensagem de erro em cada campo do cadastro e da edição de produto (nome, SKU, categoria, preço e quantidade), com o foco no primeiro campo com erro. Digitar no campo apaga a mensagem dele. O aviso "Revise os campos do produto." continua como resumo. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))
+- Aviso quando os dados salvos já têm produtos com o mesmo SKU (`Há produtos com o mesmo SKU: INF-101 (2). Edite um deles para corrigir.`). Os dados abrem normalmente e nada é apagado. O aviso some quando o conflito é resolvido. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))
+- Regras puras `validarProduto` e `skusDuplicados` e a lista `CATEGORIAS` em `regras.js`, com testes unitários e de navegador. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))
+
+### Alterado
+
+- O filtro de categoria e o formulário de produto usam a mesma lista (`CATEGORIAS` em `regras.js`), em vez de duas cópias no HTML. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))
+- Ao salvar um produto, o sistema relê os dados gravados antes de validar, para achar um SKU cadastrado em outra aba. Se o produto foi excluído em outra aba, aparece "Produto não encontrado…" no lugar das mensagens de campo. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))
+
+### Pendências conhecidas
+
+- O preço continua recusando valores com mais de 2 casas decimais, sem arredondar (decisão da v1.5). O critério "99,999 é salvo como 100,00" da issue foi superado por essa decisão. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23), [#3](https://github.com/Ks7dev/StockLab---Upgrade/issues/3))
+- A busca ainda diferencia maiúsculas: um SKU gravado em maiúsculas só é encontrado se for digitado em maiúsculas (cartão 23). ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))
+
 ## [1.5] - 2026-12-01
 
 Lançada em 2026-12-01, com a integração da `develop` em `master`. Quem já usava a v1.4 no mesmo navegador deve ler [Atenção ao atualizar](#atenção-ao-atualizar) antes de abrir a v1.5.
@@ -86,5 +110,6 @@ Versão recebida da empresa anterior e importada sem alterações (commit `ceb1b
 - Cadastro, edição e exclusão de produtos; entradas e saídas; situação pelo saldo ("Sem estoque", "Estoque baixo" abaixo de 5 unidades, "Disponível"); busca, filtro por categoria, exportação CSV e "Restaurar dados".
 - Defeitos conhecidos catalogados como D1 a D14 em [docs/codigo/regras-de-negocio.md](docs/codigo/regras-de-negocio.md#4-catálogo-de-defeitos); D1 a D6 e D10 foram corrigidos na 1.5.
 
+[Não lançado]: https://github.com/Ks7dev/StockLab---Upgrade/compare/master...develop
 [1.5]: https://github.com/Ks7dev/StockLab---Upgrade/compare/ceb1b68...master
 [1.4]: https://github.com/Ks7dev/StockLab---Upgrade/tree/ceb1b68

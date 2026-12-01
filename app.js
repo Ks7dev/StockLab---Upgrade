@@ -24,7 +24,8 @@
     'ultimasMovimentacoes',
     'filtrarProdutos',
     'montarCsvProdutos',
-    'validarCamposProduto',
+    'validarProduto',
+    'skusDuplicados',
   ];
   const regras = window.StockLabRegras;
   if (!regras || NECESSARIAS.some((n) => typeof regras[n] !== 'function')) {
@@ -39,7 +40,6 @@
   const {
     aplicarMovimentacao,
     calcularValorEmEstoque,
-    validarPreco,
     contarMovimentacoes,
     migrarV14paraV15,
     validarDadosV15,
@@ -59,13 +59,15 @@
     ultimasMovimentacoes,
     filtrarProdutos,
     montarCsvProdutos,
-    validarCamposProduto,
+    validarProduto,
+    skusDuplicados,
     LIMITE_ESTOQUE_BAIXO,
     PERMISSOES_PADRAO,
     PERMISSOES_CONFIGURAVEIS,
     ROTULOS_PERMISSAO,
     PERFIS,
     ROTULOS_PERFIL,
+    CATEGORIAS,
   } = regras;
   const KEY = 'stocklab.demo.v15';
   // Chave da v1.4: só lida, uma vez, para migrar; nunca gravada nem apagada (cópia de segurança).
@@ -84,6 +86,15 @@
     'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.';
   const AVISO_FALHA_TELA =
     'Não foi possível exibir todos os dados na tela. Recarregue a página.';
+  // Campo do formulário de produto para cada erro de validarProduto (issue #23);
+  // a mensagem fica em `${id}-error`.
+  const CAMPOS_PRODUTO = {
+    nome: 'input-name',
+    sku: 'input-sku',
+    categoria: 'input-category',
+    preco: 'input-price',
+    estoque: 'input-stock',
+  };
   // Quantas movimentações a Visão geral mostra (apresentação; a ordem é regra).
   const RECENTES_NO_PAINEL = 4;
   const KEY_ACESSO = 'stocklab.acesso.v15';
@@ -545,7 +556,19 @@
       : `<span class="state-badge neutral">${escape(prod.rotulo)}</span><small class="removed-detail">${escape(prod.detalhe)}</small>`;
     return `<tr><td>${new Date(m.date).toLocaleString('pt-BR')}</td><td>${celula}</td><td><span class="state-badge ${m.type === 'entrada' ? 'good' : 'low'}">${m.type === 'entrada' ? 'Entrada' : 'Saída'}</span></td><td>${number(m.quantity)}</td><td>${escape(m.note || '—')}</td></tr>`;
   }
+  // Dados antigos podem ter SKU repetido: só avisa, sem apagar (issue #23).
+  function atualizarAvisoSku() {
+    const repetidos = skusDuplicados(data.products);
+    const texto = repetidos.length
+      ? `Há produtos com o mesmo SKU: ${repetidos.map((r) => `${r.sku} (${r.quantidade})`).join(', ')}. Edite um deles para corrigir.`
+      : '';
+    // Só reescreve quando muda, para o leitor de tela não repetir o aviso.
+    if ($('sku-alert').textContent !== texto)
+      $('sku-alert').textContent = texto;
+    $('sku-alert').hidden = !texto;
+  }
   function desenharPainel() {
+    atualizarAvisoSku();
     const totais = totaisDoPainel(data.products);
     $('metric-products').textContent = number(totais.produtos);
     $('metric-units').textContent = number(totais.unidades);
@@ -619,13 +642,30 @@
       '<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>',
     );
   }
-  function clearPriceError() {
-    limparErros(['input-price-error'], ['input-price']);
-    $('product-save-btn').disabled = false;
+  // Limpa o erro de um campo do produto; o do preço também reabilita "Salvar produto".
+  function limparErroProduto(campoId) {
+    limparErros([`${campoId}-error`], [campoId]);
+    if (campoId === CAMPOS_PRODUTO.preco)
+      $('product-save-btn').disabled = false;
   }
-  function showPriceError(message) {
-    marcarInvalido('input-price-error', message, 'input-price');
-    $('product-save-btn').disabled = true;
+  function limparErrosProduto() {
+    for (const campoId of Object.values(CAMPOS_PRODUTO))
+      limparErroProduto(campoId);
+  }
+  // Mostra todos os erros e foca o primeiro campo com erro (ordem do formulário).
+  // Erro no preço desabilita "Salvar produto" até digitar no preço (issue #3); o
+  // toast resume os erros dos outros campos, como antes.
+  function mostrarErrosProduto(erros) {
+    limparErrosProduto();
+    for (const { campo, mensagem } of erros) {
+      mostrarErro(`${CAMPOS_PRODUTO[campo]}-error`, mensagem);
+      $(CAMPOS_PRODUTO[campo]).setAttribute('aria-invalid', 'true');
+    }
+    if (erros.some((e) => e.campo === 'preco'))
+      $('product-save-btn').disabled = true;
+    if (erros.some((e) => e.campo !== 'preco'))
+      notify('Revise os campos do produto.');
+    $(CAMPOS_PRODUTO[erros[0].campo]).focus();
   }
   // Troca o conteúdo do diálogo pelo aviso de produto não encontrado e o botão Fechar.
   function mostrarProdutoNaoEncontrado(alertaId, ocultarIds, fecharId) {
@@ -653,7 +693,7 @@
     ])
       $(el).classList.remove('hidden');
     $('product-close-btn').classList.add('hidden');
-    clearPriceError();
+    limparErrosProduto();
   }
   function openProduct(id) {
     if (!exigir('produto_editar')) return;
@@ -666,7 +706,12 @@
     $('product-id').value = p?.id ?? '';
     $('input-name').value = p?.name ?? '';
     $('input-sku').value = p?.sku ?? '';
-    $('input-category').value = p?.category ?? 'Informática';
+    // Categoria fora da lista (dado antigo): fica sem seleção e salvar pede uma.
+    $('input-category').value = !p
+      ? CATEGORIAS[0]
+      : CATEGORIAS.includes(p.category)
+        ? p.category
+        : '';
     $('input-price').value = p?.price ?? '';
     $('input-stock').value = p?.stock ?? '';
     $('product-dialog').showModal();
@@ -675,42 +720,37 @@
     event.preventDefault();
     if (!exigirOuFechar('produto_editar', 'product-dialog')) return;
     const id = Number($('product-id').value);
-    const category = $('input-category').value,
-      precoBruto = $('input-price').value;
-    const campos = validarCamposProduto({
-      nome: $('input-name').value,
-      sku: $('input-sku').value,
-      estoque: $('input-stock').value,
-    });
-    const preco = validarPreco(precoBruto === '' ? NaN : Number(precoBruto));
-    if (!preco.ok) showPriceError(preco.erro);
-    if (!campos.ok) notify('Revise os campos do produto.');
-    if (!preco.ok || !campos.ok) return;
-    const { nome: name, sku, estoque: stock } = campos;
-    // Outra aba pode ter excluído ou criado produtos: decide sobre o que está gravado.
+    // Outra aba pode ter excluído ou criado produtos: decide sobre o que está
+    // gravado, inclusive a unicidade do SKU (issue #23).
     syncFromStorage();
-    if (id) {
-      const p = data.products.find((x) => x.id === id);
-      if (!p) {
-        render();
-        showProductNotFound();
-        return;
-      }
-      p.name = name;
-      p.sku = sku;
-      p.category = category;
-      p.price = preco.preco;
-      p.stock = stock;
+    const p = id ? data.products.find((x) => x.id === id) : null;
+    if (id && !p) {
+      render();
+      showProductNotFound();
+      return;
+    }
+    const precoBruto = $('input-price').value;
+    const v = validarProduto(
+      {
+        nome: $('input-name').value,
+        sku: $('input-sku').value,
+        categoria: $('input-category').value,
+        preco: precoBruto === '' ? NaN : Number(precoBruto),
+        estoque: $('input-stock').value,
+      },
+      data.products,
+      id || null,
+    );
+    if (!v.ok) {
+      render();
+      mostrarErrosProduto(v.erros);
+      return;
+    }
+    if (p) {
+      Object.assign(p, v.produto);
     } else {
       const novoId = data.proximoIdProduto;
-      data.products.push({
-        id: novoId,
-        name,
-        sku,
-        category,
-        price: preco.preco,
-        stock,
-      });
+      data.products.push({ id: novoId, ...v.produto });
       data.proximoIdProduto = novoId + 1;
     }
     const gravado = persist();
@@ -1255,7 +1295,13 @@
     });
     $('permissoes-salvar').addEventListener('click', salvarPermissoes);
   }
+  // Filtro e cadastro usam a mesma lista: CATEGORIAS de regras.js (issue #23).
+  function preencherCategorias() {
+    for (const id of ['category-filter', 'input-category'])
+      $(id).append(...CATEGORIAS.map((c) => new Option(c, c)));
+  }
   function ligarEventosPainel() {
+    preencherCategorias();
     document
       .querySelectorAll('.nav-link')
       .forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab)));
@@ -1271,7 +1317,11 @@
       );
     $('add-btn').addEventListener('click', () => openProduct());
     $('product-form').addEventListener('submit', saveProduct);
-    $('input-price').addEventListener('input', clearPriceError);
+    for (const campoId of Object.values(CAMPOS_PRODUTO))
+      $(campoId).addEventListener(
+        campoId === CAMPOS_PRODUTO.categoria ? 'change' : 'input',
+        () => limparErroProduto(campoId),
+      );
     $('product-table').addEventListener('click', (e) => {
       const edit = e.target.closest('[data-edit]'),
         remove = e.target.closest('[data-remove]');

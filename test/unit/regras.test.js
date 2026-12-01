@@ -34,6 +34,9 @@ const {
   filtrarProdutos,
   montarCsvProdutos,
   validarCamposProduto,
+  CATEGORIAS,
+  validarProduto,
+  skusDuplicados,
 } = regras;
 
 const mouse = (stock) => ({
@@ -251,6 +254,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'montarCsvProdutos',
     'validarCamposProduto',
   ];
+  const produto = ['validarProduto', 'skusDuplicados'];
   const nomes = [
     ...antigas,
     'PERFIS',
@@ -262,14 +266,21 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     ...funcoesNovas,
     'LIMITE_ESTOQUE_BAIXO',
     ...painel,
+    'CATEGORIAS',
+    ...produto,
   ];
-  for (const nome of [...antigas, ...funcoesNovas, ...painel]) {
+  for (const nome of [...antigas, ...funcoesNovas, ...painel, ...produto]) {
     assert.equal(typeof regras[nome], 'function', nome);
   }
-  for (const nome of ['PERFIS', 'PERMISSOES', 'PERMISSOES_CONFIGURAVEIS']) {
+  for (const nome of [
+    'PERFIS',
+    'PERMISSOES',
+    'PERMISSOES_CONFIGURAVEIS',
+    'CATEGORIAS',
+  ]) {
     assert.ok(Array.isArray(regras[nome]), nome);
   }
-  assert.equal(nomes.length, 31);
+  assert.equal(nomes.length, 34);
   assert.deepStrictEqual(Object.keys(regras), nomes);
   assert.equal(regras.LIMITE_ESTOQUE_BAIXO, 5);
   assert.ok(Object.isFrozen(regras));
@@ -2386,4 +2397,341 @@ test('M13: todo dado migrado é válido na v1.5 (inclusive sem data e com valore
     assert.equal(v.ok, true);
     assert.deepStrictEqual(v.dados, r.dados);
   }
+});
+
+// ---- Issue #23: cadastro de produto (SKU único, categorias fixas) ----
+
+const ERRO_NOME = 'Informe o nome do produto.';
+const ERRO_NOME_LONGO = 'O nome do produto pode ter no máximo 70 caracteres.';
+const ERRO_SKU = 'Informe o SKU.';
+const ERRO_SKU_LONGO = 'O SKU pode ter no máximo 20 caracteres.';
+const ERRO_CATEGORIA = 'Escolha uma categoria da lista.';
+const ERRO_ESTOQUE = 'Informe uma quantidade inteira maior ou igual a zero.';
+const skuRepetido = (sku) => `SKU ${sku} já cadastrado.`;
+const DADOS_OK = {
+  nome: 'Cabo HDMI',
+  sku: 'CAB-001',
+  categoria: 'Acessórios',
+  preco: 39.9,
+  estoque: '5',
+};
+const comDados = (mudanca, produtos = PRODUTOS_EXEMPLO, id = null) =>
+  validarProduto({ ...DADOS_OK, ...mudanca }, produtos, id);
+const errosDe = (r) => (r.ok ? [] : r.erros);
+const soErro = (campo, mensagem) => ({
+  ok: false,
+  erros: [{ campo, mensagem }],
+});
+
+test('CT1: CATEGORIAS são as 3 fixas, na ordem, e congeladas', () => {
+  assert.deepStrictEqual(CATEGORIAS, [
+    'Informática',
+    'Escritório',
+    'Acessórios',
+  ]);
+  assert.ok(Array.isArray(CATEGORIAS));
+  assert.ok(Object.isFrozen(CATEGORIAS));
+  for (const p of PRODUTOS_EXEMPLO) {
+    assert.ok(CATEGORIAS.includes(p.category), p.category);
+  }
+});
+
+test('VP1: produto válido é normalizado', () => {
+  const entrada = {
+    nome: '  Cabo HDMI  ',
+    sku: '  cab-001 ',
+    categoria: 'Acessórios',
+    preco: 39.9,
+    estoque: '5',
+  };
+  assert.deepStrictEqual(validarProduto(entrada, PRODUTOS_EXEMPLO, null), {
+    ok: true,
+    produto: {
+      name: 'Cabo HDMI',
+      sku: 'CAB-001',
+      category: 'Acessórios',
+      price: 39.9,
+      stock: 5,
+    },
+  });
+  assert.equal(comDados({ estoque: 0 }).produto.stock, 0);
+  assert.equal(comDados({ estoque: '0' }).produto.stock, 0);
+  assert.equal(comDados({ estoque: 12 }).produto.stock, 12);
+  assert.equal(validarProduto(DADOS_OK, PRODUTOS_EXEMPLO).ok, true);
+});
+
+test('VP2: nome obrigatório, até 70 pontos de código, repetição aceita', () => {
+  for (const x of ['', '   ', null, undefined, 5]) {
+    assert.deepStrictEqual(comDados({ nome: x }), soErro('nome', ERRO_NOME));
+  }
+  assert.equal(comDados({ nome: 'a'.repeat(70) }).ok, true);
+  assert.deepStrictEqual(
+    comDados({ nome: 'a'.repeat(71) }),
+    soErro('nome', ERRO_NOME_LONGO),
+  );
+  assert.equal(comDados({ nome: ' ' + 'a'.repeat(70) + ' ' }).ok, true);
+  assert.equal(comDados({ nome: '😀'.repeat(70) }).ok, true);
+  assert.equal(comDados({ nome: '😀'.repeat(71) }).ok, false);
+  assert.equal(comDados({ nome: 'Notebook Slim 14' }).ok, true);
+});
+
+test('VP3: SKU obrigatório e limite de 20 depois de normalizar', () => {
+  for (const x of ['', '   ', null, undefined, 101]) {
+    assert.deepStrictEqual(comDados({ sku: x }), soErro('sku', ERRO_SKU));
+  }
+  assert.equal(comDados({ sku: 'A'.repeat(20) }).ok, true);
+  assert.deepStrictEqual(
+    comDados({ sku: 'A'.repeat(21) }),
+    soErro('sku', ERRO_SKU_LONGO),
+  );
+  const r = comDados({ sku: '  ' + 'a'.repeat(20) + '  ' });
+  assert.equal(r.ok, true);
+  assert.equal(r.produto.sku, 'A'.repeat(20));
+  assert.deepStrictEqual(
+    comDados({ sku: 'ß'.repeat(11) }),
+    soErro('sku', ERRO_SKU_LONGO),
+  );
+});
+
+test('VP4: SKU repetido compara os dois lados normalizados', () => {
+  const rep = soErro('sku', skuRepetido('INF-101'));
+  assert.deepStrictEqual(comDados({ sku: ' inf-101 ' }), rep);
+  assert.deepStrictEqual(comDados({ sku: 'INF-101' }), rep);
+  const lista = [{ id: 7, name: 'Antigo', sku: ' inf-101 ' }];
+  assert.deepStrictEqual(comDados({ sku: 'INF-101' }, lista), rep);
+  const dois = [
+    { id: 7, name: 'A', sku: 'INF-101' },
+    { id: 8, name: 'B', sku: 'inf-101' },
+  ];
+  assert.deepStrictEqual(comDados({ sku: 'INF-101' }, dois), rep);
+});
+
+test('VP5: edição ignora o próprio produto (id estrito)', () => {
+  assert.equal(comDados({ sku: 'INF-101' }, PRODUTOS_EXEMPLO, 1).ok, true);
+  assert.equal(
+    comDados({ sku: ' inf-101 ' }, PRODUTOS_EXEMPLO, 1).produto.sku,
+    'INF-101',
+  );
+  assert.deepStrictEqual(
+    comDados({ sku: 'inf-101' }, PRODUTOS_EXEMPLO, 2),
+    soErro('sku', skuRepetido('INF-101')),
+  );
+  assert.equal(comDados({ sku: 'INF-101' }, PRODUTOS_EXEMPLO, '1').ok, false);
+});
+
+test('VP6: conflito antigo só é aceito depois de resolvido', () => {
+  const legado = [
+    { id: 1, name: 'A', sku: 'DUP-1' },
+    { id: 2, name: 'B', sku: ' dup-1 ' },
+  ];
+  assert.deepStrictEqual(
+    comDados({ sku: 'DUP-1' }, legado, 1),
+    soErro('sku', skuRepetido('DUP-1')),
+  );
+  assert.equal(comDados({ sku: 'DUP-2' }, legado, 1).ok, true);
+});
+
+test('VP7: categoria é exatamente um item de CATEGORIAS', () => {
+  for (const c of CATEGORIAS) {
+    const r = comDados({ categoria: c });
+    assert.equal(r.ok, true);
+    assert.equal(r.produto.category, c);
+  }
+  for (const x of [
+    'informática',
+    ' Informática',
+    'Informática ',
+    'INFORMÁTICA',
+    'Papelaria',
+    '',
+    null,
+    undefined,
+    0,
+    ['Informática'],
+  ]) {
+    assert.deepStrictEqual(
+      comDados({ categoria: x }),
+      soErro('categoria', ERRO_CATEGORIA),
+    );
+  }
+});
+
+test('VP8: preço delega a validarPreco e não arredonda', () => {
+  for (const [x, msg] of [
+    [0, E1],
+    [-5, E1],
+    [NaN, E1],
+    ['10', E1],
+    [null, E1],
+    [1000000.01, E2],
+    [99.999, E3],
+    [89.955, E3],
+  ]) {
+    assert.deepStrictEqual(comDados({ preco: x }), soErro('preco', msg));
+    assert.equal(msg, validarPreco(x).erro);
+  }
+  assert.equal(comDados({ preco: 99.999 }).ok, false);
+  assert.equal(comDados({ preco: 0.01 }).produto.price, 0.01);
+  assert.equal(comDados({ preco: 1000000 }).produto.price, 1000000);
+});
+
+test('VP9: estoque é inteiro seguro >= 0', () => {
+  for (const x of [
+    '',
+    '   ',
+    undefined,
+    null,
+    true,
+    '-1',
+    -1,
+    '2.5',
+    2.5,
+    'abc',
+    NaN,
+    Infinity,
+    2 ** 53,
+    '1e20',
+  ]) {
+    assert.deepStrictEqual(
+      comDados({ estoque: x }),
+      soErro('estoque', ERRO_ESTOQUE),
+    );
+  }
+  assert.equal(comDados({ estoque: '0' }).produto.stock, 0);
+  assert.equal(comDados({ estoque: '12' }).produto.stock, 12);
+  assert.equal(
+    comDados({ estoque: Number.MAX_SAFE_INTEGER }).produto.stock,
+    Number.MAX_SAFE_INTEGER,
+  );
+  for (const x of ['-0', -0]) {
+    assert.equal(Object.is(comDados({ estoque: x }).produto.stock, 0), true);
+  }
+});
+
+test('VP10: agrega todos os erros, um por campo, na ordem do formulário', () => {
+  const todos = {
+    ok: false,
+    erros: [
+      { campo: 'nome', mensagem: ERRO_NOME },
+      { campo: 'sku', mensagem: ERRO_SKU },
+      { campo: 'categoria', mensagem: ERRO_CATEGORIA },
+      { campo: 'preco', mensagem: E1 },
+      { campo: 'estoque', mensagem: ERRO_ESTOQUE },
+    ],
+  };
+  assert.deepStrictEqual(validarProduto({}, [], null), todos);
+  assert.deepStrictEqual(validarProduto(null), todos);
+  assert.deepStrictEqual(validarProduto(undefined, undefined), todos);
+  const r = validarProduto(
+    {
+      nome: 'X',
+      sku: 'inf-101',
+      categoria: 'Outra',
+      preco: 1.234,
+      estoque: '-2',
+    },
+    PRODUTOS_EXEMPLO,
+  );
+  assert.deepStrictEqual(
+    errosDe(r).map((e) => e.campo),
+    ['sku', 'categoria', 'preco', 'estoque'],
+  );
+  assert.deepStrictEqual(
+    errosDe(r).map((e) => e.mensagem),
+    [skuRepetido('INF-101'), ERRO_CATEGORIA, E3, ERRO_ESTOQUE],
+  );
+});
+
+test('VP11: listas irregulares não lançam', () => {
+  for (const produtos of [
+    null,
+    undefined,
+    'x',
+    {},
+    [null, 5, 'a', [], { id: 3, sku: 7 }, { id: 4 }],
+  ]) {
+    assert.equal(comDados({}, produtos).ok, true);
+  }
+});
+
+test('VP12: validarProduto é pura', () => {
+  const d = congelarFundo({ ...DADOS_OK, sku: ' cab-001 ' });
+  const lista = congelarFundo(structuredClone(PRODUTOS_EXEMPLO));
+  const dCopia = structuredClone(d);
+  const listaCopia = structuredClone(lista);
+  const r1 = validarProduto(d, lista, null);
+  const r2 = validarProduto(d, lista, null);
+  assert.deepStrictEqual(d, dCopia);
+  assert.deepStrictEqual(lista, listaCopia);
+  assert.deepStrictEqual(r1, r2);
+  assert.notStrictEqual(r1, r2);
+  assert.notStrictEqual(r1.produto, r2.produto);
+});
+
+test('SD1: skusDuplicados lista os repetidos na ordem da 1ª ocorrência', () => {
+  assert.deepStrictEqual(skusDuplicados(PRODUTOS_EXEMPLO), []);
+  assert.deepStrictEqual(
+    skusDuplicados([
+      { sku: 'INF-101' },
+      { sku: 'ace-1' },
+      { sku: ' inf-101 ' },
+      { sku: 'ACE-1' },
+      { sku: 'ace-1 ' },
+      { sku: 'X' },
+    ]),
+    [
+      { sku: 'INF-101', quantidade: 2 },
+      { sku: 'ACE-1', quantidade: 3 },
+    ],
+  );
+});
+
+test('SD2: skusDuplicados ignora entradas irregulares', () => {
+  for (const x of [null, undefined, 'x', {}]) {
+    assert.deepStrictEqual(skusDuplicados(x), []);
+  }
+  assert.deepStrictEqual(
+    skusDuplicados([
+      null,
+      5,
+      [],
+      { sku: '' },
+      { sku: '  ' },
+      { sku: '' },
+      { sku: 7 },
+      { sku: 7 },
+      {},
+      {},
+    ]),
+    [],
+  );
+});
+
+test('SD3: skusDuplicados é pura', () => {
+  const lista = congelarFundo([{ sku: 'A' }, { sku: ' a ' }, { sku: 'B' }]);
+  const copia = structuredClone(lista);
+  const r1 = skusDuplicados(lista);
+  const r2 = skusDuplicados(lista);
+  assert.deepStrictEqual(lista, copia);
+  assert.deepStrictEqual(r1, r2);
+  assert.notStrictEqual(r1, r2);
+});
+
+test('VD12 (D3): SKU repetido não impede abrir os dados', () => {
+  const dup = {
+    products: [
+      { ...prod(1, 'A'), sku: 'INF-101' },
+      { ...prod(2, 'B'), sku: ' inf-101 ' },
+    ],
+    movements: [],
+  };
+  const r = validarDadosV15(dup);
+  assert.equal(r.ok, true);
+  assert.deepStrictEqual(r.dados.products, dup.products);
+  const m = migrarV14paraV15({ products: dup.products, movements: [] });
+  assert.equal(m.ok, true);
+  assert.equal(m.dados.products.length, 2);
+  assert.deepStrictEqual(skusDuplicados(r.dados.products), [
+    { sku: 'INF-101', quantidade: 2 },
+  ]);
 });

@@ -61,6 +61,7 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | `DELETE /api/produtos/:id[?confirmar=true]` | 204 | 400, 404, 409 | Exclui produto. |
 | `GET /api/produtos/exportar.csv?busca=&categoria=` | 200 | | CSV da lista filtrada. |
 | `GET /api/movimentacoes?produtoId=&tipo=&limite=` | 200 | 400 | Histórico, mais recentes primeiro. |
+| `GET /api/movimentacoes/exportar.csv?produtoId=&tipo=` | 200 | 400 | CSV do histórico filtrado. |
 | `POST /api/movimentacoes` | 201 | 400, 404, 422 | Registra entrada ou saída. |
 | `GET /api/resumo` | 200 | | Números da Visão geral. |
 | `POST /api/dados/restaurar` | 200 | 403 | Volta aos dados de exemplo. |
@@ -68,7 +69,6 @@ npm run dev        # reinicia ao salvar arquivos de server/
 Planejados, **ainda não implementados**:
 
 - `GET /api/produtos/:id/estoque-minimo` — cartão 11
-- `GET /api/movimentacoes/exportar.csv` — cartão 24
 
 ### GET /api/categorias
 
@@ -163,7 +163,13 @@ DELETE /api/produtos/2?confirmar=true
 
 ### GET /api/produtos/exportar.csv
 
-Mesmo filtro de `GET /api/produtos` (`busca`, `categoria`). Resposta `text/csv; charset=utf-8`, com BOM no começo (o Excel abre os acentos certo) e `Content-Disposition: attachment; filename="stocklab-produtos.csv"`. O conteúdo é o de `montarCsvProdutos`: separador `;`, linhas com `\r\n`.
+Mesmo filtro de `GET /api/produtos` (`busca`, `categoria`). Resposta `text/csv; charset=utf-8`, com BOM no começo (o Excel abre os acentos certo) e `Content-Disposition: attachment; filename="stocklab-produtos-AAAA-MM-DD.csv"` (data local do servidor). O conteúdo é o de `montarCsvProdutos` (cartão 24): colunas `SKU;Nome;Categoria;Preço unitário (R$);Estoque;Valor total (R$);Situação`, separador `;`, linhas com `\r\n`, todas as células entre aspas, números com vírgula decimal e 2 casas, sem separador de milhar (`1234,50`).
+
+Proteção contra injeção de fórmula: célula de texto que começa com `=`, `+`, `-`, `@`, tabulação ou CR recebe um apóstrofo na frente (`'=SOMA(1;1)`), para a planilha não executá-la. Um número negativo formatado como texto (`-2`) também recebe o apóstrofo.
+
+### GET /api/movimentacoes/exportar.csv
+
+Filtros opcionais `produtoId` e `tipo` (mesmas regras e erros 400 de `GET /api/movimentacoes`; `limite` não se aplica). Mais recentes primeiro. Mesmo formato do CSV de produtos (BOM, `;`, `\r\n`, proteção contra fórmulas) e `Content-Disposition: attachment; filename="stocklab-movimentacoes-AAAA-MM-DD.csv"`. Colunas: `Data` (dd/mm/aaaa hh:mm, hora local do servidor), `Produto`, `SKU` (vazio se o produto foi removido), `Tipo` (`Entrada`/`Saída`), `Quantidade`, `Observação`.
 
 ### GET /api/movimentacoes
 

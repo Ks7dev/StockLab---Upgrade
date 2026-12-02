@@ -110,7 +110,10 @@ async function exportarCsv(page) {
     page.waitForEvent('download'),
     page.click('#export-btn'),
   ]);
-  assert.equal(download.suggestedFilename(), 'stocklab-produtos.csv');
+  assert.match(
+    download.suggestedFilename(),
+    /^stocklab-produtos-\d{4}-\d{2}-\d{2}\.csv$/,
+  );
   const conteudo = fs.readFileSync(await download.path(), 'utf8');
   assert.equal(conteudo.startsWith('﻿'), true, 'BOM no início');
   return conteudo.replace('﻿', '');
@@ -261,10 +264,12 @@ for (const [perfil, opts] of PERFIS) {
       // T3.3 CSV sem filtro com o preço novo
       const csv = await exportarCsv(page);
       assert.ok(
-        csv.includes('"ACE-202";"Mouse sem fio Pro";"Acessórios";"99.9";"3"'),
+        csv.includes(
+          '"ACE-202";"Mouse sem fio Pro";"Acessórios";"99,90";"3";"299,70";"Estoque baixo"',
+        ),
         'linha do Mouse com 99.9',
       );
-      assert.equal(csv.includes('"89.9"'), false, 'preço antigo some do CSV');
+      assert.equal(csv.includes('"89,90"'), false, 'preço antigo some do CSV');
 
       // T3.4, T3.6, T3.7 preços inválidos não gravam nada
       const invalidos = [
@@ -352,12 +357,14 @@ for (const [perfil, opts] of PERFIS) {
       assert.equal(linhas.length, 8, 'cabeçalho + 7 produtos');
       assert.ok(
         linhas.includes(
-          '"ACE-202";"Mouse sem fio Pro";"Acessórios";"99.9";"1"',
+          '"ACE-202";"Mouse sem fio Pro";"Acessórios";"99,90";"1";"99,90";"Estoque baixo"',
         ),
         'Mouse: preço 99.9, saldo 1',
       );
       assert.ok(
-        linhas.includes('"ESC-106";"Caneta gel azul";"Escritório";"7.9";"40"'),
+        linhas.includes(
+          '"ESC-106";"Caneta gel azul";"Escritório";"7,90";"40";"316,00";"Disponível"',
+        ),
         'Caneta: saldo 40',
       );
       assert.equal(

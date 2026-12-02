@@ -246,7 +246,7 @@ test('DELETE: 404 e id inválido', async (t) => {
   assert.equal((await s.delete('/api/produtos/x')).status, 400);
 });
 
-test('GET /api/produtos/exportar.csv: CSV com BOM, anexo e filtros', async (t) => {
+test('GET /api/produtos/exportar.csv: CSV pt-BR com BOM, anexo datado e filtros', async (t) => {
   const s = await comServidor(t);
   const r = await s.get('/api/produtos/exportar.csv');
   assert.equal(r.status, 200);
@@ -254,18 +254,38 @@ test('GET /api/produtos/exportar.csv: CSV com BOM, anexo e filtros', async (t) =
     r.resposta.headers.get('content-type'),
     'text/csv; charset=utf-8',
   );
-  assert.equal(
+  assert.match(
     r.resposta.headers.get('content-disposition'),
-    'attachment; filename="stocklab-produtos.csv"',
+    /^attachment; filename="stocklab-produtos-\d{4}-\d{2}-\d{2}\.csv"$/,
   );
   // fetch().text() remove o BOM: confere os bytes.
   const bytes = new Uint8Array(
     await (await fetch(s.url + '/api/produtos/exportar.csv')).arrayBuffer(),
   );
   assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf]);
-  assert.ok(r.texto.startsWith('"Código";"Nome";"Categoria"'));
+  assert.ok(
+    r.texto.startsWith(
+      '"SKU";"Nome";"Categoria";"Preço unitário (R$)";"Estoque";"Valor total (R$)";"Situação"',
+    ),
+  );
   assert.equal(r.texto.split('\r\n').length, 9); // cabeçalho + 8 produtos
   const filtrado = await s.get('/api/produtos/exportar.csv?busca=Mouse');
   assert.equal(filtrado.texto.split('\r\n').length, 2);
-  assert.match(filtrado.texto, /"ACE-202";"Mouse sem fio Pro"/);
+  assert.equal(
+    filtrado.texto.split('\r\n')[1],
+    '"ACE-202";"Mouse sem fio Pro";"Acessórios";"89,90";"3";"269,70";"Estoque baixo"',
+  );
+});
+
+test('exportar.csv de produtos: nome com fórmula recebe apóstrofo', async (t) => {
+  const s = await comServidor(t);
+  const c = await s.post(
+    '/api/produtos',
+    produtoValido({ nome: '=SOMA(1;1)', sku: 'ZZ-1' }),
+  );
+  assert.equal(c.status, 201);
+  const r = await s.get('/api/produtos/exportar.csv?busca=ZZ-1');
+  assert.equal(r.status, 200);
+  assert.match(r.texto, /;"'=SOMA\(1;1\)";/);
+  assert.ok(!r.texto.includes(';"=SOMA'));
 });

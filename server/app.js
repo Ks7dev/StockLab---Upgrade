@@ -33,15 +33,16 @@ const ARQUIVOS_PUBLICOS = {
 
 /**
  * Monta o aplicativo Express (sem ligar a porta, para os testes).
- * @param {{repositorio: object}} opcoes Repositório já carregado.
+ * @param {{repositorio: object, agora?: () => Date}} opcoes Repositório já carregado;
+ *   `agora` devolve a data de hoje (os testes fixam; o padrão é o relógio).
  */
-function criarApp({ repositorio }) {
+function criarApp({ repositorio, agora }) {
   const app = express();
   app.disable('x-powered-by');
 
-  const produtosService = criarProdutosService({ repositorio });
+  const produtosService = criarProdutosService({ repositorio, agora });
   const movimentacoesService = criarMovimentacoesService({ repositorio });
-  const estoqueService = criarEstoqueService({ repositorio });
+  const estoqueService = criarEstoqueService({ repositorio, agora });
 
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');

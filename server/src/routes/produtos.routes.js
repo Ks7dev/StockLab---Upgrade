@@ -42,6 +42,10 @@ function criarRotasProdutos({ produtosService }) {
     res.json(produtosService.obterProduto(lerId(req.params.id)));
   });
 
+  router.get('/produtos/:id/estoque-minimo', (req, res) => {
+    res.json(produtosService.obterEstoqueMinimo(lerId(req.params.id)));
+  });
+
   router.post('/produtos', async (req, res) => {
     const produto = await produtosService.criarProduto(req.body);
     res.status(201).location(`/api/produtos/${produto.id}`).json(produto);

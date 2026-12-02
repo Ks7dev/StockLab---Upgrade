@@ -491,6 +491,8 @@ flowchart LR
 
 **Código:** `situacaoDoEstoque` (`regras.js` L397).
 
+**Estoque mínimo por produto (cartão 11):** a tela, a API e o painel não usam mais o 5 fixo e sim `obterSituacao`, que compara o saldo com o resultado de `calcularEstoqueMinimo`: `ceil(consumoMedioDiario × prazoReposicaoDias + estoqueSeguranca)`, com consumo médio = saídas dos últimos 30 dias ÷ 30, prazo padrão 7 e segurança padrão `ceil(consumo × 3)`. Sem saídas na janela ou com a 1ª movimentação do produto há menos de 7 dias, vale `estoqueMinimoManual` e, sem ele, `ESTOQUE_MINIMO_PADRAO` (5). Com mínimo calculado ou manual, saldo menor ou igual ao mínimo é "Estoque baixo"; com o mínimo padrão continua `saldo < 5` (sem mudar os dados existentes). O rótulo "Disponível" foi mantido (o cartão diz "Normal"). `situacaoDoEstoque` e `LIMITE_ESTOQUE_BAIXO` continuam exportados, como a regra sem histórico.
+
 ```js
 if (estoque === 0) return { rotulo: 'Sem estoque', classe: 'zero' };
 if (estoque < LIMITE_ESTOQUE_BAIXO)
@@ -506,7 +508,7 @@ return { rotulo: 'Disponível', classe: 'good' };
 
 **Regra implementada:** o indicador de alertas e a lista "Estoque em atenção" contam os produtos com estoque menor que `LIMITE_ESTOQUE_BAIXO`, inclusive os zerados. A lista é ordenada por estoque crescente (sort estável).
 
-**Código:** `produtosEmAlerta` (`regras.js` L405), usada por `desenharPainel` (`app.js` L570).
+**Código:** `produtosEmAlerta` (`regras.js` L405). Desde o cartão 11 o painel usa `produtosEmAlertaComMinimo` (mesma ordenação, mas pelo estoque mínimo de cada produto).
 
 ```js
 return produtos

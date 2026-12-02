@@ -56,6 +56,7 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | `GET /api/categorias` | 200 | | Lista `CATEGORIAS`. |
 | `GET /api/produtos?busca=&categoria=` | 200 | | Lista de produtos, cada um com `situacao` e `movimentacoes`. |
 | `GET /api/produtos/:id` | 200 | 400, 404 | Um produto. |
+| `GET /api/produtos/:id/estoque-minimo` | 200 | 400, 404 | Estoque mínimo do produto (consumo médio e prazo de reposição) e a `situacao` pelo saldo atual. |
 | `POST /api/produtos` | 201 + `Location` | 400, 409 | Cadastra produto. |
 | `PUT /api/produtos/:id` | 200 | 400, 404, 409 | Edita nome, SKU, categoria e preço. **Não altera o estoque** (`estoque` diferente do atual é 400). |
 | `DELETE /api/produtos/:id[?confirmar=true]` | 204 | 400, 404, 409 | Exclui produto. |
@@ -66,10 +67,6 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | `POST /api/produtos/:id/ajustes` | 201 + `Location` | 400, 404 | Ajuste de inventário: define o saldo contado e registra a movimentação `ajuste`. |
 | `GET /api/resumo` | 200 | | Números da Visão geral. |
 | `POST /api/dados/restaurar` | 200 | 403 | Volta aos dados de exemplo. |
-
-Planejados, **ainda não implementados**:
-
-- `GET /api/produtos/:id/estoque-minimo` — cartão 11
 
 ### GET /api/categorias
 
@@ -99,11 +96,13 @@ GET /api/produtos?busca=Mouse
 ]
 ```
 
-`situacao` vem de `situacaoDoEstoque` (`Sem estoque`, `Estoque baixo` abaixo de 5 un., `Disponível`) e `movimentacoes` é a quantidade de movimentações do produto.
+`situacao` vem de `obterSituacao`, que compara o saldo com o estoque mínimo do produto (`Sem estoque`, `Estoque baixo`, `Disponível`; veja [GET /api/produtos/:id/estoque-minimo](#get-apiprodutosidestoque-minimo)) e `movimentacoes` é a quantidade de movimentações do produto.
 
 ### POST /api/produtos
 
 Corpo: `nome`, `sku`, `categoria`, `preco`, `estoque` (estoque inicial). Todos obrigatórios; as regras são as de `validarProduto` (nome até 70 caracteres, SKU até 20 e único sem diferenciar maiúsculas, categoria da lista, preço com até 2 casas, estoque inteiro maior ou igual a zero). O SKU é gravado sem espaços nas pontas e em maiúsculas.
+
+Campos **opcionais** do estoque mínimo (cartão 11): `prazoReposicaoDias` (inteiro de 1 a 365), `estoqueSeguranca` (inteiro maior ou igual a zero) e `estoqueMinimoManual` (inteiro maior ou igual a zero). Ausentes (ou `null`) valem o padrão; inválidos dão 400 com o `campo`.
 
 ```
 POST /api/produtos
@@ -139,6 +138,8 @@ SKU repetido (409) quando o **único** problema é o SKU já existir; se houver 
 
 Corpo: `nome`, `sku`, `categoria`, `preco` (todos obrigatórios). Mesmas validações do cadastro; o produto pode manter o próprio SKU.
 
+Aceita também os 3 campos opcionais do estoque mínimo: campo ausente mantém o valor atual, `null` apaga (volta ao padrão) e um valor troca.
+
 **O estoque não muda por aqui.** Se o corpo trouxer `estoque` com valor **diferente** do saldo atual, a resposta é **400** com `campo: "estoque"` e a mensagem `O estoque não é alterado na edição. Use POST /api/produtos/:id/ajustes.` Se for **igual** ao atual (ou ausente), o pedido segue normalmente, então um front que envia o produto inteiro continua funcionando. `stock` é ignorado. O saldo só muda por movimentação (`POST /api/movimentacoes`) ou por ajuste (`POST /api/produtos/:id/ajustes`, cartão 22).
 
 ```
@@ -164,6 +165,26 @@ DELETE /api/produtos/2
 DELETE /api/produtos/2?confirmar=true
 204
 ```
+
+### GET /api/produtos/:id/estoque-minimo
+
+Estoque mínimo do produto, calculado com as movimentações gravadas e a data de hoje do servidor:
+
+- `consumoMedioDiario` = soma das saídas dos últimos `dias` dias (30) ÷ `dias`. Só `saida` conta.
+- `estoqueMinimo` = `ceil(consumoMedioDiario × prazoReposicaoDias + estoqueSeguranca)`. `prazoReposicaoDias` padrão 7; `estoqueSeguranca` padrão `ceil(consumoMedioDiario × 3)`.
+- `origem`: `calculado` quando há saídas na janela **e** a 1ª movimentação do produto tem 7 dias ou mais; senão `manual` (usa `estoqueMinimoManual`) ou, sem ele, `padrao` (5).
+- `situacao`: saldo 0 = `Sem estoque`; saldo menor ou igual ao mínimo (`calculado` ou `manual`) = `Estoque baixo`; senão `Disponível` (o cartão chama de "Normal"; o rótulo antigo foi mantido). Com origem `padrao` vale a regra da v1.5, saldo **menor que** 5, para não mudar a situação dos dados existentes.
+
+```
+GET /api/produtos/2/estoque-minimo
+
+200
+{ "produtoId": 2, "estoqueMinimo": 2, "origem": "calculado",
+  "consumoMedioDiario": 0.0667, "dias": 30, "prazoReposicaoDias": 7, "estoqueSeguranca": 1,
+  "situacao": { "rotulo": "Disponível", "classe": "good" } }
+```
+
+Id inválido: 400 (`campo: "id"`). Produto inexistente: 404.
 
 ### GET /api/produtos/exportar.csv
 
@@ -245,7 +266,7 @@ POST /api/produtos/2/ajustes
   "ultimasMovimentacoes": [ { "id": 3, ..., "produto": "Monitor LED 24" }, ... ] }
 ```
 
-`produtosEmAlerta`: produtos com menos de 5 un., do menor para o maior saldo. `ultimasMovimentacoes`: as 5 mais recentes. `valorEmEstoque` é a soma de preço × quantidade.
+`produtosEmAlerta`: produtos sem estoque ou em estoque baixo pelo estoque mínimo de cada um (`obterSituacao`), do menor para o maior saldo. `ultimasMovimentacoes`: as 5 mais recentes. `valorEmEstoque` é a soma de preço × quantidade.
 
 ### POST /api/dados/restaurar
 

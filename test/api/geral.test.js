@@ -64,7 +64,6 @@ test('rota /api desconhecida é 404 em JSON', async (t) => {
     ['GET', '/api/nao-existe'],
     ['GET', '/api'],
     ['PATCH', '/api/produtos/1'],
-    ['GET', '/api/produtos/1/estoque-minimo'],
     ['GET', '/api/movimentacoes/exportar.csv/x'],
   ]) {
     const r = await s.chamar(metodo, caminho);

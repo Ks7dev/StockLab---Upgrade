@@ -5,19 +5,22 @@ const { dadosExemplo } = require('../dados-exemplo.js');
 
 const QUANTIDADE_ULTIMAS = 5;
 
-function criarEstoqueService({ repositorio }) {
+function criarEstoqueService({ repositorio, agora = () => new Date() }) {
   /** Números do painel (Visão geral), todos calculados por regras.js. */
   function gerarResumo() {
     const { products, movements } = repositorio.obterEstado();
+    const hoje = agora();
     const totais = regras.totaisDoPainel(products);
     return {
       totalProdutos: totais.produtos,
       unidades: totais.unidades,
       valorEmEstoque: regras.calcularValorEmEstoque(products),
-      produtosEmAlerta: regras.produtosEmAlerta(products).map((p) => ({
-        ...p,
-        situacao: regras.situacaoDoEstoque(p.stock),
-      })),
+      produtosEmAlerta: regras
+        .produtosEmAlertaComMinimo(products, movements, hoje)
+        .map((p) => {
+          const minimo = regras.calcularEstoqueMinimo(p, movements, { hoje });
+          return { ...p, situacao: regras.obterSituacao(p, minimo) };
+        }),
       ultimasMovimentacoes: regras
         .ultimasMovimentacoes(movements, QUANTIDADE_ULTIMAS)
         .map((m) => {

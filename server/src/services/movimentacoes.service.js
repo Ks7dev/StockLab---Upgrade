@@ -1,0 +1,113 @@
+'use strict';
+
+const regras = require('../../../regras.js');
+const { ErroDeNegocio } = require('../utils/erros.js');
+const { exigirObjeto } = require('../utils/validacao.js');
+
+const OBSERVACAO_MAXIMO = 200;
+const LIMITE_MAXIMO = 1000;
+
+/** Rótulo do produto no histórico: nome atual ou "Produto removido"/"não identificado". */
+function rotuloDoProduto(movimento, produtos) {
+  const p = regras.produtoDaMovimentacao(movimento, produtos);
+  return p.vinculado ? p.nome : p.rotulo;
+}
+
+const apresentar = (movimento, produtos) => ({
+  ...movimento,
+  produto: rotuloDoProduto(movimento, produtos),
+});
+
+function criarMovimentacoesService({ repositorio }) {
+  /** `produtoId` já chega como número; `tipo` e `limite` chegam como texto. */
+  function listarMovimentacoes({ produtoId, tipo, limite } = {}) {
+    if (tipo !== undefined && tipo !== 'entrada' && tipo !== 'saida') {
+      throw new ErroDeNegocio(
+        400,
+        'Tipo inválido: use entrada ou saida.',
+        'tipo',
+      );
+    }
+    let maximo;
+    if (limite !== undefined) {
+      maximo = /^[1-9]\d{0,3}$/.test(String(limite)) ? Number(limite) : NaN;
+      if (!(maximo >= 1 && maximo <= LIMITE_MAXIMO)) {
+        throw new ErroDeNegocio(
+          400,
+          `Limite inválido: informe um inteiro de 1 a ${LIMITE_MAXIMO}.`,
+          'limite',
+        );
+      }
+    }
+    const { products, movements } = repositorio.obterEstado();
+    let lista = regras.ultimasMovimentacoes(movements);
+    if (produtoId !== undefined)
+      lista = lista.filter((m) => m.produtoId === produtoId);
+    if (tipo !== undefined) lista = lista.filter((m) => m.type === tipo);
+    if (maximo !== undefined) lista = lista.slice(0, maximo);
+    return lista.map((m) => apresentar(m, products));
+  }
+
+  /**
+   * Corpo: { produtoId, tipo, quantidade, observacao }. A conta do saldo é de
+   * `aplicarMovimentacao`; saída maior que o saldo vira 422.
+   */
+  function registrarMovimentacao(dados) {
+    exigirObjeto(dados);
+    const { produtoId, tipo, quantidade } = dados;
+    if (!Number.isSafeInteger(produtoId) || produtoId <= 0) {
+      throw new ErroDeNegocio(400, 'Selecione um produto válido.', 'produtoId');
+    }
+    let observacao = dados.observacao;
+    if (observacao === undefined || observacao === null) observacao = '';
+    if (typeof observacao !== 'string') {
+      throw new ErroDeNegocio(
+        400,
+        'A observação deve ser um texto.',
+        'observacao',
+      );
+    }
+    observacao = observacao.trim();
+    if (Array.from(observacao).length > OBSERVACAO_MAXIMO) {
+      throw new ErroDeNegocio(
+        400,
+        `A observação pode ter no máximo ${OBSERVACAO_MAXIMO} caracteres.`,
+        'observacao',
+      );
+    }
+    return repositorio.atualizar((estado) => {
+      const produto = estado.products.find((p) => p.id === produtoId);
+      if (!produto) {
+        throw new ErroDeNegocio(404, 'Produto não encontrado.', 'produtoId');
+      }
+      const r = regras.aplicarMovimentacao(produto, tipo, quantidade);
+      if (!r.ok) {
+        // Quantidade válida que não cabe no saldo: o pedido está certo, mas
+        // não pode ser feito (422). Quantidade ou tipo malformados: 400.
+        const quantidadeValida =
+          Number.isSafeInteger(quantidade) && quantidade > 0;
+        const status = r.campo === 'quantidade' && quantidadeValida ? 422 : 400;
+        throw new ErroDeNegocio(status, r.erro, r.campo);
+      }
+      produto.stock = r.estoque;
+      const movimento = {
+        id: estado.proximoIdMovimentacao,
+        produtoId,
+        type: tipo,
+        quantity: quantidade,
+        note: observacao,
+        date: new Date().toISOString(),
+      };
+      estado.proximoIdMovimentacao += 1;
+      estado.movements.push(movimento);
+      return {
+        ...apresentar(movimento, estado.products),
+        saldoApos: produto.stock,
+      };
+    });
+  }
+
+  return { listarMovimentacoes, registrarMovimentacao };
+}
+
+module.exports = { criarMovimentacoesService };

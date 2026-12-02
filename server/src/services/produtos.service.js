@@ -68,6 +68,19 @@ function criarProdutosService({ repositorio, agora = () => new Date() }) {
   }
 
   /**
+   * CSV da lista filtrada (cartão 24). A coluna Situação usa o estoque mínimo
+   * (cartão 11), igual à lista da API e à tela. Sem BOM: quem entrega acrescenta.
+   */
+  function exportarCsv({ busca, categoria } = {}) {
+    const { products, movements } = repositorio.obterEstado();
+    const filtrados = regras.filtrarProdutos(products, { busca, categoria });
+    return regras.montarCsvProdutos(filtrados, {
+      movimentacoes: movements,
+      hoje: agora(),
+    });
+  }
+
+  /**
    * Estoque mínimo do produto (cartão 11): o resultado de calcularEstoqueMinimo
    * mais a `situacao` do saldo atual frente a esse mínimo.
    */
@@ -148,6 +161,7 @@ function criarProdutosService({ repositorio, agora = () => new Date() }) {
 
   return {
     listarProdutos,
+    exportarCsv,
     obterProduto,
     obterEstoqueMinimo,
     criarProduto,

@@ -753,8 +753,20 @@
    * CSV dos produtos (sem BOM): SKU, Nome, Categoria, Preço unitário (R$),
    * Estoque, Valor total (R$) (preço × estoque em centavos) e Situação.
    * @param {Array<{sku: string, name: string, category: string, price: number, stock: number}>} produtos
+   * @param {{movimentacoes?: Array<object>, hoje?: Date}} [opcoes] Com as
+   *   movimentações e a data de hoje, a coluna Situação usa o estoque mínimo do
+   *   cartão 11 (a mesma regra da tela e da API); sem elas, usa situacaoDoEstoque.
    */
-  function montarCsvProdutos(produtos) {
+  function montarCsvProdutos(produtos, opcoes = {}) {
+    const { movimentacoes, hoje } = opcoes || {};
+    const comMinimo =
+      Array.isArray(movimentacoes) &&
+      hoje instanceof Date &&
+      !Number.isNaN(hoje.getTime());
+    const situacao = (p) =>
+      comMinimo
+        ? obterSituacao(p, calcularEstoqueMinimo(p, movimentacoes, { hoje }))
+        : situacaoDoEstoque(p.stock);
     const cabecalho = [
       'SKU',
       'Nome',
@@ -771,7 +783,7 @@
       formatarDecimalBR(p.price),
       p.stock,
       formatarDecimalBR(calcularValorEmEstoque([p])),
-      situacaoDoEstoque(p.stock).rotulo,
+      situacao(p).rotulo,
     ]);
     return gerarCsv([cabecalho, ...linhas]);
   }

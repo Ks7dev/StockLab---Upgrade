@@ -416,3 +416,32 @@ test('POST/PUT /api/produtos aceitam os campos do estoque mínimo e validam', as
     assert.equal(r.status, 400, `PUT ${campo}=${valor}`);
   }
 });
+
+test('integração 11 + 24 + 22: Situação do CSV e do ajuste seguem o estoque mínimo da lista', async (t) => {
+  const s = await comServidor(t);
+  // Mínimo manual alto deixa o produto 2 em alerta pela regra do cartão 11.
+  const ed = await s.put('/api/produtos/2', {
+    ...(await s.get('/api/produtos/2')).corpo,
+    nome: 'Mouse sem fio Pro',
+    sku: 'ACE-202',
+    categoria: 'Acessórios',
+    preco: (await s.get('/api/produtos/2')).corpo.price,
+    estoqueMinimoManual: 50,
+  });
+  assert.equal(ed.status, 200);
+  const lista = (await s.get('/api/produtos')).corpo;
+  const csv = (await s.get('/api/produtos/exportar.csv')).texto;
+  for (const p of lista) {
+    const linha = csv.split('\r\n').find((l) => l.startsWith(`"${p.sku}";`));
+    assert.ok(linha, p.sku);
+    assert.equal(linha.split(';').at(-1), `"${p.situacao.rotulo}"`, p.sku);
+  }
+  const ajuste = await s.post('/api/produtos/2/ajustes', {
+    novoSaldo: 40,
+    motivo: 'Contagem do inventário',
+  });
+  assert.equal(ajuste.status, 201);
+  const depois = (await s.get('/api/produtos/2')).corpo;
+  assert.deepStrictEqual(ajuste.corpo.produto.situacao, depois.situacao);
+  assert.equal(depois.situacao.rotulo, 'Estoque baixo'); // 40 <= 50
+});

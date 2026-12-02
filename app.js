@@ -966,7 +966,10 @@
   }
   function exportCsv() {
     if (!exigir('exportar')) return;
-    const csv = montarCsvProdutos(filtered());
+    const csv = montarCsvProdutos(filtered(), {
+      movimentacoes: data.movements,
+      hoje: new Date(),
+    });
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

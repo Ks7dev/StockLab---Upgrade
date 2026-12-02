@@ -41,7 +41,10 @@ function criarApp({ repositorio, agora }) {
   app.disable('x-powered-by');
 
   const produtosService = criarProdutosService({ repositorio, agora });
-  const movimentacoesService = criarMovimentacoesService({ repositorio });
+  const movimentacoesService = criarMovimentacoesService({
+    repositorio,
+    agora,
+  });
   const estoqueService = criarEstoqueService({ repositorio, agora });
 
   app.use((req, res, next) => {

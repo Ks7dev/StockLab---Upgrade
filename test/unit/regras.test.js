@@ -3299,3 +3299,33 @@ test('EM12: validarDadosV15 aceita os campos opcionais e recusa valores inválid
     });
   }
 });
+
+// ---- Integração dos cartões 11 e 24: a Situação do CSV usa o estoque mínimo ----
+
+test('INT1: montarCsvProdutos com movimentações e data usa o estoque mínimo (cartão 11)', () => {
+  const p = {
+    id: 1,
+    name: 'Cabo',
+    sku: 'ACE-1',
+    category: 'Acessórios',
+    price: 10,
+    stock: 6,
+    estoqueMinimoManual: 10,
+  };
+  const situacao = (csv) => csv.split('\r\n')[1].split(';').at(-1);
+  // Sem opções: regra antiga (6 não é menor que 5) -> Disponível.
+  assert.equal(situacao(montarCsvProdutos([p])), '"Disponível"');
+  // Com opções: mínimo manual 10, 6 <= 10 -> Estoque baixo, igual à tela.
+  const hoje = new Date('2026-12-01T12:00:00Z');
+  assert.equal(
+    situacao(montarCsvProdutos([p], { movimentacoes: [], hoje })),
+    '"Estoque baixo"',
+  );
+  // Data inválida cai na regra antiga, sem erro.
+  assert.equal(
+    situacao(
+      montarCsvProdutos([p], { movimentacoes: [], hoje: new Date('x') }),
+    ),
+    '"Disponível"',
+  );
+});

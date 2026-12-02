@@ -21,10 +21,15 @@ const apresentar = (movimento, produtos) => ({
 function criarMovimentacoesService({ repositorio }) {
   /** `produtoId` já chega como número; `tipo` e `limite` chegam como texto. */
   function listarMovimentacoes({ produtoId, tipo, limite } = {}) {
-    if (tipo !== undefined && tipo !== 'entrada' && tipo !== 'saida') {
+    if (
+      tipo !== undefined &&
+      tipo !== 'entrada' &&
+      tipo !== 'saida' &&
+      tipo !== 'ajuste'
+    ) {
       throw new ErroDeNegocio(
         400,
-        'Tipo inválido: use entrada ou saida.',
+        'Tipo inválido: use entrada, saida ou ajuste.',
         'tipo',
       );
     }
@@ -66,6 +71,13 @@ function criarMovimentacoesService({ repositorio }) {
     const { produtoId, tipo, quantidade } = dados;
     if (!Number.isSafeInteger(produtoId) || produtoId <= 0) {
       throw new ErroDeNegocio(400, 'Selecione um produto válido.', 'produtoId');
+    }
+    if (tipo === 'ajuste') {
+      throw new ErroDeNegocio(
+        400,
+        'Ajuste de inventário não é registrado aqui. Use POST /api/produtos/:id/ajustes.',
+        'tipo',
+      );
     }
     let observacao = dados.observacao;
     if (observacao === undefined || observacao === null) observacao = '';
@@ -116,10 +128,51 @@ function criarMovimentacoesService({ repositorio }) {
     });
   }
 
+  /**
+   * Ajuste de inventário (cartão 22). Corpo: { novoSaldo, motivo }. Lê o saldo
+   * dentro da fila do repositório, então usa sempre o saldo gravado.
+   */
+  function registrarAjuste(produtoId, dados) {
+    exigirObjeto(dados);
+    return repositorio.atualizar((estado) => {
+      const produto = estado.products.find((p) => p.id === produtoId);
+      if (!produto) {
+        throw new ErroDeNegocio(404, 'Produto não encontrado.', 'id');
+      }
+      const r = regras.aplicarAjuste(produto, dados.novoSaldo, dados.motivo);
+      if (!r.ok) {
+        const campo = r.campo === 'quantidade' ? 'novoSaldo' : r.campo;
+        throw new ErroDeNegocio(400, r.erro, campo);
+      }
+      produto.stock = r.estoque;
+      const movimento = {
+        id: estado.proximoIdMovimentacao,
+        produtoId,
+        type: 'ajuste',
+        quantity: r.estoque,
+        saldoAnterior: r.saldoAnterior,
+        diferenca: r.diferenca,
+        note: r.motivo,
+        date: new Date().toISOString(),
+      };
+      estado.proximoIdMovimentacao += 1;
+      estado.movements.push(movimento);
+      return {
+        movimentacao: apresentar(movimento, estado.products),
+        produto: {
+          ...produto,
+          situacao: regras.situacaoDoEstoque(produto.stock),
+          movimentacoes: regras.contarMovimentacoes(estado.movements, produto),
+        },
+      };
+    });
+  }
+
   return {
     listarMovimentacoes,
     registrarMovimentacao,
     exportarCsvMovimentacoes,
+    registrarAjuste,
   };
 }
 

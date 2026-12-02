@@ -47,6 +47,15 @@ function criarRotasMovimentacoes({ movimentacoesService }) {
       .json(movimentacao);
   });
 
+  router.post('/produtos/:id/ajustes', async (req, res) => {
+    const id = lerId(req.params.id);
+    const resultado = await movimentacoesService.registrarAjuste(id, req.body);
+    res
+      .status(201)
+      .location(`/api/movimentacoes?produtoId=${id}&tipo=ajuste`)
+      .json(resultado);
+  });
+
   return router;
 }
 

@@ -10,6 +10,7 @@ const {
   migrarV14paraV15,
   validarDadosV15,
   produtoDaMovimentacao,
+  aplicarAjuste,
   PERFIS,
   ROTULOS_PERFIL,
   PERMISSOES,
@@ -265,6 +266,12 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'nomeArquivoCsv',
     'montarCsvMovimentacoes',
   ];
+  const ajuste = [
+    'MOTIVO_AJUSTE_MINIMO',
+    'MOTIVO_AJUSTE_MAXIMO',
+    'aplicarAjuste',
+    'rotuloTipoMovimentacao',
+  ];
   const nomes = [
     ...antigas,
     'PERFIS',
@@ -279,6 +286,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'CATEGORIAS',
     ...produto,
     ...csv,
+    ...ajuste,
   ];
   for (const nome of [
     ...antigas,
@@ -286,6 +294,8 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     ...painel,
     ...produto,
     ...csv,
+    'aplicarAjuste',
+    'rotuloTipoMovimentacao',
   ]) {
     assert.equal(typeof regras[nome], 'function', nome);
   }
@@ -297,7 +307,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
   ]) {
     assert.ok(Array.isArray(regras[nome]), nome);
   }
-  assert.equal(nomes.length, 38);
+  assert.equal(nomes.length, 42);
   assert.deepStrictEqual(Object.keys(regras), nomes);
   assert.equal(regras.LIMITE_ESTOQUE_BAIXO, 5);
   assert.ok(Object.isFrozen(regras));
@@ -2846,4 +2856,145 @@ test('VD12 (D3): SKU repetido não impede abrir os dados', () => {
   assert.deepStrictEqual(skusDuplicados(r.dados.products), [
     { sku: 'INF-101', quantidade: 2 },
   ]);
+});
+
+// ---------- Cartão 22: ajuste de inventário ----------
+
+const mouseAjuste = (stock = 3) => ({ id: 2, name: 'Mouse', stock });
+const ajusteGravado = (extra = {}) => ({
+  id: 9,
+  produtoId: 2,
+  type: 'ajuste',
+  quantity: 5,
+  saldoAnterior: 3,
+  diferenca: 2,
+  note: 'Contagem do inventário',
+  date: '2026-12-01T10:00:00.000Z',
+  ...extra,
+});
+const dadosComMov = (m) => ({
+  products: [{ id: 2, name: 'Mouse', sku: 'ACE-1', stock: 5 }],
+  movements: [m],
+});
+
+test('AJ1: aplicarAjuste calcula saldo, saldo anterior e diferença (positiva e negativa) sem alterar o produto', () => {
+  const p = mouseAjuste(3);
+  assert.deepStrictEqual(aplicarAjuste(p, 10, '  Contagem  '), {
+    ok: true,
+    estoque: 10,
+    saldoAnterior: 3,
+    diferenca: 7,
+    motivo: 'Contagem',
+  });
+  assert.deepStrictEqual(aplicarAjuste(p, 0, 'Perda total'), {
+    ok: true,
+    estoque: 0,
+    saldoAnterior: 3,
+    diferenca: -3,
+    motivo: 'Perda total',
+  });
+  assert.equal(p.stock, 3);
+});
+
+test('AJ2: aplicarAjuste recusa saldo inválido, igual ao atual e produto inválido', () => {
+  for (const x of [-1, 1.5, '5', NaN, Infinity, null, undefined, 2 ** 53]) {
+    const r = aplicarAjuste(mouseAjuste(), x, 'Motivo ok');
+    assert.equal(r.ok, false, String(x));
+    assert.equal(r.campo, 'quantidade', String(x));
+  }
+  assert.deepStrictEqual(aplicarAjuste(mouseAjuste(3), 3, 'Motivo ok'), {
+    ok: false,
+    campo: 'quantidade',
+    erro: 'O saldo informado é igual ao atual; nada a ajustar.',
+  });
+  for (const p of [null, {}, { name: 'x', stock: -1 }, 'x']) {
+    assert.equal(aplicarAjuste(p, 1, 'Motivo ok').campo, 'produto');
+  }
+});
+
+test('AJ3: aplicarAjuste exige motivo de 3 a 200 caracteres (depois do trim)', () => {
+  for (const m of [undefined, null, 5, '', '   ']) {
+    assert.deepStrictEqual(aplicarAjuste(mouseAjuste(), 9, m), {
+      ok: false,
+      campo: 'motivo',
+      erro: 'Informe o motivo do ajuste.',
+    });
+  }
+  assert.equal(
+    aplicarAjuste(mouseAjuste(), 9, ' ab ').erro,
+    'O motivo deve ter pelo menos 3 caracteres.',
+  );
+  assert.equal(aplicarAjuste(mouseAjuste(), 9, 'abc').ok, true);
+  assert.equal(aplicarAjuste(mouseAjuste(), 9, 'a'.repeat(200)).ok, true);
+  const longo = aplicarAjuste(mouseAjuste(), 9, 'a'.repeat(201));
+  assert.equal(longo.campo, 'motivo');
+  assert.equal(longo.erro, 'O motivo pode ter no máximo 200 caracteres.');
+  assert.equal(regras.MOTIVO_AJUSTE_MINIMO, 3);
+  assert.equal(regras.MOTIVO_AJUSTE_MAXIMO, 200);
+});
+
+test('AJ4: rotuloTipoMovimentacao', () => {
+  assert.equal(regras.rotuloTipoMovimentacao('entrada'), 'Entrada');
+  assert.equal(regras.rotuloTipoMovimentacao('saida'), 'Saída');
+  assert.equal(regras.rotuloTipoMovimentacao('ajuste'), 'Ajuste');
+});
+
+test('AJ5: validarDadosV15 aceita ajuste válido e dados antigos continuam válidos', () => {
+  assert.equal(validarDadosV15(dadosComMov(ajusteGravado())).ok, true);
+  const zerado = ajusteGravado({
+    quantity: 0,
+    saldoAnterior: 4,
+    diferenca: -4,
+  });
+  assert.equal(validarDadosV15(dadosComMov(zerado)).ok, true);
+  for (const type of ['entrada', 'saida']) {
+    const antigo = {
+      id: 1,
+      produtoId: 2,
+      type,
+      quantity: 2,
+      note: '',
+      date: 'x',
+    };
+    assert.equal(validarDadosV15(dadosComMov(antigo)).ok, true);
+  }
+});
+
+test('AJ6: validarDadosV15 recusa ajuste malformado', () => {
+  const ruins = [
+    { saldoAnterior: undefined },
+    { diferenca: undefined },
+    { diferenca: 3 },
+    { quantity: -1, diferenca: -4 },
+    { quantity: 1.5, diferenca: -1.5 },
+    { saldoAnterior: -1, diferenca: 6 },
+    { note: '' },
+    { note: 'ab' },
+    { note: 'a'.repeat(201) },
+    { note: ' com espaços ' },
+    { note: 5 },
+    { date: 5 },
+    { date: undefined },
+    { quantity: undefined },
+  ];
+  for (const extra of ruins) {
+    const m = { ...ajusteGravado(), ...extra };
+    for (const k of Object.keys(m)) if (m[k] === undefined) delete m[k];
+    assert.equal(
+      validarDadosV15(dadosComMov(m)).ok,
+      false,
+      JSON.stringify(extra),
+    );
+  }
+  const outro = { id: 1, produtoId: 2, type: 'troca', quantity: 1 };
+  assert.equal(validarDadosV15(dadosComMov(outro)).ok, false);
+});
+
+test('AJ7: contarMovimentacoes conta os ajustes do produto', () => {
+  const movs = [
+    ajusteGravado(),
+    ajusteGravado({ id: 10 }),
+    ajusteGravado({ id: 11, produtoId: 3 }),
+  ];
+  assert.equal(contarMovimentacoes(movs, { id: 2 }), 2);
 });

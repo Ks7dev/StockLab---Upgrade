@@ -27,6 +27,7 @@
     'nomeArquivoCsv',
     'validarProduto',
     'skusDuplicados',
+    'rotuloTipoMovimentacao',
   ];
   const regras = window.StockLabRegras;
   if (!regras || NECESSARIAS.some((n) => typeof regras[n] !== 'function')) {
@@ -63,6 +64,7 @@
     nomeArquivoCsv,
     validarProduto,
     skusDuplicados,
+    rotuloTipoMovimentacao,
     LIMITE_ESTOQUE_BAIXO,
     PERMISSOES_PADRAO,
     PERMISSOES_CONFIGURAVEIS,
@@ -542,21 +544,38 @@
   // Painel e histórico desenham a mesma movimentação de formas diferentes de
   // propósito (lista × tabela, dia × dia e hora, rótulo de tipo); não unificar
   // sem decidir o novo HTML.
+  // Cartão 22: o ajuste de inventário mostra a diferença com sinal (+3 / −2).
+  // O app ainda não registra ajustes; eles chegam por dados do servidor ou importados.
+  const diferencaComSinal = (d) =>
+    d > 0 ? `+${number(d)}` : d < 0 ? `−${number(-d)}` : '0';
   function linhaMovimentoPainel(m) {
     const prod = produtoDaMovimentacao(m, data.products);
-    const tipo = m.type === 'saida' ? 'Saída' : 'Entrada';
+    const ajuste = m.type === 'ajuste';
+    const tipo = rotuloTipoMovimentacao(m.type);
     const dia = new Date(m.date).toLocaleDateString('pt-BR');
+    const complemento = ajuste ? ` · ${escape(m.note)}` : '';
     const textos = prod.vinculado
-      ? `<div class="item-name">${escape(prod.nome)}</div><div class="item-sub">${tipo} · ${dia}</div>`
-      : `<div class="item-name"><span class="state-badge neutral">${escape(prod.rotulo)}</span></div><div class="item-sub"><span class="removed-detail">${escape(prod.detalhe)}</span> · ${tipo} · ${dia}</div>`;
-    return `<div class="item-row"><div class="movement-meta"><span class="movement-type ${m.type === 'saida' ? 'saida' : ''}">${m.type === 'saida' ? '↗' : '↙'}</span><div>${textos}</div></div><strong>${m.type === 'saida' ? '-' : '+'}${number(m.quantity)}</strong></div>`;
+      ? `<div class="item-name">${escape(prod.nome)}</div><div class="item-sub">${tipo} · ${dia}${complemento}</div>`
+      : `<div class="item-name"><span class="state-badge neutral">${escape(prod.rotulo)}</span></div><div class="item-sub"><span class="removed-detail">${escape(prod.detalhe)}</span> · ${tipo} · ${dia}${complemento}</div>`;
+    const saida = ajuste ? m.diferenca < 0 : m.type === 'saida';
+    const icone = ajuste ? '⇅' : saida ? '↗' : '↙';
+    const valor = ajuste
+      ? diferencaComSinal(m.diferenca)
+      : `${saida ? '-' : '+'}${number(m.quantity)}`;
+    return `<div class="item-row"><div class="movement-meta"><span class="movement-type ${saida ? 'saida' : ''}">${icone}</span><div>${textos}</div></div><strong>${valor}</strong></div>`;
   }
   function linhaMovimentoTabela(m) {
     const prod = produtoDaMovimentacao(m, data.products);
     const celula = prod.vinculado
       ? `<strong>${escape(prod.nome)}</strong>`
       : `<span class="state-badge neutral">${escape(prod.rotulo)}</span><small class="removed-detail">${escape(prod.detalhe)}</small>`;
-    return `<tr><td>${new Date(m.date).toLocaleString('pt-BR')}</td><td>${celula}</td><td><span class="state-badge ${m.type === 'entrada' ? 'good' : 'low'}">${m.type === 'entrada' ? 'Entrada' : 'Saída'}</span></td><td>${number(m.quantity)}</td><td>${escape(m.note || '—')}</td></tr>`;
+    const classe =
+      m.type === 'ajuste' ? 'neutral' : m.type === 'entrada' ? 'good' : 'low';
+    const quantidade =
+      m.type === 'ajuste'
+        ? `${diferencaComSinal(m.diferenca)}<small>Saldo: ${number(m.saldoAnterior)} → ${number(m.quantity)}</small>`
+        : number(m.quantity);
+    return `<tr><td>${new Date(m.date).toLocaleString('pt-BR')}</td><td>${celula}</td><td><span class="state-badge ${classe}">${rotuloTipoMovimentacao(m.type)}</span></td><td>${quantidade}</td><td>${escape(m.note || '—')}</td></tr>`;
   }
   // Dados antigos podem ter SKU repetido: só avisa, sem apagar (issue #23).
   function atualizarAvisoSku() {

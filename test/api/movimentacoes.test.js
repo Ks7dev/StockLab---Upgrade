@@ -280,3 +280,91 @@ test('exportar.csv de movimentações: observação com fórmula recebe apóstro
   const r = await s.get('/api/movimentacoes/exportar.csv?produtoId=2');
   assert.match(r.texto, /;"'=1\+1"/);
 });
+
+test('POST /api/produtos/:id/ajustes: grava ajuste, atualiza o saldo e persiste (201)', async (t) => {
+  const s = await comServidor(t);
+  const r = await s.post('/api/produtos/2/ajustes', {
+    novoSaldo: 10,
+    motivo: '  Contagem do inventário  ',
+  });
+  assert.equal(r.status, 201);
+  assert.match(r.resposta.headers.get('location'), /tipo=ajuste/);
+  const m = r.corpo.movimentacao;
+  assert.equal(m.id, 4);
+  assert.equal(m.type, 'ajuste');
+  assert.equal(m.quantity, 10);
+  assert.equal(m.saldoAnterior, 3);
+  assert.equal(m.diferenca, 7);
+  assert.equal(m.note, 'Contagem do inventário');
+  assert.equal(m.produto, 'Mouse sem fio Pro');
+  assert.equal(r.corpo.produto.stock, 10);
+  assert.equal(r.corpo.produto.movimentacoes, 2);
+  const arquivo = s.dadosDoArquivo();
+  assert.equal(arquivo.products.find((p) => p.id === 2).stock, 10);
+  assert.equal(arquivo.movements.at(-1).type, 'ajuste');
+  const lista = await s.get('/api/movimentacoes?tipo=ajuste');
+  assert.deepEqual(
+    lista.corpo.map((x) => x.id),
+    [4],
+  );
+  // o segundo ajuste parte do saldo gravado (10), com diferença negativa
+  const r2 = await s.post('/api/produtos/2/ajustes', {
+    novoSaldo: 0,
+    motivo: 'Perda',
+  });
+  assert.equal(r2.corpo.movimentacao.saldoAnterior, 10);
+  assert.equal(r2.corpo.movimentacao.diferenca, -10);
+});
+
+test('POST /api/produtos/:id/ajustes: validação por campo (400), produto inexistente (404)', async (t) => {
+  const s = await comServidor(t);
+  const antes = s.textoDoArquivo();
+  const casos = [
+    [{ novoSaldo: -1, motivo: 'Motivo ok' }, 'novoSaldo'],
+    [{ novoSaldo: 1.5, motivo: 'Motivo ok' }, 'novoSaldo'],
+    [{ novoSaldo: '5', motivo: 'Motivo ok' }, 'novoSaldo'],
+    [{ motivo: 'Motivo ok' }, 'novoSaldo'],
+    [{ novoSaldo: 3, motivo: 'Motivo ok' }, 'novoSaldo'],
+    [{ novoSaldo: 5 }, 'motivo'],
+    [{ novoSaldo: 5, motivo: '   ' }, 'motivo'],
+    [{ novoSaldo: 5, motivo: 'ab' }, 'motivo'],
+    [{ novoSaldo: 5, motivo: 'a'.repeat(201) }, 'motivo'],
+  ];
+  for (const [corpo, campo] of casos) {
+    const r = await s.post('/api/produtos/2/ajustes', corpo);
+    assert.equal(r.status, 400, JSON.stringify(corpo));
+    assert.equal(r.corpo.erro.campo, campo, JSON.stringify(corpo));
+  }
+  const igual = await s.post('/api/produtos/2/ajustes', {
+    novoSaldo: 3,
+    motivo: 'Motivo ok',
+  });
+  assert.equal(
+    igual.corpo.erro.mensagem,
+    'O saldo informado é igual ao atual; nada a ajustar.',
+  );
+  const ok = { novoSaldo: 1, motivo: 'Motivo ok' };
+  assert.equal((await s.post('/api/produtos/999/ajustes', ok)).status, 404);
+  assert.equal((await s.post('/api/produtos/abc/ajustes', ok)).status, 400);
+  assert.equal(s.textoDoArquivo(), antes);
+});
+
+test('POST /api/movimentacoes com tipo ajuste é 400 e aponta o endpoint novo', async (t) => {
+  const s = await comServidor(t);
+  const r = await s.post('/api/movimentacoes', {
+    produtoId: 2,
+    tipo: 'ajuste',
+    quantidade: 5,
+  });
+  assert.equal(r.status, 400);
+  assert.match(r.corpo.erro.mensagem, /POST \/api\/produtos\/:id\/ajustes/);
+  assert.equal((await s.get('/api/produtos/2')).corpo.stock, 3);
+});
+
+test('DELETE de produto com ajuste exige confirmação (o ajuste conta como movimentação)', async (t) => {
+  const s = await comServidor(t);
+  await s.post('/api/produtos/2/ajustes', { novoSaldo: 7, motivo: 'Contagem' });
+  const r = await s.delete('/api/produtos/2');
+  assert.equal(r.status, 409);
+  assert.match(r.corpo.erro.mensagem, /2 movimentações/);
+});

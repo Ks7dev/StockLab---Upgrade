@@ -59,14 +59,22 @@ function criarProdutosService({ repositorio }) {
 
   /**
    * Corpo: { nome, sku, categoria, preco }. O estoque NÃO muda por aqui: se o
-   * corpo trouxer `estoque` (ou `stock`), o valor é ignorado e vale o saldo
-   * atual. O saldo só muda por movimentação (o ajuste manual é o cartão 22).
+   * corpo trouxer `estoque` com valor diferente do saldo atual, é 400 (o
+   * ajuste é POST /api/produtos/:id/ajustes, cartão 22). Valor igual ao atual
+   * é aceito, para o front poder enviar o produto inteiro. `stock` é ignorado.
    */
   function atualizarProduto(id, dados) {
     exigirObjeto(dados);
     return repositorio.atualizar((estado) => {
       const produto = estado.products.find((p) => p.id === id);
       if (!produto) throw new ErroDeNegocio(404, NAO_ENCONTRADO, 'id');
+      if (dados.estoque !== undefined && dados.estoque !== produto.stock) {
+        throw new ErroDeNegocio(
+          400,
+          'O estoque não é alterado na edição. Use POST /api/produtos/:id/ajustes.',
+          'estoque',
+        );
+      }
       const r = regras.validarProduto(
         { ...dados, estoque: produto.stock },
         estado.products,

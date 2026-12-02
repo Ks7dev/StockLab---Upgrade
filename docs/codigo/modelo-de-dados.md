@@ -143,10 +143,12 @@ Cada movimentação é criada por `saveMovement` (`app.js`; v1.4: L53) e nunca m
 | `produtoId` | number (inteiro seguro > 0) ou `null` | sim | **o vínculo**; `null` só em movimentação migrada da v1.4 que não pôde ser ligada |
 | `produtoNome` | string | só se `produtoId === null` | nome gravado na v1.4 (preservado para não perder informação) |
 | `semVinculo` | `'nome-inexistente'` ou `'nome-repetido'` | só se `produtoId === null` | por que a migração não ligou |
-| `type` | string (`'entrada'` / `'saida'`) | sim | nome físico mantido; validado ao registrar (`aplicarMovimentacao`, `regras.js` L21) e, na carga, quando presente (`camposDaMovimentacaoValidos`, `regras.js` L171); ver D7 |
+| `type` | string (`'entrada'` / `'saida'`; `'ajuste'` desde o cartão 22) | sim | nome físico mantido; validado ao registrar (`aplicarMovimentacao`, `regras.js` L21) e, na carga, quando presente (`camposDaMovimentacaoValidos`, `regras.js` L171); ver D7 |
 | `quantity` | number (inteiro) | sim | nome físico mantido; inteiro ≥ 1 (validado em `aplicarMovimentacao`, `regras.js` L21); na carga, quando presente, inteiro > 0 (`camposDaMovimentacaoValidos`, `regras.js` L171) |
 | `note` | string (pode ser vazia) | sim | nome físico mantido; `trim()` |
 | `date` | string ISO 8601 | sim | nome físico mantido; não é normalizada pela migração; na carga, quando presente, precisa ser texto (`camposDaMovimentacaoValidos`, `regras.js` L171) |
+
+**Movimentação de ajuste (cartão 22).** `type: 'ajuste'` é gravada pelo servidor (`POST /api/produtos/:id/ajustes`) e aceita na carga do navegador. Campos: `id`, `produtoId`, `type: 'ajuste'`, `quantity` (o **novo saldo**, inteiro seguro ≥ 0; diferente de entrada/saída, aqui o zero é válido), `saldoAnterior` (inteiro ≥ 0), `diferenca` (`quantity - saldoAnterior`, pode ser negativa), `note` (o motivo, obrigatório, 3 a 200 caracteres, sem espaços nas pontas) e `date`. Na carga, `validarDadosV15` exige todos esses campos no ajuste e confere `diferenca === quantity - saldoAnterior`. Dados antigos (só entrada/saída) continuam válidos. Exemplo: `{ "id": 4, "produtoId": 2, "type": "ajuste", "quantity": 10, "saldoAnterior": 3, "diferenca": 7, "note": "Contagem do inventário", "date": "2026-12-02T13:00:00.000Z" }`.
 
 Os nomes `type`, `quantity`, `note` e `date` seguem em inglês (a issue #5 sugere `tipo`, `quantidade`, `observacao`, `data`; desvio registrado no PR para decisão do PO). `saldoApos` não entrou (YAGNI; ver D5). O campo `product` deixou de existir. O nome mostrado vem sempre do produto atual, achado pelo id (`produtoDaMovimentacao`, `regras.js` L361).
 

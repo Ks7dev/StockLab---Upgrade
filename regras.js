@@ -164,11 +164,33 @@
   const ehId = (x) => Number.isSafeInteger(x) && x > 0;
   const temProp = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const SEM_VINCULO = ['nome-inexistente', 'nome-repetido'];
+  // Cartão 22: motivo do ajuste de inventário (tamanho em caracteres, sem as pontas).
+  const MOTIVO_AJUSTE_MINIMO = 3;
+  const MOTIVO_AJUSTE_MAXIMO = 200;
+  const saldoValido = (x) => Number.isSafeInteger(x) && x >= 0;
+  const motivoValido = (t) =>
+    typeof t === 'string' &&
+    t === t.trim() &&
+    Array.from(t).length >= MOTIVO_AJUSTE_MINIMO &&
+    Array.from(t).length <= MOTIVO_AJUSTE_MAXIMO;
+  function ajusteGravadoValido(m) {
+    return (
+      saldoValido(m.quantity) &&
+      saldoValido(m.saldoAnterior) &&
+      Number.isSafeInteger(m.diferenca) &&
+      m.diferenca === m.quantity - m.saldoAnterior &&
+      motivoValido(m.note) &&
+      typeof m.date === 'string'
+    );
+  }
   // Issue #29: tipo, quantidade e data da movimentação, quando presentes, no
   // formato que o app sempre gravou (v1.4 e v1.5). Ausentes continuam aceitos
   // (M5). Quantidade com Number.isInteger: a v1.4 aceitava inteiros acima do
   // seguro. Observação não é validada (o histórico já mostra qualquer valor).
   function camposDaMovimentacaoValidos(m) {
+    // Cartão 22: o ajuste de inventário tem formato próprio e todos os campos
+    // são obrigatórios (quantity = saldo contado, quantity >= 0).
+    if (m.type === 'ajuste') return ajusteGravadoValido(m);
     if (temProp(m, 'type') && m.type !== 'entrada' && m.type !== 'saida')
       return false;
     if (
@@ -293,7 +315,8 @@
    * Exige: raiz objeto; products e movements listas; produto com id inteiro > 0
    * único, name e sku em texto; movimentação com id inteiro > 0 único e
    * produtoId inteiro > 0 ou null (com null: produtoNome em texto e semVinculo
-   * 'nome-inexistente' ou 'nome-repetido'). Tipo ('entrada'/'saida'),
+   * 'nome-inexistente' ou 'nome-repetido'). Tipo ('entrada'/'saida'; 'ajuste' exige
+   * quantity >= 0, saldoAnterior, diferenca, motivo em note e data),
    * quantidade (inteiro > 0) e data (texto) só são exigidos quando presentes;
    * preço, estoque, categoria e observação não são validados (EV11).
    * Contadores: proximoIdProduto = maior entre o gravado (se inteiro >= 1), o maior
@@ -991,6 +1014,88 @@
       .map(([sku, quantidade]) => ({ sku, quantidade }));
   }
 
+  /**
+   * Ajuste de inventário (cartão 22): o saldo contado substitui o saldo atual.
+   * Não altera o produto. `quantity` da movimentação guarda o NOVO saldo; a
+   * diferença (novo - anterior, pode ser negativa) e o saldo anterior também
+   * são gravados.
+   * Ordem de validação: produto, novo saldo, motivo, igualdade com o atual.
+   * @param {{name: string, stock: number}} produto
+   * @param {number} novoSaldo Inteiro seguro >= 0 (string não é aceita).
+   * @param {string} motivo Obrigatório, de 3 a 200 caracteres (sem espaços nas pontas).
+   * @returns {{ok: true, estoque: number, saldoAnterior: number, diferenca: number, motivo: string} | {ok: false, campo: string, erro: string}}
+   */
+  function aplicarAjuste(produto, novoSaldo, motivo) {
+    const produtoValido =
+      produto !== null &&
+      typeof produto === 'object' &&
+      typeof produto.name === 'string' &&
+      Number.isSafeInteger(produto.stock) &&
+      produto.stock >= 0;
+    if (!produtoValido) {
+      return {
+        ok: false,
+        campo: 'produto',
+        erro: 'Selecione um produto válido.',
+      };
+    }
+    if (!saldoValido(novoSaldo)) {
+      return {
+        ok: false,
+        campo: 'quantidade',
+        erro: 'Informe o saldo contado como um número inteiro maior ou igual a zero.',
+      };
+    }
+    if (typeof motivo !== 'string' || motivo.trim() === '') {
+      return {
+        ok: false,
+        campo: 'motivo',
+        erro: 'Informe o motivo do ajuste.',
+      };
+    }
+    const texto = motivo.trim();
+    const tamanho = Array.from(texto).length;
+    if (tamanho < MOTIVO_AJUSTE_MINIMO) {
+      return {
+        ok: false,
+        campo: 'motivo',
+        erro: `O motivo deve ter pelo menos ${MOTIVO_AJUSTE_MINIMO} caracteres.`,
+      };
+    }
+    if (tamanho > MOTIVO_AJUSTE_MAXIMO) {
+      return {
+        ok: false,
+        campo: 'motivo',
+        erro: `O motivo pode ter no máximo ${MOTIVO_AJUSTE_MAXIMO} caracteres.`,
+      };
+    }
+    if (novoSaldo === produto.stock) {
+      return {
+        ok: false,
+        campo: 'quantidade',
+        erro: 'O saldo informado é igual ao atual; nada a ajustar.',
+      };
+    }
+    return {
+      ok: true,
+      estoque: novoSaldo,
+      saldoAnterior: produto.stock,
+      diferenca: novoSaldo - produto.stock,
+      motivo: texto,
+    };
+  }
+
+  /**
+   * Rótulo do tipo de movimentação para as telas.
+   * @param {string} tipo 'entrada' | 'saida' | 'ajuste'
+   * @returns {'Entrada'|'Saída'|'Ajuste'} 'Entrada' para qualquer outro valor (como o histórico sempre fez).
+   */
+  function rotuloTipoMovimentacao(tipo) {
+    if (tipo === 'saida') return 'Saída';
+    if (tipo === 'ajuste') return 'Ajuste';
+    return 'Entrada';
+  }
+
   return Object.freeze({
     aplicarMovimentacao,
     calcularValorEmEstoque,
@@ -1030,5 +1135,9 @@
     formatarDecimalBR,
     nomeArquivoCsv,
     montarCsvMovimentacoes,
+    MOTIVO_AJUSTE_MINIMO,
+    MOTIVO_AJUSTE_MAXIMO,
+    aplicarAjuste,
+    rotuloTipoMovimentacao,
   });
 });

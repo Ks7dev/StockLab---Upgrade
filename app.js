@@ -20,6 +20,9 @@
     'validarPermissoes',
     'situacaoDoEstoque',
     'produtosEmAlerta',
+    'produtosEmAlertaComMinimo',
+    'calcularEstoqueMinimo',
+    'obterSituacao',
     'totaisDoPainel',
     'ultimasMovimentacoes',
     'filtrarProdutos',
@@ -55,8 +58,9 @@
     validarNovoUsuario,
     validarAlteracaoUsuario,
     validarPermissoes,
-    situacaoDoEstoque,
-    produtosEmAlerta,
+    produtosEmAlertaComMinimo,
+    calcularEstoqueMinimo,
+    obterSituacao,
     totaisDoPainel,
     ultimasMovimentacoes,
     filtrarProdutos,
@@ -596,7 +600,11 @@
     $('metric-value').textContent = money(
       calcularValorEmEstoque(data.products),
     );
-    const low = produtosEmAlerta(data.products);
+    const low = produtosEmAlertaComMinimo(
+      data.products,
+      data.movements,
+      new Date(),
+    );
     $('metric-alerts').textContent = number(low.length);
     $('low-stock-list').innerHTML = listaOuVazio(
       low,
@@ -633,14 +641,32 @@
       categoria: $('category-filter').value,
     });
   }
+  const ORIGEM_ESTOQUE_MINIMO = {
+    calculado: 'calculado',
+    manual: 'manual',
+    padrao: 'padrão',
+  };
+  // Mínimo ao lado da situação, em texto secundário; o title explica a origem.
+  function textoEstoqueMinimo(m) {
+    const origem = ORIGEM_ESTOQUE_MINIMO[m.origem];
+    const explicacao =
+      m.origem === 'calculado'
+        ? `Calculado pelo consumo médio de ${number(m.dias)} dias (${m.consumoMedioDiario.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} un./dia), prazo de reposição de ${number(m.prazoReposicaoDias)} dias e estoque de segurança de ${number(m.estoqueSeguranca)} un.`
+        : m.origem === 'manual'
+          ? 'Estoque mínimo informado manualmente para este produto.'
+          : 'Estoque mínimo padrão: o produto ainda não tem saídas nem histórico suficientes para o cálculo.';
+    return `<small class="min-stock" title="${escape(explicacao)}">mín. ${number(m.estoqueMinimo)} (${origem})</small>`;
+  }
   function renderProducts() {
+    const hoje = new Date();
     let products = filtered();
     $('table-summary').textContent =
       `Exibindo ${products.length} de ${data.products.length} produto(s)`;
     $('product-table').innerHTML = listaOuVazio(
       products,
       (p) => {
-        const { rotulo: s, classe: c } = situacaoDoEstoque(p.stock);
+        const minimo = calcularEstoqueMinimo(p, data.movements, { hoje });
+        const { rotulo: s, classe: c } = obterSituacao(p, minimo);
         const botoes =
           (pode('produto_editar')
             ? `<button type="button" data-edit="${p.id}">Editar</button>`
@@ -651,7 +677,7 @@
         const acoes = botoes
           ? `<div class="table-actions">${botoes}</div>`
           : '<span class="muted-cell" aria-label="Sem ações disponíveis">—</span>';
-        return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="state-badge ${c}">${s}</span></td><td>${acoes}</td></tr>`;
+        return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="state-badge ${c}">${s}</span>${textoEstoqueMinimo(minimo)}</td><td>${acoes}</td></tr>`;
       },
       '<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>',
     );
@@ -940,7 +966,10 @@
   }
   function exportCsv() {
     if (!exigir('exportar')) return;
-    const csv = montarCsvProdutos(filtered());
+    const csv = montarCsvProdutos(filtered(), {
+      movimentacoes: data.movements,
+      hoje: new Date(),
+    });
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

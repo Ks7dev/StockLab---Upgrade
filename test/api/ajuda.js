@@ -10,13 +10,18 @@ const {
 /**
  * Sobe o app em uma porta livre, com uma pasta de dados temporária nova.
  * Use `await servidor.fechar()` no fim (ou t.after).
+ * `agora` fixa o "hoje" do estoque mínimo (cartão 11); o padrão é 2026-11-20,
+ * dois dias depois das movimentações de exemplo (histórico < 7 dias: mínimo padrão),
+ * para o resultado não depender do dia em que o teste roda.
  */
-async function iniciarServidor() {
+async function iniciarServidor({
+  agora = () => new Date('2026-11-20T12:00:00'),
+} = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stocklab-api-'));
   const repositorio = criarRepositorio({ dir });
   repositorio.carregar();
   const servidor = await new Promise((resolve) => {
-    const s = criarApp({ repositorio }).listen(0, '127.0.0.1', () =>
+    const s = criarApp({ repositorio, agora }).listen(0, '127.0.0.1', () =>
       resolve(s),
     );
   });

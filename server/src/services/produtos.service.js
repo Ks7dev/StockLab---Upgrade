@@ -5,12 +5,18 @@ const { ErroDeNegocio } = require('../utils/erros.js');
 const { exigirObjeto } = require('../utils/validacao.js');
 
 const NAO_ENCONTRADO = 'Produto não encontrado.';
+const CAMPOS_ESTOQUE_MINIMO = [
+  'prazoReposicaoDias',
+  'estoqueSeguranca',
+  'estoqueMinimoManual',
+];
 
 /** Produto como a API devolve: dados gravados + situação e nº de movimentações. */
-function apresentar(produto, movimentos) {
+function apresentar(produto, movimentos, hoje) {
+  const minimo = regras.calcularEstoqueMinimo(produto, movimentos, { hoje });
   return {
     ...produto,
-    situacao: regras.situacaoDoEstoque(produto.stock),
+    situacao: regras.obterSituacao(produto, minimo),
     movimentacoes: regras.contarMovimentacoes(movimentos, produto),
   };
 }
@@ -29,22 +35,26 @@ function erroDeValidacao(erros) {
   return new ErroDeNegocio(status, primeiro.mensagem, primeiro.campo, erros);
 }
 
-function criarProdutosService({ repositorio }) {
+function criarProdutosService({ repositorio, agora = () => new Date() }) {
   function listarProdutos({ busca, categoria } = {}) {
+    const hoje = agora();
     const { products, movements } = repositorio.obterEstado();
     return regras
       .filtrarProdutos(products, { busca, categoria })
-      .map((p) => apresentar(p, movements));
+      .map((p) => apresentar(p, movements, hoje));
   }
 
   function obterProduto(id) {
     const { products, movements } = repositorio.obterEstado();
     const produto = products.find((p) => p.id === id);
     if (!produto) throw new ErroDeNegocio(404, NAO_ENCONTRADO, 'id');
-    return apresentar(produto, movements);
+    return apresentar(produto, movements, agora());
   }
 
-  /** Corpo: { nome, sku, categoria, preco, estoque } (estoque inicial). */
+  /**
+   * Corpo: { nome, sku, categoria, preco, estoque } (estoque inicial) e, opcionais,
+   * { prazoReposicaoDias, estoqueSeguranca, estoqueMinimoManual } (cartão 11).
+   */
   function criarProduto(dados) {
     exigirObjeto(dados);
     return repositorio.atualizar((estado) => {
@@ -53,15 +63,47 @@ function criarProdutosService({ repositorio }) {
       const produto = { id: estado.proximoIdProduto, ...r.produto };
       estado.proximoIdProduto += 1;
       estado.products.push(produto);
-      return apresentar(produto, estado.movements);
+      return apresentar(produto, estado.movements, agora());
     });
   }
 
   /**
-   * Corpo: { nome, sku, categoria, preco }. O estoque NÃO muda por aqui: se o
-   * corpo trouxer `estoque` com valor diferente do saldo atual, é 400 (o
-   * ajuste é POST /api/produtos/:id/ajustes, cartão 22). Valor igual ao atual
-   * é aceito, para o front poder enviar o produto inteiro. `stock` é ignorado.
+   * CSV da lista filtrada (cartão 24). A coluna Situação usa o estoque mínimo
+   * (cartão 11), igual à lista da API e à tela. Sem BOM: quem entrega acrescenta.
+   */
+  function exportarCsv({ busca, categoria } = {}) {
+    const { products, movements } = repositorio.obterEstado();
+    const filtrados = regras.filtrarProdutos(products, { busca, categoria });
+    return regras.montarCsvProdutos(filtrados, {
+      movimentacoes: movements,
+      hoje: agora(),
+    });
+  }
+
+  /**
+   * Estoque mínimo do produto (cartão 11): o resultado de calcularEstoqueMinimo
+   * mais a `situacao` do saldo atual frente a esse mínimo.
+   */
+  function obterEstoqueMinimo(id) {
+    const { products, movements } = repositorio.obterEstado();
+    const produto = products.find((p) => p.id === id);
+    if (!produto) throw new ErroDeNegocio(404, NAO_ENCONTRADO, 'id');
+    const minimo = regras.calcularEstoqueMinimo(produto, movements, {
+      hoje: agora(),
+    });
+    return {
+      produtoId: id,
+      ...minimo,
+      situacao: regras.obterSituacao(produto, minimo),
+    };
+  }
+
+  /**
+   * Corpo: { nome, sku, categoria, preco } e, opcionais, os 3 campos do estoque
+   * mínimo (ausente mantém o valor atual; null apaga). O estoque NÃO muda por
+   * aqui: se o corpo trouxer `estoque` com valor diferente do saldo atual, é
+   * 400 (o ajuste é POST /api/produtos/:id/ajustes, cartão 22). Valor igual ao
+   * atual é aceito, para o front poder enviar o produto inteiro. `stock` é ignorado.
    */
   function atualizarProduto(id, dados) {
     exigirObjeto(dados);
@@ -85,7 +127,12 @@ function criarProdutosService({ repositorio }) {
       produto.sku = r.produto.sku;
       produto.category = r.produto.category;
       produto.price = r.produto.price;
-      return apresentar(produto, estado.movements);
+      for (const campo of CAMPOS_ESTOQUE_MINIMO) {
+        if (dados[campo] === undefined) continue;
+        if (campo in r.produto) produto[campo] = r.produto[campo];
+        else delete produto[campo];
+      }
+      return apresentar(produto, estado.movements, agora());
     });
   }
 
@@ -114,7 +161,9 @@ function criarProdutosService({ repositorio }) {
 
   return {
     listarProdutos,
+    exportarCsv,
     obterProduto,
+    obterEstoqueMinimo,
     criarProduto,
     atualizarProduto,
     excluirProduto,

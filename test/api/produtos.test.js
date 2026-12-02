@@ -298,3 +298,150 @@ test('exportar.csv de produtos: nome com fórmula recebe apóstrofo', async (t) 
   assert.match(r.texto, /;"'=SOMA\(1;1\)";/);
   assert.ok(!r.texto.includes(';"=SOMA'));
 });
+
+// ---- Cartão 11: estoque mínimo ----
+
+const HOJE_FIXO = () => new Date('2026-12-01T12:00:00Z');
+
+test('GET /api/produtos/:id/estoque-minimo: padrão para produto sem histórico', async (t) => {
+  const s = await iniciarServidor({ agora: HOJE_FIXO });
+  t.after(() => s.fechar());
+  const r = await s.get('/api/produtos/3/estoque-minimo');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.corpo, {
+    produtoId: 3,
+    estoqueMinimo: 5,
+    origem: 'padrao',
+    consumoMedioDiario: 0,
+    dias: 30,
+    prazoReposicaoDias: 7,
+    estoqueSeguranca: 0,
+    situacao: { rotulo: 'Disponível', classe: 'good' },
+  });
+});
+
+test('GET /api/produtos/:id/estoque-minimo: calculado pelas saídas e usado na situação', async (t) => {
+  const s = await iniciarServidor({ agora: HOJE_FIXO });
+  t.after(() => s.fechar());
+  // Mouse (id 2): 1ª movimentação em 2026-11-18 (13 dias); 2 un. de saída no exemplo.
+  let r = await s.get('/api/produtos/2/estoque-minimo');
+  assert.equal(r.status, 200);
+  assert.equal(r.corpo.origem, 'calculado');
+  assert.equal(r.corpo.dias, 30);
+  assert.equal(r.corpo.consumoMedioDiario, 2 / 30);
+  assert.equal(r.corpo.estoqueSeguranca, 1);
+  assert.equal(r.corpo.estoqueMinimo, 2); // ceil(2/30 x 7 + 1)
+  // saldo 3 > mínimo 2: Disponível (pela regra antiga seria "Estoque baixo")
+  assert.deepEqual(r.corpo.situacao, { rotulo: 'Disponível', classe: 'good' });
+  r = await s.get('/api/produtos/2');
+  assert.equal(r.corpo.situacao.classe, 'good');
+  // Monitor (id 5): saldo 2 <= mínimo 2
+  r = await s.get('/api/produtos/5');
+  assert.equal(r.corpo.situacao.classe, 'low');
+  r = await s.get('/api/resumo');
+  assert.deepEqual(
+    r.corpo.produtosEmAlerta.map((p) => p.id),
+    [8, 5, 4],
+  );
+});
+
+test('GET /api/produtos/:id/estoque-minimo: 400 e 404', async (t) => {
+  const s = await iniciarServidor({ agora: HOJE_FIXO });
+  t.after(() => s.fechar());
+  let r = await s.get('/api/produtos/abc/estoque-minimo');
+  assert.equal(r.status, 400);
+  assert.equal(r.corpo.erro.campo, 'id');
+  r = await s.get('/api/produtos/0/estoque-minimo');
+  assert.equal(r.status, 400);
+  r = await s.get('/api/produtos/999/estoque-minimo');
+  assert.equal(r.status, 404);
+});
+
+test('POST/PUT /api/produtos aceitam os campos do estoque mínimo e validam', async (t) => {
+  const s = await iniciarServidor({ agora: HOJE_FIXO });
+  t.after(() => s.fechar());
+  let r = await s.post(
+    '/api/produtos',
+    produtoValido({
+      prazoReposicaoDias: 14,
+      estoqueSeguranca: 4,
+      estoqueMinimoManual: 12,
+    }),
+  );
+  assert.equal(r.status, 201);
+  assert.equal(r.corpo.prazoReposicaoDias, 14);
+  assert.equal(r.corpo.estoqueMinimoManual, 12);
+  // estoque 10 <= mínimo manual 12
+  assert.equal(r.corpo.situacao.classe, 'low');
+  const id = r.corpo.id;
+  r = await s.get(`/api/produtos/${id}/estoque-minimo`);
+  assert.equal(r.corpo.origem, 'manual');
+  assert.equal(r.corpo.estoqueMinimo, 12);
+  assert.equal(r.corpo.prazoReposicaoDias, 14);
+  assert.equal(r.corpo.estoqueSeguranca, 4);
+
+  // PUT sem os campos mantém; com null apaga; com valor troca
+  const base = {
+    nome: 'Cabo HDMI 2m',
+    sku: 'ACE-300',
+    categoria: 'Acessórios',
+    preco: 39.9,
+  };
+  r = await s.put(`/api/produtos/${id}`, base);
+  assert.equal(r.status, 200);
+  assert.equal(r.corpo.estoqueMinimoManual, 12);
+  r = await s.put(`/api/produtos/${id}`, { ...base, estoqueMinimoManual: 3 });
+  assert.equal(r.corpo.estoqueMinimoManual, 3);
+  assert.equal(r.corpo.situacao.classe, 'good');
+  r = await s.put(`/api/produtos/${id}`, {
+    ...base,
+    estoqueMinimoManual: null,
+  });
+  assert.equal('estoqueMinimoManual' in r.corpo, false);
+  assert.equal(r.corpo.prazoReposicaoDias, 14);
+
+  for (const [campo, valor] of [
+    ['prazoReposicaoDias', 0],
+    ['prazoReposicaoDias', 400],
+    ['estoqueSeguranca', -1],
+    ['estoqueMinimoManual', 1.5],
+  ]) {
+    r = await s.post(
+      '/api/produtos',
+      produtoValido({ sku: 'NOVO-1', [campo]: valor }),
+    );
+    assert.equal(r.status, 400, `${campo}=${valor}`);
+    assert.equal(r.corpo.erro.campo, campo);
+    r = await s.put(`/api/produtos/${id}`, { ...base, [campo]: valor });
+    assert.equal(r.status, 400, `PUT ${campo}=${valor}`);
+  }
+});
+
+test('integração 11 + 24 + 22: Situação do CSV e do ajuste seguem o estoque mínimo da lista', async (t) => {
+  const s = await comServidor(t);
+  // Mínimo manual alto deixa o produto 2 em alerta pela regra do cartão 11.
+  const ed = await s.put('/api/produtos/2', {
+    ...(await s.get('/api/produtos/2')).corpo,
+    nome: 'Mouse sem fio Pro',
+    sku: 'ACE-202',
+    categoria: 'Acessórios',
+    preco: (await s.get('/api/produtos/2')).corpo.price,
+    estoqueMinimoManual: 50,
+  });
+  assert.equal(ed.status, 200);
+  const lista = (await s.get('/api/produtos')).corpo;
+  const csv = (await s.get('/api/produtos/exportar.csv')).texto;
+  for (const p of lista) {
+    const linha = csv.split('\r\n').find((l) => l.startsWith(`"${p.sku}";`));
+    assert.ok(linha, p.sku);
+    assert.equal(linha.split(';').at(-1), `"${p.situacao.rotulo}"`, p.sku);
+  }
+  const ajuste = await s.post('/api/produtos/2/ajustes', {
+    novoSaldo: 40,
+    motivo: 'Contagem do inventário',
+  });
+  assert.equal(ajuste.status, 201);
+  const depois = (await s.get('/api/produtos/2')).corpo;
+  assert.deepStrictEqual(ajuste.corpo.produto.situacao, depois.situacao);
+  assert.equal(depois.situacao.rotulo, 'Estoque baixo'); // 40 <= 50
+});

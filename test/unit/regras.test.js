@@ -272,6 +272,19 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'aplicarAjuste',
     'rotuloTipoMovimentacao',
   ];
+  const estoqueMinimo = [
+    'calcularConsumoMedioDiario',
+    'calcularEstoqueMinimo',
+    'obterSituacao',
+    'produtosEmAlertaComMinimo',
+  ];
+  const constantesEstoqueMinimo = [
+    'ESTOQUE_MINIMO_PADRAO',
+    'JANELA_CONSUMO_DIAS',
+    'PRAZO_REPOSICAO_PADRAO',
+    'DIAS_SEGURANCA_PADRAO',
+    'HISTORICO_MINIMO_DIAS',
+  ];
   const nomes = [
     ...antigas,
     'PERFIS',
@@ -287,6 +300,8 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     ...produto,
     ...csv,
     ...ajuste,
+    ...constantesEstoqueMinimo,
+    ...estoqueMinimo,
   ];
   for (const nome of [
     ...antigas,
@@ -296,6 +311,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     ...csv,
     'aplicarAjuste',
     'rotuloTipoMovimentacao',
+    ...estoqueMinimo,
   ]) {
     assert.equal(typeof regras[nome], 'function', nome);
   }
@@ -307,7 +323,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
   ]) {
     assert.ok(Array.isArray(regras[nome]), nome);
   }
-  assert.equal(nomes.length, 42);
+  assert.equal(nomes.length, 51);
   assert.deepStrictEqual(Object.keys(regras), nomes);
   assert.equal(regras.LIMITE_ESTOQUE_BAIXO, 5);
   assert.ok(Object.isFrozen(regras));
@@ -2997,4 +3013,319 @@ test('AJ7: contarMovimentacoes conta os ajustes do produto', () => {
     ajusteGravado({ id: 11, produtoId: 3 }),
   ];
   assert.equal(contarMovimentacoes(movs, { id: 2 }), 2);
+});
+
+// ---- Cartão 11: estoque mínimo por consumo médio e prazo de reposição ----
+
+const HOJE = new Date('2026-12-01T12:00:00Z');
+const diasAtras = (n) => new Date(HOJE.getTime() - n * 86400000).toISOString();
+const mov = (produtoId, quantity, dias, type = 'saida') => ({
+  id: 1,
+  produtoId,
+  type,
+  quantity,
+  note: '',
+  date: diasAtras(dias),
+});
+const consumo = (id, movs, dias, hoje = HOJE) =>
+  regras.calcularConsumoMedioDiario(id, movs, dias, hoje);
+
+test('EM1: constantes do estoque mínimo', () => {
+  assert.equal(regras.ESTOQUE_MINIMO_PADRAO, 5);
+  assert.equal(regras.JANELA_CONSUMO_DIAS, 30);
+  assert.equal(regras.PRAZO_REPOSICAO_PADRAO, 7);
+  assert.equal(regras.DIAS_SEGURANCA_PADRAO, 3);
+  assert.equal(regras.HISTORICO_MINIMO_DIAS, 7);
+});
+
+test('EM2: exemplo do cartão (60 saídas em 30 dias, prazo 7, segurança 6 -> 20)', () => {
+  const movs = [mov(1, 30, 20), mov(1, 30, 10)];
+  assert.equal(consumo(1, movs), 2);
+  const r = regras.calcularEstoqueMinimo(
+    { id: 1, prazoReposicaoDias: 7, estoqueSeguranca: 6 },
+    movs,
+    { hoje: HOJE },
+  );
+  assert.deepStrictEqual(r, {
+    estoqueMinimo: 20,
+    origem: 'calculado',
+    consumoMedioDiario: 2,
+    dias: 30,
+    prazoReposicaoDias: 7,
+    estoqueSeguranca: 6,
+  });
+});
+
+test('EM3: padrões de prazo (7) e segurança (ceil(consumo x 3)), sem erro de ponto flutuante', () => {
+  // 10 saídas em 30 dias: 1/3 por dia -> segurança ceil(1) = 1; ceil(7/3 + 1) = 4
+  const r = regras.calcularEstoqueMinimo({ id: 1 }, [mov(1, 10, 15)], {
+    hoje: HOJE,
+  });
+  assert.equal(r.origem, 'calculado');
+  assert.equal(r.prazoReposicaoDias, 7);
+  assert.equal(r.estoqueSeguranca, 1);
+  assert.equal(r.estoqueMinimo, 4);
+  // 3/30 x 10 = 1,0000000000000002 em ponto flutuante: continua 1
+  const r2 = regras.calcularEstoqueMinimo(
+    { id: 1, prazoReposicaoDias: 10, estoqueSeguranca: 0 },
+    [mov(1, 3, 15)],
+    { hoje: HOJE },
+  );
+  assert.equal(r2.estoqueMinimo, 1);
+});
+
+test('EM4: janela de consumo, saída com exatamente 30 dias conta e com 31 não', () => {
+  assert.equal(consumo(1, [mov(1, 30, 30)]), 1);
+  assert.equal(consumo(1, [mov(1, 30, 31)]), 0);
+  assert.equal(consumo(1, [mov(1, 30, 0)]), 1);
+  assert.equal(consumo(1, [mov(1, 30, -1)]), 0); // no futuro não conta
+  assert.equal(consumo(1, [mov(1, 10, 5)], 10), 1);
+  assert.equal(consumo(1, [mov(1, 10, 11)], 10), 0);
+  assert.equal(consumo(1, [mov(1, 30, 5)], 0), 1); // dias inválido usa 30
+  assert.equal(consumo(1, [mov(1, 30, 5)], 'x'), 1);
+});
+
+test('EM5: só saídas do produto contam (entradas, outros tipos e outros produtos não)', () => {
+  const movs = [
+    mov(1, 30, 5),
+    mov(1, 99, 5, 'entrada'),
+    mov(1, 99, 5, 'ajuste'),
+    mov(2, 99, 5),
+  ];
+  assert.equal(consumo(1, movs), 1);
+  assert.equal(consumo(3, movs), 0);
+});
+
+test('EM6: histórico < 7 dias usa o mínimo manual ou o padrão', () => {
+  const movs = [mov(1, 60, 6)];
+  const sem = regras.calcularEstoqueMinimo({ id: 1 }, movs, { hoje: HOJE });
+  assert.equal(sem.origem, 'padrao');
+  assert.equal(sem.estoqueMinimo, 5);
+  const manual = regras.calcularEstoqueMinimo(
+    { id: 1, estoqueMinimoManual: 9 },
+    movs,
+    { hoje: HOJE },
+  );
+  assert.equal(manual.origem, 'manual');
+  assert.equal(manual.estoqueMinimo, 9);
+  // com 7 dias exatos já calcula
+  const sete = regras.calcularEstoqueMinimo({ id: 1 }, [mov(1, 60, 7)], {
+    hoje: HOJE,
+  });
+  assert.equal(sete.origem, 'calculado');
+  // a 1ª movimentação pode ser uma entrada antiga
+  const comEntrada = regras.calcularEstoqueMinimo(
+    { id: 1 },
+    [mov(1, 5, 20, 'entrada'), mov(1, 60, 3)],
+    { hoje: HOJE },
+  );
+  assert.equal(comEntrada.origem, 'calculado');
+});
+
+test('EM7: sem saídas na janela usa manual ou padrão; manual 0 vale', () => {
+  const antigas = [mov(1, 50, 40)];
+  assert.equal(
+    regras.calcularEstoqueMinimo({ id: 1 }, antigas, { hoje: HOJE }).origem,
+    'padrao',
+  );
+  const zero = regras.calcularEstoqueMinimo(
+    { id: 1, estoqueMinimoManual: 0 },
+    [],
+    { hoje: HOJE },
+  );
+  assert.equal(zero.origem, 'manual');
+  assert.equal(zero.estoqueMinimo, 0);
+});
+
+test('EM8: entradas inválidas não lançam e caem no padrão', () => {
+  const r = regras.calcularEstoqueMinimo(null, null, {});
+  assert.equal(r.origem, 'padrao');
+  assert.equal(r.estoqueMinimo, 5);
+  const movs = [mov(1, 60, 20)];
+  assert.equal(
+    regras.calcularEstoqueMinimo({ id: 1 }, movs, {}).origem,
+    'padrao',
+  );
+  assert.equal(
+    regras.calcularEstoqueMinimo({ id: 1 }, movs, { hoje: 'ontem' }).origem,
+    'padrao',
+  );
+  const sujas = [
+    null,
+    3,
+    { produtoId: 1, type: 'saida', quantity: -5, date: diasAtras(9) },
+    { produtoId: 1, type: 'saida', quantity: 5, date: 'x' },
+  ];
+  assert.equal(consumo(1, sujas), 0);
+  assert.equal(consumo(1, 'x'), 0);
+  // prazo e segurança inválidos no produto voltam ao padrão
+  const inv = regras.calcularEstoqueMinimo(
+    { id: 1, prazoReposicaoDias: 0, estoqueSeguranca: -1 },
+    [mov(1, 30, 20)],
+    { hoje: HOJE },
+  );
+  assert.equal(inv.prazoReposicaoDias, 7);
+  assert.equal(inv.estoqueSeguranca, 3);
+  // hoje aceita Date, número e ISO
+  for (const h of [HOJE, HOJE.getTime(), HOJE.toISOString()]) {
+    assert.equal(consumo(1, [mov(1, 30, 3)], 30, h), 1);
+  }
+});
+
+test('EM9: obterSituacao, estoque 0 e a regra <= (calculado/manual) contra < (padrão)', () => {
+  const calc = { estoqueMinimo: 20, origem: 'calculado' };
+  const man = { estoqueMinimo: 8, origem: 'manual' };
+  const pad = { estoqueMinimo: 5, origem: 'padrao' };
+  const s = (stock, m) => regras.obterSituacao({ stock }, m);
+  assert.deepStrictEqual(s(0, calc), { rotulo: 'Sem estoque', classe: 'zero' });
+  assert.deepStrictEqual(s(0, pad), { rotulo: 'Sem estoque', classe: 'zero' });
+  assert.equal(s(20, calc).classe, 'low');
+  assert.equal(s(21, calc).classe, 'good');
+  assert.equal(s(21, calc).rotulo, 'Disponível');
+  assert.equal(s(8, man).classe, 'low');
+  assert.equal(s(9, man).classe, 'good');
+  assert.equal(s(4, pad).classe, 'low');
+  assert.equal(s(5, pad).classe, 'good'); // v1.5: 5 continua Disponível
+  assert.equal(s(0, { estoqueMinimo: 0, origem: 'manual' }).classe, 'zero');
+  assert.equal(s(1, { estoqueMinimo: 0, origem: 'manual' }).classe, 'good');
+  // sem resultado: igual a situacaoDoEstoque
+  for (const stock of [0, 4, 5, 6]) {
+    assert.deepStrictEqual(s(stock), situacaoDoEstoque(stock));
+  }
+  assert.notStrictEqual(s(0, calc), s(0, calc));
+});
+
+test('EM10: produtosEmAlertaComMinimo ordena por saldo e respeita o mínimo calculado', () => {
+  const produtos = [
+    { id: 1, stock: 15 }, // mínimo calculado 20: alerta
+    { id: 2, stock: 5 }, // mínimo padrão: 5 não é baixo
+    { id: 3, stock: 0 },
+    { id: 4, stock: 4 },
+  ];
+  const movs = [mov(1, 60, 10)];
+  const r = regras.produtosEmAlertaComMinimo(produtos, movs, HOJE);
+  assert.deepStrictEqual(
+    r.map((p) => p.id),
+    [3, 4, 1],
+  );
+  assert.deepStrictEqual(
+    regras.produtosEmAlertaComMinimo(null, movs, HOJE),
+    [],
+  );
+  assert.equal(produtos.length, 4);
+});
+
+test('EM11: validarProduto aceita e valida os campos opcionais do estoque mínimo', () => {
+  const base = {
+    nome: 'Mouse',
+    sku: 'ACE-1',
+    categoria: 'Acessórios',
+    preco: 10,
+    estoque: 3,
+  };
+  const sem = regras.validarProduto(base, [], null);
+  assert.equal(sem.ok, true);
+  assert.deepStrictEqual(Object.keys(sem.produto), [
+    'name',
+    'sku',
+    'category',
+    'price',
+    'stock',
+  ]);
+  const com = regras.validarProduto(
+    {
+      ...base,
+      prazoReposicaoDias: 14,
+      estoqueSeguranca: '0',
+      estoqueMinimoManual: 12,
+    },
+    [],
+    null,
+  );
+  assert.equal(com.ok, true);
+  assert.equal(com.produto.prazoReposicaoDias, 14);
+  assert.equal(com.produto.estoqueSeguranca, 0);
+  assert.equal(com.produto.estoqueMinimoManual, 12);
+  const nulos = regras.validarProduto(
+    { ...base, prazoReposicaoDias: null, estoqueSeguranca: '' },
+    [],
+    null,
+  );
+  assert.equal(nulos.ok, true);
+  assert.equal('prazoReposicaoDias' in nulos.produto, false);
+  const invalidos = [
+    ['prazoReposicaoDias', 0],
+    ['prazoReposicaoDias', 366],
+    ['prazoReposicaoDias', 1.5],
+    ['prazoReposicaoDias', 'abc'],
+    ['estoqueSeguranca', -1],
+    ['estoqueSeguranca', true],
+    ['estoqueMinimoManual', -3],
+    ['estoqueMinimoManual', NaN],
+  ];
+  for (const [campo, valor] of invalidos) {
+    const r = regras.validarProduto({ ...base, [campo]: valor }, [], null);
+    assert.equal(r.ok, false, `${campo}=${valor}`);
+    assert.deepStrictEqual(
+      r.erros.map((e) => e.campo),
+      [campo],
+    );
+  }
+});
+
+test('EM12: validarDadosV15 aceita os campos opcionais e recusa valores inválidos', () => {
+  const dados = (extra) => ({
+    products: [{ id: 1, name: 'A', sku: 'A-1', stock: 1, ...extra }],
+    movements: [],
+  });
+  assert.equal(validarDadosV15(dados({})).ok, true);
+  const ok = validarDadosV15(
+    dados({
+      prazoReposicaoDias: 10,
+      estoqueSeguranca: 2,
+      estoqueMinimoManual: 0,
+    }),
+  );
+  assert.equal(ok.ok, true);
+  assert.equal(ok.dados.products[0].prazoReposicaoDias, 10);
+  for (const extra of [
+    { prazoReposicaoDias: 0 },
+    { estoqueSeguranca: -2 },
+    { estoqueMinimoManual: 'muito' },
+  ]) {
+    assert.deepStrictEqual(validarDadosV15(dados(extra)), {
+      ok: false,
+      erro: 'Lista de produtos inválida.',
+    });
+  }
+});
+
+// ---- Integração dos cartões 11 e 24: a Situação do CSV usa o estoque mínimo ----
+
+test('INT1: montarCsvProdutos com movimentações e data usa o estoque mínimo (cartão 11)', () => {
+  const p = {
+    id: 1,
+    name: 'Cabo',
+    sku: 'ACE-1',
+    category: 'Acessórios',
+    price: 10,
+    stock: 6,
+    estoqueMinimoManual: 10,
+  };
+  const situacao = (csv) => csv.split('\r\n')[1].split(';').at(-1);
+  // Sem opções: regra antiga (6 não é menor que 5) -> Disponível.
+  assert.equal(situacao(montarCsvProdutos([p])), '"Disponível"');
+  // Com opções: mínimo manual 10, 6 <= 10 -> Estoque baixo, igual à tela.
+  const hoje = new Date('2026-12-01T12:00:00Z');
+  assert.equal(
+    situacao(montarCsvProdutos([p], { movimentacoes: [], hoje })),
+    '"Estoque baixo"',
+  );
+  // Data inválida cai na regra antiga, sem erro.
+  assert.equal(
+    situacao(
+      montarCsvProdutos([p], { movimentacoes: [], hoje: new Date('x') }),
+    ),
+    '"Disponível"',
+  );
 });

@@ -211,6 +211,7 @@
       const p = produtos[i];
       if (!ehObjeto(p) || !ehId(p.id) || ids.has(p.id)) return false;
       if (typeof p.name !== 'string' || typeof p.sku !== 'string') return false;
+      if (validarCamposEstoqueMinimo(p).erros.length) return false;
       ids.add(p.id);
     }
     return true;
@@ -432,6 +433,237 @@
       .sort((a, b) => a.stock - b.stock);
   }
 
+  // ---- Cartão 11: estoque mínimo por consumo médio e prazo de reposição ----
+
+  /** Mínimo usado quando o produto não tem histórico suficiente nem mínimo manual. */
+  const ESTOQUE_MINIMO_PADRAO = 5;
+  /** Janela, em dias, das saídas somadas para o consumo médio. */
+  const JANELA_CONSUMO_DIAS = 30;
+  /** Prazo de reposição, em dias, quando o produto não define o seu. */
+  const PRAZO_REPOSICAO_PADRAO = 7;
+  /** Dias de consumo cobertos pela segurança quando o produto não define a sua. */
+  const DIAS_SEGURANCA_PADRAO = 3;
+  /** Histórico mínimo (dias desde a 1ª movimentação do produto) para confiar no cálculo. */
+  const HISTORICO_MINIMO_DIAS = 7;
+  const MS_POR_DIA = 24 * 60 * 60 * 1000;
+  const PRAZO_REPOSICAO_MAXIMO = 365;
+  // Tolerância contra erro de ponto flutuante antes do ceil (ex.: 0.1 * 3).
+  const EPSILON_CEIL = 1e-9;
+
+  const CAMPOS_ESTOQUE_MINIMO = [
+    {
+      campo: 'prazoReposicaoDias',
+      minimo: 1,
+      maximo: PRAZO_REPOSICAO_MAXIMO,
+      mensagem: `Informe o prazo de reposição em dias, um inteiro de 1 a ${PRAZO_REPOSICAO_MAXIMO}.`,
+    },
+    {
+      campo: 'estoqueSeguranca',
+      minimo: 0,
+      maximo: Number.MAX_SAFE_INTEGER,
+      mensagem:
+        'Informe o estoque de segurança como um inteiro maior ou igual a zero.',
+    },
+    {
+      campo: 'estoqueMinimoManual',
+      minimo: 0,
+      maximo: Number.MAX_SAFE_INTEGER,
+      mensagem:
+        'Informe o estoque mínimo manual como um inteiro maior ou igual a zero.',
+    },
+  ];
+
+  // Ausente = undefined, null ou texto vazio (campo em branco no formulário).
+  const campoAusente = (v) =>
+    v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+
+  // Inteiro dentro da faixa (aceita texto numérico, como o campo "estoque"); senão null.
+  function inteiroNaFaixa(v, minimo, maximo) {
+    const n = typeof v === 'string' ? Number(v) : v;
+    if (typeof n !== 'number' || !Number.isSafeInteger(n)) return null;
+    return n >= minimo && n <= maximo ? (n === 0 ? 0 : n) : null;
+  }
+
+  /**
+   * Valida os campos opcionais do estoque mínimo de um produto (prazoReposicaoDias
+   * 1..365, estoqueSeguranca >= 0, estoqueMinimoManual >= 0). Ausente (undefined,
+   * null ou texto vazio) = usa o padrão e o campo não aparece em `valores`.
+   * @returns {{valores: object, erros: Array<{campo: string, mensagem: string}>}}
+   */
+  function validarCamposEstoqueMinimo(dados) {
+    const d = ehObjeto(dados) ? dados : {};
+    const valores = {};
+    const erros = [];
+    for (const { campo, minimo, maximo, mensagem } of CAMPOS_ESTOQUE_MINIMO) {
+      if (campoAusente(d[campo])) continue;
+      const n = inteiroNaFaixa(d[campo], minimo, maximo);
+      if (n === null) erros.push({ campo, mensagem });
+      else valores[campo] = n;
+    }
+    return { valores, erros };
+  }
+
+  // Instante em ms de uma data (Date, número ou texto ISO); NaN se inválida.
+  function emMilissegundos(data) {
+    if (data instanceof Date) return data.getTime();
+    if (typeof data === 'number') return data;
+    if (typeof data === 'string') return Date.parse(data);
+    return NaN;
+  }
+
+  // Soma das saídas na janela e instante da 1ª movimentação (qualquer tipo) do produto.
+  function resumoDoHistorico(produtoId, movimentacoes, dias, agora) {
+    let saidas = 0;
+    let primeira = null;
+    if (!Array.isArray(movimentacoes) || !Number.isFinite(agora))
+      return { saidas, primeira };
+    for (const m of movimentacoes) {
+      if (!ehObjeto(m) || m.produtoId !== produtoId) continue;
+      const t = emMilissegundos(m.date);
+      if (!Number.isFinite(t)) continue;
+      if (primeira === null || t < primeira) primeira = t;
+      const idade = agora - t;
+      if (
+        m.type === 'saida' &&
+        Number.isFinite(m.quantity) &&
+        m.quantity > 0 &&
+        idade >= 0 &&
+        idade <= dias * MS_POR_DIA
+      ) {
+        saidas += m.quantity;
+      }
+    }
+    return { saidas, primeira };
+  }
+
+  const diasValidos = (dias) => (ehId(dias) ? dias : JANELA_CONSUMO_DIAS);
+
+  /**
+   * Consumo médio diário: soma das saídas do produto nos últimos `dias` dias
+   * (de hoje - dias até hoje, inclusive) dividida por `dias`. Só 'saida' conta
+   * (entradas e outros tipos são ignorados). `dias` inválido usa 30. Sem lista,
+   * sem `hoje` válido ou sem saídas: 0. `hoje` é sempre injetado (Date, número ou ISO).
+   * @returns {number}
+   */
+  function calcularConsumoMedioDiario(produtoId, movimentacoes, dias, hoje) {
+    const d = diasValidos(dias);
+    const { saidas } = resumoDoHistorico(
+      produtoId,
+      movimentacoes,
+      d,
+      emMilissegundos(hoje),
+    );
+    return saidas / d;
+  }
+
+  /**
+   * Estoque mínimo do produto: ceil(consumoMedioDiario × prazoReposicaoDias +
+   * estoqueSeguranca). prazoReposicaoDias (padrão 7) e estoqueSeguranca (padrão
+   * ceil(consumo × 3)) vêm do produto quando válidos. Usa o cálculo (origem
+   * 'calculado') só se há saídas na janela E a 1ª movimentação do produto tem 7
+   * dias ou mais; senão usa estoqueMinimoManual ('manual') e, sem ele,
+   * ESTOQUE_MINIMO_PADRAO ('padrao'). Pura: `hoje` é injetado.
+   * @param {object} produto {id, prazoReposicaoDias?, estoqueSeguranca?, estoqueMinimoManual?}
+   * @param {Array<object>} movimentacoes
+   * @param {{hoje: Date|number|string, dias?: number}} [opcoes]
+   * @returns {{estoqueMinimo: number, origem: 'calculado'|'manual'|'padrao', consumoMedioDiario: number, dias: number, prazoReposicaoDias: number, estoqueSeguranca: number}}
+   */
+  function calcularEstoqueMinimo(produto, movimentacoes, opcoes = {}) {
+    const p = ehObjeto(produto) ? produto : {};
+    const o = ehObjeto(opcoes) ? opcoes : {};
+    const dias = diasValidos(o.dias);
+    const agora = emMilissegundos(o.hoje);
+    const { saidas, primeira } = resumoDoHistorico(
+      p.id,
+      movimentacoes,
+      dias,
+      agora,
+    );
+    const consumoMedioDiario = saidas / dias;
+    const prazo = inteiroNaFaixa(
+      p.prazoReposicaoDias,
+      1,
+      PRAZO_REPOSICAO_MAXIMO,
+    );
+    const prazoReposicaoDias = prazo === null ? PRAZO_REPOSICAO_PADRAO : prazo;
+    const seg = inteiroNaFaixa(p.estoqueSeguranca, 0, Number.MAX_SAFE_INTEGER);
+    const estoqueSeguranca =
+      seg === null
+        ? Math.ceil(consumoMedioDiario * DIAS_SEGURANCA_PADRAO - EPSILON_CEIL)
+        : seg;
+    const base = {
+      consumoMedioDiario,
+      dias,
+      prazoReposicaoDias,
+      estoqueSeguranca,
+    };
+    const historicoOk =
+      primeira !== null &&
+      agora - primeira >= HISTORICO_MINIMO_DIAS * MS_POR_DIA;
+    if (saidas > 0 && historicoOk) {
+      return {
+        estoqueMinimo: Math.ceil(
+          consumoMedioDiario * prazoReposicaoDias +
+            estoqueSeguranca -
+            EPSILON_CEIL,
+        ),
+        origem: 'calculado',
+        ...base,
+      };
+    }
+    const manual = inteiroNaFaixa(
+      p.estoqueMinimoManual,
+      0,
+      Number.MAX_SAFE_INTEGER,
+    );
+    if (manual !== null) {
+      return { estoqueMinimo: manual, origem: 'manual', ...base };
+    }
+    return { estoqueMinimo: ESTOQUE_MINIMO_PADRAO, origem: 'padrao', ...base };
+  }
+
+  /**
+   * Situação do produto frente ao estoque mínimo. stock === 0: 'Sem estoque'
+   * (zero); com mínimo calculado ou manual, stock <= mínimo: 'Estoque baixo'
+   * (low); com o mínimo padrão (sem histórico nem mínimo manual) vale a regra
+   * da v1.5, stock < 5, para não mudar a situação dos dados existentes; senão
+   * 'Disponível' (good) - o cartão chama de "Normal", o rótulo foi mantido.
+   * Sem `resultadoMinimo` válido, equivale a situacaoDoEstoque.
+   * @param {{stock: number}} produto
+   * @param {{estoqueMinimo: number, origem: string}} [resultadoMinimo] De calcularEstoqueMinimo.
+   * @returns {{rotulo: string, classe: 'zero'|'low'|'good'}} Objeto novo.
+   */
+  function obterSituacao(produto, resultadoMinimo) {
+    const estoque = ehObjeto(produto) ? produto.stock : undefined;
+    if (
+      !ehObjeto(resultadoMinimo) ||
+      typeof resultadoMinimo.estoqueMinimo !== 'number'
+    )
+      return situacaoDoEstoque(estoque);
+    if (estoque === 0) return { rotulo: 'Sem estoque', classe: 'zero' };
+    const { estoqueMinimo, origem } = resultadoMinimo;
+    const baixo =
+      origem === 'padrao' ? estoque < estoqueMinimo : estoque <= estoqueMinimo;
+    if (baixo) return { rotulo: 'Estoque baixo', classe: 'low' };
+    return { rotulo: 'Disponível', classe: 'good' };
+  }
+
+  /**
+   * Como produtosEmAlerta, mas pelo estoque mínimo de cada produto (obterSituacao):
+   * inclui os sem estoque, do menor para o maior saldo (sort estável). Array novo.
+   */
+  function produtosEmAlertaComMinimo(produtos, movimentacoes, hoje) {
+    if (!Array.isArray(produtos)) return [];
+    return produtos
+      .filter(
+        (p) =>
+          ehObjeto(p) &&
+          obterSituacao(p, calcularEstoqueMinimo(p, movimentacoes, { hoje }))
+            .classe !== 'good',
+      )
+      .sort((a, b) => a.stock - b.stock);
+  }
+
   /** Quantidade de produtos e soma dos saldos (como o painel sempre somou). */
   function totaisDoPainel(produtos) {
     if (!Array.isArray(produtos)) return { produtos: 0, unidades: 0 };
@@ -521,8 +753,20 @@
    * CSV dos produtos (sem BOM): SKU, Nome, Categoria, Preço unitário (R$),
    * Estoque, Valor total (R$) (preço × estoque em centavos) e Situação.
    * @param {Array<{sku: string, name: string, category: string, price: number, stock: number}>} produtos
+   * @param {{movimentacoes?: Array<object>, hoje?: Date}} [opcoes] Com as
+   *   movimentações e a data de hoje, a coluna Situação usa o estoque mínimo do
+   *   cartão 11 (a mesma regra da tela e da API); sem elas, usa situacaoDoEstoque.
    */
-  function montarCsvProdutos(produtos) {
+  function montarCsvProdutos(produtos, opcoes = {}) {
+    const { movimentacoes, hoje } = opcoes || {};
+    const comMinimo =
+      Array.isArray(movimentacoes) &&
+      hoje instanceof Date &&
+      !Number.isNaN(hoje.getTime());
+    const situacao = (p) =>
+      comMinimo
+        ? obterSituacao(p, calcularEstoqueMinimo(p, movimentacoes, { hoje }))
+        : situacaoDoEstoque(p.stock);
     const cabecalho = [
       'SKU',
       'Nome',
@@ -539,7 +783,7 @@
       formatarDecimalBR(p.price),
       p.stock,
       formatarDecimalBR(calcularValorEmEstoque([p])),
-      situacaoDoEstoque(p.stock).rotulo,
+      situacao(p).rotulo,
     ]);
     return gerarCsv([cabecalho, ...linhas]);
   }
@@ -939,6 +1183,8 @@
    * - categoria: exatamente um item de CATEGORIAS;
    * - preco: número, pelas regras de validarPreco (não arredonda: D2/R06);
    * - estoque: inteiro seguro >= 0; texto vazio não vira 0; -0 vira 0.
+   * - prazoReposicaoDias (1..365), estoqueSeguranca e estoqueMinimoManual (>= 0):
+   *   opcionais (cartão 11); ausentes não entram no produto; inválidos geram erro com o campo.
    * A unicidade não é exigida na carga dos dados (ver skusDuplicados).
    * @param {{nome: string, sku: string, categoria: string, preco: number, estoque: number|string}} dados
    * @param {Array<object>} produtos Produtos gravados (itens que não são objeto são ignorados).
@@ -983,6 +1229,9 @@
     if (!Number.isSafeInteger(estoque) || estoque < 0)
       erro('estoque', 'Informe uma quantidade inteira maior ou igual a zero.');
 
+    const minimo = validarCamposEstoqueMinimo(d);
+    for (const e of minimo.erros) erro(e.campo, e.mensagem);
+
     if (erros.length) return { ok: false, erros };
     return {
       ok: true,
@@ -992,6 +1241,7 @@
         category: categoria,
         price: preco.preco,
         stock: estoque === 0 ? 0 : estoque, // "-0" vira 0
+        ...minimo.valores,
       },
     };
   }
@@ -1139,5 +1389,14 @@
     MOTIVO_AJUSTE_MAXIMO,
     aplicarAjuste,
     rotuloTipoMovimentacao,
+    ESTOQUE_MINIMO_PADRAO,
+    JANELA_CONSUMO_DIAS,
+    PRAZO_REPOSICAO_PADRAO,
+    DIAS_SEGURANCA_PADRAO,
+    HISTORICO_MINIMO_DIAS,
+    calcularConsumoMedioDiario,
+    calcularEstoqueMinimo,
+    obterSituacao,
+    produtosEmAlertaComMinimo,
   });
 });

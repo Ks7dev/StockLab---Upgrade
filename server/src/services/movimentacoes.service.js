@@ -18,7 +18,7 @@ const apresentar = (movimento, produtos) => ({
   produto: rotuloDoProduto(movimento, produtos),
 });
 
-function criarMovimentacoesService({ repositorio }) {
+function criarMovimentacoesService({ repositorio, agora = () => new Date() }) {
   /** `produtoId` já chega como número; `tipo` e `limite` chegam como texto. */
   function listarMovimentacoes({ produtoId, tipo, limite } = {}) {
     if (
@@ -161,7 +161,12 @@ function criarMovimentacoesService({ repositorio }) {
         movimentacao: apresentar(movimento, estado.products),
         produto: {
           ...produto,
-          situacao: regras.situacaoDoEstoque(produto.stock),
+          situacao: regras.obterSituacao(
+            produto,
+            regras.calcularEstoqueMinimo(produto, estado.movements, {
+              hoje: agora(),
+            }),
+          ),
           movimentacoes: regras.contarMovimentacoes(estado.movements, produto),
         },
       };

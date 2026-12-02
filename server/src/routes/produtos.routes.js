@@ -24,12 +24,13 @@ function criarRotasProdutos({ produtosService }) {
 
   // Antes de "/produtos/:id", senão "exportar.csv" seria lido como id.
   router.get('/produtos/exportar.csv', (req, res) => {
-    const produtos = produtosService.listarProdutos({
-      busca: texto(req.query.busca),
-      categoria: texto(req.query.categoria),
-    });
     // O BOM faz o Excel abrir os acentos corretamente.
-    const csv = '\ufeff' + regras.montarCsvProdutos(produtos);
+    const csv =
+      '\ufeff' +
+      produtosService.exportarCsv({
+        busca: texto(req.query.busca),
+        categoria: texto(req.query.categoria),
+      });
     const arquivo = regras.nomeArquivoCsv('stocklab-produtos', new Date());
     res
       .status(200)
@@ -40,6 +41,10 @@ function criarRotasProdutos({ produtosService }) {
 
   router.get('/produtos/:id', (req, res) => {
     res.json(produtosService.obterProduto(lerId(req.params.id)));
+  });
+
+  router.get('/produtos/:id/estoque-minimo', (req, res) => {
+    res.json(produtosService.obterEstoqueMinimo(lerId(req.params.id)));
   });
 
   router.post('/produtos', async (req, res) => {

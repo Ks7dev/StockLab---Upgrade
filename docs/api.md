@@ -57,12 +57,13 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | `GET /api/produtos?busca=&categoria=` | 200 | | Lista de produtos, cada um com `situacao` e `movimentacoes`. |
 | `GET /api/produtos/:id` | 200 | 400, 404 | Um produto. |
 | `POST /api/produtos` | 201 + `Location` | 400, 409 | Cadastra produto. |
-| `PUT /api/produtos/:id` | 200 | 400, 404, 409 | Edita nome, SKU, categoria e preço. **Não altera o estoque.** |
+| `PUT /api/produtos/:id` | 200 | 400, 404, 409 | Edita nome, SKU, categoria e preço. **Não altera o estoque** (`estoque` diferente do atual é 400). |
 | `DELETE /api/produtos/:id[?confirmar=true]` | 204 | 400, 404, 409 | Exclui produto. |
 | `GET /api/produtos/exportar.csv?busca=&categoria=` | 200 | | CSV da lista filtrada. |
 | `GET /api/movimentacoes?produtoId=&tipo=&limite=` | 200 | 400 | Histórico, mais recentes primeiro. |
 | `GET /api/movimentacoes/exportar.csv?produtoId=&tipo=` | 200 | 400 | CSV do histórico filtrado. |
 | `POST /api/movimentacoes` | 201 | 400, 404, 422 | Registra entrada ou saída. |
+| `POST /api/produtos/:id/ajustes` | 201 + `Location` | 400, 404 | Ajuste de inventário: define o saldo contado e registra a movimentação `ajuste`. |
 | `GET /api/resumo` | 200 | | Números da Visão geral. |
 | `POST /api/dados/restaurar` | 200 | 403 | Volta aos dados de exemplo. |
 
@@ -138,13 +139,16 @@ SKU repetido (409) quando o **único** problema é o SKU já existir; se houver 
 
 Corpo: `nome`, `sku`, `categoria`, `preco` (todos obrigatórios). Mesmas validações do cadastro; o produto pode manter o próprio SKU.
 
-**O estoque não muda por aqui.** Se o corpo trouxer `estoque` ou `stock`, o valor é ignorado e a resposta mostra o saldo atual. O saldo só muda por movimentação (`POST /api/movimentacoes`); o ajuste manual de estoque é o cartão 22.
+**O estoque não muda por aqui.** Se o corpo trouxer `estoque` com valor **diferente** do saldo atual, a resposta é **400** com `campo: "estoque"` e a mensagem `O estoque não é alterado na edição. Use POST /api/produtos/:id/ajustes.` Se for **igual** ao atual (ou ausente), o pedido segue normalmente, então um front que envia o produto inteiro continua funcionando. `stock` é ignorado. O saldo só muda por movimentação (`POST /api/movimentacoes`) ou por ajuste (`POST /api/produtos/:id/ajustes`, cartão 22).
 
 ```
 PUT /api/produtos/2
-{ "nome": "Mouse sem fio Pro", "sku": "ACE-202", "categoria": "Acessórios", "preco": 99.5, "estoque": 500 }
+{ "nome": "Mouse sem fio Pro", "sku": "ACE-202", "categoria": "Acessórios", "preco": 99.5, "estoque": 3 }
 
 200  { "id": 2, ..., "price": 99.5, "stock": 3, ... }
+
+PUT /api/produtos/2   (com "estoque": 500)
+400  { "erro": { "mensagem": "O estoque não é alterado na edição. Use POST /api/produtos/:id/ajustes.", "campo": "estoque" } }
 ```
 
 ### DELETE /api/produtos/:id
@@ -173,7 +177,7 @@ Filtros opcionais `produtoId` e `tipo` (mesmas regras e erros 400 de `GET /api/m
 
 ### GET /api/movimentacoes
 
-Filtros opcionais: `produtoId` (id), `tipo` (`entrada` ou `saida`) e `limite` (1 a 1000). Mais recentes primeiro. `produto` é o rótulo do produto no histórico (`produtoDaMovimentacao`): o nome atual, ou "Produto removido" / "Produto não identificado".
+Filtros opcionais: `produtoId` (id), `tipo` (`entrada`, `saida` ou `ajuste`) e `limite` (1 a 1000). Mais recentes primeiro. `produto` é o rótulo do produto no histórico (`produtoDaMovimentacao`): o nome atual, ou "Produto removido" / "Produto não identificado".
 
 ```
 GET /api/movimentacoes?tipo=saida&limite=1
@@ -206,6 +210,30 @@ POST /api/movimentacoes
 ```
 
 Movimentações simultâneas passam por uma fila: duas saídas ao mesmo tempo nunca gastam o mesmo saldo duas vezes.
+
+`tipo: "ajuste"` aqui é **400** (`campo: "tipo"`), com a mensagem `Ajuste de inventário não é registrado aqui. Use POST /api/produtos/:id/ajustes.`
+
+### POST /api/produtos/:id/ajustes
+
+Ajuste de inventário (cartão 22): o produto passa a ter o saldo contado e fica registrada uma movimentação `ajuste` com o motivo. Corpo: `novoSaldo` (inteiro seguro maior ou igual a zero, número JSON) e `motivo` (obrigatório, de 3 a 200 caracteres, sem espaços nas pontas). A conta é de `aplicarAjuste` e o saldo usado é o gravado no momento (dentro da fila de gravação). Um `novoSaldo` igual ao saldo atual é recusado: não há o que ajustar.
+
+A movimentação `ajuste` guarda: `quantity` = **novo saldo** (o saldo depois do ajuste, não a diferença), `saldoAnterior` e `diferenca` (`quantity - saldoAnterior`, pode ser negativa), `note` = o motivo.
+
+```
+POST /api/produtos/2/ajustes
+{ "novoSaldo": 10, "motivo": "Contagem do inventário" }
+
+201  Location: /api/movimentacoes?produtoId=2&tipo=ajuste
+{ "movimentacao": { "id": 4, "produtoId": 2, "type": "ajuste", "quantity": 10,
+    "saldoAnterior": 3, "diferenca": 7, "note": "Contagem do inventário",
+    "date": "2026-12-02T13:00:00.000Z", "produto": "Mouse sem fio Pro" },
+  "produto": { "id": 2, ..., "stock": 10, "movimentacoes": 2, ... } }
+```
+
+| Status | Caso |
+|---|---|
+| 400 | `novoSaldo` ausente, negativo, decimal ou texto (`campo: "novoSaldo"`); `novoSaldo` igual ao saldo atual (`campo: "novoSaldo"`, `O saldo informado é igual ao atual; nada a ajustar.`); `motivo` ausente, vazio, com menos de 3 ou mais de 200 caracteres (`campo: "motivo"`). |
+| 404 | Produto não existe. |
 
 ### GET /api/resumo
 

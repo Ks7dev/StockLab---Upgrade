@@ -163,7 +163,7 @@ test('PUT /api/produtos/:id atualiza nome, SKU, categoria e preço', async (t) =
   assert.equal(gravado.price, 99.5);
 });
 
-test('PUT /api/produtos/:id ignora estoque/stock do corpo', async (t) => {
+test('PUT /api/produtos/:id: estoque diferente do atual é 400; igual é aceito; stock é ignorado', async (t) => {
   const s = await comServidor(t);
   const corpo = {
     nome: 'Mouse sem fio Pro',
@@ -172,9 +172,18 @@ test('PUT /api/produtos/:id ignora estoque/stock do corpo', async (t) => {
     preco: 89.9,
   };
   let r = await s.put('/api/produtos/2', { ...corpo, estoque: 500 });
+  assert.equal(r.status, 400);
+  assert.equal(r.corpo.erro.campo, 'estoque');
+  assert.equal(
+    r.corpo.erro.mensagem,
+    'O estoque não é alterado na edição. Use POST /api/produtos/:id/ajustes.',
+  );
+  r = await s.put('/api/produtos/2', { ...corpo, estoque: 'x' });
+  assert.equal(r.status, 400);
+  r = await s.put('/api/produtos/2', { ...corpo, estoque: 3 });
   assert.equal(r.status, 200);
   assert.equal(r.corpo.stock, 3);
-  r = await s.put('/api/produtos/2', { ...corpo, stock: 500, estoque: 'x' });
+  r = await s.put('/api/produtos/2', { ...corpo, stock: 500 });
   assert.equal(r.status, 200);
   assert.equal(r.corpo.stock, 3);
   assert.equal(s.dadosDoArquivo().products.find((p) => p.id === 2).stock, 3);

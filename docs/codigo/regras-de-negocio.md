@@ -460,6 +460,8 @@ data.movements.push({id:Math.max(0,...data.movements.map(m=>m.id))+1,product:p.n
 
 **Regra implementada:** `aplicarMovimentacao` recusa tipo diferente de 'entrada' e 'saida' com `'Tipo de operação inválido.'` (`regras.js` L41), mostrada por toast (o erro não é de um campo do diálogo). A carga dos dados também recusa um tipo presente fora desse formato (`camposDaMovimentacaoValidos`, `regras.js` L171). O HTML só oferece `entrada` e `saida` (`move-type` em `index.html` L175).
 
+**Cartão 22 (ajuste de inventário):** `aplicarMovimentacao` continua aceitando só entrada e saída. O tipo `ajuste` tem função própria, `aplicarAjuste(produto, novoSaldo, motivo)`: o novo saldo é inteiro seguro ≥ 0 e diferente do atual (`O saldo informado é igual ao atual; nada a ajustar.`) e o motivo é obrigatório, com 3 a 200 caracteres (`MOTIVO_AJUSTE_MINIMO`, `MOTIVO_AJUSTE_MAXIMO`). A carga dos dados aceita o `ajuste` com seus campos próprios (`saldoAnterior`, `diferenca`). `rotuloTipoMovimentacao` dá o rótulo (`Entrada`, `Saída`, `Ajuste`). O histórico e o painel mostram o ajuste com a diferença com sinal e o motivo. Por enquanto só o servidor registra ajustes; o diálogo "Ajuste de inventário" e o bloqueio do campo quantidade na edição do navegador aguardam o protótipo no Figma (cartão 30).
+
 **Código:** `aplicarMovimentacao` (`regras.js` L21), chamada por `saveMovement` (`app.js` L890).
 
 ```js

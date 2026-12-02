@@ -8,6 +8,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A
 
 ### Corrigido
 
+- `npm install` passa a preparar o ambiente de testes: Playwright (1.63.0) e Prettier (3.10.1) viram `devDependencies` com versão fixa e `package-lock.json`. Antes o `package.json` não declarava dependências, então `npm install` não instalava nada e `npm run test:e2e` só funcionava com Playwright global. Novo comando `npm run setup:navegador` baixa o Chromium; `engines` exige Node 22+ (`.npmrc` com `engine-strict`). Os comandos `format` usam o Prettier local, sem `npx --yes`.
+
 - O SKU passa a ser único. Cadastrar um produto com um SKU já usado por outro, ou trocar o SKU de um produto para o de outro, é recusado com a mensagem `SKU <SKU> já cadastrado.` no campo. A comparação ignora espaços nas pontas e maiúsculas/minúsculas, e o SKU é gravado sem espaços nas pontas e em maiúsculas. Editar um produto mantendo o próprio SKU continua permitido, e o nome pode repetir. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23), [D8](docs/codigo/regras-de-negocio.md#d8--sku-duplicado-permitido))
 - A categoria precisa ser uma das três da lista (Informática, Escritório, Acessórios). Um produto antigo com outra categoria abre a edição sem categoria escolhida e só é salvo depois que uma for escolhida. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))
 - A quantidade do produto precisa ser um número inteiro maior ou igual a zero, dentro do limite que o navegador calcula com exatidão. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))

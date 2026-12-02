@@ -203,9 +203,14 @@ Em navegadores que restringem armazenamento local em arquivos, a turma pode
 utilizar a extensao Live Server do VS Code ou um servidor local HTTP simples.
 
 TESTES AUTOMATIZADOS (opcional, exige Node 22+)
+Preparacao, uma vez por maquina:
+npm install              - instala Playwright e Prettier (devDependencies)
+npm run setup:navegador  - baixa o Chromium usado pelos testes de navegador
+Comandos:
 npm run test:unit   - regras de negocio (regras.js)
-npm run test:e2e    - navegador (exige Playwright + Chromium instalados)
+npm run test:e2e    - navegador (Playwright + Chromium)
 npm test            - tudo
+npm run format      - formata o codigo (Prettier local, sem npx)
 
 AVISO
 Software demonstrativo, com login local e sem backend; nao usar para dados reais.

@@ -5,3 +5,7 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+server/data/dados.js
+server/data/backup/
+server/data/*.tmp
+server/data/*corrompido*

@@ -130,9 +130,14 @@ test('RF3 CSV com aspas e ponto e vírgula dentro do campo', () =>
     assert.equal(conteudo.startsWith('﻿'), true, 'BOM no início');
     const linhas = conteudo.replace('﻿', '').split('\r\n');
     assert.equal(linhas.length, 5);
-    assert.equal(linhas[0], '"Código";"Nome";"Categoria";"Preço";"Estoque"');
+    assert.equal(
+      linhas[0],
+      '"SKU";"Nome";"Categoria";"Preço unitário (R$)";"Estoque";"Valor total (R$)";"Situação"',
+    );
     assert.ok(
-      linhas.includes('"ACE;9";"Cabo ""HDMI""; 2 m";"Acessórios";"99.9";"7"'),
+      linhas.includes(
+        '"ACE;9";"Cabo ""HDMI""; 2 m";"Acessórios";"99,90";"7";"699,30";"Disponível"',
+      ),
     );
   }));
 

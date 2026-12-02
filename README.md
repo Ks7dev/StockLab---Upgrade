@@ -1,0 +1,168 @@
+# StockLab
+
+Painel de estoque para um pequeno comércio (sistema fictício de um projeto de estudo do SENAI): produtos, saldos, movimentações, estoque mínimo, ajuste de inventário e exportação em CSV.
+
+O projeto tem duas partes:
+
+- **Navegador (front):** `index.html`, `app.js`, `regras.js` e `styles.css`. **Continua abrindo direto pelo arquivo (`file://`), sem Node**, e grava tudo no `localStorage` do navegador, com o login só no navegador. Isso só muda no cartão 15, quando a tela passar a usar a API.
+- **Servidor Node.js (back-end, em construção):** API REST em JSON (Express), em `server/`, com os dados em arquivo. **A tela ainda não usa esta API.**
+
+Este arquivo explica a parte técnica. Para usar o sistema pelo navegador (login, perfis, regras de estoque), veja o [LEIA-ME.txt](LEIA-ME.txt).
+
+## Requisitos
+
+- [Node.js](https://nodejs.org/) 22 ou mais novo (LTS) e o npm que vem com ele.
+- Para os testes de navegador: o Chromium do Playwright (veja a próxima seção).
+
+O `package.json` declara `engines.node >= 22` e o `.npmrc` tem `engine-strict=true`, então o `npm install` recusa uma versão mais antiga do Node. O `.nvmrc` indica a versão `22`; com o [nvm](https://github.com/nvm-sh/nvm) basta rodar `nvm use` na pasta do projeto.
+
+## Instalação
+
+```
+npm install
+```
+
+Instala o Express (usado pelo servidor), o Playwright e o Prettier (só para testes e formatação), nas versões fixadas no `package-lock.json`.
+
+Só se for rodar os testes de navegador (`npm run test:e2e`), baixe o Chromium uma vez por máquina:
+
+```
+npm run setup:navegador
+```
+
+## Rodar o servidor
+
+```
+npm start      # sobe o servidor
+npm run dev    # igual, mas reinicia ao salvar arquivos de server/src ou server/app.js
+```
+
+O servidor escreve no terminal `StockLab no ar: http://127.0.0.1:3000` e o caminho do arquivo de dados. Pare com `Ctrl+C`. Para conferir que está no ar:
+
+```
+curl http://127.0.0.1:3000/api/resumo
+curl http://127.0.0.1:3000/api/categorias
+```
+
+O servidor também entrega o `index.html`, o `app.js`, o `regras.js` e o `styles.css` em `http://127.0.0.1:3000/`, mas a tela aberta por lá usa o `localStorage` do navegador, igual à aberta por `file://`. Nenhum outro arquivo do projeto é servido.
+
+Variáveis de ambiente (todas opcionais):
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `PORT` | `3000` | Porta do servidor (inteiro de 0 a 65535; senão ele não inicia). |
+| `HOST` | `127.0.0.1` | Endereço de escuta. O padrão só aceita conexões deste computador. |
+| `STOCKLAB_DADOS_DIR` | `server/data` | Pasta onde ficam o `dados.js` e a pasta `backup/`. |
+| `STOCKLAB_DEMO` | ligado | Com `0`, `POST /api/dados/restaurar` responde 403. |
+
+Exemplo (Linux e macOS), em outra porta e com os dados em outra pasta:
+
+```
+PORT=4000 STOCKLAB_DADOS_DIR=/tmp/stocklab npm start
+```
+
+No PowerShell: `$env:PORT = 4000; npm start`.
+
+## Estrutura de pastas
+
+```
+index.html, styles.css    Tela do navegador
+app.js                    Lógica da tela e armazenamento local (localStorage)
+regras.js                 Regras de negócio puras, usadas pelo navegador E pelo servidor
+server/
+  server.js               Ponto de entrada (porta, pasta de dados, encerramento)
+  app.js                  Monta o Express: rotas, arquivos do front e erros
+  src/
+    routes/               Rotas: produtos, movimentações, resumo, dados
+    services/             Casos de uso: produtos, movimentações, estoque
+    repositories/         dados.repository.js: ler e gravar o arquivo de dados
+    middlewares/, utils/  Tratamento de erros e validação
+    dados-exemplo.js      Dados de exemplo (servidor novo e "restaurar")
+  data/                   Dados reais (fora do Git, veja a próxima seção)
+test/
+  unit/                   Regras de negócio e repositório
+  api/                    API do servidor (sem abrir porta fixa)
+  e2e/                    Navegador (Playwright + Chromium)
+docs/                     API, decisões, plano, roteiro de testes, documentação do código
+CHANGELOG.md, LEIA-ME.txt Histórico de mudanças e guia de uso
+```
+
+## Dados do servidor
+
+Os dados ficam em **`server/data/dados.js`** (ou em `STOCKLAB_DADOS_DIR/dados.js`). O formato é `module.exports = <JSON>;`: o servidor só lê o JSON, nunca executa o arquivo. A decisão e os riscos estão em [docs/decisoes/001-dados-em-arquivo.md](docs/decisoes/001-dados-em-arquivo.md).
+
+- Na primeira execução o arquivo é criado com os dados de exemplo (8 produtos e 3 movimentações).
+- Toda alteração é gravada de forma atômica (escreve `dados.js.tmp` e renomeia). Antes de cada gravação, o arquivo atual é copiado para `server/data/backup/dados-AAAAMMDD-HHMMSS.js`. Ficam os **10 backups mais recentes**.
+- `dados.js`, `backup/` e os arquivos temporários e `.corrompido-*` não vão para o Git.
+
+### Backup
+
+Os backups já são feitos pelo servidor. Para uma cópia sua, com o servidor parado (ou não), copie o arquivo:
+
+```
+cp server/data/dados.js dados-meu-backup.js
+```
+
+### Restaurar um backup
+
+1. Pare o servidor (`Ctrl+C`).
+2. Escolha o backup em `server/data/backup/` (o nome tem a data e a hora; o mais novo é o de maior número).
+3. Copie-o por cima do arquivo de dados:
+   ```
+   cp server/data/backup/dados-20261202-130803.js server/data/dados.js
+   ```
+4. Suba de novo com `npm start`. Se o arquivo copiado for inválido, o servidor avisa e não inicia.
+
+O backup guarda o estado **antes** da última alteração, não depois dela.
+
+### Arquivo danificado
+
+Se o `dados.js` não puder ser lido ou não passar na validação, o servidor **não inicia** e **não sobrescreve nada**: mostra o erro, guarda uma cópia ao lado (`dados.js.corrompido-AAAAMMDD-HHMMSS`) e sai. Corrija o arquivo, restaure um backup (passos acima) ou apague o `dados.js` para recomeçar com os dados de exemplo (isso descarta os dados atuais).
+
+### Voltar aos dados de exemplo
+
+Com o servidor no ar: `curl -X POST http://127.0.0.1:3000/api/dados/restaurar`. Isso **apaga** os produtos e as movimentações atuais (o arquivo anterior vai para `backup/`). Para desligar essa rota, suba com `STOCKLAB_DEMO=0`.
+
+## API
+
+Todas as rotas começam com `/api`. A documentação completa (campos, exemplos, códigos de erro) está em **[docs/api.md](docs/api.md)**.
+
+| Rota | Para que serve |
+|---|---|
+| `GET /api/categorias` | Categorias aceitas |
+| `GET /api/produtos`, `GET /api/produtos/:id` | Lista (com busca e categoria) e detalhe |
+| `POST /api/produtos`, `PUT /api/produtos/:id`, `DELETE /api/produtos/:id` | Cadastrar, editar, excluir |
+| `GET /api/produtos/:id/estoque-minimo` | Estoque mínimo calculado e situação |
+| `POST /api/produtos/:id/ajustes` | Ajuste de inventário |
+| `GET /api/movimentacoes`, `POST /api/movimentacoes` | Histórico e entrada/saída |
+| `GET /api/produtos/exportar.csv`, `GET /api/movimentacoes/exportar.csv` | Exportação em CSV |
+| `GET /api/resumo` | Números da Visão geral |
+| `POST /api/dados/restaurar` | Volta aos dados de exemplo |
+
+## Testes
+
+| Comando | O que roda |
+|---|---|
+| `npm run test:unit` | Regras de negócio (`regras.js`) e repositório de dados |
+| `npm run test:api` | API do servidor |
+| `npm run test:e2e` | Navegador (precisa do `npm run setup:navegador` antes) |
+| `npm test` | Os três, em sequência |
+| `npm run format` | Formata o JavaScript com o Prettier |
+| `npm run format:check` | Só confere a formatação (sem alterar) |
+
+Os testes unitários e os da API não precisam de navegador e usam pastas temporárias: não tocam em `server/data`.
+
+## Segurança e limitações
+
+- **A API não tem login nem permissões.** Quem alcança a porta lê, altera e apaga tudo. Por isso o servidor escuta só em `127.0.0.1`; não use `HOST=0.0.0.0`, túnel ou nuvem. Se `HOST` for outro endereço, o servidor avisa no terminal.
+- O login e os perfis (Administrador, Gestor, Operador) existem só no navegador e não são proteção forte (veja o LEIA-ME.txt).
+- Um único processo e um único arquivo, sem transações: não rode dois servidores sobre a mesma pasta de dados.
+- Sem HTTPS e sem limite de requisições. É um software de demonstração: não use com dados reais.
+
+## Links
+
+- [LEIA-ME.txt](LEIA-ME.txt): uso do sistema no navegador, login, regras de estoque
+- [CHANGELOG.md](CHANGELOG.md): o que mudou em cada versão
+- [docs/api.md](docs/api.md): API REST
+- [docs/decisoes/001-dados-em-arquivo.md](docs/decisoes/001-dados-em-arquivo.md): por que os dados ficam em arquivo
+- [docs/codigo/README.md](docs/codigo/README.md): documentação do código do navegador

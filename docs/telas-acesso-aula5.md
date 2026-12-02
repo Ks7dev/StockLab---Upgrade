@@ -75,7 +75,7 @@ O gestor pede acesso para uma pessoa da equipe. O pedido vai para o administrado
 
 ## Pendências e riscos
 
-- **Telas 3, 4 e 5 não estão no Figma.** A cota de chamadas do Figma MCP (plano Starter) acabou durante a montagem. Elas devem ser montadas, com os mesmos componentes, assim que a cota voltar ou num plano com mais chamadas. Pela regra do projeto, elas não podem ser implementadas antes disso.
+- **Telas 3, 4 e 5 não estão no Figma.** A cota de chamadas do Figma MCP (plano Starter) acabou durante a montagem. Elas devem ser montadas, com os mesmos componentes, assim que a cota voltar ou num plano com mais chamadas. Uma nova tentativa em 02/12/2026 às 9h30 (horário de Brasília) ainda encontrou o limite ativo, e nada foi alterado no arquivo. Combinado com o time: montar uma tela por vez, na ordem correção do perfil → solicitação do gestor → liberação do admin → permissões do admin. Pela regra do projeto, elas não podem ser implementadas antes disso.
 - **Ajustes pendentes na tela 2:**
   - a coluna da direita (Preferências e Minhas permissões) ficou com altura fixa e precisa passar para "Hug";
   - as descrições dos cartões precisam de largura "Fill";

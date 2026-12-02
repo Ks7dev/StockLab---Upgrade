@@ -48,6 +48,15 @@ function criarMovimentacoesService({ repositorio }) {
     return lista.map((m) => apresentar(m, products));
   }
 
+  /** CSV do histórico (mesmos filtros de `listarMovimentacoes`, sem limite). */
+  function exportarCsvMovimentacoes({ produtoId, tipo } = {}) {
+    const lista = listarMovimentacoes({ produtoId, tipo });
+    return regras.montarCsvMovimentacoes(
+      lista,
+      repositorio.obterEstado().products,
+    );
+  }
+
   /**
    * Corpo: { produtoId, tipo, quantidade, observacao }. A conta do saldo é de
    * `aplicarMovimentacao`; saída maior que o saldo vira 422.
@@ -107,7 +116,11 @@ function criarMovimentacoesService({ repositorio }) {
     });
   }
 
-  return { listarMovimentacoes, registrarMovimentacao };
+  return {
+    listarMovimentacoes,
+    registrarMovimentacao,
+    exportarCsvMovimentacoes,
+  };
 }
 
 module.exports = { criarMovimentacoesService };

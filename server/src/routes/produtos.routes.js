@@ -29,14 +29,12 @@ function criarRotasProdutos({ produtosService }) {
       categoria: texto(req.query.categoria),
     });
     // O BOM faz o Excel abrir os acentos corretamente.
-    const csv = '﻿' + regras.montarCsvProdutos(produtos);
+    const csv = '\ufeff' + regras.montarCsvProdutos(produtos);
+    const arquivo = regras.nomeArquivoCsv('stocklab-produtos', new Date());
     res
       .status(200)
       .type('text/csv; charset=utf-8')
-      .set(
-        'Content-Disposition',
-        'attachment; filename="stocklab-produtos.csv"',
-      )
+      .set('Content-Disposition', `attachment; filename="${arquivo}"`)
       .send(csv);
   });
 

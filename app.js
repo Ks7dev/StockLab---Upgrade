@@ -24,6 +24,7 @@
     'ultimasMovimentacoes',
     'filtrarProdutos',
     'montarCsvProdutos',
+    'nomeArquivoCsv',
     'validarProduto',
     'skusDuplicados',
   ];
@@ -59,6 +60,7 @@
     ultimasMovimentacoes,
     filtrarProdutos,
     montarCsvProdutos,
+    nomeArquivoCsv,
     validarProduto,
     skusDuplicados,
     LIMITE_ESTOQUE_BAIXO,
@@ -924,7 +926,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'stocklab-produtos.csv';
+    a.download = nomeArquivoCsv('stocklab-produtos', new Date());
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 500);
     notify('Exportação concluída.');

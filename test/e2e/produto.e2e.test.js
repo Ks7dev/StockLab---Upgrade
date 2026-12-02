@@ -168,11 +168,13 @@ test('EP3 CSV exporta o novo preço (T3.3)', () =>
     const conteudo = fs.readFileSync(await download.path(), 'utf8');
     const linhas = conteudo.replace('﻿', '').split('\r\n');
     assert.ok(
-      linhas.includes('"ACE-202";"Mouse sem fio Pro";"Acessórios";"99.9";"3"'),
+      linhas.includes(
+        '"ACE-202";"Mouse sem fio Pro";"Acessórios";"99,90";"3";"299,70";"Estoque baixo"',
+      ),
       linhas.join('\n'),
     );
     assert.equal(
-      linhas.some((l) => l.includes('"89.9"')),
+      linhas.some((l) => l.includes('"89,90"')),
       false,
     );
   }));

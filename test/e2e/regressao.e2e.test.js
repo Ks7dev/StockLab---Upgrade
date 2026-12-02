@@ -70,11 +70,18 @@ test('R4 exportação CSV respeita o filtro', () =>
   comApp(async ({ page }) => {
     await page.click('.nav-link[data-tab="produtos"]');
     await page.fill('#search-input', 'ACE');
+    assert.match(
+      await page.textContent('#export-btn'),
+      /Exportar CSV \(filtro atual\)/,
+    );
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.click('#export-btn'),
     ]);
-    assert.equal(download.suggestedFilename(), 'stocklab-produtos.csv');
+    assert.match(
+      download.suggestedFilename(),
+      /^stocklab-produtos-\d{4}-\d{2}-\d{2}\.csv$/,
+    );
     const conteudo = fs.readFileSync(await download.path(), 'utf8');
     assert.equal(conteudo.startsWith('﻿'), true, 'BOM no início');
     const linhas = conteudo.replace('﻿', '').split('\r\n');

@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const regras = require('../../../regras.js');
 const { lerId } = require('../utils/validacao.js');
 
 const texto = (v) => (typeof v === 'string' ? v : undefined);
@@ -18,6 +19,22 @@ function criarRotasMovimentacoes({ movimentacoesService }) {
         limite: limite === undefined ? undefined : (texto(limite) ?? ''),
       }),
     );
+  });
+
+  // Declarada antes de qualquer rota "/movimentacoes/:id".
+  router.get('/movimentacoes/exportar.csv', (req, res) => {
+    const { produtoId, tipo } = req.query;
+    const csv = movimentacoesService.exportarCsvMovimentacoes({
+      produtoId:
+        produtoId === undefined ? undefined : lerId(produtoId, 'produtoId'),
+      tipo: tipo === undefined ? undefined : (texto(tipo) ?? ''),
+    });
+    const arquivo = regras.nomeArquivoCsv('stocklab-movimentacoes', new Date());
+    res
+      .status(200)
+      .type('text/csv; charset=utf-8')
+      .set('Content-Disposition', `attachment; filename="${arquivo}"`)
+      .send('\ufeff' + csv);
   });
 
   router.post('/movimentacoes', async (req, res) => {

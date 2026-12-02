@@ -446,26 +446,118 @@
   }
 
   /**
-   * CSV dos produtos, sem BOM (quem gera o arquivo acrescenta): todo campo entre
-   * aspas, aspas internas dobradas, separador ";" e linhas com \r\n. Formato e
-   * fórmulas ficam como na v1.5 (cartão 24 muda isso).
+   * Monta um CSV pt-BR a partir de linhas (a primeira é o cabeçalho): todo campo
+   * entre aspas (aspas internas dobradas), separador ";" e linhas com \r\n.
+   * Não inclui BOM: quem entrega o arquivo (Blob no navegador, resposta no
+   * servidor) acrescenta o BOM UTF-8 para o Excel acertar os acentos.
+   * Proteção contra injeção de fórmula (OWASP): célula de texto que começa com
+   * = + - @ tabulação ou CR ganha um apóstrofo na frente. Efeito colateral
+   * aceito: um número negativo já formatado como texto ("-2") também ganha o
+   * apóstrofo e deixa de ser lido como número. null e undefined viram "".
+   * @param {Array<Array<*>>} linhas
+   * @returns {string}
+   */
+  function gerarCsv(linhas) {
+    const celula = (valor) => {
+      let t = valor === null || valor === undefined ? '' : String(valor);
+      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+      return '"' + t.replace(/"/g, '""') + '"';
+    };
+    return (Array.isArray(linhas) ? linhas : [])
+      .map((l) => (Array.isArray(l) ? l : []).map(celula).join(';'))
+      .join('\r\n');
+  }
+
+  /**
+   * Número em formato pt-BR para planilha: vírgula decimal, casas fixas e sem
+   * separador de milhar (o Excel pt-BR lê "1234,50" com mais segurança).
+   * Valor não finito vira "".
+   * @param {number} n
+   * @param {number} [casas=2]
+   * @returns {string}
+   */
+  function formatarDecimalBR(n, casas = 2) {
+    if (typeof n !== 'number' || !Number.isFinite(n)) return '';
+    return n.toFixed(casas).replace('.', ',');
+  }
+
+  /**
+   * Nome do arquivo CSV com a data local: `<prefixo>-AAAA-MM-DD.csv`.
+   * @param {string} prefixo Ex.: 'stocklab-produtos'.
+   * @param {Date} data
+   * @returns {string}
+   */
+  function nomeArquivoCsv(prefixo, data) {
+    const d =
+      data instanceof Date && !Number.isNaN(data.getTime()) ? data : new Date();
+    const dois = (n) => String(n).padStart(2, '0');
+    return `${prefixo}-${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}.csv`;
+  }
+
+  /**
+   * CSV dos produtos (sem BOM): SKU, Nome, Categoria, Preço unitário (R$),
+   * Estoque, Valor total (R$) (preço × estoque em centavos) e Situação.
+   * @param {Array<{sku: string, name: string, category: string, price: number, stock: number}>} produtos
    */
   function montarCsvProdutos(produtos) {
-    const cabecalho = ['Código', 'Nome', 'Categoria', 'Preço', 'Estoque'];
+    const cabecalho = [
+      'SKU',
+      'Nome',
+      'Categoria',
+      'Preço unitário (R$)',
+      'Estoque',
+      'Valor total (R$)',
+      'Situação',
+    ];
     const linhas = (Array.isArray(produtos) ? produtos : []).map((p) => [
       p.sku,
       p.name,
       p.category,
-      p.price,
+      formatarDecimalBR(p.price),
       p.stock,
+      formatarDecimalBR(calcularValorEmEstoque([p])),
+      situacaoDoEstoque(p.stock).rotulo,
     ]);
-    return [cabecalho, ...linhas]
-      .map((a) =>
-        a
-          .map((value) => '"' + String(value).replace(/"/g, '""') + '"')
-          .join(';'),
-      )
-      .join('\r\n');
+    return gerarCsv([cabecalho, ...linhas]);
+  }
+
+  /**
+   * CSV das movimentações (sem BOM), na ordem recebida: Data (dd/mm/aaaa hh:mm,
+   * hora local), Produto (nome ou rótulo), SKU (se o produto ainda existe),
+   * Tipo, Quantidade e Observação. Tipo desconhecido sai com o valor cru.
+   */
+  function montarCsvMovimentacoes(movimentos, produtos) {
+    const cabecalho = [
+      'Data',
+      'Produto',
+      'SKU',
+      'Tipo',
+      'Quantidade',
+      'Observação',
+    ];
+    const tipos = { entrada: 'Entrada', saida: 'Saída', ajuste: 'Ajuste' };
+    const dois = (n) => String(n).padStart(2, '0');
+    const linhas = (Array.isArray(movimentos) ? movimentos : []).map((m) => {
+      const prod = produtoDaMovimentacao(m, produtos);
+      const d = new Date(m && m.date);
+      const data = Number.isNaN(d.getTime())
+        ? ''
+        : `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()} ${dois(d.getHours())}:${dois(d.getMinutes())}`;
+      let sku = '';
+      if (prod.vinculado && Array.isArray(produtos)) {
+        const p = produtos.find((x) => x && x.id === m.produtoId);
+        sku = p ? p.sku : '';
+      }
+      return [
+        data,
+        prod.vinculado ? prod.nome : prod.rotulo,
+        sku,
+        Object.hasOwn(tipos, m && m.type) ? tipos[m.type] : m && m.type,
+        m && m.quantity,
+        m && m.note,
+      ];
+    });
+    return gerarCsv([cabecalho, ...linhas]);
   }
 
   /**
@@ -934,5 +1026,9 @@
     CATEGORIAS,
     validarProduto,
     skusDuplicados,
+    gerarCsv,
+    formatarDecimalBR,
+    nomeArquivoCsv,
+    montarCsvMovimentacoes,
   });
 });

@@ -151,7 +151,7 @@ Situação dos 14 defeitos catalogados na develop. Lista completa D1 a D14 em [r
 | D9 | Busca sensível a maiúsculas e acentos | Aberto | `filtrarProdutos` (`regras.js` L436) |
 | D10 | IDs por `max+1` podem ser reutilizados | Corrigido (issue #5, junto com D5) | `saveProduct` (`app.js` L719), `validarDadosV15` (`regras.js` L306) |
 | D11 | `tab()` com nome inexistente lança `TypeError` | Corrigido (issue #29) | `tab` (`app.js` L526, guarda na L517) |
-| D12 | CSV exporta preço bruto com ponto decimal | Aberto | `montarCsvProdutos` (`regras.js` L453), `exportCsv` (`app.js` L920) |
+| D12 | CSV exporta preço bruto com ponto decimal | Corrigido (cartão 24) | `montarCsvProdutos` (`regras.js` L453), `exportCsv` (`app.js` L920) |
 | D13 | Dados de demonstração inconsistentes | Aberto (informativo) | `initialData` (`app.js` L133) |
 | D14 | Foco da busca sem indicador e variáveis CSS sem uso | Aberto | `styles.css`, seletor `.searchbox input`; sem uso: `--purple`, `--white` e `--green` |
 

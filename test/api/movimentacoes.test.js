@@ -222,3 +222,61 @@ test('GET /api/resumo: números do painel', async (t) => {
   assert.equal(depois.corpo.ultimasMovimentacoes.length, 5);
   assert.equal(depois.corpo.unidades, 65);
 });
+
+test('GET /api/movimentacoes/exportar.csv: BOM, anexo datado, filtros e erros', async (t) => {
+  const s = await comServidor(t);
+  const r = await s.get('/api/movimentacoes/exportar.csv');
+  assert.equal(r.status, 200);
+  assert.equal(
+    r.resposta.headers.get('content-type'),
+    'text/csv; charset=utf-8',
+  );
+  assert.match(
+    r.resposta.headers.get('content-disposition'),
+    /^attachment; filename="stocklab-movimentacoes-\d{4}-\d{2}-\d{2}\.csv"$/,
+  );
+  const bytes = new Uint8Array(
+    await (
+      await fetch(s.url + '/api/movimentacoes/exportar.csv')
+    ).arrayBuffer(),
+  );
+  assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf]);
+  const linhas = r.texto.split('\r\n');
+  assert.equal(
+    linhas[0],
+    '"Data";"Produto";"SKU";"Tipo";"Quantidade";"Observação"',
+  );
+  assert.equal(linhas.length, 4); // cabeçalho + 3 movimentações de exemplo
+  const saidas = await s.get('/api/movimentacoes/exportar.csv?tipo=saida');
+  for (const l of saidas.texto.split('\r\n').slice(1)) {
+    assert.equal(l.split(';')[3], '"Saída"');
+  }
+  const todas = (await s.get('/api/movimentacoes')).corpo;
+  const doProduto = todas[0].produtoId;
+  const esperadas = todas.filter((m) => m.produtoId === doProduto).length;
+  const porProduto = await s.get(
+    `/api/movimentacoes/exportar.csv?produtoId=${doProduto}`,
+  );
+  assert.equal(porProduto.texto.split('\r\n').length, 1 + esperadas);
+  assert.equal(
+    (await s.get('/api/movimentacoes/exportar.csv?tipo=xx')).status,
+    400,
+  );
+  assert.equal(
+    (await s.get('/api/movimentacoes/exportar.csv?produtoId=abc')).status,
+    400,
+  );
+});
+
+test('exportar.csv de movimentações: observação com fórmula recebe apóstrofo', async (t) => {
+  const s = await comServidor(t);
+  const m = await s.post('/api/movimentacoes', {
+    produtoId: 2,
+    tipo: 'entrada',
+    quantidade: 1,
+    observacao: '=1+1',
+  });
+  assert.equal(m.status, 201);
+  const r = await s.get('/api/movimentacoes/exportar.csv?produtoId=2');
+  assert.match(r.texto, /;"'=1\+1"/);
+});

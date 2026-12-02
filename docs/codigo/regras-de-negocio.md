@@ -595,9 +595,9 @@ $('search-input').addEventListener('input', () =>
 
 ### R26 — Exportação CSV
 
-**Regra implementada:** exporta os produtos filtrados com as colunas Código, Nome, Categoria, Preço, Estoque, e exige a permissão `exportar`. Separador `;`, quebra de linha CRLF, BOM UTF-8 no início (acrescentado por `exportCsv`), todas as células entre aspas (aspas internas duplicadas). Nome do arquivo `stocklab-produtos.csv`. O preço sai bruto (`p.price`).
+**Regra implementada:** exporta os produtos filtrados com as colunas SKU, Nome, Categoria, Preço unitário (R$), Estoque, Valor total (R$) e Situação, e exige a permissão `exportar`. Separador `;`, quebra de linha CRLF, BOM UTF-8 no início (acrescentado por `exportCsv`), todas as células entre aspas (aspas internas duplicadas), números com vírgula decimal e proteção contra injeção de fórmula (apóstrofo antes de `=`, `+`, `-`, `@`, tabulação e CR). Nome do arquivo `stocklab-produtos-AAAA-MM-DD.csv`. Cartão 24.
 
-**Código:** `montarCsvProdutos` (`regras.js` L453; cabeçalho na L454) e `exportCsv` (`app.js` L920), com `exigir('exportar')` (`app.js` L921) e o nome `stocklab-produtos.csv` (`app.js` L927).
+**Código:** `montarCsvProdutos` (`regras.js` L453; cabeçalho na L454) e `exportCsv` (`app.js` L920), com `exigir('exportar')` (`app.js` L921) e o nome gerado por `nomeArquivoCsv` (`app.js` L927).
 
 ```js
 const cabecalho = ['Código', 'Nome', 'Categoria', 'Preço', 'Estoque'];
@@ -605,7 +605,7 @@ const cabecalho = ['Código', 'Nome', 'Categoria', 'Preço', 'Estoque'];
 
 **Histórico (v1.4):** `app.js` L54 (v1.4): montagem do CSV dentro do próprio handler.
 
-**Status:** Correto, com a limitação do formato do preço (D12). **Defeito relacionado:** D12. **UC afetado:** UC-09.
+**Status:** Correto; o formato do preço (D12) foi corrigido no cartão 24. **Defeito relacionado:** D12. **UC afetado:** UC-09.
 
 ### 3.6 Sistema e interface
 
@@ -1042,7 +1042,7 @@ const [crumb,title,desc]=titles[name];
 
 ### D12 — CSV exporta preço bruto com ponto decimal
 
-- **Onde:** `montarCsvProdutos` (`regras.js` L453); na v1.4, `app.js` L54 (v1.4). **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("melhorias do CSV").
+- **Onde:** `montarCsvProdutos` (`regras.js` L453); na v1.4, `app.js` L54 (v1.4). **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("melhorias do CSV"). **Status:** corrigido no cartão 24 (o trecho abaixo é o código antigo).
 - **Código:**
 
 ```js

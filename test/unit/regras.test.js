@@ -33,6 +33,10 @@ const {
   ultimasMovimentacoes,
   filtrarProdutos,
   montarCsvProdutos,
+  gerarCsv,
+  formatarDecimalBR,
+  nomeArquivoCsv,
+  montarCsvMovimentacoes,
   validarCamposProduto,
   CATEGORIAS,
   validarProduto,
@@ -255,6 +259,12 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'validarCamposProduto',
   ];
   const produto = ['validarProduto', 'skusDuplicados'];
+  const csv = [
+    'gerarCsv',
+    'formatarDecimalBR',
+    'nomeArquivoCsv',
+    'montarCsvMovimentacoes',
+  ];
   const nomes = [
     ...antigas,
     'PERFIS',
@@ -268,8 +278,15 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     ...painel,
     'CATEGORIAS',
     ...produto,
+    ...csv,
   ];
-  for (const nome of [...antigas, ...funcoesNovas, ...painel, ...produto]) {
+  for (const nome of [
+    ...antigas,
+    ...funcoesNovas,
+    ...painel,
+    ...produto,
+    ...csv,
+  ]) {
     assert.equal(typeof regras[nome], 'function', nome);
   }
   for (const nome of [
@@ -280,7 +297,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
   ]) {
     assert.ok(Array.isArray(regras[nome]), nome);
   }
-  assert.equal(nomes.length, 34);
+  assert.equal(nomes.length, 38);
   assert.deepStrictEqual(Object.keys(regras), nomes);
   assert.equal(regras.LIMITE_ESTOQUE_BAIXO, 5);
   assert.ok(Object.isFrozen(regras));
@@ -2238,24 +2255,119 @@ test('RP7: filtrarProdutos', () => {
   assert.deepStrictEqual(filtrarProdutos(null, {}), []);
 });
 
-test('RP8: montarCsvProdutos', () => {
-  const cab = '"Código";"Nome";"Categoria";"Preço";"Estoque"';
+test('RP8: montarCsvProdutos (cartão 24)', () => {
+  const cab =
+    '"SKU";"Nome";"Categoria";"Preço unitário (R$)";"Estoque";"Valor total (R$)";"Situação"';
   assert.equal(
     montarCsvProdutos([PRODUTOS_EXEMPLO[0]]),
-    cab + '\r\n"INF-101";"Notebook Slim 14";"Informática";"2899.9";"7"',
+    cab +
+      '\r\n"INF-101";"Notebook Slim 14";"Informática";"2899,90";"7";"20299,30";"Disponível"',
   );
   assert.equal(montarCsvProdutos([]), cab);
+  assert.equal(montarCsvProdutos(null), cab);
   const aspas = montarCsvProdutos([
     { sku: 'X;1', name: 'Cabo "HDMI"', category: 'A', price: 99.9, stock: 0 },
   ]);
-  assert.equal(aspas.split('\r\n')[1], '"X;1";"Cabo ""HDMI""";"A";"99.9";"0"');
-  // fórmula crua: mudar é decisão do cartão 24
-  const formula = montarCsvProdutos([
-    { sku: '=1+1', name: 'n', category: 'c', price: 1, stock: 1 },
+  assert.equal(
+    aspas.split('\r\n')[1],
+    '"X;1";"Cabo ""HDMI""";"A";"99,90";"0";"0,00";"Sem estoque"',
+  );
+  // valor total em centavos (0,1 x 3 não vira 0,30000000000000004)
+  const baixo = montarCsvProdutos([
+    { sku: 'B', name: 'n', category: 'c', price: 0.1, stock: 3 },
   ]);
-  assert.equal(formula.split('\r\n')[1].split(';')[0], '"=1+1"');
+  assert.equal(
+    baixo.split('\r\n')[1],
+    '"B";"n";"c";"0,10";"3";"0,30";"Estoque baixo"',
+  );
+  // fórmula neutralizada
+  const formula = montarCsvProdutos([
+    { sku: '=1+1', name: '@n', category: 'c', price: 1, stock: 1 },
+  ]);
+  const cel = formula.split('\r\n')[1].split(';');
+  assert.equal(cel[0], `"'=1+1"`);
+  assert.equal(cel[1], `"'@n"`);
   assert.equal(montarCsvProdutos(PRODUTOS_EXEMPLO).startsWith('﻿'), false);
   assert.equal(montarCsvProdutos(PRODUTOS_EXEMPLO).split('\r\n').length, 9);
+});
+
+test('CSV1: gerarCsv aspas, separador, quebra de linha e células vazias', () => {
+  assert.equal(
+    gerarCsv([
+      ['a', 'b"c', 'd;e'],
+      [1, null, undefined],
+    ]),
+    '"a";"b""c";"d;e"\r\n"1";"";""',
+  );
+  assert.equal(gerarCsv([]), '');
+  assert.equal(gerarCsv(null), '');
+  assert.equal(gerarCsv([['x']]).startsWith('﻿'), false);
+});
+
+test('CSV2: gerarCsv neutraliza fórmulas (= + - @ tab CR)', () => {
+  for (const ini of ['=', '+', '-', '@', '\t', '\r']) {
+    assert.equal(gerarCsv([[ini + 'x']]), `"'${ini}x"`, JSON.stringify(ini));
+  }
+  // só o início conta; "-2" formatado como texto também (decisão documentada)
+  assert.equal(gerarCsv([['a=1', ' =1', '-2', 5]]), `"a=1";" =1";"'-2";"5"`);
+});
+
+test('CSV3: formatarDecimalBR', () => {
+  assert.equal(formatarDecimalBR(1234.5), '1234,50');
+  assert.equal(formatarDecimalBR(0), '0,00');
+  assert.equal(formatarDecimalBR(2899.9), '2899,90');
+  assert.equal(formatarDecimalBR(7, 0), '7');
+  assert.equal(formatarDecimalBR(-2), '-2,00');
+  for (const x of [NaN, Infinity, '1', null, undefined]) {
+    assert.equal(formatarDecimalBR(x), '');
+  }
+});
+
+test('CSV4: nomeArquivoCsv usa a data local', () => {
+  assert.equal(
+    nomeArquivoCsv('stocklab-produtos', new Date(2026, 0, 5, 23, 59)),
+    'stocklab-produtos-2026-01-05.csv',
+  );
+  assert.equal(nomeArquivoCsv('x', new Date(2026, 11, 31)), 'x-2026-12-31.csv');
+  assert.match(nomeArquivoCsv('x', undefined), /^x-\d{4}-\d{2}-\d{2}\.csv$/);
+});
+
+test('CSV5: montarCsvMovimentacoes', () => {
+  const cab = '"Data";"Produto";"SKU";"Tipo";"Quantidade";"Observação"';
+  assert.equal(montarCsvMovimentacoes([], []), cab);
+  assert.equal(montarCsvMovimentacoes(null, null), cab);
+  const produtos = [{ id: 1, name: 'Mouse', sku: 'ACE-1' }];
+  const base = { produtoId: 1, quantity: 1, note: 'n' };
+  const movs = [
+    {
+      ...base,
+      type: 'saida',
+      quantity: 2,
+      note: '=HYPERLINK("x")',
+      date: '2026-11-19T14:05:00',
+    },
+    {
+      ...base,
+      produtoId: 9,
+      type: 'entrada',
+      quantity: 10,
+      note: '',
+      date: '2026-01-02T03:04:00',
+    },
+    { ...base, type: 'ajuste', date: 'lixo' },
+    { ...base, type: 'outro', date: '2026-01-02T03:04:00' },
+  ];
+  const l = montarCsvMovimentacoes(movs, produtos).split('\r\n');
+  assert.equal(
+    l[1],
+    `"19/11/2026 14:05";"Mouse";"ACE-1";"Saída";"2";"'=HYPERLINK(""x"")"`,
+  );
+  assert.equal(
+    l[2],
+    '"02/01/2026 03:04";"Produto removido";"";"Entrada";"10";""',
+  );
+  assert.equal(l[3], '"";"Mouse";"ACE-1";"Ajuste";"1";"n"');
+  assert.equal(l[4].split(';')[3], '"outro"');
 });
 
 test('RP9: validarCamposProduto', () => {

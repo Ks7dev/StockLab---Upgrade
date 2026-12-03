@@ -730,7 +730,7 @@ Observação: o texto do `confirm` fala nos dados "do servidor", pois o que se p
 
 **Fluxos alternativos / de exceção**
 
-- A1. Usuário inexistente, usuário inativo ou senha errada: a mesma mensagem, `LOGIN_INVALIDO` "Usuário ou senha inválidos." (`mostrarErro`). O sistema soma uma falha e grava `{falhas, liberarEm}` (`falhas`; `atrasoLogin`), limpa a senha (`login-senha`) e devolve o foco a ela (`app.js` L1535). A mensagem e o tempo não revelam se o usuário existe.
+- A1. Usuário inexistente, usuário inativo ou senha errada: a mesma mensagem, `LOGIN_INVALIDO` "Usuário ou senha inválidos." (`mostrarErro`). O sistema soma uma falha e grava `{falhas, liberarEm}` (`falhas`; `atrasoLogin`), limpa a senha (`login-senha`) e devolve o foco a ela. A mensagem e o tempo não revelam se o usuário existe.
 - A2. Muitas tentativas: a partir da 5ª falha seguida na aba, o sistema mostra "Muitas tentativas seguidas. Aguarde N s e tente de novo." (`muitasTentativas`) e não calcula o hash. A espera cresce de 1 s até o teto de 30 s (`atrasoLogin`).
 - A3. O navegador não tem Web Crypto: `mostrarEntrada` mostra `ERRO_SEM_CRIPTO` e desabilita os campos (`desabilitarEntrada`).
 - A4. `localStorage` bloqueado: mostra `ERRO_ARMAZENAMENTO` e desabilita os campos.

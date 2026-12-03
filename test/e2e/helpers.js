@@ -33,6 +33,8 @@ async function iniciarNavegador() {
   }
 }
 
+const DIA_DOS_TESTES = '2026-11-20T12:00:00';
+
 // Senha usada só pelos testes (o app não tem senha padrão).
 const SENHA_ADMIN = 'Senha-de-teste-1';
 
@@ -45,6 +47,10 @@ async function abrirApp(browser, opts = {}) {
     acceptDownloads: true,
     ...contexto,
   });
+  // Dia fixo (2 dias depois das movimentações de exemplo): o estoque mínimo
+  // depende da data de hoje e o resultado do teste não pode mudar com o calendário.
+  // O relógio segue andando a partir daí.
+  await context.clock.install({ time: new Date(DIA_DOS_TESTES) });
   const page = await context.newPage();
   const erros = [];
   page.on('pageerror', (e) => erros.push(e));

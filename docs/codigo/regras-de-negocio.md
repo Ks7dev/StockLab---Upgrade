@@ -460,6 +460,8 @@ data.movements.push({id:Math.max(0,...data.movements.map(m=>m.id))+1,product:p.n
 
 **Regra implementada:** `aplicarMovimentacao` recusa tipo diferente de 'entrada' e 'saida' com `'Tipo de operação inválido.'` (`regras.js` L41), mostrada por toast (o erro não é de um campo do diálogo). A carga dos dados também recusa um tipo presente fora desse formato (`camposDaMovimentacaoValidos`, `regras.js` L171). O HTML só oferece `entrada` e `saida` (`move-type` em `index.html` L175).
 
+**Cartão 22 (ajuste de inventário):** `aplicarMovimentacao` continua aceitando só entrada e saída. O tipo `ajuste` tem função própria, `aplicarAjuste(produto, novoSaldo, motivo)`: o novo saldo é inteiro seguro ≥ 0 e diferente do atual (`O saldo informado é igual ao atual; nada a ajustar.`) e o motivo é obrigatório, com 3 a 200 caracteres (`MOTIVO_AJUSTE_MINIMO`, `MOTIVO_AJUSTE_MAXIMO`). A carga dos dados aceita o `ajuste` com seus campos próprios (`saldoAnterior`, `diferenca`). `rotuloTipoMovimentacao` dá o rótulo (`Entrada`, `Saída`, `Ajuste`). O histórico e o painel mostram o ajuste com a diferença com sinal e o motivo. Por enquanto só o servidor registra ajustes; o diálogo "Ajuste de inventário" e o bloqueio do campo quantidade na edição do navegador aguardam o protótipo no Figma (cartão 30).
+
 **Código:** `aplicarMovimentacao` (`regras.js` L21), chamada por `saveMovement` (`app.js` L890).
 
 ```js
@@ -489,6 +491,8 @@ flowchart LR
 
 **Código:** `situacaoDoEstoque` (`regras.js` L397).
 
+**Estoque mínimo por produto (cartão 11):** a tela, a API e o painel não usam mais o 5 fixo e sim `obterSituacao`, que compara o saldo com o resultado de `calcularEstoqueMinimo`: `ceil(consumoMedioDiario × prazoReposicaoDias + estoqueSeguranca)`, com consumo médio = saídas dos últimos 30 dias ÷ 30, prazo padrão 7 e segurança padrão `ceil(consumo × 3)`. Sem saídas na janela ou com a 1ª movimentação do produto há menos de 7 dias, vale `estoqueMinimoManual` e, sem ele, `ESTOQUE_MINIMO_PADRAO` (5). Com mínimo calculado ou manual, saldo menor ou igual ao mínimo é "Estoque baixo"; com o mínimo padrão continua `saldo < 5` (sem mudar os dados existentes). O rótulo "Disponível" foi mantido (o cartão diz "Normal"). `situacaoDoEstoque` e `LIMITE_ESTOQUE_BAIXO` continuam exportados, como a regra sem histórico.
+
 ```js
 if (estoque === 0) return { rotulo: 'Sem estoque', classe: 'zero' };
 if (estoque < LIMITE_ESTOQUE_BAIXO)
@@ -504,7 +508,7 @@ return { rotulo: 'Disponível', classe: 'good' };
 
 **Regra implementada:** o indicador de alertas e a lista "Estoque em atenção" contam os produtos com estoque menor que `LIMITE_ESTOQUE_BAIXO`, inclusive os zerados. A lista é ordenada por estoque crescente (sort estável).
 
-**Código:** `produtosEmAlerta` (`regras.js` L405), usada por `desenharPainel` (`app.js` L570).
+**Código:** `produtosEmAlerta` (`regras.js` L405). Desde o cartão 11 o painel usa `produtosEmAlertaComMinimo` (mesma ordenação, mas pelo estoque mínimo de cada produto).
 
 ```js
 return produtos
@@ -595,9 +599,9 @@ $('search-input').addEventListener('input', () =>
 
 ### R26 — Exportação CSV
 
-**Regra implementada:** exporta os produtos filtrados com as colunas Código, Nome, Categoria, Preço, Estoque, e exige a permissão `exportar`. Separador `;`, quebra de linha CRLF, BOM UTF-8 no início (acrescentado por `exportCsv`), todas as células entre aspas (aspas internas duplicadas). Nome do arquivo `stocklab-produtos.csv`. O preço sai bruto (`p.price`).
+**Regra implementada:** exporta os produtos filtrados com as colunas SKU, Nome, Categoria, Preço unitário (R$), Estoque, Valor total (R$) e Situação, e exige a permissão `exportar`. Separador `;`, quebra de linha CRLF, BOM UTF-8 no início (acrescentado por `exportCsv`), todas as células entre aspas (aspas internas duplicadas), números com vírgula decimal e proteção contra injeção de fórmula (apóstrofo antes de `=`, `+`, `-`, `@`, tabulação e CR). Nome do arquivo `stocklab-produtos-AAAA-MM-DD.csv`. Cartão 24.
 
-**Código:** `montarCsvProdutos` (`regras.js` L453; cabeçalho na L454) e `exportCsv` (`app.js` L920), com `exigir('exportar')` (`app.js` L921) e o nome `stocklab-produtos.csv` (`app.js` L927).
+**Código:** `montarCsvProdutos` (`regras.js` L453; cabeçalho na L454) e `exportCsv` (`app.js` L920), com `exigir('exportar')` (`app.js` L921) e o nome gerado por `nomeArquivoCsv` (`app.js` L927).
 
 ```js
 const cabecalho = ['Código', 'Nome', 'Categoria', 'Preço', 'Estoque'];
@@ -605,7 +609,7 @@ const cabecalho = ['Código', 'Nome', 'Categoria', 'Preço', 'Estoque'];
 
 **Histórico (v1.4):** `app.js` L54 (v1.4): montagem do CSV dentro do próprio handler.
 
-**Status:** Correto, com a limitação do formato do preço (D12). **Defeito relacionado:** D12. **UC afetado:** UC-09.
+**Status:** Correto; o formato do preço (D12) foi corrigido no cartão 24. **Defeito relacionado:** D12. **UC afetado:** UC-09.
 
 ### 3.6 Sistema e interface
 
@@ -1042,7 +1046,7 @@ const [crumb,title,desc]=titles[name];
 
 ### D12 — CSV exporta preço bruto com ponto decimal
 
-- **Onde:** `montarCsvProdutos` (`regras.js` L453); na v1.4, `app.js` L54 (v1.4). **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("melhorias do CSV").
+- **Onde:** `montarCsvProdutos` (`regras.js` L453); na v1.4, `app.js` L54 (v1.4). **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("melhorias do CSV"). **Status:** corrigido no cartão 24 (o trecho abaixo é o código antigo).
 - **Código:**
 
 ```js

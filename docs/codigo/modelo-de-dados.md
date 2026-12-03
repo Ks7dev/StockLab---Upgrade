@@ -114,6 +114,8 @@ Campo derivado (não armazenado): a **situação** do produto, calculada por `si
 
 O limite `5` é a constante `LIMITE_ESTOQUE_BAIXO` (`regras.js` L390), usada também por `produtosEmAlerta`; na v1.4 era um literal repetido em L34, L39 e L40 (v1.4).
 
+**Campos opcionais do estoque mínimo (cartão 11):** o produto pode ter `prazoReposicaoDias` (inteiro de 1 a 365, padrão 7), `estoqueSeguranca` (inteiro >= 0, padrão `ceil(consumo médio diário × 3)`) e `estoqueMinimoManual` (inteiro >= 0, usado quando não há saídas nos últimos 30 dias ou o histórico do produto tem menos de 7 dias; sem ele, o padrão é 5). Ausentes não são gravados. `validarProduto` e `validarDadosV15` os validam. A situação passa a ser calculada por `obterSituacao` (saldo <= mínimo calculado ou manual; com o mínimo padrão continua `stock < 5`); a tela ainda não tem campos para editá-los.
+
 > [!NOTE]
 > **Corrigido na v1.5 (issue #3) — D2: Edição não grava o preço.** Histórico (v1.4): `app.js` L50 (v1.4): no ramo de edição, só `p.name`, `p.sku`, `p.category` e `p.stock` eram atribuídos; `price` era lido e validado, mas descartado.
 > Efeito na v1.4: o preço só podia ser definido no cadastro; alterá-lo no diálogo de edição não tinha efeito e a mensagem de sucesso era exibida mesmo assim. Na v1.5, `saveProduct` grava o preço também na edição, após validá-lo com `validarPreco`.
@@ -143,10 +145,12 @@ Cada movimentação é criada por `saveMovement` (`app.js`; v1.4: L53) e nunca m
 | `produtoId` | number (inteiro seguro > 0) ou `null` | sim | **o vínculo**; `null` só em movimentação migrada da v1.4 que não pôde ser ligada |
 | `produtoNome` | string | só se `produtoId === null` | nome gravado na v1.4 (preservado para não perder informação) |
 | `semVinculo` | `'nome-inexistente'` ou `'nome-repetido'` | só se `produtoId === null` | por que a migração não ligou |
-| `type` | string (`'entrada'` / `'saida'`) | sim | nome físico mantido; validado ao registrar (`aplicarMovimentacao`, `regras.js` L21) e, na carga, quando presente (`camposDaMovimentacaoValidos`, `regras.js` L171); ver D7 |
+| `type` | string (`'entrada'` / `'saida'`; `'ajuste'` desde o cartão 22) | sim | nome físico mantido; validado ao registrar (`aplicarMovimentacao`, `regras.js` L21) e, na carga, quando presente (`camposDaMovimentacaoValidos`, `regras.js` L171); ver D7 |
 | `quantity` | number (inteiro) | sim | nome físico mantido; inteiro ≥ 1 (validado em `aplicarMovimentacao`, `regras.js` L21); na carga, quando presente, inteiro > 0 (`camposDaMovimentacaoValidos`, `regras.js` L171) |
 | `note` | string (pode ser vazia) | sim | nome físico mantido; `trim()` |
 | `date` | string ISO 8601 | sim | nome físico mantido; não é normalizada pela migração; na carga, quando presente, precisa ser texto (`camposDaMovimentacaoValidos`, `regras.js` L171) |
+
+**Movimentação de ajuste (cartão 22).** `type: 'ajuste'` é gravada pelo servidor (`POST /api/produtos/:id/ajustes`) e aceita na carga do navegador. Campos: `id`, `produtoId`, `type: 'ajuste'`, `quantity` (o **novo saldo**, inteiro seguro ≥ 0; diferente de entrada/saída, aqui o zero é válido), `saldoAnterior` (inteiro ≥ 0), `diferenca` (`quantity - saldoAnterior`, pode ser negativa), `note` (o motivo, obrigatório, 3 a 200 caracteres, sem espaços nas pontas) e `date`. Na carga, `validarDadosV15` exige todos esses campos no ajuste e confere `diferenca === quantity - saldoAnterior`. Dados antigos (só entrada/saída) continuam válidos. Exemplo: `{ "id": 4, "produtoId": 2, "type": "ajuste", "quantity": 10, "saldoAnterior": 3, "diferenca": 7, "note": "Contagem do inventário", "date": "2026-12-02T13:00:00.000Z" }`.
 
 Os nomes `type`, `quantity`, `note` e `date` seguem em inglês (a issue #5 sugere `tipo`, `quantidade`, `observacao`, `data`; desvio registrado no PR para decisão do PO). `saldoApos` não entrou (YAGNI; ver D5). O campo `product` deixou de existir. O nome mostrado vem sempre do produto atual, achado pelo id (`produtoDaMovimentacao`, `regras.js` L361).
 

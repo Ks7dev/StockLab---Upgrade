@@ -180,6 +180,25 @@ o sistema abre com os dados de exemplo.
 Se os dados de acesso (usuarios) estiverem danificados, eles sao guardados
 em stocklab.acesso.v15.corrompido e o sistema volta ao primeiro acesso.
 
+SERVIDOR NODE.JS (em construcao, v2.0)
+Instalacao, variaveis, dados, backup e testes em detalhe: veja README.md.
+Exige Node 22+ e "npm install" (instala o Express). O servidor e opcional:
+o sistema continua abrindo direto pelo index.html, sem Node.
+Comandos:
+npm start     - sobe o servidor em http://127.0.0.1:3000 (so este computador)
+npm run dev   - igual, reinicia ao salvar arquivos de server/
+Variaveis: PORT (padrao 3000), HOST (padrao 127.0.0.1), STOCKLAB_DADOS_DIR
+(pasta dos dados), STOCKLAB_DEMO=0 (desliga "restaurar dados" na API).
+- Onde ficam os dados: server/data/dados.js, criado com os dados de exemplo
+  na primeira execucao. Os 10 backups mais recentes ficam em
+  server/data/backup/. Esses arquivos nao vao para o Git. Se o dados.js
+  estiver danificado, o servidor nao inicia e guarda uma copia
+  (dados.js.corrompido-...), sem apagar nada.
+- O navegador ainda usa o localStorage: a tela NAO le nem grava no
+  servidor. A ligacao entre as duas partes e o cartao 15.
+- A API (docs/api.md) ainda nao tem login: nao exponha o servidor na rede.
+- Decisao sobre o arquivo de dados: docs/decisoes/001-dados-em-arquivo.md
+
 SOBRE O PROJETO
 O sistema foi recebido de uma empresa anterior. O autor devera compreender
 as funcionalidades existentes e elaborar um PLANO DE EVOLUCAO DO SOFTWARE.
@@ -191,6 +210,7 @@ styles.css - aparencia das telas
 app.js - regras da aplicacao e armazenamento local
 regras.js - regras de negocio puras (movimentacao, valor, preco, contagem, migracao,
   usuarios e permissoes)
+server/ - servidor Node.js (Express): API, repositorio de dados e servicos
 CHANGELOG.md - historico de mudancas por versao
 docs/ - plano da versao, roteiro de testes e documentacao do codigo
 test/ - testes automatizados (unitarios e de navegador)
@@ -204,10 +224,11 @@ utilizar a extensao Live Server do VS Code ou um servidor local HTTP simples.
 
 TESTES AUTOMATIZADOS (opcional, exige Node 22+)
 Preparacao, uma vez por maquina:
-npm install              - instala Playwright e Prettier (devDependencies)
+npm install              - instala Express, Playwright e Prettier
 npm run setup:navegador  - baixa o Chromium usado pelos testes de navegador
 Comandos:
 npm run test:unit   - regras de negocio (regras.js)
+npm run test:api    - API do servidor (Node + Express)
 npm run test:e2e    - navegador (Playwright + Chromium)
 npm test            - tudo
 npm run format      - formata o codigo (Prettier local, sem npx)

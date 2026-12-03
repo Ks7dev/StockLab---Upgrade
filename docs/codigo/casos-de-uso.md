@@ -546,7 +546,7 @@ Nota sobre dados de exemplo: as movimentações da demonstração têm data sem 
 
 - **Atores:** Administrador e Gestor (por padrão).
 - **Objetivo:** baixar um arquivo CSV com os produtos exibidos na tabela.
-- **Gatilho:** botão "⇩ Exportar CSV" (`export-btn`, `index.html` L74), listener em `export-btn` (`app.js` L1344).
+- **Gatilho:** botão "⇩ Exportar CSV (filtro atual)" (`export-btn`, `index.html` L74), listener em `export-btn` (`app.js` L1344).
 - **Pré-condição:** sessão válida e aba "Produtos" visível.
 - **Permissão:** `exportar`.
 
@@ -555,9 +555,9 @@ Nota sobre dados de exemplo: as movimentações da demonstração têm data sem 
 1. A pessoa (opcionalmente) aplica busca e categoria (UC-03).
 2. A pessoa clica em "⇩ Exportar CSV" (`export-btn`, `app.js` L1344).
 3. `exportCsv` (`app.js` L920) confere a permissão (`exigir`, `app.js` L921).
-4. O sistema monta o texto do CSV com os produtos do recorte atual (`montarCsvProdutos(filtered())`, `app.js` L922): cabeçalho `Código;Nome;Categoria;Preço;Estoque` (`cabecalho`, `regras.js` L454) e uma linha por produto com SKU, nome, categoria, preço e estoque.
-5. Todas as células vão entre aspas duplas (com `"` escapado como `""`), separadas por `;` e as linhas por CRLF (`montarCsvProdutos`, `regras.js` L453).
-6. O sistema cria um `Blob` com o BOM UTF-8 e tipo `text/csv;charset=utf-8` (`new Blob`, `app.js` L923), gera uma URL temporária (`createObjectURL`, `app.js` L924) e dispara o download de `stocklab-produtos.csv` por um link `<a>` criado em memória (`download`, `app.js` L927).
+4. O sistema monta o texto do CSV com os produtos do recorte atual (`montarCsvProdutos(filtered())`, `app.js` L922): cabeçalho `SKU;Nome;Categoria;Preço unitário (R$);Estoque;Valor total (R$);Situação` e uma linha por produto (cartão 24; números com vírgula decimal).
+5. Todas as células vão entre aspas duplas (com `"` escapado como `""`), separadas por `;` e as linhas por CRLF (`gerarCsv`, `regras.js`); células de texto iniciadas por `=`, `+`, `-`, `@`, tabulação ou CR ganham um apóstrofo (cartão 24).
+6. O sistema cria um `Blob` com o BOM UTF-8 e tipo `text/csv;charset=utf-8` (`new Blob`, `app.js` L923), gera uma URL temporária (`createObjectURL`, `app.js` L924) e dispara o download de `stocklab-produtos-AAAA-MM-DD.csv` (`nomeArquivoCsv`, data local) por um link `<a>` criado em memória (`download`, `app.js` L927).
 7. O sistema revoga a URL após 500 ms (`revokeObjectURL`, `app.js` L929) e exibe "Exportação concluída." (`notify`, `app.js` L930).
 
 **Fluxos alternativos / de exceção**
@@ -574,7 +574,7 @@ Nota sobre dados de exemplo: as movimentações da demonstração têm data sem 
 **Rastreabilidade:** `exportCsv` (`app.js` L920), `filtered` (`app.js` L609), `montarCsvProdutos` (`regras.js` L453); listener de `export-btn` (`app.js` L1344); HTML em `export-btn` (`index.html` L74).
 
 > [!NOTE]
-> **Comportamento atual — D12: preço bruto com ponto decimal no CSV.** `montarCsvProdutos` coloca o preço como `p.price` convertido por `String`, por exemplo `2899.9`, sem formatação pt-BR (`p.price`, `regras.js` L459). Em planilhas pt-BR com separador `;`, o valor pode não ser lido como número. Sem cartão no plano.
+> **D12 corrigido (cartão 24).** O preço e o valor total saem em formato pt-BR (`formatarDecimalBR`), por exemplo `2899,90`.
 
 > [!NOTE]
 > **Comportamento atual — D9.** O recorte exportado usa a mesma busca sensível a maiúsculas e acentos do UC-03.

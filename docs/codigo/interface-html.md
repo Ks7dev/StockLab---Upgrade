@@ -1,5 +1,7 @@
 # Interface HTML (`index.html`)
 
+Atualizado para o cartão 15 (issue #17): `index.html` carrega `api.js` antes de `app.js` (`<script defer src="api.js">`) e os dados vêm da API. Os números `Lnn` de `index.html` e de `app.js` nas partes que o cartão não mexeu são da revisão anterior; use o id ou o nome da função.
+
 Versão documentada: StockLab v1.5, develop após o PR #43 (cartão 21, issue #23; origem `0a670f8` e `fc64997`): `app.js` 1625 linhas, `regras.js` 938, `index.html` 227, `styles.css` 62. As referências `app.js` Lnnn, `regras.js` Lnnn e `index.html` Lnnn são desse código; referências da v1.4 vêm marcadas com "(v1.4)".
 
 [Voltar ao README](README.md) · Relacionados: [app-js.md](app-js.md), [css.md](css.md), [acesso-e-perfis.md](acesso-e-perfis.md), [casos-de-uso.md](casos-de-uso.md), [regras-de-negocio.md](regras-de-negocio.md)
@@ -7,8 +9,6 @@ Versão documentada: StockLab v1.5, develop após o PR #43 (cartão 21, issue #2
 Este documento descreve a estrutura estática do `index.html` e o HTML que o `app.js` injeta em tempo de execução: regiões, abas, ids, atributos `data-*`, formulários, o mapa botão para função e os textos. O `index.html` tem 227 linhas e duas telas: a **tela de entrada** (login e primeiro acesso) e o **painel** (sidebar, barra superior e cinco abas), mais quatro diálogos. As duas telas ficam sempre no DOM e o atributo `hidden` decide qual aparece (ver [acesso-e-perfis.md](acesso-e-perfis.md)).
 
 Convenção de referências: neste arquivo um `Lnnn` sem nome de arquivo é sempre do `index.html`. As referências do `app.js` são escritas `` `função` (`app.js` Lnnn) `` e as do `regras.js`, `` `função` (`regras.js` Lnnn) ``.
-
-> **Cartão 15 (issue #17), prevalece sobre o resto:** `index.html` carrega `api.js` antes de `app.js` (`<script defer src="api.js">`). Elementos novos: `#server-alert` (faixa "Servidor indisponível", com `#server-alert-titulo`, `#server-alert-detalhe` e `#server-retry-btn`), `#migracao-alert` (faixa dos dados antigos, com `#migracao-texto`, `#migracao-importar-btn` e `#migracao-descartar-btn`), `#carregando` (leitura inicial), `#product-carregando`, `#movement-carregando`, `#remove-carregando` e `#importar-carregando` (todos `role="status"`, "Carregando..."), `#input-stock-hint` (o estoque é somente leitura na edição), `#movement-save-btn` e o diálogo `#importar-dialog` (`#importar-desc`, `#importar-warning`, `#importar-cancel-btn`, `#importar-confirm-btn` "Substituir dados do servidor"). Os dados já não vêm do `localStorage`: o texto "Dados neste navegador" e as referências a `persist` desta página são do `app.js` anterior. Todo texto vindo da API continua indo por `textContent` ou `escape`.
 
 ## 1. Documento
 
@@ -60,6 +60,8 @@ body (L12)
 │     │  └─ div.top-right -> span.pill.demo, div.user-chip (span#user-avatar, span.user-info > strong#user-name + small#user-role), button#logout-btn
 │     └─ main.main (L58–L122)
 │        ├─ p#storage-alert.form-warning[role=alert][hidden] (L59)
+│        ├─ div#server-alert (cartão 15: #server-alert-titulo, #server-alert-detalhe, button#server-retry-btn)
+│        ├─ div#migracao-alert (cartão 15: #migracao-texto, button#migracao-importar-btn, button#migracao-descartar-btn)
 │        ├─ p#sku-alert.form-warning[role=alert][hidden] (L60)
 │        ├─ section.hero (L61): h1#page-title[tabindex=-1], p#page-description, button#reset-btn, button#add-btn
 │        ├─ div#toast.toast[aria-live=polite] (L62): fila de avisos; cada item é criado por `notify` (`.toast-item.toast-sucesso|aviso|erro`)
@@ -201,7 +203,7 @@ Contagem conferida no HTML da develop com o cartão 21: 123 atributos `id`, todo
 | 23 | `user-name` | L57 | `<strong>` | `aplicarPermissoes` |
 | 24 | `user-role` | L57 | `<small>` | `aplicarPermissoes` |
 | 25 | `logout-btn` | L57 | `<button>` | `ligarEventosPainel` |
-| 26 | `storage-alert` | L59 | `<p>` | `comProtecao`, `ligarEventosPainel`, `aplicarCarga` |
+| 26 | `storage-alert` | L59 | `<p>` | `comProtecao`, `ligarEventosPainel`, `restaurarDados` |
 | 27 | `sku-alert` | L60 | `<p>` | `atualizarAvisoSku` |
 | 28 | `page-title` | L61 | `<h1>` | `tab`, `iniciarPainel` |
 | 29 | `page-description` | L61 | `<p>` | `tab` |
@@ -353,7 +355,7 @@ Diálogo `#product-dialog` (L125). Título `#product-dialog-title` (L128): está
 
 Placeholders: `#input-name` "Ex.: Mouse sem fio" (L136) e `#input-sku` "Ex.: ACE-015" (L141). Os cinco campos têm `aria-describedby` apontando para o seu `p.field-error` (`input-name-error`, `input-sku-error`, `input-category-error`, `input-price-error`, `input-stock-error`), e o de preço tem também `inputmode="decimal"`.
 
-`saveProduct` (`app.js` L719) faz, nesta ordem: `preventDefault`; `exigirOuFechar('produto_editar', 'product-dialog')` (sem a permissão o diálogo fecha); `syncFromStorage`; confere se o produto em edição ainda existe; `validarProduto` (`regras.js` L834) com os cinco campos e a lista de produtos gravados (campo de preço vazio vira `NaN`); se houver erro, `render` e `mostrarErrosProduto`; senão grava com `persist`, `render`, fecha o diálogo e mostra "Produto atualizado." ou "Produto cadastrado.". Erros:
+`saveProduct` (`app.js`, função `saveProduct`) faz, nesta ordem: `preventDefault`; sai se já há envio em andamento; `exigirOuFechar('produto_editar', 'product-dialog')` (sem a permissão o diálogo fecha); confere se o produto em edição ainda existe na lista; `validarProduto` (`regras.js`) com os cinco campos e a lista atual (campo de preço vazio vira `NaN`); se houver erro, `mostrarErrosProduto` e nada é enviado; senão `enviar`: o botão `#product-save-btn` fica desabilitado, `#product-carregando` mostra "Carregando..." e `apiSalvarProduto` chama a API. Só depois da resposta OK a tela relê o servidor, fecha o diálogo e mostra "Produto atualizado." ou "Produto cadastrado.". Um erro da API com `campo` (SKU já cadastrado em outro navegador, por exemplo) aparece sob o campo e o diálogo continua aberto. Erros:
 
 - Por campo (nome, SKU, categoria, preço e quantidade): `mostrarErrosProduto` (`app.js` L658) escreve cada mensagem no `p.field-error` do campo (`${id}-error`), marca o campo com `aria-invalid="true"` e dá foco ao primeiro campo com erro, na ordem do formulário. Um `input` (ou `change`, na categoria) no campo desfaz o erro daquele campo: `limparErroProduto` (`app.js` L646), ligado em `ligarEventosPainel` (`app.js` L1303); os listeners, do laço sobre `CAMPOS_PRODUTO`, ficam em `app.js` L1320–L1324.
 - Erro no preço: além disso, "Salvar produto" fica desabilitado até a pessoa digitar de novo no preço (`limparErroProduto` reabilita).
@@ -387,7 +389,7 @@ Placeholder de `#move-note`: "Ex.: Reposição do fornecedor" (L182). `#move-qua
 
 - `openMovement` (`app.js` L853): `exigir('movimentar')`; sem produtos, aviso "Cadastre um produto antes de movimentar." e o diálogo não abre; senão `reset()`, preenche `#move-product` com `escape(p.name) · escape(p.sku)`, limpa o erro e calcula a prévia.
 - `updateMovementBalance` (`app.js` L873) escreve a prévia em `#move-balance`; é chamada por `onMovementFieldChange` (`app.js` L886), ligada a `change` em `#move-product` e `#move-type` e a `input` em `#move-quantity` (`app.js` L1341–L1343), e também quando outra aba grava e o diálogo está aberto.
-- `saveMovement` (`app.js` L890): `exigirOuFechar('movimentar', 'movement-dialog')`; `syncFromStorage`; `aplicarMovimentacao` (`regras.js` L21). Cada erro vai sob o seu campo, com foco nele: produto em `#move-product-error`, tipo em `#move-type-error` e quantidade/saldo em `#move-quantity-error`. Sucesso: atualiza o estoque, grava a movimentação com `produtoId`, `persist`, `render`, fecha e, só se a gravação deu certo, mostra "Movimentação registrada com sucesso.".
+- `saveMovement` (`app.js`): `exigirOuFechar('movimentar', 'movement-dialog')`; `aplicarMovimentacao` (`regras.js`) confere localmente; `enviar` com `#movement-save-btn` desabilitado e `#movement-carregando`; `apiRegistrarMovimentacao` chama a API, que decide (saldo, tipo, quantidade). Cada erro vai sob o seu campo, com foco nele: produto em `#move-product-error`, tipo em `#move-type-error` e quantidade/saldo em `#move-quantity-error`. Sucesso (só depois da resposta OK): relê o servidor, fecha e mostra "Movimentação registrada com sucesso.".
 - `#move-type` não tem `required`, mas sempre tem valor, porque a primeira opção fica selecionada por padrão.
 
 > [!NOTE]
@@ -405,19 +407,15 @@ Os dois controles ficam em `.filters` (L75).
 
 `filtered` (`app.js` L609) chama `filtrarProdutos` (`regras.js` L436): categoria exata (select) combinada por E com a busca, que passa por `normalizarTexto` (sem maiúsculas, acentos e espaços nas pontas) e é procurada no nome, no SKU e na categoria (D9 corrigido no cartão 23; ver UC-03 em [casos-de-uso.md](casos-de-uso.md)). A mesma lista filtrada alimenta `exportCsv` (`app.js` L920).
 
-### 6.3a Aviso de tela e de carga (`#storage-alert`, L59)
+### 6.3a Avisos de tela, de servidor e de dados antigos (`#storage-alert`, `#server-alert`, `#migracao-alert`)
 
-Parágrafo fora de formulário e de aba, logo no início de `main` (aparece acima do título em qualquer aba). `role="alert"`, classe `form-warning` (âmbar; ver [css.md](css.md)) e `hidden` por padrão. O texto entra por `textContent`. Textos (literais):
+Três faixas fora de formulário e de aba, no início de `main` (aparecem acima do título em qualquer aba), todas com `role="alert"`, classe `form-warning` (âmbar; ver [css.md](css.md)) e `hidden` por padrão. O texto entra por `textContent`.
 
-| Situação | Texto | Constante |
-|---|---|---|
-| Migração da v1.4 concluída | "Os dados da versão 1.4 foram atualizados para a versão 1.5." (com N > 0 sem vínculo: "... Movimentações sem produto correspondente: N. Elas aparecem no histórico como "Produto removido" ou "Produto não identificado".") | `AVISO_MIGRADO` (`app.js` L83), montado em `aplicarCarga` (`app.js` L1380) |
-| v15 ilegível, cópia feita | "Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo." | `AVISO_CORROMPIDO` (`app.js` L77) |
-| v15 ilegível, cópia falhou | "Os dados salvos neste navegador não puderam ser lidos. O StockLab abriu com os dados de exemplo." | `AVISO_CORROMPIDO_SEM_COPIA` (`app.js` L79) |
-| v1.4 ilegível | "Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo." | `AVISO_V14_ILEGIVEL` (`app.js` L81) |
-| Falha ao desenhar a tela | "Não foi possível exibir todos os dados na tela. Recarregue a página." | `AVISO_FALHA_TELA` (`app.js` L87), escrito por `comProtecao` (`app.js` L595) |
+- **`#storage-alert`** (`<p>`): só a falha de desenho, `AVISO_FALHA_TELA` ("Não foi possível exibir todos os dados na tela. Recarregue a página."), escrita por `comProtecao`. Fica até recarregar a página ou "Restaurar dados".
+- **`#server-alert`** (cartão 15): `#server-alert-titulo` ("Servidor indisponível" ou "Não foi possível carregar os dados"), `#server-alert-detalhe` (a orientação `Não foi possível falar com o servidor do StockLab. Rode "npm start" na pasta do projeto e abra http://127.0.0.1:3000 no navegador.` ou a mensagem da API) e o botão `#server-retry-btn` ("Tentar novamente"). Persistente: só some quando uma chamada à API recebe resposta. Escrita por `mostrarFalhaDeCarga` e apagada por `chamarApi`.
+- **`#migracao-alert`** (cartão 15): `#migracao-texto` ("Há dados salvos só neste navegador (versão 1.5|1.4): N produtos e M movimentações. Eles não estão no servidor." ou, se ilegíveis, "... mas não puderam ser lidos e não podem ser importados."), o botão `#migracao-importar-btn` ("Importar para o servidor", ausente quando ilegíveis) e `#migracao-descartar-btn` ("Descartar"). Escrita por `atualizarAvisoMigracao` (só com a permissão `restaurar`).
 
-O aviso fica visível até recarregar a página ou "Restaurar dados" (o listener de `#reset-btn`, `app.js` L1360, esvazia e oculta). Os avisos da tela de entrada são outro elemento (`#login-aviso`, 6.5).
+Os indicadores "Carregando..." são `<p class="loading" role="status">`: `#carregando` (leitura inicial), `#product-carregando`, `#movement-carregando`, `#remove-carregando`, `#restaurar-carregando` e `#importar-carregando`. O `<dialog id="importar-dialog">` pede a confirmação da importação (`#importar-warning`: "Isto substitui os dados do servidor (...)."; botões `#importar-cancel-btn` e `#importar-confirm-btn`, "Substituir dados do servidor"). Os avisos da tela de entrada são outro elemento (`#login-aviso`, 6.5).
 
 ### 6.3b Aviso de SKU repetido (`#sku-alert`, L60)
 
@@ -452,8 +450,8 @@ Diálogo de confirmação, sem `<form>`: não há campo, e todos os botões são
 | Com movimentações | Além do normal: aviso âmbar (`movementWarning`, `app.js` L761; "Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido"." e, no plural, "Este produto tem N movimentações registradas. ...") e o botão vira "Excluir mesmo assim". |
 | Produto não encontrado | Só o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." e o botão "Fechar" (mais o ✕); sem descrição, aviso, "Cancelar" ou confirmar. |
 
-- `removeProduct` (`app.js` L793): `exigir('produto_excluir')`; `syncFromStorage`; `resetRemoveDialog` (`app.js` L765); conta as movimentações do produto com `contarMovimentacoes`; abre o diálogo e dá foco ao "Cancelar" (botão seguro, `focus()` explícito logo após `showModal()`, sem `autofocus`). Nada é apagado aqui.
-- `confirmRemoveProduct` (`app.js` L821), ligado ao clique de `#remove-confirm-btn` (`app.js` L1331): `exigirOuFechar('produto_excluir', 'remove-dialog')`; `syncFromStorage`; exclui, grava, redesenha e mostra "Produto excluído.". Se a gravação falhar, o produto volta à lista em memória.
+- `removeProduct` (`app.js`): `exigir('produto_excluir')`; `resetRemoveDialog`; conta as movimentações do produto com `contarMovimentacoes` (na lista atual); abre o diálogo e dá foco ao "Cancelar" (botão seguro, `focus()` explícito logo após `showModal()`, sem `autofocus`). Nada é apagado aqui.
+- `confirmRemoveProduct` (`app.js`), ligado ao clique de `#remove-confirm-btn`: `exigirOuFechar('produto_excluir', 'remove-dialog')`; `enviar` com `#remove-carregando` e o botão desabilitado; `apiExcluirProduto` chama a API; só depois da resposta OK relê, fecha e mostra "Produto excluído.". Se a API recusar (404, 409 por movimentações que apareceram em outro navegador), o diálogo mostra o aviso atualizado e nada é apagado.
 - `showRemoveNotFound` (`app.js` L778) monta o estado "não encontrado", que reaproveita `mostrarProdutoNaoEncontrado` (`app.js` L671) e dá foco ao "Fechar".
 - **Foco ao fechar:** o evento `close` do diálogo chama `restoreRemoveFocus` (`app.js` L843, ligado em `app.js` L1332): o foco volta ao botão "Excluir" da linha; se a linha sumiu, ao da linha que ocupou o lugar; sem linhas, ao campo de busca.
 - **Nome e descrição:** `aria-labelledby` aponta para o `h2`; `aria-describedby` lê a descrição e o aviso. Como `aria-describedby` lê elementos ocultos, `#remove-warning` fica sempre vazio quando oculto.
@@ -548,7 +546,7 @@ Os eventos ficam em `ligarEventosPainel` (`app.js` L1303), `ligarEventosPerfil` 
 | ▦ Visão geral, ▤ Produtos, ⇅ Movimentações, ⓘ Sobre o sistema, ◉ Perfil e acesso | `.nav-link[data-tab]` | L48–L52 | `click` (`app.js` L1307) | `tab` (`app.js` L526) | — | UC-02 |
 | Ver todas → | `[data-open-tab]` | L71 | `click` (`app.js` L1311) | `tab` (`app.js` L526) | — | UC-02, UC-08 |
 | Sair | `#logout-btn` | L57 | `click` (`app.js` L1377) | `encerrarSessao` (`app.js` L453) | — | UC-15 |
-| ↻ Restaurar dados | `#reset-btn` | L61 | `click` (`app.js` L1360) | função anônima do listener (`confirm`, `initialData`, `persist`, limpa os filtros, `render`) | `restaurar` | UC-10 |
+| ↻ Restaurar dados | `#reset-btn` | L61 | `click` (`app.js`, `ligarEventosPainel`) | `restaurarDados` (`confirm`, `apiRestaurarDados`, relê o servidor, limpa os filtros, `render`) | `restaurar` | UC-10 |
 | ＋ Novo produto | `#add-btn` | L61 | `click` (`app.js` L1318) | `openProduct` (`app.js` L698) | `produto_editar` | UC-04 |
 | ⇩ Exportar CSV | `#export-btn` | L74 | `click` (`app.js` L1344) | `exportCsv` (`app.js` L920) | `exportar` | UC-09 |
 | (campo de busca) | `#search-input` | L75 | `input` (`app.js` L1333) | `renderProducts` (`app.js` L615), via `comProtecao` | — | UC-03 |
@@ -573,7 +571,7 @@ Os eventos ficam em `ligarEventosPainel` (`app.js` L1303), `ligarEventosPerfil` 
 | Redefinir senha (no diálogo) | `#senha-usuario-form` (botão `#redef-salvar`, L222) | L207 | `submit` (`app.js` L1282) | `comTrava` (`app.js` L971) -> `redefinirSenha` (`app.js` L1213) | `gerenciar_usuarios` | UC-18 |
 | Salvar permissões | `#permissoes-salvar` | L117 | `click` (`app.js` L1296) | `salvarPermissoes` (`app.js` L1254) | `gerenciar_usuarios` | UC-19 |
 
-Além dos botões, `ligarEventosPainel` registra o evento `storage` de `window` (`app.js` L1347): quando outra aba grava a chave de dados ou a de acesso, esta aba reaplica as permissões, relê os dados e redesenha. Detalhes em [app-js.md](app-js.md).
+Além dos botões, `ligarEventosPainel` registra o evento `storage` de `window` (`app.js`), que só reage à chave de acesso (quando outra aba a grava, esta reaplica as permissões e redesenha), e o `visibilitychange` de `document`: ao voltar para a aba, os produtos e movimentações são relidos do servidor. Duas abas visíveis ao mesmo tempo não se atualizam em tempo real. Detalhes em [app-js.md](app-js.md).
 
 > [!NOTE]
 > **Corrigido na v1.5 (issue #4) — D4: Exclusão de produto sem confirmação.** O clique em "Excluir" abre `#remove-dialog` (`removeProduct`); só `#remove-confirm-btn` (`confirmRemoveProduct`) exclui. As movimentações do produto continuam no histórico, agora com o rótulo "Produto removido" (D5). Ainda não há desfazer.
@@ -786,7 +784,7 @@ No HTML (L57) o avatar traz "SL", `aria-label=""` e `title=""`, e `#user-name` e
 |---|---|---|
 | "SISTEMA DE GESTÃO · VERSÃO 1.5" | `.eyebrow` do hero | L61 |
 | "● Demonstração" | `.pill` na topbar | L57 |
-| "Ambiente local" / "Dados neste navegador" | `.sidebar-bottom`, rodapé da sidebar | L54 |
+| "Servidor local" / "Dados no servidor" | `.sidebar-bottom`, rodapé da sidebar | L54 |
 | "Gestão simplificada" | `.brand`, marca da sidebar | L45 |
 | "Gestão simplificada" | `.login-brand`, marca do cartão de entrada | L16 |
 | "Entrar no StockLab" | `#login-titulo` | L19 |
@@ -816,7 +814,7 @@ Cabeçalhos de tabela: `#product-table` (L76) Produto, Categoria, Valor unitári
 
 Textos preenchidos por JS: o alerta "Produto não encontrado; ..." e os erros por campo do produto, de `validarProduto` (`regras.js` L834): "Informe o nome do produto.", "O nome do produto pode ter no máximo 70 caracteres.", "Informe o SKU.", "O SKU pode ter no máximo 20 caracteres.", "SKU já cadastrado.", "Escolha uma categoria da lista.", "Informe uma quantidade inteira maior ou igual a zero." e, no preço, "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais." (de `validarPreco`, `regras.js` L113); o aviso de `#sku-alert` (6.3b); a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita." e o botão "Excluir mesmo assim" do diálogo de exclusão (6.4); a prévia "Saldo atual: X un. · Após a saída: Y un." (6.2); os textos de `#storage-alert` (6.3a) e de `#login-aviso` (6.5); e os avisos de cada ação (`notify(mensagem, tipo)` em `app.js`, que acrescenta um item `.toast-item` à fila `#toast` e liga a classe `visible` enquanto houver itens: `sucesso` some em 3,5 s, `aviso` em 7 s e `erro` fica até o usuário clicar em "Fechar"). Com um `<dialog>` modal aberto, a fila é movida para dentro do último diálogo aberto (o backdrop e a inércia da página escondem o `#toast` de `<main>`) e volta para `<main>` quando ele fecha; a mudança é feita por `posicionarFilaAvisos`, chamada por `notify` e por um `MutationObserver` no atributo `open`. A fila guarda no máximo 5 itens (sai o mais antigo que some sozinho; só com erros, o erro mais antigo). Ao fechar um erro com o foco nele, o foco vai ao próximo "Fechar", ao elemento que tinha o foco quando o erro apareceu ou, se ele sumiu, a `#page-title`. Textos em [guia-de-textos.md](../guia-de-textos.md).
 
-O texto "Dados neste navegador" corresponde ao armazenamento em `localStorage` (`KEY` em `app.js` L72 e, para os usuários, `KEY_ACESSO` em `app.js` L100); ver [modelo-de-dados.md](modelo-de-dados.md).
+O texto "Dados no servidor" da sidebar indica que produtos e movimentações vêm da API; só os usuários e permissões continuam no navegador (`KEY_ACESSO` em `app.js`); ver [modelo-de-dados.md](modelo-de-dados.md).
 
 ## 10. Acessibilidade (fatos observáveis)
 

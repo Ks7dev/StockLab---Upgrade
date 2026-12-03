@@ -17,7 +17,13 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | `PORT` | `3000` | Porta do servidor. |
 | `HOST` | `127.0.0.1` | Endereço de escuta. Só este computador consegue acessar. |
 | `STOCKLAB_DADOS_DIR` | `server/data` | Pasta do `dados.js` (e de `backup/`). |
-| `STOCKLAB_DEMO` | (ligado) | Com `0`, `POST /api/dados/restaurar` responde 403. |
+| `STOCKLAB_DEMO` | (ligado) | Com `0`, `POST /api/dados/restaurar` responde 403. **Não** desliga a importação. |
+| `STOCKLAB_IMPORTACAO` | (ligado) | Com `0`, `POST /api/dados/importar` responde 403. Independente de `STOCKLAB_DEMO`. |
+| `STOCKLAB_HOSTS_PERMITIDOS` | (vazio) | Nomes de host extras aceitos no cabeçalho `Host` (separados por vírgula). |
+
+**Segurança (sem autenticação).** Esta API **não tem login**: quem alcança a porta lê e altera tudo, inclusive substitui todos os dados (`POST /api/dados/importar` e `POST /api/dados/restaurar`). Duas defesas existem, nenhuma é autenticação: (1) escuta só em `127.0.0.1` por padrão; (2) **proteção contra DNS rebinding**: para **todas** as rotas, uma requisição cujo `Host` tenha um nome que não seja IP literal (v4 ou v6) nem `localhost`, e que não esteja em `STOCKLAB_HOSTS_PERMITIDOS`, recebe **403** (`Endereço de acesso não permitido...`). Não exponha o servidor na rede.
+
+**Backups.** Antes de cada gravação o `dados.js` atual é copiado para `server/data/backup/`, e só os **10 mais recentes** ficam (`MAXIMO_BACKUPS`): depois de várias gravações ou importações, as cópias antigas são descartadas, inclusive a de antes de uma importação.
 
 ## Convenções
 
@@ -42,7 +48,7 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | Status | Quando |
 |---|---|
 | 400 | Dado inválido, id malformado, JSON malformado, corpo que não é objeto. |
-| 403 | `restaurar` desativado (`STOCKLAB_DEMO=0`). |
+| 403 | `restaurar` desativado (`STOCKLAB_DEMO=0`); `importar` desativado (`STOCKLAB_IMPORTACAO=0`); `Host` não permitido (qualquer rota). |
 | 404 | Produto não existe; rota desconhecida. |
 | 409 | SKU repetido; exclusão de produto com movimentações sem `confirmar=true`. |
 | 413 | Corpo maior que 100 kb (5 MB em `POST /api/dados/importar`). |
@@ -277,14 +283,14 @@ Ligado por padrão (é um sistema de demonstração). Com `STOCKLAB_DEMO=0` no a
 
 ### POST /api/dados/importar
 
-Migração do cartão 15: quem usou o StockLab antes da API tem produtos e movimentações só no `localStorage` do navegador. O front lê esses dados e os envia aqui, depois da confirmação da pessoa. **Substitui todos os dados do servidor** (produtos, movimentações e contadores de id); o `dados.js` atual vai antes para `server/data/backup/`. Não depende de `STOCKLAB_DEMO`.
+Migração do cartão 15: quem usou o StockLab antes da API tem produtos e movimentações só no `localStorage` do navegador. O front lê esses dados e os envia aqui, depois da confirmação da pessoa. **Substitui todos os dados do servidor** (produtos, movimentações e contadores de id); o `dados.js` atual vai antes para `server/data/backup/`. Não depende de `STOCKLAB_DEMO`: `STOCKLAB_DEMO=0` **não** a desliga; para isso use `STOCKLAB_IMPORTACAO=0` (responde **403** e não altera nada). Como a API não tem autenticação, quem alcançar a porta pode usá-la.
 
 O corpo é um dos dois formatos do navegador:
 
 - **v1.5** (`stocklab.demo.v15`): `{ "products": [...], "movements": [...], "proximoIdProduto": 9, "proximoIdMovimentacao": 4 }`.
 - **v1.4** (`stocklab.demo.v14`): movimentações com o nome do produto em texto (`product`) em vez de `produtoId`. O servidor converte com `migrarV14paraV15` (as movimentações cujo nome não identifica um produto único viram "Produto removido" ou "Produto não identificado").
 
-A validação é a mesma que o servidor faz ao carregar o `dados.js` (`validarDadosV15`), feita **antes** de qualquer gravação; dado inválido responde 400 e nada muda (nem backup é criado). Os contadores de id são normalizados: nunca ficam abaixo do maior id existente + 1.
+A validação é feita **antes** de qualquer gravação; dado inválido responde 400 `Dados para importar inválidos: ... Nada foi alterado.` e nada muda (nem backup é criado). Cada produto passa pelas mesmas regras do cadastro (`validarProduto`: nome e SKU obrigatórios e com limite de tamanho, preço maior que zero, estoque inteiro maior ou igual a zero, categoria da lista e SKU único) e cada movimentação precisa ter tipo e quantidade válidos e, no formato v1.5, um produto existente. A resposta lista os problemas (no máximo 10 no texto e em `erros`, com "e mais N problemas"); depois vem a validação do formato (`validarDadosV15`). Os contadores de id são normalizados: nunca ficam abaixo do maior id existente + 1.
 
 ```
 POST /api/dados/importar

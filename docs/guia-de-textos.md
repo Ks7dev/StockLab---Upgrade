@@ -17,7 +17,7 @@ O glossário de botões e textos por aba é o cartão 26 (issue #28) e fica fora
 Regras da fila (`notify(mensagem, tipo)` em `app.js`):
 
 1. Aviso novo entra no fim da fila; nenhum substitui outro. Erro seguido de sucesso: os dois ficam visíveis.
-2. Sucesso só depois de `persist()` devolver `true`. Se a gravação falha, só o erro aparece e a tela volta ao que está gravado.
+2. Sucesso só depois de a API responder OK (e a tela reler o servidor). Se a gravação falha, só o erro aparece e nada foi salvo.
 3. Erro igual a um já visível não se repete.
 4. A fila guarda até 5 avisos. Se encher, sai o mais antigo que some sozinho. Se só houver erros, sai o **erro mais antigo** (escolha: a fila nunca cresce sem limite e o erro mais recente é o que o usuário precisa ver; o mesmo texto não se repete, então é raro chegar a 5 erros diferentes).
 5. Com um diálogo modal aberto, a fila é exibida dentro dele (o resto da página fica inerte e coberto), e volta ao lugar de origem quando o diálogo fecha. Assim, erro e aviso emitidos com o diálogo aberto ficam visíveis e são anunciados.

@@ -14,6 +14,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A
 
 ### Pendências (fora do cartão 15)
 
+- Esconder "Restaurar dados" na tela quando o servidor estiver com `STOCKLAB_DEMO=0` (exige um endpoint de configuração); hoje o botão aparece e a API responde 403.
+- Checagem de SKU duplicado por texto em `produtos.service.js` (a regra de unicidade ainda compara textos no serviço, fora de `validarProduto`).
+- Os documentos `docs/codigo/modelo-de-dados.md`, `casos-de-uso.md`, `README.md` (da pasta) e `regras-de-negocio.md` ainda descrevem o `localStorage`, `persist` e `syncFromStorage` da v1.5; só `app-js.md` e `interface-html.md` foram reescritos no cartão 15.
 - Dividir o `app.js` em `ui.js` e `main.js`.
 - Diálogo de ajuste de inventário no navegador (aguarda o Figma, pergunta 9); hoje o estoque só muda por movimentação.
 - Autenticação da API (o login da tela é só local).
@@ -30,6 +33,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A
 
 ### Adicionado
 
+- Segurança da importação (revisão do cartão 15): `STOCKLAB_IMPORTACAO=0` desliga `POST /api/dados/importar` (403; `STOCKLAB_DEMO=0` não a desliga); proteção contra DNS rebinding em todas as rotas (`Host` que não seja IP literal ou `localhost` recebe 403, salvo nomes em `STOCKLAB_HOSTS_PERMITIDOS`); a importação valida cada produto com `validarProduto` e cada movimentação (produto existente, tipo, quantidade), com lista limitada de problemas; a rotação de 10 backups pode descartar cópias antigas. A API continua sem autenticação.
 - `POST /api/dados/importar`: substitui os dados do servidor pelos que estavam só no navegador (formato v1.5 ou v1.4, convertido por `migrarV14paraV15`), valida tudo antes de gravar (400 com "Nada foi alterado.") e mantém o backup. Limite de corpo de 5 MB nessa rota (413 com mensagem em português).
 - Migração pela tela: se houver dados antigos no navegador (`stocklab.demo.v15` ou `stocklab.demo.v14`), uma faixa oferece "Importar para o servidor" (com confirmação de que substitui os dados do servidor) ou "Descartar". A chave nunca é apagada: vira `<chave>.importado` ou `<chave>.descartado`. É o único uso do `localStorage` com dados de estoque, isolado em um bloco do `app.js` e vigiado por `test/unit/sem-armazenamento-local.test.js`.
 

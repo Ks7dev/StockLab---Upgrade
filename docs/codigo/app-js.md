@@ -1,34 +1,20 @@
 # app.js — Referência do código JavaScript
 
-Versão documentada: StockLab v1.5, develop após o PR #43 (cartão 21, issue #23; origem `0a670f8` e `fc64997`): `app.js` 1625 linhas, `regras.js` 938, `index.html` 227, `styles.css` 62. As referências `app.js` Lnnn, `regras.js` Lnnn e `index.html` Lnnn são desse código; referências da v1.4 vêm marcadas com "(v1.4)".
+Versão documentada: StockLab v1.5 com o cartão 15 (issue #17, branch `feat/15-front-api`): `app.js` 2070 linhas, `api.js` novo, `regras.js`, `index.html` e `styles.css`. As referências `Lnnn` sem nome de arquivo são do `app.js` desta versão; as de `regras.js` e `index.html` levam o nome do arquivo e podem estar defasadas (use o nome da função ou do id). As partes que o cartão 15 reescreveu (dados, API, migração) citam funções e, quando útil, a linha atual.
 
 [Voltar ao README](README.md)
 
 Este documento descreve o que o `app.js` faz **hoje** na develop, função por função. Neste arquivo as referências `Lnnn` sem nome de arquivo são do `app.js` da develop com o cartão 21; as de `regras.js` e de `index.html` levam sempre o nome do arquivo. Defeitos aparecem como estão, em caixas, sem correção no texto. Os ids `UC-xx`, `Rxx` e `Dx` seguem o catálogo do conjunto: casos de uso em [casos-de-uso.md](casos-de-uso.md) e regras em [regras-de-negocio.md](regras-de-negocio.md). O detalhe do login, da sessão e das permissões está em [acesso-e-perfis.md](acesso-e-perfis.md) e não se repete aqui. A estrutura dos dados está em [modelo-de-dados.md](modelo-de-dados.md), os ids e a marcação do HTML em [interface-html.md](interface-html.md) e as classes de estilo em [css.md](css.md).
 
-## 0. Cartão 15 (issue #17): os dados vêm da API
-
-> **Esta seção prevalece sobre o resto do documento onde houver conflito.** O restante (seções 4 a 8 e as referências `Lnn`) descreve o `app.js` anterior ao cartão 15, em que o estoque vivia no `localStorage`; `persist`, `readStorage`, `syncFromStorage`, a carga com `interpretar` e o listener `storage` dos dados **não existem mais**. O arquivo ainda precisa de uma revisão completa das linhas (ver pendências no CHANGELOG).
-
-- **Cliente HTTP:** `api.js` (UMD, global `StockLabApi`; carregado antes do `app.js`). Funções `apiListarProdutos`, `apiListarMovimentacoes`, `apiSalvarProduto`, `apiExcluirProduto`, `apiRegistrarMovimentacao`, `apiRestaurarDados`, `apiImportarDados` e a classe `ErroApi` (`status`, `mensagem`, `campo`, `erros`, `indisponivel`). Rede fora do ar, 502/503/504 ou resposta que não é JSON da API viram `ErroApi` com `indisponivel`.
-- **Estado:** `data` fica em memória, preenchido por `carregarDados()` (lê produtos e movimentações; a API devolve as movimentações da mais nova para a mais antiga e a tela inverte para a ordem de inserção). Nada é gravado no navegador.
-- **Cada alteração:** `enviar({chave, botaoId, carregandoId, aoFalhar}, tarefa)` desabilita o botão, mostra "Carregando...", executa a chamada, devolve `{ok, valor}` ou `{ok:false, erro}` e só então o chamador fecha o diálogo e chama `notify(..., 'sucesso')`. `releituraAposAlteracao()` relê o servidor e redesenha. `emTrabalho[chave]` impede envio duplo.
-- **Erros:** `falhaDeProduto`, `falhaDeRemocao` e `falhaDeMovimentacao`. Erro com `campo` do formulário vai sob o campo e o diálogo continua aberto; sem campo vai para `notify(msg, 'erro')`; servidor fora do ar vira "Servidor indisponível. Nada foi salvo."; 404 de produto relê e mostra "Produto não encontrado...". `chamarApi` acende a faixa persistente `#server-alert` (`mostrarFalhaDeCarga`) quando o servidor não responde e a apaga quando qualquer resposta chega.
-- **Inicialização:** `carregarInicial()` (leitura inicial com "Carregando..." em `#carregando`) dentro de `iniciarPainel`. A sincronização entre abas virou uma releitura (`atualizarEmSegundoPlano`) no `visibilitychange`; o listener `storage` só trata os dados de acesso.
-- **Edição de produto:** o campo de estoque fica somente leitura (`#input-stock-hint`) e `estoque` não é enviado no `PUT`, porque a API recusa um valor diferente do atual.
-- **Migração (único uso do `localStorage` com dados de estoque):** bloco entre `// ---- Migração dos dados que ficaram só no navegador` e `// ---- Fim da migração ----`. `lerDadosAntigos` lê `stocklab.demo.v15` (ou, sem ela, `stocklab.demo.v14`) e valida com `validarDadosV15`/`migrarV14paraV15`; `atualizarAvisoMigracao` mostra a faixa `#migracao-alert`; `abrirImportacao` abre `#importar-dialog` com o aviso de que substitui os dados do servidor; `importarDadosAntigos` chama `apiImportarDados`; `descartarDadosAntigos` só marca. `guardarDadosAntigos` **renomeia** a chave para `<chave>.importado` ou `<chave>.descartado` (grava a cópia e depois remove a original, nunca perde o texto). `migracaoPendente` relê a chave antes de agir, porque outra aba pode ter decidido. Dados ilegíveis só oferecem "Descartar".
-- **Vigilância:** `test/unit/sem-armazenamento-local.test.js` varre `app.js` e `api.js` e falha se algo fora do bloco de migração tocar a chave `stocklab.demo` ou se `api.js` usar armazenamento.
-- **Login e perfis** continuam no `localStorage` (`stocklab.acesso.v15`) e na sessão; a API não tem autenticação.
-
 ## 1. Visão geral
 
 - Todo o código está numa IIFE (função anônima autoinvocada) com `'use strict'` (L3), fechada por `})();` (L1625). Nada é exportado e nada é escrito em `window`: o arquivo só lê `window.StockLabRegras` (L30), `window.crypto` (L316) e registra listeners em `window` (L1347, L1444).
 - **Guarda de carga.** `NECESSARIAS` (L4) lista as 24 funções de `regras.js` de que o app precisa. Se `window.StockLabRegras` não existir ou faltar alguma, o código cria um aviso com a classe `load-error` (L33), o coloca no início do `body` (`prepend`, L37) e termina. Nada mais é registrado.
-- **Dois estágios.** A tela de entrada (login ou primeiro acesso) e o painel. O painel só nasce em `iniciarPainel` (L1395), chamado com uma sessão válida: ao abrir a página (`iniciarPainel(inicial, false)`, L1623) ou depois do login (`entrarComSenha`, L1495) ou do primeiro acesso (`criarAdministrador`, L1551). Até lá, `data` é `null` (L297) e `atual` também (L432): os dados do estoque nem são lidos do `localStorage`.
-- **Assíncrono só na criptografia.** `derivarHash` (L321), `novaCredencial` (L341) e `senhaConfere` (L363) usam a Web Crypto, e as funções que as esperam também são `async`: `comTrava` (L971), `trocarSenha` (L1040), `criarUsuario` (L1093), `redefinirSenha` (L1213), `entrarComSenha` (L1495) e `criarAdministrador` (L1551). São 9 funções `async` no total; o resto do arquivo é síncrono.
+- **Dois estágios.** A tela de entrada (login ou primeiro acesso) e o painel. O painel só nasce em `iniciarPainel` (L1842), chamado com uma sessão válida: ao abrir a página (`iniciarPainel(inicial, false)`) ou depois do login (`entrarComSenha`) ou do primeiro acesso (`criarAdministrador`). Os dados do estoque só são pedidos ao servidor por `carregarInicial`, chamada na primeira vez que o painel nasce; até lá `data` é `{products: [], movements: []}` e `carregado` é `false`, e os botões que dependem dos dados ficam desabilitados.
+- **Assíncrono na criptografia e na API.** `derivarHash`, `novaCredencial` e `senhaConfere` usam a Web Crypto; as ações que gravam (`saveProduct`, `confirmRemoveProduct`, `saveMovement`, `restaurarDados`, `importarDadosAntigos`) esperam a API por `enviar`. Todas devolvem promessa.
 - **HTML por template.** As listas e tabelas são montadas por template string e injetadas com `innerHTML`. Todo texto digitado pelo usuário que volta ao HTML passa por `escape` (L233): nome, SKU e categoria do produto (L583, L633), nome e usuário na tabela de usuários (L956). Entram sem `escape` apenas valores gerados pelo próprio código (ids numéricos, classes e rótulos fixos de `regras.js`, números formatados).
 - **Sem tela pela metade.** `comProtecao` (L595) executa o desenho dentro de `try`; se um elemento faltar, registra o erro no console (`console.error`, L599) e mostra `AVISO_FALHA_TELA` (L87) em `#storage-alert` (L601), em vez de deixar a tela incompleta. `render` (L606) e os listeners de `search-input` (L1333) e de `category-filter` (L1336) passam por ela.
-- **Sem módulos nem rede.** Não há `import`, `require`, `fetch` nem `XMLHttpRequest`. O `index.html` carrega `regras.js` e depois `app.js`, ambos com `defer` (`index.html` L9 e `index.html` L10), portanto o DOM já existe quando o código roda.
+- **Rede só pela API.** Não há `import` nem `require`; o `app.js` não chama `fetch` diretamente: usa as funções `api*` de `api.js` (global `StockLabApi`), que `index.html` carrega antes dele (`defer`). Nada do estoque é lido ou gravado no `localStorage`; a única exceção é o bloco de migração (seção 1.2).
 - **Estilo.** O arquivo é formatado com o Prettier da versão fixada em `package.json` (`format:check` cobre `app.js`, `regras.js` e `test/**/*.js`): uma instrução por linha, ao contrário da v1.4.
 
 ### 1.1 Dependências de runtime
@@ -36,11 +22,11 @@ Este documento descreve o que o `app.js` faz **hoje** na develop, função por f
 | Recurso | Onde é usado |
 |---|---|
 | DOM: `document.getElementById`, `querySelectorAll`, `classList`, `dataset`, `closest`, `createElement`, `addEventListener` | `document.getElementById` (L229), `querySelectorAll` (L529), `classList` (L530), `dataset` (L530), `closest` (L1287), `createElement` (L925), `addEventListener` (L1273) |
-| `localStorage` | `localStorage.getItem` (L270), `localStorage.setItem` (L306) e a cópia da carga ilegível (`localStorage.setItem`, L278) |
+| `localStorage` | Só o acesso (`KEY_ACESSO` e a cópia ilegível, em `lerAcesso`/`gravarAcesso`) e, no bloco de migração, a leitura e a renomeação das chaves antigas do estoque |
 | `sessionStorage` (sessão, tentativas e aviso, por aba) | `sessionStorage.getItem` (L397), `sessionStorage.setItem` (L410), `sessionStorage.removeItem` (L455) |
 | `crypto.subtle` e `crypto.getRandomValues` (Web Crypto) | `crypto.subtle.importKey` (L322), `crypto.subtle.deriveBits` (L329), `crypto.getRandomValues` (L342); a detecção é `temCripto` (L315) |
 | `TextEncoder` | `TextEncoder` (L324) |
-| `JSON.parse` / `JSON.stringify` | `JSON.parse` (L251), `JSON.stringify` (L306) |
+| `JSON.parse` / `JSON.stringify` | Acesso e sessão; os corpos das chamadas à API são montados por `api.js` |
 | `toLocaleString` e `toLocaleDateString` com `'pt-BR'` | `toLocaleString` (L231), `toLocaleDateString` (L546), `toLocaleString` (L557) |
 | `window.confirm` | `confirm` (L1363) |
 | `Blob`, `URL.createObjectURL`, `URL.revokeObjectURL` | `Blob` (L923), `URL.createObjectURL` (L924), `URL.revokeObjectURL` (L929) |
@@ -48,7 +34,24 @@ Este documento descreve o que o `app.js` faz **hoje** na develop, função por f
 | `setTimeout` / `clearTimeout` | `setTimeout` (L497), `clearTimeout` (L496), `setTimeout` (L929) |
 | `location.reload` | `location.reload` (L458) |
 | `Date` | `Date.now` (L1499), `toISOString` (L912) |
-| Evento `storage` entre abas | `window.addEventListener` (L1347) no painel e `window.addEventListener` (L1444) na entrada |
+| Evento `storage` entre abas | `window.addEventListener('storage')` no painel (só a chave de acesso) e na entrada; os dados do estoque não usam mais esse evento |
+| `fetch` (por `api.js`) | Todas as chamadas à API REST (`apiListarProdutos` etc.) |
+| `visibilitychange` | `document.addEventListener` em `ligarEventosPainel`: relê o servidor quando a aba volta a ficar visível |
+
+### 1.2 Os dados vêm da API (cartão 15, issue #17)
+
+Antes do cartão 15 o estoque ficava em `data`, lido e gravado no `localStorage` (`persist`, `readStorage`, `syncFromStorage`, a carga com `interpretar` e o evento `storage` entre abas). Nada disso existe mais. O que vale hoje:
+
+- **Cliente HTTP:** `api.js` (UMD, global `StockLabApi`). Funções `apiListarProdutos`, `apiListarMovimentacoes`, `apiSalvarProduto`, `apiExcluirProduto`, `apiRegistrarMovimentacao`, `apiRestaurarDados`, `apiImportarDados` e a classe `ErroApi` (`status`, `mensagem`, `campo`, `erros`, `indisponivel`). Rede fora do ar, 502/503/504 ou resposta que não é JSON da API viram `ErroApi` com `indisponivel`. Não usa armazenamento do navegador.
+- **Estado:** `data` fica só em memória, preenchido por `carregarDados()` (produtos e movimentações; a API devolve as movimentações da mais nova para a mais antiga e a tela inverte para a ordem de inserção). `carregado` marca a primeira leitura bem-sucedida.
+- **Cada alteração:** `enviar({chave, botaoId, carregandoId, aoFalhar}, tarefa)` desabilita o botão, mostra "Carregando..." no `carregandoId` do fluxo, executa a chamada e devolve `{ok, valor}` ou `{ok: false, erro}`; só depois o chamador fecha o diálogo e faz `notify(..., 'sucesso')`. `emTrabalho[chave]` impede envio duplo. Cada fluxo tem o seu "Carregando...": `#carregando` (leitura inicial), `#product-carregando`, `#movement-carregando`, `#remove-carregando`, `#restaurar-carregando` e `#importar-carregando`, para um não esconder o aviso do outro.
+- **Depois de gravar:** `releituraAposAlteracao(salvou)` relê o servidor e redesenha. Se a gravação foi confirmada mas a releitura ou o desenho falham (ou se algo que não é `ErroApi` lança depois de a API confirmar), a tela avisa `Salvo no servidor, mas não foi possível atualizar a tela. Recarregue a página para ver o resultado.` em vez de dizer que a operação falhou.
+- **Erros:** `falhaDeProduto`, `falhaDeRemocao` e `falhaDeMovimentacao`. Erro com `campo` do formulário vai sob o campo e o diálogo continua aberto; sem campo vai para `notify(msg, 'erro')`; servidor fora do ar vira `Servidor indisponível. Nada foi salvo.`; 404 de produto relê e mostra "Produto não encontrado...". `chamarApi` acende a faixa persistente `#server-alert` (`mostrarFalhaDeCarga`) quando o servidor não responde e a apaga quando qualquer resposta chega.
+- **Várias abas:** não há atualização em tempo real. `atualizarEmSegundoPlano` relê o servidor quando a aba volta a ficar visível (`visibilitychange`), se não houver chamada em andamento. Duas abas visíveis lado a lado só se atualizam ao voltar o foco, ao recarregar ou depois de uma ação própria. O evento `storage` só trata os dados de acesso.
+- **Edição de produto:** o campo de estoque é somente leitura (`#input-stock-hint`) e `estoque` não é enviado no `PUT`, porque a API recusa um valor diferente do atual. Ajustar o saldo depende do diálogo de ajuste de inventário (pendência).
+- **Migração (único uso do `localStorage` com dados de estoque):** bloco entre `// ---- Migração dos dados que ficaram só no navegador` e `// ---- Fim da migração ----`. `lerDadosAntigos` lê `stocklab.demo.v15` (ou, sem ela e sem marca de importada/descartada, `stocklab.demo.v14`) e valida com `validarDadosV15`/`migrarV14paraV15`; `atualizarAvisoMigracao` mostra a faixa `#migracao-alert`; `abrirImportacao` abre `#importar-dialog` avisando que substitui os dados do servidor; `importarDadosAntigos` chama `apiImportarDados`; `descartarDadosAntigos` só marca. `guardarDadosAntigos` **renomeia** a chave para `<chave>.importado` ou `<chave>.descartado` (grava a cópia e só então remove a original). `migracaoPendente` relê a chave antes de agir, porque outra aba pode ter decidido. Dados ilegíveis só oferecem "Descartar". O servidor valida cada produto e movimentação (as mesmas regras do cadastro) e responde 400 "Nada foi alterado." com a lista de problemas.
+- **Vigilância:** `test/unit/sem-armazenamento-local.test.js` varre `app.js` e `api.js` e falha se algo fora do bloco de migração tocar a chave `stocklab.demo`, se houver uso indireto de `localStorage` (alias, colchetes, desestruturação) ou se `api.js` usar armazenamento.
+- **Login e perfis** continuam no `localStorage` (`stocklab.acesso.v15`) e na sessão; a API não tem autenticação.
 
 ## 2. Mapa do arquivo por linhas
 
@@ -56,29 +59,23 @@ O arquivo tem 89 funções de módulo (70 declarações `function` ou `async fun
 
 | Linhas | Conteúdo |
 |---|---|
-| L1 | Comentário de cabeçalho: `StockLab v1.5` |
-| L2–L3 | Abertura da IIFE e `'use strict'` |
-| L4–L40 | `NECESSARIAS` e a guarda de carga (aviso `load-error`) |
-| L40–L71 | Desestruturação de `regras` (30 itens: 23 funções e 7 constantes; `validarPreco` está em `NECESSARIAS`, mas não é desestruturada) |
-| L72–L132 | Chaves de armazenamento, avisos, mensagens, `CAMPOS_PRODUTO` (L91) e `ACOES` (seção 3) |
-| L133–L228 | `initialData`: dados de demonstração |
-| L229–L247 | Helpers: `$`, `money`, `number`, `escape`, `listaOuVazio` |
-| L248–L312 | Carga e gravação: `interpretar`, `readStorage`, `carregar`, `syncFromStorage`, `persist` |
-| L313–L489 | Bloco `Issue #30: login, sessão e permissões` (L313) |
-| L314–L369 | Criptografia: `temCripto`, `derivarHash`, `novaCredencial`, `senhaConfere` |
-| L370–L467 | Acesso e sessão: `lerAcesso`, `sessaoValida`, `exigir`, `encerrarSessao` |
-| L468–L489 | `aplicarPermissoes` |
-| L490–L542 | `removeTarget`, `notify`, `TITULOS_ABAS` e `tab` |
-| L543–L644 | Desenho: `linhaMovimentoPainel`, `atualizarAvisoSku`, `desenharPainel`, `comProtecao`, `render`, `renderProducts`, `renderMovements` |
-| L645–L852 | Diálogo de produto (`limparErroProduto`, `mostrarErrosProduto`, `openProduct`, `saveProduct`) e exclusão (`removeProduct`, `confirmRemoveProduct`) |
-| L853–L919 | Movimentação: `openMovement`, `saveMovement` |
-| L920–L931 | `exportCsv` |
-| L932–L1297 | Bloco `Issue #30: aba Perfil e acesso` (L932): `renderPerfil` até `ligarEventosPerfil` |
-| L1298–L1378 | `preencherCategorias` e `ligarEventosPainel` |
-| L1379–L1409 | `aplicarCarga` e `iniciarPainel` |
-| L1410–L1619 | Bloco `Tela de entrada (login e primeiro acesso)` (L1410): `mostrarEntrada`, `entrarComSenha`, `criarAdministrador` |
-| L1620–L1624 | Início: listeners de `login-form` (L1620) e `sessaoValida` (L1622) |
-| L1625 | Fechamento da IIFE: `})();` |
+| L1–L102 | Cabeçalho, `NECESSARIAS`, guarda de carga (aviso `load-error`, inclusive para `api.js`) e desestruturação de `regras` e de `StockLabApi` |
+| L103–L156 | Mensagens e constantes: `PRODUTO_NAO_ENCONTRADO`, textos do servidor (`SERVIDOR_INDISPONIVEL`, `ORIENTACAO_SERVIDOR`, `NADA_SALVO`, `AVISO_SALVO_SEM_TELA`), `CAMPOS_PRODUTO`, chaves de acesso e de sessão, `ACOES` |
+| L157–L181 | Helpers (`money`, `number`, `escape`, `listaOuVazio`) e o estado `data`/`carregado` |
+| L182–L361 | Bloco `Issue #30: login, sessão e permissões`: criptografia, `lerAcesso`, `gravarAcesso`, sessão, `exigir`, `aplicarPermissoes` |
+| L362–L462 | Estado dos diálogos e a fila de avisos (`notify`) |
+| L463–L621 | Bloco `Issue #17: dados vindos da API`: `chamarApi`, `carregarDados`, `releituraAposAlteracao`, `atualizarEmSegundoPlano`, `enviar` |
+| L622–L793 | `tab`, desenho (`desenharPainel`, `render`, `renderProducts`, `renderMovements`) |
+| L794–L947 | Diálogo de produto (`openProduct`, `falhaDeProduto`, `saveProduct`) |
+| L948–L1078 | Exclusão (`removeProduct`, `falhaDeRemocao`, `confirmRemoveProduct`) |
+| L1079–L1198 | Movimentação (`openMovement`, `falhaDeMovimentacao`, `saveMovement`) |
+| L1199–L1213 | `exportCsv` |
+| L1214–L1584 | Bloco `Issue #30: aba Perfil e acesso` |
+| L1585–L1614 | `preencherCategorias` e `restaurarDados` |
+| L1615–L1758 | Bloco de migração dos dados antigos do navegador (issue #17) |
+| L1759–L1855 | `ligarEventosPainel`, `carregarInicial`, `iniciarPainel` |
+| L1855–L2064 | Bloco `Tela de entrada (login e primeiro acesso)` |
+| L2065–L2070 | Início: listeners de `login-form` e `primeiro-acesso-form`; fechamento da IIFE |
 
 ## 3. Constantes e estado de módulo
 
@@ -90,13 +87,8 @@ Os textos longos de aviso e de erro não são copiados aqui: a coluna "Valor / p
 |---|---|---|
 | `NECESSARIAS` | L4–L29 | As 24 funções de `regras.js` que precisam existir (inclui `validarPreco`, que o app não usa direto); se faltar alguma, a guarda de L31 mostra o aviso `load-error` |
 | `regras` | L30 | `window.StockLabRegras`, desestruturado em `} = regras` (L71) |
-| `KEY` | L72 | `'stocklab.demo.v15'`: chave do `localStorage` com o estoque (R01) |
-| `KEY_V14` | L74 | `'stocklab.demo.v14'`: só lida, uma vez, para migrar; nunca gravada nem apagada |
-| `KEY_CORROMPIDO` | L76 | `'stocklab.demo.v15.corrompido'`: recebe a cópia literal da v15 ilegível |
-| `AVISO_CORROMPIDO` | L77 | Aviso da carga: v15 ilegível, com cópia guardada à parte |
-| `AVISO_CORROMPIDO_SEM_COPIA` | L79 | Aviso da carga: v15 ilegível e a cópia também falhou |
-| `AVISO_V14_ILEGIVEL` | L81 | Aviso da carga: v14 ilegível, mantida como estava |
-| `AVISO_MIGRADO` | L83 | `'Os dados da versão 1.4 foram atualizados para a versão 1.5.'` |
+| `SERVIDOR_INDISPONIVEL`, `ORIENTACAO_SERVIDOR`, `NADA_SALVO`, `AVISO_SALVO_SEM_TELA` | L106–L111 | Textos do estado da conexão: título da faixa, orientação (`npm start` e http://127.0.0.1:3000), `Servidor indisponível. Nada foi salvo.` e o aviso de salvo sem atualização da tela |
+| `DADOS_ANTIGOS` | L1621 | `[{chave: 'stocklab.demo.v15', versao: '1.5'}, {chave: 'stocklab.demo.v14', versao: '1.4'}]`: as chaves antigas do estoque, só no bloco de migração |
 | `PRODUTO_NAO_ENCONTRADO` | L85 | `'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.'`; usado em `mostrarProdutoNaoEncontrado` |
 | `AVISO_FALHA_TELA` | L87 | `'Não foi possível exibir todos os dados na tela. Recarregue a página.'`; usado em `comProtecao` |
 | `CAMPOS_PRODUTO` | L91–L97 | `{nome: 'input-name', sku: 'input-sku', categoria: 'input-category', preco: 'input-price', estoque: 'input-stock'}`: o id do campo do formulário para cada `campo` dos erros de `validarProduto` (issue #23); a mensagem de cada campo fica em `${id}-error`. Usada por `limparErroProduto`, `limparErrosProduto`, `mostrarErrosProduto` e pelos listeners de `ligarEventosPainel` |
@@ -131,23 +123,20 @@ Dos 30 itens (23 funções e 7 constantes) que o app desestrutura de `regras`, `
 
 | Nome | Linha | Tipo | Papel |
 |---|---|---|---|
-| `data` | L297 | `{products, movements, proximoIdProduto, proximoIdMovimentacao}` ou `null` | Estado único do estoque. É `null` até `data = carga.dados` (L1402); reatribuído por `syncFromStorage`, por `confirmRemoveProduct` (com rollback) e pelo reset de demonstração |
-| `atual` | L432 | `{usuario, acesso}` ou `null` | Última leitura da sessão: **só para desenhar** (`pode`); as ações releem a sessão em `exigir` |
-| `removeTarget` | L490 | `{id, index}` ou `null` | Produto do diálogo de exclusão e posição da linha na tabela; zerado em `restoreRemoveFocus` |
-| `AVISOS` e `MAX_AVISOS` | perto de `notify` | objeto e número | Duração por tipo de aviso (`sucesso` 3500 ms, `aviso` 7000 ms, `erro` 0 = até fechar) e tamanho máximo da fila (5). Não há mais `notificationTimer`: cada aviso tem o seu `setTimeout` |
-| `assinaturaMatriz` | L933 | texto JSON ou `null` | Permissões que a matriz da aba Perfil desenhou; evita apagar marcas não salvas |
-| `gestaoOcupada` | L934 | booleano | Trava de `comTrava`: um envio por vez na aba Perfil |
-| `painelIniciado` | L1393 | booleano | Garante que `carregar` e `ligarEventosPainel` rodem uma única vez |
-| `ocupado` | L1411 | booleano | Trava de `entrarComSenha` e `criarAdministrador` enquanto o hash é calculado |
-| `ouvindoEntrada` | L1412 | booleano | Garante um só listener `storage` da tela de entrada |
+| `data` | L180 | `{products, movements}` | Estado do estoque em memória. Começa vazio e só é trocado por `carregarDados` (as duas leituras da API dão certo ou nada muda) |
+| `carregado` | L181 | boolean | `true` depois da primeira leitura bem-sucedida; habilita os botões de dados (`atualizarBotoesDeDados`) |
+| `atual` | L301 | `{usuario, acesso}` ou `null` | Última leitura da sessão, só para desenhar |
+| `requisicoes` | L465 | número | Chamadas à API em andamento (contadas por `chamarApi`); a releitura em segundo plano espera zerar |
+| `atualizando` | L543 | boolean | Releitura em segundo plano em andamento |
+| `emTrabalho` | L~470 | `{produto, remocao, movimentacao, restaurar, importar}` | Trava contra envio duplo de cada fluxo (`enviar`) |
+| `gravouNaTarefa` | L561 | boolean | A API já confirmou a alteração da tarefa em curso (decide a mensagem se algo falhar depois) |
+| `migracao` | L1625 | objeto ou `null` | Dados antigos do navegador pendentes de decisão |
+| `painelIniciado` | L1840 | boolean | O painel já foi montado e a carga inicial pedida |
+| `removeTarget` | L362 | `{id, index}` ou `null` | Produto do diálogo de exclusão |
 
-> [!NOTE]
-> **Comportamento atual**
-> `escape` (L233) sombreia a função global `escape()` do navegador, mas só dentro da IIFE. Não há conflito prático, porque o código não usa a global: ao ler o arquivo, `escape` significa "escapar HTML".
+## 4. Funções de módulo
 
-## 4. Todas as funções de módulo (89)
-
-As tabelas seguem a ordem do arquivo e cobrem as 89 funções de módulo. A coluna "Linha" é a da declaração. As marcadas (async) devolvem uma promessa. O que mudou desde a v1.4 é detalhado na seção 5.
+As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna "Linha" é a da declaração. As marcadas (async) devolvem uma promessa. O que mudou desde a v1.4 é detalhado na seção 5.
 
 ### 4.1 Mensagens
 
@@ -160,22 +149,28 @@ As tabelas seguem a ordem do arquivo e cobrem as 89 funções de módulo. A colu
 
 | Função | Linha | Papel |
 |---|---|---|
-| `initialData` | L133 | Devolve um objeto novo com os dados de demonstração: 8 produtos (ids 1 a 8), 3 movimentações (ids 1 a 3, ligadas por `produtoId`) e os contadores `proximoIdProduto: 9` e `proximoIdMovimentacao: 4` |
 | `$` | L229 | Atalho de `document.getElementById`; sem checagem de nulo: um id ausente faz o acesso seguinte lançar `TypeError` |
 | `money` | L230 | Formata um valor em reais no padrão pt-BR (`toLocaleString` com `currency: 'BRL'`) |
 | `number` | L232 | Formata um número com separador de milhar pt-BR |
 | `escape` | L233 | Troca `& < > " '` por entidades HTML (R28) |
 | `listaOuVazio` | L246 | Devolve `itens.map(linha).join('')` ou, se a lista for vazia, o texto de lista vazia recebido |
 
-### 4.3 Carga e gravação (issue #5)
+### 4.3 Dados pela API e migração (issue #17)
 
 | Função | Linha | Papel |
 |---|---|---|
-| `interpretar` | L249 | `JSON.parse` e `validarDadosV15` dentro de `try`: devolve os dados válidos (contadores normalizados) ou `null` |
-| `readStorage` | L258 | `interpretar` sobre o texto de `KEY`; `null` se não houver, estiver ilegível ou o `localStorage` lançar |
-| `carregar` | L267 | Carga única do estoque: v15 válida, v15 ilegível (cópia), migração da v1.4 ou dados de exemplo; devolve `{dados, aviso, migracao?}` |
-| `syncFromStorage` | L300 | Relê `KEY` com `readStorage` e, se válido, substitui `data`; senão mantém o que está em memória |
-| `persist` | L304 | Grava `data` em `KEY`; devolve `true` ou `false` e, em caso de falha, avisa por `notify` |
+| `comoErroApi` | L474 | Converte qualquer erro em `ErroApi` (mensagem genérica se não for um) |
+| `mostrarFalhaDeCarga` | L479 | Acende `#server-alert` com o título e a orientação (servidor fora do ar) ou a mensagem da API |
+| `chamarApi` (async) | L490 | Toda chamada passa por aqui: conta `requisicoes`, acende ou apaga a faixa do servidor e relança `ErroApi` |
+| `carregarDados` (async) | L506 | Lê produtos e movimentações; só troca `data` se as duas leituras derem certo; inverte a ordem das movimentações |
+| `atualizarBotoesDeDados` | L518 | Habilita ou desabilita os botões que dependem dos dados (`carregado`) |
+| `releituraAposAlteracao` (async) | L526 | Relê e redesenha depois de uma gravação; avisa `AVISO_SALVO_SEM_TELA` se a releitura ou o desenho falharem |
+| `atualizarEmSegundoPlano` (async) | L544 | Releitura no `visibilitychange` |
+| `enviar` (async) | L562 | Trava, botão desabilitado, "Carregando..." e resultado `{ok, valor}`/`{ok:false, erro}` |
+| `carregarInicial` (async) | L1826 | Primeira leitura (e "Tentar novamente"): `carregarDados`, `lerDadosAntigos`, faixas e `render` |
+| `lerDadosAntigos`, `guardarDadosAntigos` | L1626, L1661 | Leitura das chaves antigas do estoque e renomeação para `.importado`/`.descartado` (bloco de migração) |
+| `atualizarAvisoMigracao`, `migracaoPendente`, `abrirImportacao`, `importarDadosAntigos` (async), `descartarDadosAntigos` | L1671–L1740 | A faixa e o diálogo de migração (seção 5.3) |
+| `restaurarDados` (async) | L1586 | Restaurar os dados de exemplo no servidor (seção 5.4) |
 
 ### 4.4 Criptografia (issue #30)
 
@@ -291,7 +286,7 @@ As tabelas seguem a ordem do arquivo e cobrem as 89 funções de módulo. A colu
 |---|---|---|
 | `preencherCategorias` | L1299 | Acrescenta as categorias de `CATEGORIAS` em `#category-filter` e `#input-category` |
 | `ligarEventosPainel` | L1303 | Registra, uma única vez, todos os listeners do painel (seção 7) |
-| `aplicarCarga` | L1380 | Grava a migração da v1.4 (uma vez) e mostra o aviso da carga em `#storage-alert` |
+| `carregarInicial` | L1826 | Lê o servidor, as chaves antigas e desenha; trata a falha de carga |
 | `iniciarPainel` | L1395 | Mostra o painel; na primeira vez carrega os dados e liga os eventos; sempre aplica permissões e desenha |
 
 ### 4.13 Tela de entrada (issue #30)
@@ -387,15 +382,11 @@ Textos de `TITULOS_ABAS` (L499–L525), no formato `[crumb, título, descrição
 - Usos: os erros por campo do produto (`input-name-error`, `input-sku-error`, `input-category-error`, `input-price-error` e `input-stock-error`, montados como `${CAMPOS_PRODUTO[campo]}-error`: escritos por `mostrarErro` (L661) e esvaziados por `limparErros` (L647)), o da quantidade da movimentação (`move-quantity-error`, em L866, L887 e L901, por `openMovement`, `onMovementFieldChange` e `saveMovement`), a aba Perfil e a tela de entrada.
 - `mostrarProdutoNaoEncontrado(alertaId, ocultarIds, fecharId)` (L671) é a parte comum dos diálogos de produto e de exclusão: escreve `PRODUTO_NAO_ENCONTRADO` (L672), mostra o alerta com `hidden` (L673), esconde os botões indicados com a classe `hidden` (L674), tira `hidden` do botão "Fechar" (`classList.remove`, L675) e o foca (`focus`, L676). `showProductNotFound` (L679) e `showRemoveNotFound` (L778) só passam os ids de cada diálogo.
 
-#### `ligarEventosPainel`, `aplicarCarga` e `iniciarPainel`
+#### `ligarEventosPainel`, `carregarInicial` e `iniciarPainel`
 
 - `ligarEventosPainel` (L1303) registra todos os listeners do painel, uma única vez; chama `ligarEventosPerfil` (L1345). A lista completa está na seção 7.
-- `aplicarCarga(carga)` (L1380) substitui o antigo bloco "Fim da carga" da v1.4: se há relatório de migração e `persist()` gravou (L1382), o aviso é `AVISO_MIGRADO` e, havendo movimentações sem produto (`sem`, L1383), acrescenta a contagem e a explicação sobre "Produto removido" e "Produto não identificado" (L1385); qualquer aviso é escrito em `#storage-alert` (L1389) e o elemento é exibido (L1390). Se a migração não gravou, fica só o toast de falha de `persist` e a migração roda de novo na próxima carga.
-- `iniciarPainel(s, interativo)` (L1395):
-  1. `atual = s`, esconde `#login-screen` e mostra `#layout` (L1396–L1398);
-  2. só na primeira vez (`painelIniciado`, L1399): `carregar` (L1401), `data = carga.dados` (L1402), `ligarEventosPainel` (L1403) e `aplicarCarga` (L1404);
-  3. sempre: `aplicarPermissoes` (L1406) e `render` (L1407);
-  4. se `interativo` (login ou primeiro acesso), foca `#page-title` (L1408); ao abrir a página com sessão já válida, não.
+- `carregarInicial()` (L1826) substitui o antigo `aplicarCarga`: mostra `#carregando`, lê o servidor (`carregarDados`), lê as chaves antigas (`lerDadosAntigos`) e então `atualizarBotoesDeDados`, `atualizarAvisoMigracao` e `render`; se a leitura falhar, `mostrarFalhaDeCarga`.
+- `iniciarPainel(s, interativo)` (L1842): `atual = s`; esconde `#login-screen` e mostra `#layout`; só na primeira vez (`painelIniciado`) chama `ligarEventosPainel` e `carregarInicial`; depois `aplicarPermissoes`, `render` e, se `interativo`, foco em `#page-title`.
 
 ### 5.2 Acesso (issue #30): o que toca o painel
 
@@ -411,108 +402,85 @@ O detalhe de cada passo está em [acesso-e-perfis.md](acesso-e-perfis.md); aqui 
 > [!NOTE]
 > Esconder um botão não basta como controle: cada ação chama `exigir` de novo ao ser disparada. O teste `test/e2e/refatoracao.e2e.test.js` cobre o diálogo aberto à força sem permissão.
 
-### 5.3 Carga do `localStorage` (issue #5): `interpretar`, `readStorage`, `carregar`
+### 5.3 Dados antigos do navegador: migração (issue #17)
 
-- **`interpretar(bruto)`** (L249): `JSON.parse` e `validarDadosV15` em `try`; devolve os dados com os contadores normalizados ou `null`.
-- **`readStorage()`** (L258): `interpretar(localStorage.getItem(KEY))`; `null` se não houver, estiver ilegível ou o acesso lançar. Usada só por `syncFromStorage` (L300); se for `null`, o app mantém o que está em memória.
-- **`carregar()`** (L267) devolve `{ dados, aviso, migracao? }`. Fluxo: (1) `getItem(KEY)` lançou (`catch`, L271): dados de exemplo, sem aviso; (2) a v15 existe e é válida (`salvo`, L276): usa; (3) a v15 existe e é ilegível: `setItem(KEY_CORROMPIDO, bruto)` (L278), dados de exemplo e `AVISO_CORROMPIDO` (se o `setItem` lançar, `AVISO_CORROMPIDO_SEM_COPIA`); a v15 não é sobrescrita; (4) sem v15, `getItem(KEY_V14)` (L287): sem v14, dados de exemplo sem aviso e sem gravar (R03); com v14, `migrarV14paraV15` (L288); ilegível: dados de exemplo e `AVISO_V14_ILEGIVEL`, nada gravado; válida: devolve os dados migrados e o relatório.
-- **Quando roda.** Na v1.4 a carga acontecia ao abrir o script. Hoje só roda dentro de `iniciarPainel`, por `carregar()` (L1401), depois do login e uma única vez por página.
-- **Quem grava a migração.** `aplicarCarga` (L1380), depois de `ligarEventosPainel`. A chave v14 só tem `getItem` (L287): não há `removeItem` dela em nenhum ponto de `app.js`.
-- `persist` (L304) devolve `true` ou `false`; em caso de falha chama `notify` (L309). `syncFromStorage` (L300) é chamada antes de decidir qualquer alteração (seção 5.4), para não sobrescrever o que outra aba gravou.
+Quem usou o StockLab antes da API tem produtos e movimentações só no `localStorage` (`stocklab.demo.v15` ou `stocklab.demo.v14`). Esse bloco do `app.js` é o **único** que toca nessas chaves.
+
+- **`lerDadosAntigos()`**: lê `stocklab.demo.v15`; sem ela, e só se a v15 nunca foi importada nem descartada (`.importado`/`.descartado`), lê `stocklab.demo.v14`. Valida com `validarDadosV15` (v15) ou `migrarV14paraV15` (v14). Devolve `{chave, versao, bruto, corpo, produtos, movimentacoes}`; `corpo` é `null` se o texto estiver ilegível (só "Descartar"). Erro ao ler o armazenamento: sem dados antigos.
+- **`atualizarAvisoMigracao()`**: mostra `#migracao-alert` (só com a permissão `restaurar`) com `Há dados salvos só neste navegador (versão X): N produtos e M movimentações. Eles não estão no servidor.` ou, se ilegíveis, `... mas não puderam ser lidos e não podem ser importados.`
+- **`abrirImportacao()`**: relê com `migracaoPendente()` e abre `#importar-dialog`: `Isto substitui os dados do servidor (N produtos e M movimentações agora).` e o botão `Substituir dados do servidor`.
+- **`importarDadosAntigos()`**: `enviar` + `apiImportarDados(corpo)` (que valida no servidor, com backup) + releitura. Se der certo: `guardarDadosAntigos(antigo, 'importado')`, fecha o diálogo, esconde a faixa e `Dados do navegador importados para o servidor: N produtos e M movimentações.` Se a API recusar (400 com lista de problemas, 403 com `STOCKLAB_IMPORTACAO=0`), o erro aparece, o diálogo continua e a chave não é marcada.
+- **`descartarDadosAntigos()`**: só renomeia a chave para `.descartado`; os dados do servidor não mudam.
+- **`guardarDadosAntigos(antigo, sufixo)`**: grava `${chave}.${sufixo}` com o texto original e só então remove a chave original. A cópia nunca é apagada. Se não conseguir gravar, avisa e deixa tudo como estava.
+- **`migracaoPendente()`**: relê a chave antes de cada ação; se outra aba já importou ou descartou, esconde a faixa e avisa `Os dados salvos neste navegador já foram importados ou descartados em outra aba.`
 
 ```mermaid
 flowchart TD
-  A["carregar()"] --> B{"getItem KEY (v15)"}
-  B -->|"valida"| U["usa a v15"]
-  B -->|"ilegivel"| C["setItem KEY_CORROMPIDO, dados de exemplo, AVISO_CORROMPIDO ou SEM_COPIA"]
-  B -->|"ausente"| D{"getItem KEY_V14"}
-  D -->|"ausente"| E["dados de exemplo, sem aviso, nada gravado"]
-  D -->|"ilegivel"| F["dados de exemplo, AVISO_V14_ILEGIVEL, nada gravado"]
-  D -->|"valida"| G["migrarV14paraV15, aplicarCarga grava com persist, AVISO_MIGRADO se gravou"]
+  A["carregarInicial"] --> B["lerDadosAntigos"]
+  B -->|"sem dados antigos"| C["sem faixa"]
+  B -->|"ilegível"| D["faixa só com Descartar"]
+  B -->|"válido"| E["faixa: Importar para o servidor / Descartar"]
+  E -->|"Importar"| F["confirmação: substitui os dados do servidor"]
+  F -->|"Substituir"| G["apiImportarDados (valida, backup, grava)"]
+  G -->|"ok"| H["chave vira .importado, releitura, aviso de sucesso"]
+  G -->|"erro"| I["erro na tela, diálogo aberto, chave intacta"]
+  E -->|"Descartar"| J["chave vira .descartado"]
 ```
 
 ### 5.4 Produto, exclusão, movimentação, exportação e reset
 
-Todas as ações abaixo começam por `exigir` ou `exigirOuFechar` e, quando vão alterar os dados, chamam `syncFromStorage` antes de decidir (padrão: exigir a permissão, sincronizar, validar, mutar, `persist`, `render`, `notify`).
+Todas as ações abaixo começam por `exigir` ou `exigirOuFechar` e, quando gravam, passam por `enviar`: a validação local responde sem ir ao servidor, e a **API decide** (SKU repetido cadastrado em outro navegador, saldo que mudou). O padrão é: exigir a permissão, validar localmente, `enviar` (botão desabilitado e "Carregando..."), reler o servidor, fechar o diálogo e `notify` de sucesso; só depois da resposta OK.
 
 #### `openProduct` e `saveProduct`
 
-- **Linha:** `openProduct` (L698), `saveProduct` (L719).
-- **Assinatura:** `openProduct(id?: number): void`; `saveProduct(event: SubmitEvent): void`.
-- **`openProduct`:** `exigir('produto_editar')` (L699); `product-form` (L700) e `resetProductDialog` (L701); título "Editar produto" ou "Novo produto" (`product-dialog-title`, L703); preenche id, nome, SKU, categoria, preço e quantidade; `showModal` (L717). A categoria é a primeira de `CATEGORIAS` no cadastro (`CATEGORIAS[0]`, "Informática", L711), a do produto quando `CATEGORIAS.includes(p.category)` (L712) e vazia (sem seleção) quando a categoria gravada não está na lista, o que acontece com dado antigo (`input-category`, L710–L714). Sem id (ou com id inexistente, que cai em `find` vazio), abre em modo cadastro.
-- **`saveProduct`, passo a passo:**
-  1. `event.preventDefault()` (L720) e `exigirOuFechar('produto_editar', 'product-dialog')` (L721). Sem permissão ou sessão, o diálogo é fechado e nada acontece.
-  2. `id = Number($('product-id').value)`; vazio vira `0` e significa cadastro (L722).
-  3. `syncFromStorage()` (L725): decide sobre o que está gravado, inclusive a unicidade do SKU.
-  4. Edição (`id` truthy): se o produto não existe mais, `render` (L728), `showProductNotFound` (L729) e fim, sem `persist` e sem toast de sucesso (D6 corrigido). A busca `data.products.find` (L726) dá `null` em cadastro, quando `id` é `0`.
-  5. `validarProduto` (`regras.js` L834) recebe nome, SKU, categoria, preço e quantidade crus, mais `data.products` e o `id` em edição (`id || null`, L733–L743). O preço vazio vira `NaN` (L732, L738) porque, com `novalidate`, `Number('')` seria `0`.
-  6. Com erro (`!v.ok`, L744): `render` (L745) e `mostrarErrosProduto(v.erros)` (L746), que mostra a mensagem de cada campo e marca `aria-invalid` (L661–L662), desabilita `product-save-btn` se o preço tem erro (L665), mostra o toast de `notify` se algum erro não é do preço (L667) e dá `focus` ao primeiro campo com erro (L668). A função termina sem gravar, com o diálogo aberto.
-  7. Edição: `Object.assign(p, v.produto)` (L750), isto é, nome, SKU, categoria, **preço** (D2 corrigido) e estoque já normalizados. Cadastro: usa `data.proximoIdProduto` como id (L752), faz `push` de `{ id: novoId, ...v.produto }` (L753) e sobe o contador (`data.proximoIdProduto = novoId + 1`, L754); ids nunca são reaproveitados (D10 corrigido).
-  8. `gravado = persist()` (L756), `render` (L757), `close` (L758) e, só se gravou, `Produto atualizado.` ou `Produto cadastrado.` (L759).
-- **O que `validarProduto` normaliza e recusa** (detalhe em 6.2): nome com `trim` e até 70 caracteres; SKU com `trim` e em maiúsculas, até 20 caracteres e único entre os produtos (a edição ignora o próprio produto); categoria exatamente igual a um item de `CATEGORIAS`; preço pelas regras de `validarPreco`; estoque inteiro seguro maior ou igual a zero.
-- **Interação com `<form method="dialog">`:** o formulário é `method="dialog"` e tem `novalidate` (`index.html` L126). `event.preventDefault()` impede o fechamento automático: o diálogo só fecha pelo `close` do passo 8 ou quando `exigirOuFechar` nega. As restrições nativas (`required`, `min`, `step`) não bloqueiam mais o envio.
-
-> [!NOTE]
-> **Corrigido no cartão 21 (issue #23) — D8: SKU duplicado.** `saveProduct` (L719) passa a recusar SKU repetido, no cadastro e na edição (R09), por `validarProduto`: a mensagem `SKU já cadastrado.` aparece em `#input-sku-error`. A comparação ignora espaços nas pontas e diferença de maiúsculas e minúsculas, porque o SKU é gravado em maiúsculas. Histórico (v1.4): `saveProduct` não comparava o `sku` com os produtos existentes. Dados antigos com SKU repetido continuam sendo lidos; `atualizarAvisoSku` só os sinaliza.
-
-- **Auxiliares do diálogo (issues #3 e #23).** `limparErroProduto(campoId)` (L646) limpa a mensagem e o `aria-invalid` de um campo e, no preço (`campoId === CAMPOS_PRODUTO.preco`, L648–L649), reabilita "Salvar produto"; é o listener de `input` dos cinco campos de `CAMPOS_PRODUTO` e de `change` na categoria (L1320–L1324). `limparErrosProduto` (L651) faz isso nos cinco campos. `mostrarErrosProduto` (L658) é descrita no passo 6 de `saveProduct`. `resetProductDialog` (L686) é o inverso de `showProductNotFound` mais `limparErrosProduto` (L696). Botões e `#product-fields` usam a classe `hidden` (`display: none !important`) porque `.button` e `.form-grid` definem `display` e o atributo `hidden` não os esconderia; os parágrafos de alerta usam o atributo `hidden`.
+- **`openProduct(id)`** (L846): preenche o diálogo; na edição o campo de estoque fica somente leitura (`#input-stock-hint`).
+- **`saveProduct`** (L899), passo a passo:
+  1. `preventDefault`; sai se já há envio (`emTrabalho.produto`); `exigirOuFechar('produto_editar', 'product-dialog')`;
+  2. edição de produto que não existe mais na lista: `render` e `showProductNotFound`, sem enviar;
+  3. `validarProduto` com os produtos da lista atual; com erros, `mostrarErrosProduto` (sob cada campo, foco no primeiro) e nada é enviado;
+  4. `enviar` com `apiSalvarProduto(id, corpoDoProduto(...))` (o `estoque` só vai no cadastro) e `releituraAposAlteracao`;
+  5. erro: `falhaDeProduto` (L880): servidor fora do ar, `Servidor indisponível. Nada foi salvo.`; 404, relê e `showProductNotFound`; erro com `campo` do formulário, sob o campo (`erros` da API quando houver vários) com o diálogo aberto; 409, relê para a lista mostrar o produto que causou o conflito; o resto vira `notify(..., 'erro')`;
+  6. sucesso: fecha o diálogo e `Produto atualizado.` ou `Produto cadastrado.`
 
 #### `removeProduct`, `confirmRemoveProduct` e auxiliares (issue #4)
 
-- **`removeProduct(id)`** (L793): `exigir('produto_excluir')` (L794); `syncFromStorage` (L796); grava o produto e o índice da linha (lido antes de qualquer `render`) em `removeTarget` (L798–L801); `resetRemoveDialog` (L802). Produto ausente: `render`, `showModal` e `showRemoveNotFound` (L805–L807). Senão preenche `Excluir ${p.name} (${p.sku})? Esta ação não pode ser desfeita.` (L812), conta as movimentações com `contarMovimentacoes` (L810) e, se `n > 0`, mostra o aviso de `movementWarning` e troca o botão para "Excluir mesmo assim" (L813–L817); `showModal` (L818) e foco em `remove-cancel-btn` (L819). Não grava nada.
-- **`confirmRemoveProduct()`** (L821): sem `removeTarget`, sai (L822); `exigirOuFechar('produto_excluir', 'remove-dialog')` (L823); `syncFromStorage` (L826); se o produto sumiu, `render` (L828) e `showRemoveNotFound` (L829) sem gravar. Senão guarda `antes = data.products` (L832), filtra com `filter` (L833), `gravado = persist()` (L834), desfaz com `data.products = antes` se não gravou (L836), `render` (L837), fecha o diálogo (`close`, L838) e, só se gravou, `Produto excluído.` (L839).
-- **Auxiliares.** `movementWarning(n)` (L761): singular `Este produto tem 1 movimentação registrada. Depois de excluído, o histórico passará a mostrar "Produto removido".` e plural com `number(n)` (L764). `resetRemoveDialog` (L765) volta ao estado normal (aviso e alerta com `hidden`, porque `aria-describedby` lê o aviso mesmo oculto). `botoesExcluir` (L789) lista os botões `[data-remove]`. `restoreRemoveFocus` (L843) é o listener de `close` do diálogo: foco no "Excluir" da mesma linha (`find`, L847), senão na linha que ocupou o lugar (`Math.min`, L848), senão em `search-input` (L849); zera `removeTarget` (L850). O evento `close` é assíncrono.
-- A exclusão não mexe em `data.movements`: as movimentações guardam `produtoId` e passam a mostrar "Produto removido" com "id N" (D5 corrigido na issue #5).
+- **`removeProduct(id)`** (L991): `exigir('produto_excluir')`; produto ausente da lista, `showRemoveNotFound`; senão `Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita.` e, se a lista mostra movimentações, o aviso de `movementWarning` e o botão `Excluir mesmo assim`. Não grava nada.
+- **`confirmRemoveProduct`** (L1039): `exigirOuFechar`; `enviar` com `apiExcluirProduto(id, {confirmar})` e releitura; `falhaDeRemocao` (L1011) trata 404 (relê e mostra "não encontrado"), 409 `confirmar` (apareceram movimentações em outro navegador: relê e mostra o aviso atualizado) e servidor fora do ar. Sucesso: fecha o diálogo e `Produto excluído.`
 
 #### `openMovement`, `saveMovement` e a prévia de saldo
 
-- **`openMovement`** (L853): `exigir('movimentar')` (L854); sem produtos, `Cadastre um produto antes de movimentar.` (L856) e não abre; senão `reset` do formulário, opções de `#move-product` com `escape` do nome e do SKU (L860–L865), `limparErros` (L866), `updateMovementBalance` (L867) e `showModal` (L868).
-- **`updateMovementBalance`** (L873): escreve em `#move-balance` `Saldo atual: X un.` e, se `aplicarMovimentacao` aceitar a quantidade digitada (L880), acrescenta ` · Após a` entrada ou saída e o novo saldo (L883). `onMovementFieldChange` (L886) limpa o erro e atualiza a prévia; é o handler de `#move-product`, `#move-type` e `#move-quantity`.
-- **`saveMovement`, passo a passo:**
-  1. `event.preventDefault()` (L891) e `exigirOuFechar('movimentar', 'movement-dialog')` (L892);
-  2. `syncFromStorage()` (L893);
-  3. lê tipo, quantidade (`Number`), observação (`trim`) e o produto (L894–L897);
-  4. `result = aplicarMovimentacao(p, type, quantity)` (L898): toda a validação (produto, tipo, quantidade inteira maior que zero e saída maior que o saldo) está em `regras.js`;
-  5. erro: se `result.campo === 'quantidade'` (L900), `marcarInvalido` (L901) mostra a mensagem sob o campo, com foco; `mostrarErroMovimentacao` mostra a mensagem sob o campo do erro (`produto`, `tipo` ou `quantidade`), com foco nele; nada é gravado e o diálogo fica aberto;
-  6. `p.stock = result.estoque` (L905) e `data.movements.push` (L906–L913) da movimentação `{id: data.proximoIdMovimentacao, produtoId: p.id, type, quantity, note, date}`, com `toISOString` (L912); o contador sobe com `data.proximoIdMovimentacao += 1` (L914);
-  7. `persist()` (devolve `true` ou `false`), `render`, `close`; só se gravou, `Movimentação registrada com sucesso.` (tipo `sucesso`). Se a gravação falhou, `data` volta ao que estava antes da alteração e só o erro de `persist` aparece (issue #27).
-
-> [!NOTE]
-> **Corrigido na issue #27 (R04).** `saveMovement` e o reset de demonstração agora conferem o retorno de `persist()`, como `saveProduct` e `confirmRemoveProduct`: em falha não há mensagem de sucesso, a tela volta ao que está gravado e o erro fica na fila até ser fechado (a fila não sobrescreve, ao contrário do `notify` antigo).
+- **`openMovement`** (L1079): `exigir('movimentar')`; sem produtos, `Cadastre um produto antes de movimentar.`; senão opções de `#move-product` (com `escape`), `limparErros`, `updateMovementBalance` e `showModal`.
+- **`updateMovementBalance`** (L1099): `Saldo atual: X un.` e, se `aplicarMovimentacao` aceitar a quantidade digitada, ` · Após a entrada|saída: Y un.`
+- **`saveMovement`** (L1162): `exigirOuFechar('movimentar', ...)`; confere localmente com `aplicarMovimentacao` (erro sob o campo, nada enviado); `enviar` com `apiRegistrarMovimentacao` e releitura. `falhaDeMovimentacao` (L1137): 422 e 400 com `campo` aparecem sob o campo (422: saldo mudou em outro navegador, relê e atualiza a prévia); 404 de produto; fora do ar. Sucesso: fecha e `Movimentação registrada com sucesso.` O servidor, não a tela, calcula o saldo e a data.
 
 #### `exportCsv`
 
-- **Linha:** `exportCsv` (L920). **Assinatura:** `exportCsv(): void`.
-- `exigir('exportar')` (L921); `montarCsvProdutos(filtered())` (L922), ou seja, o recorte atual de busca e categoria; `Blob` com o BOM UTF-8 (U+FEFF) antes do CSV (`new Blob`, L923); URL temporária (`createObjectURL`, L924); um `<a>` solto, com `download = 'stocklab-produtos.csv'` (L927) e `click` (L928); revoga a URL em 500 ms (`revokeObjectURL`, L929) e `Exportação concluída.` (L930). O link não é inserido no documento.
-- O formato (cabeçalho `Código;Nome;Categoria;Preço;Estoque`, todas as células entre aspas, `;` e `\r\n`) vive em `montarCsvProdutos` (`regras.js` L453). Sem produtos no recorte, o arquivo só tem o cabeçalho e o toast aparece do mesmo jeito.
+- `exigir('exportar')`; `montarCsvProdutos(filtered())` (o recorte atual de busca e categoria); `Blob` com BOM UTF-8; link temporário com o nome de `nomeArquivoCsv`; revoga a URL em 500 ms; `Exportação concluída.` Não chama a API e não grava nada.
 
-#### Reset da demonstração (listener de `reset-btn`)
+#### `restaurarDados` (botão `reset-btn`)
 
-- **Linha:** `reset-btn` (L1360), dentro de `ligarEventosPainel`.
-- `exigir('restaurar')` (L1361); `confirm('Restaurar os dados iniciais da demonstração? As alterações feitas neste navegador serão perdidas.')` (L1363); se confirmado: `data = initialData()` (L1367), `persist()` (L1368), limpa `search-input` (L1369) e `category-filter` (L1370), `render` (L1371), esconde `#storage-alert` (L1372, L1373) e `Dados da demonstração restaurados.` (L1374). Se cancelado, nada acontece.
-- Grava só `KEY`: **não apaga** usuários nem permissões, a chave v14 nem as cópias `.corrompido`. Não muda de aba nem fecha diálogos.
+- `restaurarDados` (L1586): `exigir('restaurar')`; `confirm('Restaurar os dados iniciais da demonstração? Todos os produtos e movimentações do servidor serão substituídos pelos dados de exemplo.')`; `enviar` com `apiRestaurarDados` (403 se o servidor estiver com `STOCKLAB_DEMO=0`) e releitura; limpa busca e filtro, `render` e `Dados da demonstração restaurados.`
+- **Não apaga** usuários e permissões (ficam no navegador) nem as chaves antigas do estoque no navegador: a faixa de migração continua se houver dados antigos.
 
 ### 5.5 Mensagens de `notify` e do alerta
 
-| Linha | Mensagem | Função |
-|---|---|---|
-| L309 | `O navegador não conseguiu salvar os dados localmente.` | `persist` |
-| L442 | `semPermissao` (o texto está em `semPermissao`, L132) | `exigir` |
-| L667 | `Revise os campos do produto.` (tipo `aviso`; só quando algum erro não é do preço) | `mostrarErrosProduto` |
-| L759 | `Produto atualizado.` e `Produto cadastrado.` (só se gravou) | `saveProduct` |
-| L839 | `Produto excluído.` (só se gravou) | `confirmRemoveProduct` |
-| L856 | `Cadastre um produto antes de movimentar.` | `openMovement` |
-| — | (sem `notify`) `Selecione um produto válido.` (`regras.js` L33) e `Escolha o tipo de operação: entrada ou saída.` (`regras.js` L41) aparecem sob `move-product` e `move-type` | `mostrarErroMovimentacao` |
-| L918 | `Movimentação registrada com sucesso.` | `saveMovement` |
-| L930 | `Exportação concluída.` | `exportCsv` |
-| L1038 | `Nome atualizado.` | `salvarNome` |
-| L1090 | `Senha alterada.` | `trocarSenha` |
-| L1154 | `Usuário ${n.usuario} criado.` | `criarUsuario` |
-| L1172 | `Perfil de ${v.usuario.usuario} alterado para ${ROTULOS_PERFIL[perfil]}.` | `mudarPerfil` |
-| L1191 | `Usuário ${v.usuario.usuario} ${v.usuario.ativo ? 'ativado' : 'desativado'}.` | `alternarAtivo` |
-| L1251 | `Senha de ${alvo.usuario} redefinida.` | `redefinirSenha` |
-| L1270 | `Permissões salvas.` | `salvarPermissoes` |
-| L1374 | `Dados da demonstração restaurados.` | listener de `reset-btn` |
+| Mensagem | Função |
+|---|---|
+| `Servidor indisponível. Nada foi salvo.` (erro) | `falhaDeProduto`, `falhaDeRemocao`, `falhaDeMovimentacao`, `restaurarDados`, `importarDadosAntigos` |
+| `Salvo no servidor, mas não foi possível atualizar a tela. Recarregue a página para ver o resultado.` (aviso) | `releituraAposAlteracao` e `enviar` |
+| `semPermissao` | `exigir` |
+| `Revise os campos do produto.` (aviso; só quando algum erro não é do preço) | `mostrarErrosProduto` |
+| `Produto atualizado.` e `Produto cadastrado.` (só depois da resposta OK) | `saveProduct` |
+| `Produto excluído.` | `confirmRemoveProduct` |
+| `Cadastre um produto antes de movimentar.` | `openMovement` |
+| `Movimentação registrada com sucesso.` | `saveMovement` |
+| `Exportação concluída.` | `exportCsv` |
+| `Dados da demonstração restaurados.` | `restaurarDados` |
+| `Dados do navegador importados para o servidor: N produtos e M movimentações.` | `importarDadosAntigos` |
+| `Dados do navegador descartados. Uma cópia ficou guardada neste navegador (<chave>.descartado).` | `descartarDadosAntigos` |
+| `Nome atualizado.`, `Senha alterada.`, `Usuário ${n.usuario} criado.`, `Perfil de ... alterado para ...`, `Usuário ... ativado|desativado.`, `Senha de ... redefinida.`, `Permissões salvas.` | aba Perfil e acesso |
+
+Sem `notify`: as mensagens de `validarProduto` e de `aplicarMovimentacao` (e as de `campo` devolvidas pela API) aparecem sob o campo.
 
 Outras mensagens, fora do `notify` ou repassadas de uma função de `regras.js`:
 
@@ -656,22 +624,21 @@ Os listeners do painel são registrados uma única vez, em `ligarEventosPainel` 
 | L1342 | `move-type` | `change` | `onMovementFieldChange` | nenhuma |
 | L1343 | `move-quantity` | `input` | `onMovementFieldChange` | nenhuma |
 | L1344 | `export-btn` | `click` | `exportCsv` | `exportar` |
-| L1347 | `storage` (em `window`, painel) | `storage` | função inline (abaixo) | sessão válida |
-| L1360 | `reset-btn` | `click` | função inline (seção 5.4) | `restaurar` |
+| L1803 | `storage` (em `window`, painel) | `storage` | função inline (abaixo): só a chave de acesso | sessão válida |
+| L1812 | `visibilitychange` (em `document`) | `visibilitychange` | `atualizarEmSegundoPlano` quando a aba fica visível | nenhuma |
+| L1815 | `server-retry-btn` | `click` | `carregarInicial` | nenhuma |
+| L1816–L1821 | `migracao-importar-btn`, `migracao-descartar-btn`, `importar-confirm-btn` | `click` | `abrirImportacao`, `descartarDadosAntigos`, `importarDadosAntigos` | `restaurar` |
+| L1822 | `reset-btn` | `click` | `restaurarDados` | `restaurar` |
 | L1377 | `logout-btn` | `click` | `encerrarSessao(AVISO_SAIU)` | nenhuma |
 | L1444 | `storage` (em `window`, entrada) | `storage` | função inline que refaz `mostrarEntrada` | nenhuma |
 | L1620 | `login-form` | `submit` | `entrarComSenha` | nenhuma (tela de entrada) |
 | L1621 | `primeiro-acesso-form` | `submit` | `criarAdministrador` | nenhuma (tela de entrada) |
 
-**Listener `storage` do painel (L1347).** Reage a mudanças feitas em **outra aba**:
+**Listener `storage` do painel (L1803).** Reage a mudanças feitas em **outra aba** só nos dados de acesso: chave nula (armazenamento limpo) ou `KEY_ACESSO` leva a `sessaoOuEncerrar`, `atual = s`, `aplicarPermissoes` e `render`; se a sessão não vale mais, a página recarrega para o login. Qualquer outra chave é ignorada: o estoque não é mais sincronizado por esse evento.
 
-- chave nula (armazenamento limpo) ou `KEY_ACESSO` (L1348): `sessaoOuEncerrar` (L1349), `atual = s` (L1351), `aplicarPermissoes` (L1352) e `render` (L1353); se a sessão não vale mais, a página recarrega para o login;
-- qualquer chave diferente de nula e de `KEY` termina aqui (L1355);
-- chave nula ou `KEY`: `syncFromStorage` (L1356) e `render` (L1357) e, com o diálogo de movimentação aberto, `updateMovementBalance` (L1358).
+**Listener `visibilitychange` (L1812).** Quando a aba volta a ficar visível, `atualizarEmSegundoPlano` relê produtos e movimentações do servidor (se não houver chamada em andamento), atualiza os botões e redesenha; com o diálogo de movimentação aberto, atualiza a prévia de saldo. Duas abas visíveis ao mesmo tempo não se atualizam em tempo real. O listener do painel só existe depois do login; o da entrada, só na tela de entrada.
 
-Gravações na chave v14 e nas cópias `.corrompido` não disparam nada. O listener do painel só existe depois do login; o da entrada, só na tela de entrada (`!$('login-screen').hidden`, L1446).
-
-UC-01 (consultar painel) não tem listener próprio: é a `render` de `iniciarPainel` e a aba `inicio`. UC-12 (persistir) é chamado de dentro das funções, não por evento.
+UC-01 (consultar painel) não tem listener próprio: é a `render` de `iniciarPainel` e a aba `inicio`. UC-12 (gravar) é a chamada à API dentro de cada função (`enviar`), não um evento.
 
 ## 8. Fluxos
 
@@ -693,87 +660,77 @@ flowchart TD
   H -->|"vazio ou corrompido"| K["primeiro acesso: criarAdministrador"]
   J --> L["iniciarPainel(s, true)"]
   K --> L
-  F --> M["primeira vez: carregar, ligarEventosPainel, aplicarCarga"]
+  F --> M["primeira vez: ligarEventosPainel e carregarInicial (lê o servidor)"]
   L --> M
   M --> N["aplicarPermissoes e render"]
 ```
 
 ### 8.2 Salvar produto
 
-Cobre UC-04 (cadastrar) e UC-05 (editar). O diálogo só fecha no fim do caminho de sucesso ou quando a permissão é negada; em erro de validação ele permanece aberto.
+Cobre UC-04 (cadastrar) e UC-05 (editar). O diálogo só fecha depois da resposta OK da API (ou quando a permissão é negada); em erro de validação ou da API ele permanece aberto.
 
 ```mermaid
 flowchart TD
   S["submit product-form"] --> PD["preventDefault"]
   PD --> EX{"exigirOuFechar produto_editar"}
   EX -->|"não"| FE["diálogo fechado, nada acontece"]
-  EX -->|"sim"| SY["syncFromStorage"]
-  SY --> ID{"id preenchido?"}
-  ID -->|"edição"| F{"produto ainda existe?"}
-  F -->|"não"| NF["render e showProductNotFound, sem persist"]
-  F -->|"sim"| V["validarProduto com os 5 campos e os produtos gravados"]
-  ID -->|"cadastro"| V
+  EX -->|"sim"| ID{"edição de produto que sumiu da lista?"}
+  ID -->|"sim"| NF["render e showProductNotFound, sem enviar"]
+  ID -->|"não"| V["validarProduto com os 5 campos e a lista atual"]
   V --> OK{"v.ok?"}
-  OK -->|"não"| E1["render e mostrarErrosProduto: erro em cada campo, foco no primeiro, toast se não for só o preço"]
-  OK -->|"sim"| G{"id preenchido?"}
-  G -->|"edição"| U["Object.assign(p, v.produto)"]
-  G -->|"cadastro"| P["push com id = proximoIdProduto e contador + 1"]
-  U --> PS["gravado = persist()"]
-  P --> PS
-  PS --> R["render e close"]
-  R --> N{"gravado?"}
-  N -->|"sim"| N1["notify Produto atualizado. ou Produto cadastrado."]
-  N -->|"não"| N2["só o toast de falha de persist"]
+  OK -->|"não"| E1["mostrarErrosProduto: erro em cada campo, foco no primeiro, nada enviado"]
+  OK -->|"sim"| EN["enviar: botão desabilitado, Carregando..., apiSalvarProduto"]
+  EN --> R{"resposta"}
+  R -->|"erro com campo, ex.: 409 SKU"| E2["mensagem da API sob o campo, diálogo aberto"]
+  R -->|"servidor fora do ar"| E3["Servidor indisponível. Nada foi salvo."]
+  R -->|"404"| E4["relê e showProductNotFound"]
+  R -->|"OK"| RL["releituraAposAlteracao"]
+  RL --> N["close e notify Produto atualizado. ou Produto cadastrado."]
 ```
 
-`mostrarErrosProduto` mostra todos os erros de uma vez, e o erro de preço e o aviso "Revise os campos do produto." podem aparecer juntos: o código desabilita `product-save-btn` (L665) e chama `notify` (L667) antes de focar o primeiro campo com erro. Em relação à develop sem o cartão 21, a validação passou a rodar depois de `syncFromStorage`, para que a unicidade do SKU seja decidida sobre o que está gravado.
+`mostrarErrosProduto` mostra todos os erros de uma vez, e o erro de preço e o aviso "Revise os campos do produto." podem aparecer juntos.
 
 ### 8.3 Registrar movimentação
 
-Fluxo de UC-07. A validação está inteira em `aplicarMovimentacao`; o `app.js` só decide como mostrar o erro.
+Fluxo de UC-07. A conferência local usa `aplicarMovimentacao`, mas quem decide é a API (o saldo pode ter mudado em outro navegador).
 
 ```mermaid
 flowchart TD
   S["submit movement-form"] --> PD["preventDefault"]
   PD --> EX{"exigirOuFechar movimentar"}
   EX -->|"não"| FE["diálogo fechado"]
-  EX -->|"sim"| SY["syncFromStorage"]
-  SY --> AM["result = aplicarMovimentacao(p, type, quantity)"]
-  AM --> OK{"result.ok?"}
-  OK -->|"não, campo quantidade"| E1["marcarInvalido sob Quantidade, diálogo aberto, nada gravado"]
-  OK -->|"não, produto ou tipo"| E2["mostrarErroMovimentacao sob Produto ou Tipo, diálogo aberto, nada gravado"]
-  OK -->|"sim"| ST["p.stock = result.estoque"]
-  ST --> PUSH["push com produtoId, type, quantity, note e date ISO"]
-  PUSH --> PS["persist()"]
-  PS --> G{"gravou?"}
-  G -->|"não"| GF["data volta ao estado anterior, render e close, só o erro de persist"]
-  G -->|"sim"| R["render e close"]
-  R --> N["notify Movimentação registrada com sucesso. (sucesso)"]
+  EX -->|"sim"| AM["aplicarMovimentacao(p, type, quantity) na lista atual"]
+  AM --> OK{"ok?"}
+  OK -->|"não"| E1["erro sob o campo, diálogo aberto, nada enviado"]
+  OK -->|"sim"| EN["enviar: apiRegistrarMovimentacao"]
+  EN --> R{"resposta"}
+  R -->|"422 ou 400 com campo"| E2["mensagem da API sob o campo; 422 relê e atualiza a prévia"]
+  R -->|"fora do ar"| E3["Servidor indisponível. Nada foi salvo."]
+  R -->|"OK"| RL["releituraAposAlteracao, close"]
+  RL --> N["notify Movimentação registrada com sucesso."]
 ```
 
 ### 8.4 Excluir produto
 
-"Excluir" só abre a confirmação; a exclusão acontece em `confirmRemoveProduct`, com permissão, sincronização antes de decidir e `persist()` checado.
+"Excluir" só abre a confirmação; a exclusão acontece em `confirmRemoveProduct`, com permissão e chamada à API.
 
 ```mermaid
 flowchart TD
   A["click em data-remove"] --> X0{"exigir produto_excluir"}
   X0 -->|"não"| FE["toast Seu perfil não tem permissão..."]
-  X0 -->|"sim"| B["removeProduct: syncFromStorage, removeTarget, resetRemoveDialog"]
-  B --> P{"produto existe?"}
+  X0 -->|"sim"| B["removeProduct: removeTarget, resetRemoveDialog"]
+  B --> P{"produto na lista?"}
   P -->|"não"| NF["showRemoveNotFound, só Fechar"]
-  P -->|"sim"| W["descrição e contarMovimentacoes: aviso e Excluir mesmo assim se n > 0"]
+  P -->|"sim"| W["descrição e aviso e Excluir mesmo assim se há movimentações"]
   W --> F["showModal, foco em Cancelar"]
   F --> X{"Cancelar, ✕ ou Esc?"}
   X -->|"sim"| CL["close: restoreRemoveFocus"]
-  X -->|"confirmar"| C2["confirmRemoveProduct: exigirOuFechar e syncFromStorage"]
-  C2 --> Q{"produto ainda existe?"}
-  Q -->|"não"| NF
-  Q -->|"sim"| G["filter e gravado = persist()"]
-  G --> R{"gravado?"}
-  R -->|"não"| RB["rollback de data.products, sem toast de sucesso"]
-  R -->|"sim"| OK["render, close e notify Produto excluído."]
-  RB --> CL
+  X -->|"confirmar"| C2["confirmRemoveProduct: enviar apiExcluirProduto"]
+  C2 --> R{"resposta"}
+  R -->|"404"| NF
+  R -->|"409 confirmar"| W2["relê e mostra o aviso atualizado"]
+  R -->|"fora do ar"| E3["Servidor indisponível. Nada foi salvo."]
+  R -->|"OK"| OK["releitura, close e notify Produto excluído."]
   OK --> CL
 ```
 
@@ -795,7 +752,7 @@ flowchart LR
 
 ### 8.6 Restaurar dados da demonstração
 
-Exige a permissão `restaurar` e pede confirmação. Os dados do estoque voltam ao estado inicial e são gravados, os filtros são limpos e o aviso da carga é escondido; a aba atual, os usuários e as demais chaves não mudam.
+Exige a permissão `restaurar` e pede confirmação. Os dados do **servidor** voltam ao exemplo (a API responde 403 com `STOCKLAB_DEMO=0`), os filtros são limpos; a aba atual, os usuários e as chaves antigas do navegador não mudam.
 
 ```mermaid
 flowchart TD
@@ -803,11 +760,11 @@ flowchart TD
   X -->|"não"| FE["toast de permissão"]
   X -->|"sim"| B{"confirm: Restaurar os dados iniciais da demonstração?"}
   B -->|"cancelar"| N["nada acontece"]
-  B -->|"confirmar"| C["data = initialData()"]
-  C --> D["persist() sem checar o retorno"]
-  D --> E["limpa search-input e category-filter"]
-  E --> F["render e esconde storage-alert"]
-  F --> G["notify Dados da demonstração restaurados."]
+  B -->|"confirmar"| C["enviar: Carregando... em #restaurar-carregando, apiRestaurarDados"]
+  C --> R{"resposta"}
+  R -->|"erro"| E["notify de erro (ex.: 403 ou Servidor indisponível)"]
+  R -->|"OK"| D["releitura, limpa search-input e category-filter, render"]
+  D --> G["notify Dados da demonstração restaurados."]
 ```
 
 ### 8.7 Troca de aba
@@ -886,24 +843,28 @@ A tabela completa de ids, atributos `data-*` e elementos esperados pelo JS está
 | Limites do produto | `PRODUTO_NOME_MAXIMO` (`regras.js` L809, 70) e `SKU_MAXIMO` (`regras.js` L810, 20); o `maxlength` do HTML (`index.html` L136 e L141) repete os dois valores |
 | Campos do formulário de produto | `CAMPOS_PRODUTO` (L91) |
 | Tipos de movimentação | Não estão no JS do app: `move-type` (`index.html` L175, as opções) e `aplicarMovimentacao` (`regras.js` L21), que aceita só `entrada` e `saida` |
-| Valores iniciais dos contadores de id (9 e 4) | `proximoIdProduto` (L226) e `proximoIdMovimentacao` (L227), em `initialData` |
-| Chaves de armazenamento | `KEY` (L72), `KEY_V14` (L74), `KEY_CORROMPIDO` (L76), `KEY_ACESSO` (L100), `KEY_ACESSO_CORROMPIDO` (L101), `KEY_SESSAO` (L102), `KEY_TENTATIVAS` (L103), `KEY_AVISO_LOGIN` (L104) |
+| Dados de exemplo e contadores de id (9 e 4) | `server/src/dados-exemplo.js` (o `app.js` não tem mais `initialData`) |
+| Chaves de armazenamento | Acesso: `KEY_ACESSO` (L125), `KEY_ACESSO_CORROMPIDO` (L126), `KEY_SESSAO` (L127), `KEY_TENTATIVAS` (L128), `KEY_AVISO_LOGIN` (L129). Estoque antigo (só migração): `DADOS_ANTIGOS` (L1621) |
 | Iterações do PBKDF2 (600 000) | `ITERACOES_PBKDF2` (L106) |
 | Atraso do login | `atrasoLogin` em `regras.js` L800 |
 | Limites de usuário, nome e senha | `USUARIO_FORMATO` (`regras.js` L529), `NOME_MAXIMO` (`regras.js` L532), `SENHA_MINIMO` (`regras.js` L533), `SENHA_MAXIMO` (`regras.js` L534), `ITERACOES_MINIMO` (`regras.js` L535) e `ITERACOES_MAXIMO` (`regras.js` L536) |
 | Permissões padrão | `PERMISSOES_PADRAO` em `regras.js` L520 |
 | Textos de aba | `TITULOS_ABAS` (L499–L525) |
 | Mensagens de login, aviso e permissão | de `LOGIN_INVALIDO` (L107) até `semPermissao` (L132) |
-| Textos do aviso da carga | `AVISO_CORROMPIDO` (L77), `AVISO_CORROMPIDO_SEM_COPIA` (L79), `AVISO_V14_ILEGIVEL` (L81) e `AVISO_MIGRADO` (L83) |
+| Textos do estado da conexão e da migração | `SERVIDOR_INDISPONIVEL`, `ORIENTACAO_SERVIDOR`, `NADA_SALVO`, `AVISO_SALVO_SEM_TELA` (L106–L111); faixa e diálogo de migração em `atualizarAvisoMigracao` e `abrirImportacao` |
 | Rótulos "Produto removido" e "Produto não identificado" | `produtoDaMovimentacao` em `regras.js` L361 |
 | Moeda e idioma (`BRL`, `pt-BR`) | `money` (L230), `number` (L232), `toLocaleDateString` (L546) e `toLocaleString` (L557) |
-| Texto do `confirm` do reset | `confirm` (L1363) |
-| Dados de demonstração | `initialData` (L133–L228) |
+| Texto do `confirm` do reset | `restaurarDados` (L1586) |
+| Dados de demonstração | `server/src/dados-exemplo.js` |
 
 > [!NOTE]
-> **Comportamento atual — D13: dados de demonstração inconsistentes.** `initialData` (L133): os estoques de exemplo não derivam das movimentações de exemplo. "Monitor LED 24" (`Monitor LED 24`, L169) tem estoque 2 e uma saída de 1, e "Caneta gel azul" (`Caneta gel azul`, L177) tem estoque 28 e uma entrada de 12. Efeito apenas informativo: o estoque não é recalculado a partir do histórico em nenhum ponto do código. As datas das movimentações de exemplo não têm fuso (`2026-11-18T10:05:00`, L207).
+> **Comportamento atual — D13: dados de demonstração inconsistentes.** `dadosExemplo` (`server/src/dados-exemplo.js`): os estoques de exemplo não derivam das movimentações de exemplo. "Monitor LED 24" (`Monitor LED 24`, L169) tem estoque 2 e uma saída de 1, e "Caneta gel azul" (`Caneta gel azul`, L177) tem estoque 28 e uma entrada de 12. Efeito apenas informativo: o estoque não é recalculado a partir do histórico em nenhum ponto do código. As datas das movimentações de exemplo não têm fuso (`2026-11-18T10:05:00`, L207).
 
-## 11. Histórico (v1.4)
+## 11. Histórico (até a v1.5)
+
+Até a v1.5 (antes do cartão 15) os dados do estoque ficavam no `localStorage` (`stocklab.demo.v15`, antes `stocklab.demo.v14`), com `persist`, `readStorage`, `syncFromStorage`, a carga com `interpretar`/`carregar` e `initialData`; as abas se sincronizavam pelo evento `storage`. Essas funções foram removidas no cartão 15 (veja `git log` do cartão 15 e a seção 1.2).
+
+### v1.4
 
 Na v1.4 o `app.js` tinha 65 linhas (commit `ceb1b68`), com a maior parte das instruções concentrada em poucas linhas longas. O arquivo tinha a variável `currentTab`, escrita em `tab` e nunca lida, e as funções `status(p)` e a constante `titles` (dentro de `tab`) para a situação do estoque e os textos de aba. Não havia login nem permissões; a persistência era uma só chave (`stocklab.demo.v14`) e a carga acontecia ao abrir o script. As referências `Lnn` da versão anterior desta documentação eram desse arquivo e deixaram de valer: a v1.5 reformatou o arquivo (Prettier), a #29 moveu as regras do painel para `regras.js`, e a #30 acrescentou o acesso.
 

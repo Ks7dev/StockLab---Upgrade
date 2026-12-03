@@ -44,6 +44,14 @@ curl http://127.0.0.1:3000/api/resumo
 curl http://127.0.0.1:3000/api/categorias
 ```
 
+### Migração dos dados do navegador
+
+Quem usou uma versão anterior tem produtos e movimentações só no `localStorage` do navegador. Ao abrir o sistema por <http://127.0.0.1:3000>, uma faixa "Há dados salvos só neste navegador" oferece **Importar para o servidor** (pede confirmação, porque **substitui todos** os dados do servidor; o `dados.js` atual vai antes para `server/data/backup/`) ou **Descartar**. Cada produto e cada movimentação é validado pelas mesmas regras do cadastro; se algo estiver inválido, o servidor recusa tudo ("Nada foi alterado.") e lista os problemas. A chave antiga nunca é apagada: vira `stocklab.demo.v15.importado` (ou `.descartado`, ou o equivalente da v14). Dados ilegíveis só podem ser descartados. Para desligar a rota: `STOCKLAB_IMPORTACAO=0`.
+
+### Várias abas e navegadores
+
+Não há atualização em tempo real: duas abas (ou navegadores) abertas ao mesmo tempo só veem o que o outro fez ao voltar o foco para a aba, ao recarregar ou depois de uma ação própria (a tela relê o servidor). Quando duas pessoas mexem no mesmo dado, quem decide é a API (por exemplo, SKU repetido ou saldo que mudou).
+
 O servidor também entrega o `index.html`, o `api.js`, o `app.js`, o `regras.js` e o `styles.css` em `http://127.0.0.1:3000/`: **é por esse endereço que se usa o sistema**. Os dados vêm do servidor, então um produto cadastrado em um navegador aparece em outro depois de recarregar. Quem usou a versão anterior e tem dados só no navegador vê a faixa "Há dados salvos só neste navegador" e pode importá-los para o servidor (isso **substitui** os dados do servidor, com backup) ou descartá-los; a cópia antiga nunca é apagada, só renomeada para `<chave>.importado` ou `<chave>.descartado`. Nenhum outro arquivo do projeto é servido.
 
 Variáveis de ambiente (todas opcionais):
@@ -53,7 +61,11 @@ Variáveis de ambiente (todas opcionais):
 | `PORT` | `3000` | Porta do servidor (inteiro de 0 a 65535; senão ele não inicia). |
 | `HOST` | `127.0.0.1` | Endereço de escuta. O padrão só aceita conexões deste computador. |
 | `STOCKLAB_DADOS_DIR` | `server/data` | Pasta onde ficam o `dados.js` e a pasta `backup/`. |
-| `STOCKLAB_DEMO` | ligado | Com `0`, `POST /api/dados/restaurar` responde 403. |
+| `STOCKLAB_DEMO` | ligado | Com `0`, `POST /api/dados/restaurar` responde 403. **Não** desliga a importação. |
+| `STOCKLAB_IMPORTACAO` | ligado | Com `0`, `POST /api/dados/importar` responde 403. Deixe ligado para a migração dos dados do navegador; desligue depois de migrar. Independente de `STOCKLAB_DEMO`. |
+| `STOCKLAB_HOSTS_PERMITIDOS` | (vazio) | Nomes de host extras aceitos no cabeçalho `Host`, separados por vírgula (ex.: `estoque.local,loja.casa`). Sem isso, só IP literal (v4/v6) e `localhost` são aceitos; qualquer outro nome recebe 403 (proteção contra DNS rebinding). |
+
+**Segurança.** A API **não tem autenticação**: quem alcança a porta lê e altera tudo, inclusive substituir todos os dados por `POST /api/dados/importar` ou `POST /api/dados/restaurar`. Por isso o padrão é escutar só em `127.0.0.1` e recusar `Host` com nome de domínio (uma página qualquer na internet poderia apontar um nome dela para `127.0.0.1` e falar com a API pelo seu navegador). Não exponha o servidor na rede. `STOCKLAB_DEMO=0` não protege a importação: use `STOCKLAB_IMPORTACAO=0` para isso.
 
 Exemplo (Linux e macOS), em outra porta e com os dados em outra pasta:
 
@@ -93,7 +105,7 @@ CHANGELOG.md, LEIA-ME.txt Histórico de mudanças e guia de uso
 Os dados ficam em **`server/data/dados.js`** (ou em `STOCKLAB_DADOS_DIR/dados.js`). O formato é `module.exports = <JSON>;`: o servidor só lê o JSON, nunca executa o arquivo. A decisão e os riscos estão em [docs/decisoes/001-dados-em-arquivo.md](docs/decisoes/001-dados-em-arquivo.md).
 
 - Na primeira execução o arquivo é criado com os dados de exemplo (8 produtos e 3 movimentações).
-- Toda alteração é gravada de forma atômica (escreve `dados.js.tmp` e renomeia). Antes de cada gravação, o arquivo atual é copiado para `server/data/backup/dados-AAAAMMDD-HHMMSS.js`. Ficam os **10 backups mais recentes**.
+- Toda alteração é gravada de forma atômica (escreve `dados.js.tmp` e renomeia). Antes de cada gravação, o arquivo atual é copiado para `server/data/backup/dados-AAAAMMDD-HHMMSS.js`. Ficam os **10 backups mais recentes** (`MAXIMO_BACKUPS`): depois de várias gravações ou importações, as cópias mais antigas são descartadas, então uma importação feita há muito tempo pode não ter mais o backup do que ela substituiu. Copie o `dados.js` à mão antes de operações que substituem tudo.
 - `dados.js`, `backup/` e os arquivos temporários e `.corrompido-*` não vão para o Git.
 
 ### Backup

@@ -1,7 +1,9 @@
 STOCKLAB - VERSAO 1.5 | SISTEMA FICTICIO PARA ANALISE DE PROJETO
 
 A versao 1.5 foi lancada em 01/12/2026 (branch master). A lista do que
-mudou em relacao a versao 1.4 esta no arquivo CHANGELOG.md.
+mudou em relacao a versao 1.4 esta no arquivo CHANGELOG.md. Este
+repositorio ja traz a evolucao para a versao 2.0 (em construcao): servidor
+Node.js e tela ligada a ele; o que mudou esta em [Nao lancado] do CHANGELOG.
 
 PARA QUEM E
 Operadores e gestores de um pequeno comercio de bairro que controlam
@@ -12,7 +14,8 @@ COMO USAR
 2) Suba o servidor (veja SERVIDOR NODE.JS, abaixo: "npm install" e
    "npm start") e abra http://127.0.0.1:3000 no Google Chrome ou Microsoft
    Edge. Abrir o index.html direto do arquivo mostra "Servidor
-   indisponivel": desde a versao 2.0 os dados ficam no servidor.
+   indisponivel": nesta evolucao (versao 2.0, em construcao) os dados ficam
+   no servidor, nao mais no navegador.
    No primeiro acesso, crie a senha do administrador; depois entre com
    usuario e senha (veja LOGIN E PERFIS).
 3) Explore as paginas Visao geral, Produtos, Movimentacoes, Perfil e acesso
@@ -26,8 +29,11 @@ COMO USAR
    3 movimentacoes) depois de uma confirmacao. Atencao: isso apaga os
    produtos e movimentacoes cadastrados neste navegador. Os usuarios e as
    permissoes nao sao apagados.
-7) Os registros ficam apenas no navegador utilizado; nao ha servidor ou
-   banco externo.
+7) Produtos e movimentacoes ficam no SERVIDOR (arquivo server/data/dados.js),
+   nao no navegador: outro navegador ve os mesmos dados depois de recarregar.
+   Nao ha atualizacao em tempo real: duas abas abertas so se atualizam ao
+   voltar o foco para a aba, ao recarregar ou depois de uma acao propria.
+   Apenas os usuarios e as permissoes (login) continuam so no navegador.
 
 LOGIN E PERFIS (v1.5)
 - Primeiro acesso: quando nenhum usuario foi cadastrado neste navegador,
@@ -139,7 +145,17 @@ Produto removido - aparece no historico quando o produto da movimentacao
 Produto nao identificado - aparece no historico de dados migrados da v1.4
   quando havia dois ou mais produtos com o nome registrado.
 
-ATENCAO AO ATUALIZAR DA VERSAO 1.4
+ATENCAO AO ATUALIZAR PARA O SERVIDOR (v2.0 em construcao)
+Os dados que a versao anterior guardou so neste navegador NAO sao usados
+automaticamente: a tela mostra a faixa "Ha dados salvos so neste navegador".
+"Importar para o servidor" SUBSTITUI todos os dados do servidor (o servidor
+guarda um backup antes; so os 10 mais recentes ficam) e valida produto por
+produto; "Descartar" ignora os dados antigos. A copia antiga nunca e apagada:
+fica como stocklab.demo.v15.importado / .descartado (ou o equivalente da
+v14). A API NAO tem autenticacao e STOCKLAB_DEMO=0 NAO desliga a
+importacao: use STOCKLAB_IMPORTACAO=0 (README.md, variaveis de ambiente).
+
+ATENCAO AO ATUALIZAR DA VERSAO 1.4 (historico, v1.5)
 1) Feche todas as abas da versao anterior antes de abrir a versao nova.
    Uma aba antiga ainda aberta continua gravando na chave v14, e o que for
    feito nela depois da migracao nao aparece na versao nova.
@@ -191,7 +207,10 @@ Comandos:
 npm start     - sobe o servidor em http://127.0.0.1:3000 (so este computador)
 npm run dev   - igual, reinicia ao salvar arquivos de server/
 Variaveis: PORT (padrao 3000), HOST (padrao 127.0.0.1), STOCKLAB_DADOS_DIR
-(pasta dos dados), STOCKLAB_DEMO=0 (desliga "restaurar dados" na API).
+(pasta dos dados), STOCKLAB_DEMO=0 (desliga "restaurar dados" na API, mas NAO a
+importacao), STOCKLAB_IMPORTACAO=0 (desliga a importacao dos dados do
+navegador), STOCKLAB_HOSTS_PERMITIDOS (nomes de host extras, separados por
+virgula; sem ele so IP e localhost sao aceitos).
 - Onde ficam os dados: server/data/dados.js, criado com os dados de exemplo
   na primeira execucao. Os 10 backups mais recentes ficam em
   server/data/backup/. Esses arquivos nao vao para o Git. Se o dados.js
@@ -227,9 +246,11 @@ package.json - comandos dos testes e da formatacao
 Roteiro_Alunos_StockLab.pdf - orientacoes da atividade
 
 AMBIENTE
-Pode abrir diretamente no navegador, sem instalar Node, banco de dados ou Docker.
-Em navegadores que restringem armazenamento local em arquivos, a turma pode
-utilizar a extensao Live Server do VS Code ou um servidor local HTTP simples.
+Exige Node 22+ e o servidor rodando (npm install, npm start; abra
+http://127.0.0.1:3000). Nao ha banco externo nem Docker: os dados ficam em
+server/data/dados.js. Abrir o index.html direto do arquivo, ou por outro
+servidor HTTP (Live Server etc.), nao funciona: mostra "Servidor
+indisponivel".
 
 TESTES AUTOMATIZADOS (opcional, exige Node 22+)
 Preparacao, uma vez por maquina:

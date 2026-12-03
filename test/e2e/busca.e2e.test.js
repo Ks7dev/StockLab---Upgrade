@@ -139,4 +139,11 @@ test('EB8 termo só com marcas combinantes vale como sem busca', () =>
     await page.selectOption('#category-filter', 'Escritório');
     await buscar(page, '\u0301');
     assert.equal((await nomes(page)).length, 2);
+    // Lista vazia com esse termo: mensagem simples, sem o termo.
+    await h.excluirProduto(page, 4);
+    await h.excluirProduto(page, 6);
+    assert.equal(
+      await h.texto(page, '#product-table'),
+      'Nenhum produto encontrado.',
+    );
   }));

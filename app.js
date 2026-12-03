@@ -498,27 +498,62 @@
   let removeTarget = null; // { id, index } do produto no diálogo de exclusão
   // Issue #27: fila de avisos. Cada aviso é um item do contêiner #toast (o DOM
   // é o estado da fila). Erro não é sobrescrito nem some sozinho: fica até o
-  // usuário fechar (role="alert"). Sucesso e aviso são aria-live="polite" e somem
-  // sozinhos. Sucesso só é emitido depois da gravação confirmada (persist()).
+  // usuário fechar (role="alert"). Sucesso e aviso somem sozinhos e são lidos
+  // com cortesia (o contêiner é aria-live="polite" desde o carregamento).
+  // Sucesso só é emitido depois da gravação confirmada (persist()).
   const AVISOS = {
     sucesso: { ms: 3500 },
     aviso: { ms: 7000 },
     erro: { ms: 0 },
   };
   const MAX_AVISOS = 5;
+  // Um <dialog> modal deixa o resto da página inerte e cobre o #toast com o
+  // backdrop. Enquanto houver diálogo aberto, a fila mora dentro dele (o último
+  // aberto) e volta para o lugar de origem quando ele fecha.
+  let filaOrigem = null; // { pai, proximo } do #toast no HTML
+  function posicionarFilaAvisos() {
+    const fila = $('toast');
+    if (!filaOrigem)
+      filaOrigem = { pai: fila.parentElement, proximo: fila.nextSibling };
+    const abertos = document.querySelectorAll('dialog[open]');
+    const dialogo = abertos[abertos.length - 1];
+    if (dialogo) {
+      if (fila.parentElement !== dialogo) dialogo.appendChild(fila);
+    } else if (fila.parentElement !== filaOrigem.pai) {
+      filaOrigem.pai.insertBefore(fila, filaOrigem.proximo);
+    }
+  }
+  new MutationObserver(posicionarFilaAvisos).observe(document.body, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['open'],
+  });
   function atualizarFilaAvisos() {
     const fila = $('toast');
     fila.classList.toggle('visible', fila.children.length > 0);
   }
-  // Ao fechar um erro com o teclado, o foco passa para o próximo "Fechar" (se houver).
+  const focavel = (el) =>
+    Boolean(el) &&
+    el.isConnected &&
+    el.getClientRects().length > 0 &&
+    !el.closest('#toast');
+  // Fechar um erro com o foco nele: o foco vai para o próximo "Fechar"; sem
+  // outro erro, volta para o elemento que o tinha quando o erro apareceu (se
+  // ainda estiver na tela) ou, senão, para o título da página.
   function fecharAviso(item) {
     const tinhaFoco = item.contains(document.activeElement);
+    const anterior = item.focoAnterior;
     item.remove();
     atualizarFilaAvisos();
-    if (tinhaFoco) $('toast').querySelector('.toast-fechar')?.focus();
+    if (!tinhaFoco) return;
+    const proximo = $('toast').querySelector('.toast-fechar');
+    if (proximo) proximo.focus();
+    else if (focavel(anterior)) anterior.focus();
+    else $('page-title').focus();
   }
   function notify(message, tipo = 'aviso') {
     if (!AVISOS[tipo]) tipo = 'aviso';
+    posicionarFilaAvisos();
     const fila = $('toast');
     // O mesmo erro já na tela não se repete.
     if (
@@ -528,20 +563,18 @@
       )
     )
       return;
-    // Fila cheia: sai o aviso mais antigo que some sozinho; erro nunca sai.
-    const descartaveis = [...fila.children].filter(
-      (i) => !i.classList.contains('toast-erro'),
-    );
-    if (fila.children.length >= MAX_AVISOS && descartaveis.length)
-      descartaveis[0].remove();
+    // Fila cheia: sai o aviso mais antigo que some sozinho; se só há erros,
+    // sai o erro mais antigo (a fila nunca passa de MAX_AVISOS).
+    if (fila.children.length >= MAX_AVISOS) {
+      const descartavel = [...fila.children].find(
+        (i) => !i.classList.contains('toast-erro'),
+      );
+      (descartavel ?? fila.children[0]).remove();
+    }
     const item = document.createElement('div');
     item.className = `toast-item toast-${tipo}`;
-    if (tipo === 'erro') {
-      item.setAttribute('role', 'alert');
-    } else {
-      item.setAttribute('role', 'status');
-      item.setAttribute('aria-live', 'polite');
-    }
+    item.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
+    item.focoAnterior = document.activeElement;
     fila.appendChild(item);
     const texto = document.createElement('span');
     texto.className = 'toast-texto';

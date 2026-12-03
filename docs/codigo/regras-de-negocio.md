@@ -37,9 +37,9 @@ formato `app.js` Lnnn, `regras.js` Lnnn e `index.html` Lnnn, sempre do código d
 
 | Status | Quantidade | Regras |
 |---|---|---|
-| Correto | 31 | R01, R05, R06, R07, R08, R09, R10, R11, R12, R13, R14, R15, R16, R17, R18, R19, R20, R21, R22, R23, R25, R26, R27, R28, R29, R30, R31, R32, R34, R35, R36 |
+| Correto | 32 | R01, R04, R05, R06, R07, R08, R09, R10, R11, R12, R13, R14, R15, R16, R17, R18, R19, R20, R21, R22, R23, R25, R26, R27, R28, R29, R30, R31, R32, R34, R35, R36 |
 | Defeituoso | 0 | — |
-| Limitação | 5 | R02, R03, R04, R24, R33 |
+| Limitação | 4 | R02, R03, R24, R33 |
 | Ausente | 0 | — |
 | **Total** | **36** | |
 
@@ -124,23 +124,22 @@ render();
 
 **Status:** Limitação. **Defeito relacionado:** nenhum. **UC afetado:** UC-01, UC-12.
 
-### R04 — Falha ao gravar só avisa
+### R04 — Falha ao gravar: aviso fiel e permanente
 
-**Regra implementada:** se `setItem` lançar erro (cota cheia, armazenamento bloqueado), `persist()` mostra um toast de erro. A alteração
-permanece apenas em memória e se perde ao recarregar.
+**Regra implementada:** se `setItem` lançar erro (cota cheia, armazenamento bloqueado), `persist()` devolve `false` e mostra um aviso do tipo `erro`, que **não some sozinho** e fica na fila até o usuário fechar (issue #27). Todo fluxo que grava (`saveProduct`, `confirmRemoveProduct`, `saveMovement` e o reset de demonstração) confere o retorno: a mensagem de sucesso só aparece depois da gravação confirmada e, em falha, a tela volta ao que está gravado (a alteração não fica só em memória nem na tela).
 
-**Código:** `persist` (`app.js` L304), cujo bloco `catch` mostra o toast de falha (`app.js` L308). Na v1.4: `app.js` L29 e L50 (v1.4).
+**Código:** `persist` (`app.js`), cujo bloco `catch` chama `notify(..., 'erro')`. Na v1.4: `app.js` L29 e L50 (v1.4).
 
 ```js
 // v1.4
 persist();render();$('product-dialog').close();notify(id?'Produto atualizado.':'Produto cadastrado.');
 ```
 
-**Status:** Limitação. **Defeito relacionado:** nenhum. **UC afetado:** UC-12 e seus incluidores.
+**Status:** Corrigido na issue #27 (a falha de gravação continua possível; o aviso agora é fiel e permanece). **Defeito relacionado:** nenhum. **UC afetado:** UC-12 e seus incluidores.
 
 > [!NOTE]
 > **Comportamento atual**
-> Na v1.4, todos os fluxos faziam `persist()` seguido de um `notify(...)` de sucesso (`app.js` L50, L51, L53 e L63, v1.4). Na develop, `persist` devolve `true` ou `false`: `saveProduct` (`app.js` L719) e `confirmRemoveProduct` (`app.js` L821) conferem o retorno e só mostram o toast de sucesso se gravou. `saveMovement` (`persist();` em `app.js` L915) e o reset (`persist();` em `app.js` L1368) **não** conferem o retorno: como `notify` (`app.js` L492) substitui o texto do mesmo elemento `#toast`, a mensagem de erro de gravação é sobrescrita pela mensagem de sucesso e o usuário praticamente não a vê. Nesses dois fluxos a mensagem de sucesso é exibida mesmo quando a gravação falhou.
+> Na v1.4, todos os fluxos faziam `persist()` seguido de um `notify(...)` de sucesso (`app.js` L50, L51, L53 e L63, v1.4). **Corrigido na issue #27 (cartão 25):** `persist` devolve `true` ou `false` e os quatro fluxos que gravam (`saveProduct`, `confirmRemoveProduct`, `saveMovement` e o reset) só mostram o sucesso se gravou. Antes, `saveMovement` e o reset ignoravam o retorno e o `notify` de sucesso substituía o texto do erro no mesmo `#toast`. O teste `MS1` a `MS4` (`test/e2e/mensagens.e2e.test.js`) simula a falha de gravação.
 
 ### 3.2 Produto
 
@@ -156,7 +155,7 @@ persist();render();$('product-dialog').close();notify(id?'Produto atualizado.':'
 
 Os demais campos do produto têm as mensagens `Escolha uma categoria da lista.` (R08), as de `validarPreco` (R06) e `Informe uma quantidade inteira maior ou igual a zero.` (R07).
 `mostrarErrosProduto` (`app.js`) escreve cada mensagem no `#…-error` do campo (`#input-name-error`, `#input-sku-error`, `#input-category-error`, `#input-price-error`, `#input-stock-error`, em `index.html`), marca o campo com `aria-invalid="true"` e foca o primeiro campo com erro.
-Se houver erro em algum campo que não seja o preço, mostra também o toast `Revise os campos do produto.`. Digitar no campo apaga o erro dele (`limparErroProduto`). O `maxlength="70"` do nome e o `maxlength="20"` do SKU continuam no HTML.
+Se houver erro em algum campo que não seja o preço, mostra também o aviso (tipo `aviso`, some sozinho) `Revise os campos do produto.`. Digitar no campo apaga o erro dele (`limparErroProduto`). O `maxlength="70"` do nome e o `maxlength="20"` do SKU continuam no HTML.
 
 **Código:** `validarProduto` (`regras.js`); `saveProduct` e `mostrarErrosProduto` (`app.js`); `index.html` (campos do produto).
 
@@ -254,7 +253,7 @@ else if (
     (p) => ehObjeto(p) && p.id !== idAtual && normalizarSku(p.sku) === sku,
   )
 )
-  erro('sku', `SKU ${sku} já cadastrado.`);
+  erro('sku', 'SKU já cadastrado.');
 ```
 
 **Status:** Correto (com ressalva: a carga só avisa). **Defeito relacionado:** D8 (corrigido no cartão 21). **UC afetado:** UC-04, UC-05.
@@ -347,7 +346,7 @@ O diagrama resume as decisões de `saveMovement` (`app.js` L890) e de `aplicarMo
 ```mermaid
 flowchart TD
     A["Envio do formulario de movimentacao"] --> B{"aplicarMovimentacao: produto valido, tipo entrada ou saida, quantidade inteira maior que zero"}
-    B -->|"Nao"| E1["Erro: mensagem sob Quantidade (ou toast para produto e tipo). Dialogo aberto, nada gravado"]
+    B -->|"Nao"| E1["Erro: mensagem sob Quantidade (ou sob Produto e Tipo). Dialogo aberto, nada gravado"]
     B -->|"Sim"| C{"Tipo e saida e quantidade maior que o saldo"}
     C -->|"Sim"| E2["Erro sob Quantidade: Saida de X un. maior que o saldo atual. Dialogo aberto, nada gravado"]
     C -->|"Nao"| D{"Tipo e entrada"}
@@ -458,7 +457,7 @@ data.movements.push({id:Math.max(0,...data.movements.map(m=>m.id))+1,product:p.n
 > [!NOTE]
 > **Corrigido na refatoração (issue #29).** Na v1.4 o JS aceitava qualquer texto em `type` (R19 era Limitação, ligada ao D7). Hoje o tipo é validado em dois pontos.
 
-**Regra implementada:** `aplicarMovimentacao` recusa tipo diferente de 'entrada' e 'saida' com `'Tipo de operação inválido.'` (`regras.js` L41), mostrada por toast (o erro não é de um campo do diálogo). A carga dos dados também recusa um tipo presente fora desse formato (`camposDaMovimentacaoValidos`, `regras.js` L171). O HTML só oferece `entrada` e `saida` (`move-type` em `index.html` L175).
+**Regra implementada:** `aplicarMovimentacao` recusa tipo diferente de 'entrada' e 'saida' com `'Escolha o tipo de operação: entrada ou saída.'` (`regras.js` L41), mostrada sob o campo `move-type` (`move-type-error`), com foco nele. A carga dos dados também recusa um tipo presente fora desse formato (`camposDaMovimentacaoValidos`, `regras.js` L171). O HTML só oferece `entrada` e `saida` (`move-type` em `index.html` L175).
 
 **Cartão 22 (ajuste de inventário):** `aplicarMovimentacao` continua aceitando só entrada e saída. O tipo `ajuste` tem função própria, `aplicarAjuste(produto, novoSaldo, motivo)`: o novo saldo é inteiro seguro ≥ 0 e diferente do atual (`O saldo informado é igual ao atual; nada a ajustar.`) e o motivo é obrigatório, com 3 a 200 caracteres (`MOTIVO_AJUSTE_MINIMO`, `MOTIVO_AJUSTE_MAXIMO`). A carga dos dados aceita o `ajuste` com seus campos próprios (`saldoAnterior`, `diferenca`). `rotuloTipoMovimentacao` dá o rótulo (`Entrada`, `Saída`, `Ajuste`). O histórico e o painel mostram o ajuste com a diferença com sinal e o motivo. Por enquanto só o servidor registra ajustes; o diálogo "Ajuste de inventário" e o bloqueio do campo quantidade na edição do navegador aguardam o protótipo no Figma (cartão 30).
 
@@ -643,11 +642,11 @@ const escape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<
 
 **Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** UC-01, UC-03, UC-07, UC-08.
 
-### R29 — Duração do toast
+### R29 — Fila e duração dos avisos (toast)
 
-**Regra implementada:** o toast some após 3500 ms; uma nova mensagem cancela o temporizador anterior e reinicia a contagem.
+**Regra implementada (issue #27):** `notify(mensagem, tipo)` põe cada aviso na fila de `#toast`; um aviso novo não substitui os anteriores. Tipos: `sucesso` (some após 3500 ms), `aviso` (some após 7000 ms) e `erro` (não some sozinho: fica até o usuário clicar em "Fechar"). Erro tem `role="alert"`; sucesso e aviso têm `role="status"` e `aria-live="polite"`. A fila guarda até 5 avisos (se encher, sai o mais antigo que some sozinho; erro nunca sai) e o mesmo erro já visível não se repete. Na v1.4: um único `#toast`, texto sobrescrito e temporizador reiniciado a cada mensagem (`app.js` L32, v1.4). Textos em [docs/guia-de-textos.md](../guia-de-textos.md).
 
-**Código:** `notify` (`app.js` L492), com o prazo de 3500 ms (`app.js` L497). Na v1.4: `app.js` L32 (v1.4).
+**Código:** `notify`, `fecharAviso` e `AVISOS` (`app.js`, perto de `TITULOS_ABAS`). Na v1.4: `app.js` L32 (v1.4).
 
 ```js
 clearTimeout(notificationTimer); notificationTimer=setTimeout(()=>el.classList.remove('visible'),3500);
@@ -792,7 +791,7 @@ if(type==='saida'&&quantity>p.stock){notify('A quantidade solicitada supera o es
 **Correção (v1.5, issue #1):**
 
 - `regras.js` expõe a função pura `aplicarMovimentacao(produto, tipo, quantidade)`, que não altera o produto e valida na ordem produto, tipo, quantidade, saldo. Retorna `{ ok: true, estoque }` no sucesso (entrada soma, saída subtrai) ou `{ ok: false, estoque, campo, erro }`.
-- Mensagens: `Selecione um produto válido.`, `Tipo de operação inválido.`, `Informe uma quantidade inteira maior que zero.` e `Saída de X un. maior que o saldo atual (Y un.) de <produto>.`. Quantidade aceita: número inteiro seguro maior que zero (texto não é aceito; a interface converte com `Number`).
+- Mensagens: `Selecione um produto válido.`, `Escolha o tipo de operação: entrada ou saída.`, `Informe uma quantidade inteira maior que zero.` e `Saída de X un. maior que o saldo atual (Y un.) de <produto>.`. Quantidade aceita: número inteiro seguro maior que zero (texto não é aceito; a interface converte com `Number`).
 - `saveMovement` grava `p.stock = result.estoque` só quando `ok`; em erro o diálogo permanece aberto e nada é gravado. O diálogo mostra a prévia `Saldo atual: X un. · Após a saída: Y un.` e o erro sob Quantidade (`#move-quantity-error`).
 - **Decisão registrada:** o saldo nunca fica negativo (saída maior que o saldo é bloqueada). A pergunta ao cliente ("a saída pode deixar o saldo negativo?") continua pendente; o padrão adotado é não.
 - **Testes:** `test/unit/regras.test.js` (regra pura, `npm run test:unit`) e `test/e2e/movimentacao.e2e.test.js` (T1.1 a T1.6 no navegador, `npm run test:e2e`).
@@ -1090,7 +1089,7 @@ const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 | R01 | D5 (corrigido) | UC-12 | `KEY` (`app.js` L72), `KEY_V14` (`app.js` L74), `KEY_CORROMPIDO` (`app.js` L76), `persist` (`app.js` L304); v1.4: `app.js` L4, L29 (v1.4) |
 | R02 | D5 (corrigido) | UC-01, UC-12 | `carregar` (`app.js` L267), `interpretar` (`app.js` L249), `readStorage` (`app.js` L258) e `validarDadosV15` (`regras.js` L306), `migrarV14paraV15` (`regras.js` L225), `camposDaMovimentacaoValidos` (`regras.js` L171); v1.4: `app.js` L27–L28 (v1.4) |
 | R03 | — | UC-01, UC-12 | `iniciarPainel` (`app.js` L1395), `aplicarCarga` (`app.js` L1380); v1.4: `app.js` L64 (v1.4) |
-| R04 | — | UC-12 | `persist` (`app.js` L304), `saveMovement` (`app.js` L890), `reset-btn` (`app.js` L1360); v1.4: `app.js` L29 (v1.4) |
+| R04 | — | UC-12 | `persist`, `saveProduct`, `confirmRemoveProduct`, `saveMovement` e `reset-btn` (`app.js`); v1.4: `app.js` L29 (v1.4) |
 | R05 | — | UC-04, UC-05 | `validarProduto` (`regras.js` L834), `saveProduct` (`app.js` L719), `mostrarErrosProduto` (`app.js` L658); v1.4: `app.js` L50, `index.html` L51 (v1.4) |
 | R06 | D2 (corrigido) | UC-04, UC-05 | `validarPreco` (`regras.js` L113), `validarProduto` (`regras.js` L834) e `saveProduct` (`app.js` L719); v1.4: `app.js` L50, `index.html` L51 (v1.4) |
 | R07 | — | UC-04, UC-05 | `validarProduto` (`regras.js` L834), `saveProduct` (`app.js` L719) (`validarCamposProduto`, `regras.js` L480, obsoleta); v1.4: `app.js` L50, `index.html` L51 (v1.4) |
@@ -1115,7 +1114,7 @@ const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 | R26 | D12 | UC-09 | `montarCsvProdutos` (`regras.js` L453), `exportCsv` (`app.js` L920); v1.4: `app.js` L54 (v1.4) |
 | R27 | — | UC-10 | `reset-btn` (`app.js` L1360), `exigir('restaurar')` (`app.js` L1361); v1.4: `app.js` L63 (v1.4) |
 | R28 | — | UC-01, UC-03, UC-07, UC-08 | `escape` (`app.js` L233); v1.4: `app.js` L25 (v1.4), L41, L43, L47, L48, L52 |
-| R29 | — | todos com mensagem | `notify` (`app.js` L492); v1.4: `app.js` L32 (v1.4) |
+| R29 | — | todos com mensagem | `notify` (`app.js`, fila de avisos, issue #27); v1.4: `app.js` L32 (v1.4) |
 | R30 | — | UC-13 | `entrarComSenha` (`app.js` L1495), `CREDENCIAL_FICTICIA` (`app.js` L358), `LOGIN_INVALIDO` (`app.js` L107) |
 | R31 | — | UC-13 | `atrasoLogin` (`regras.js` L800), `lerTentativas` (`app.js` L1482) |
 | R32 | — | UC-14 | `criarAdministrador` (`app.js` L1551) |
@@ -1134,7 +1133,7 @@ Defeitos sem regra própria: D11 (corrigido, `tab` em `app.js` L526, UC-02), D13
 | Categorias | Informática, Escritório, Acessórios | `CATEGORIAS` (`regras.js` L808) | Lista única, usada por `preencherCategorias` (`app.js` L1299) para `category-filter` e `input-category` e por `validarProduto`. Na develop sem o cartão 21 eram duas listas escritas no HTML. |
 | Categoria padrão | "Informática" | `CATEGORIAS[0]` (`app.js` L711), em `openProduct` | Usada ao abrir um novo cadastro. |
 | Limites do nome e do SKU | 70 e 20 caracteres | `PRODUTO_NOME_MAXIMO` (`regras.js` L809) e `SKU_MAXIMO` (`regras.js` L810) | O SKU é medido depois de normalizado (`normalizarSku`, `regras.js` L813); o `maxlength` do HTML repete os valores. |
-| Duração do toast | 3500 ms | `3500` (`app.js` L497), em `notify` | |
+| Duração do aviso | sucesso 3500 ms; aviso 7000 ms; erro até fechar | `AVISOS` (`app.js`), em `notify` | |
 | Movimentações recentes no painel | 4 | `RECENTES_NO_PAINEL` (`app.js` L99) | Passada a `ultimasMovimentacoes`. |
 | Nome do arquivo CSV | `stocklab-produtos.csv` | `'stocklab-produtos.csv'` (`app.js` L927), em `exportCsv` | |
 | Teto de preço unitário | R$ 1.000.000,00 | `PRECO_MAXIMO` (`regras.js` L103) | Inclusivo; decisão a confirmar com o cliente. |

@@ -282,6 +282,8 @@ module.exports = {
     return servidor.url + '/';
   },
   servidorDeTeste,
+  // Servidor novo e à parte (para testes que o param ou o mudam).
+  subirServidor,
   estado,
   exemplo,
   semear,

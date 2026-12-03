@@ -272,11 +272,18 @@ test('API9 aberto por file://, sem servidor: mostra "Servidor indisponível" com
   }
 });
 
-// Por último: este teste PARA o servidor real do arquivo.
 test('API10 servidor parado depois de aberto: ler e salvar mostram "Servidor indisponível", sem sucesso', async () => {
-  const srv = await h.servidorDeTeste();
-  const { context, page, erros } = await h.abrirApp(browser);
+  // Servidor próprio: parar o do arquivo estragaria os outros testes.
+  const srv = await h.subirServidor();
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+  });
   try {
+    const page = await context.newPage();
+    const erros = [];
+    page.on('pageerror', (e) => erros.push(e));
+    await page.goto(srv.url + '/');
+    await h.primeiroAcesso(page);
     await srv.parar();
     await cadastrar(page, { nome: 'Sem servidor', sku: 'OFF-1' });
     await h.esperarEnvio(page);
@@ -293,5 +300,182 @@ test('API10 servidor parado depois de aberto: ler e salvar mostram "Servidor ind
     assert.equal(erros.length, 0, `pageerror: ${erros.join('; ')}`);
   } finally {
     await context.close();
+    await srv.fechar();
   }
 });
+
+// "Carregando..." + botão desabilitado + exatamente 1 requisição, em cada ação que grava.
+// Segura a resposta, tenta repetir a ação e só então libera.
+async function provaEnvioUnico(
+  page,
+  { rota, metodo, acao, carregando, botao, repetir },
+) {
+  let pedidos = 0;
+  let liberar;
+  const segurado = new Promise((r) => (liberar = r));
+  await page.route(rota, async (r) => {
+    if (r.request().method() === metodo) {
+      pedidos += 1;
+      await segurado;
+    }
+    await r.continue();
+  });
+  await acao();
+  await page.waitForSelector(carregando, { state: 'visible' });
+  assert.equal(await h.texto(page, carregando), 'Carregando...');
+  assert.equal(
+    await page.locator(botao).isDisabled(),
+    true,
+    'botão desabilitado',
+  );
+  await repetir();
+  liberar();
+  await h.esperarEnvio(page);
+  assert.equal(pedidos, 1, 'exatamente 1 requisição');
+  await page.unroute(rota);
+}
+
+test('API11 movimentação: Carregando..., botão desabilitado e 1 requisição', () =>
+  comApp(async ({ page }) => {
+    await h.abrirDialogoMovimentacao(page);
+    await page.selectOption('#move-product', '2');
+    await page.selectOption('#move-type', 'entrada');
+    await page.fill('#move-quantity', '1');
+    await provaEnvioUnico(page, {
+      rota: '**/api/movimentacoes',
+      metodo: 'POST',
+      acao: () => page.click('#movement-save-btn'),
+      carregando: '#movement-carregando',
+      botao: '#movement-save-btn',
+      repetir: async () => {
+        await page
+          .locator('#movement-save-btn')
+          .click({ force: true, timeout: 1000 })
+          .catch(() => {});
+        await page.locator('#move-quantity').press('Enter');
+      },
+    });
+    await h.esperarToast(page, 'Movimentação registrada com sucesso.');
+    assert.equal(h.estado().movements.length, 4);
+  }));
+
+test('API12 exclusão: Carregando..., botão desabilitado e 1 requisição', () =>
+  comApp(async ({ page }) => {
+    await irParaProdutos(page);
+    await h.abrirExclusao(page, 8);
+    await provaEnvioUnico(page, {
+      rota: '**/api/produtos/8*',
+      metodo: 'DELETE',
+      acao: () => page.click('#remove-confirm-btn'),
+      carregando: '#remove-carregando',
+      botao: '#remove-confirm-btn',
+      repetir: () =>
+        page
+          .locator('#remove-confirm-btn')
+          .click({ force: true, timeout: 1000 })
+          .catch(() => {}),
+    });
+    await h.esperarToast(page, 'Produto excluído.');
+    assert.equal(
+      h.estado().products.some((p) => p.id === 8),
+      false,
+    );
+  }));
+
+test('API13 restauração: Carregando..., botão desabilitado e 1 requisição, sem esconder o aviso da carga', () =>
+  comApp(async ({ page }) => {
+    await h.api('POST', '/api/movimentacoes', {
+      produtoId: 6,
+      tipo: 'entrada',
+      quantidade: 1,
+    });
+    page.on('dialog', (d) => d.accept());
+    await provaEnvioUnico(page, {
+      rota: '**/api/dados/restaurar',
+      metodo: 'POST',
+      acao: () => page.click('#reset-btn'),
+      carregando: '#restaurar-carregando',
+      botao: '#reset-btn',
+      repetir: () =>
+        page
+          .locator('#reset-btn')
+          .click({ force: true, timeout: 1000 })
+          .catch(() => {}),
+    });
+    await h.esperarToast(page, 'Dados da demonstração restaurados.');
+    assert.deepStrictEqual(h.estado(), h.exemplo());
+  }));
+
+test('API14 importação: Carregando..., botão desabilitado e 1 requisição', () =>
+  comApp(async ({ page }) => {
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'stocklab.demo.v15',
+        JSON.stringify({
+          products: [
+            {
+              id: 1,
+              name: 'Só do navegador',
+              sku: 'NAV-1',
+              category: 'Acessórios',
+              price: 5,
+              stock: 2,
+            },
+          ],
+          movements: [],
+        }),
+      ),
+    );
+    await h.recarregar(page);
+    await page.click('#migracao-importar-btn');
+    await page.waitForSelector('#importar-dialog[open]');
+    await provaEnvioUnico(page, {
+      rota: '**/api/dados/importar',
+      metodo: 'POST',
+      acao: () => page.click('#importar-confirm-btn'),
+      carregando: '#importar-carregando',
+      botao: '#importar-confirm-btn',
+      repetir: () =>
+        page
+          .locator('#importar-confirm-btn')
+          .click({ force: true, timeout: 1000 })
+          .catch(() => {}),
+    });
+    await h.esperarToast(
+      page,
+      'Dados do navegador importados para o servidor: 1 produto e 0 movimentações.',
+    );
+    assert.equal(h.estado().products.length, 1);
+  }));
+
+test('API15 salvou mas a releitura falhou: avisa que foi salvo e pede para recarregar', () =>
+  comApp(async ({ page }) => {
+    await page.route('**/api/produtos', (r) =>
+      r.request().method() === 'GET' ? r.abort() : r.continue(),
+    );
+    await cadastrar(page, { nome: 'Salvo', sku: 'SAL-1' });
+    await h.esperarEnvio(page);
+    await h.esperarToast(
+      page,
+      'Salvo no servidor, mas não foi possível atualizar a tela. Recarregue a página para ver o resultado.',
+    );
+    assert.equal(
+      (await h.avisos(page)).some((t) =>
+        t.includes('Não foi possível concluir'),
+      ),
+      false,
+    );
+    assert.equal(
+      h.estado().products.some((p) => p.sku === 'SAL-1'),
+      true,
+    );
+  }));
+
+test('API16 a restauração não esconde o "Carregando..." da leitura inicial (elementos separados)', () =>
+  comApp(async ({ page }) => {
+    const ids = await page.$$eval('.loading', (els) => els.map((e) => e.id));
+    assert.equal(new Set(ids).size, ids.length);
+    assert.ok(
+      ids.includes('carregando') && ids.includes('restaurar-carregando'),
+    );
+  }));

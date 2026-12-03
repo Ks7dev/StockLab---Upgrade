@@ -41,21 +41,73 @@ test('app.js: a chave de dados "stocklab.demo" só aparece no bloco de migraçã
   assert.match(semComentarios(dentro), /stocklab\.demo\.v15/);
 });
 
-test('app.js: fora do bloco, o localStorage só toca nas chaves de acesso (login e perfis)', () => {
-  const { fora } = separaBloco(ler('app.js'));
-  const chamadas = [
-    ...semComentarios(fora).matchAll(
-      /localStorage\s*\.\s*(getItem|setItem|removeItem|clear|key)\s*\(\s*([^),]*)/g,
-    ),
-  ];
-  assert.ok(chamadas.length > 0, 'esperava ao menos o acesso local');
-  for (const [, metodo, arg] of chamadas) {
-    assert.match(
-      arg.trim(),
-      /^KEY_ACESSO(_CORROMPIDO)?$/,
-      `localStorage.${metodo}(${arg}) fora do bloco de migração`,
+// Toda menção a `localStorage` precisa ser uma chamada direta getItem/setItem/removeItem
+// (com ou sem `window.`/`globalThis.`/`self.` na frente). Alias (`const s = localStorage`),
+// colchetes (`localStorage[`), desestruturação, `clear`/`key` e passar o objeto adiante
+// escapariam da vigilância e por isso também falham.
+function mencoesDeLocalStorage(codigo) {
+  const achadas = [];
+  for (const m of codigo.matchAll(/\blocalStorage\b/g)) {
+    const resto = codigo.slice(m.index + m[0].length, m.index + 200);
+    const chamada =
+      /^\s*\.\s*(getItem|setItem|removeItem)\s*\(\s*([^),]*)/.exec(resto);
+    const antes = codigo.slice(Math.max(0, m.index - 20), m.index);
+    // "window.localStorage" é a mesma coisa; qualquer outra coisa antes (ponto, colchete) não.
+    const prefixoOk =
+      !/[.\[\]'"]\s*$/.test(antes) ||
+      /\b(window|globalThis|self)\s*\.\s*$/.test(antes);
+    achadas.push(
+      chamada && prefixoOk
+        ? { ok: true, metodo: chamada[1], arg: chamada[2].trim() }
+        : {
+            ok: false,
+            trecho: codigo
+              .slice(Math.max(0, m.index - 15), m.index + 40)
+              .replace(/\s+/g, ' '),
+          },
     );
   }
+  return achadas;
+}
+
+test('app.js: fora do bloco, o localStorage só toca nas chaves de acesso (login e perfis)', () => {
+  const { fora } = separaBloco(ler('app.js'));
+  const achadas = mencoesDeLocalStorage(semComentarios(fora));
+  assert.ok(achadas.length > 0, 'esperava ao menos o acesso local');
+  for (const a of achadas) {
+    assert.ok(a.ok, `uso indireto de localStorage fora do bloco: ${a.trecho}`);
+    assert.match(
+      a.arg,
+      /^KEY_ACESSO(_CORROMPIDO)?$/,
+      `localStorage.${a.metodo}(${a.arg}) fora do bloco de migração`,
+    );
+  }
+});
+
+test('app.js: dentro do bloco, o localStorage só é usado em chamadas diretas', () => {
+  const { dentro } = separaBloco(ler('app.js'));
+  for (const a of mencoesDeLocalStorage(semComentarios(dentro)))
+    assert.ok(a.ok, `uso indireto de localStorage no bloco: ${a.trecho}`);
+});
+
+test('o detector pega alias, colchetes, desestruturação e passar o objeto adiante', () => {
+  const ruins = [
+    'const s = localStorage; s.setItem("x", 1);',
+    'localStorage["stocklab.demo.v15"] = 1;',
+    'window.localStorage.clear();',
+    'const { setItem } = localStorage;',
+    'guardar(localStorage);',
+    'window["localStorage"].setItem("a", 1);',
+  ];
+  for (const c of ruins)
+    assert.ok(
+      mencoesDeLocalStorage(c).some((a) => !a.ok || !/^KEY_ACESSO/.test(a.arg)),
+      c,
+    );
+  const bom = mencoesDeLocalStorage(
+    'window.localStorage.getItem(KEY_ACESSO); localStorage.setItem(KEY_ACESSO, x);',
+  );
+  assert.ok(bom.every((a) => a.ok && a.arg === 'KEY_ACESSO'));
 });
 
 test('app.js: dentro do bloco, o que é gravado usa só as chaves com sufixo (.importado/.descartado)', () => {

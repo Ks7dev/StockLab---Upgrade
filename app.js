@@ -106,6 +106,8 @@
   const SERVIDOR_INDISPONIVEL = 'Servidor indisponível';
   const ORIENTACAO_SERVIDOR =
     'Não foi possível falar com o servidor do StockLab. Rode "npm start" na pasta do projeto e abra http://127.0.0.1:3000 no navegador.';
+  const AVISO_SALVO_SEM_TELA =
+    'Salvo no servidor, mas não foi possível atualizar a tela. Recarregue a página para ver o resultado.';
   const NADA_SALVO = 'Servidor indisponível. Nada foi salvo.';
   const AVISO_FALHA_TELA =
     'Não foi possível exibir todos os dados na tela. Recarregue a página.';
@@ -519,12 +521,22 @@
   }
   // Depois de uma alteração: relê do servidor e redesenha. Falha na releitura não
   // desfaz a alteração (o servidor já a confirmou); a faixa de erro explica.
-  async function releituraAposAlteracao() {
+  // `salvou`: a alteração já foi confirmada (false quando a releitura é só para mostrar
+  // o que mudou em outro navegador depois de um erro).
+  async function releituraAposAlteracao(salvou = true) {
+    gravouNaTarefa ||= salvou;
     try {
       await carregarDados();
       atualizarBotoesDeDados();
-    } catch {}
-    render();
+    } catch {
+      if (salvou) notify(AVISO_SALVO_SEM_TELA, 'aviso');
+    }
+    try {
+      render();
+    } catch (e) {
+      console.error(e);
+      if (salvou) notify(AVISO_SALVO_SEM_TELA, 'aviso');
+    }
   }
   // Voltar para a aba/janela: outro navegador pode ter alterado os dados.
   // Substitui a antiga sincronização entre abas pelo evento "storage".
@@ -546,9 +558,11 @@
   // "Carregando..." até a resposta. Devolve { ok, valor } ou { ok: false, erro } (ErroApi),
   // ou { ocupado: true } se já havia um envio em andamento. `aoFalhar(erro)` mostra o erro
   // (campo, aviso...) ainda dentro do "Carregando...", com o botão já de volta.
+  let gravouNaTarefa = false; // a API já confirmou a alteração da tarefa em curso
   async function enviar({ chave, botaoId, carregandoId, aoFalhar }, tarefa) {
     if (emTrabalho[chave]) return { ocupado: true };
     emTrabalho[chave] = true;
+    gravouNaTarefa = false;
     // Botão desabilitado perde o foco: guarda para devolver ao terminar.
     const tinhaFoco = document.activeElement === $(botaoId);
     $(botaoId).disabled = true;
@@ -557,7 +571,12 @@
     try {
       resultado = { ok: true, valor: await tarefa() };
     } catch (e) {
-      resultado = { ok: false, erro: comoErroApi(e) };
+      // Erro que não é da API depois de a API confirmar: está salvo, só a tela falhou.
+      if (gravouNaTarefa && !(e instanceof ErroApi)) {
+        console.error(e);
+        notify(AVISO_SALVO_SEM_TELA, 'aviso');
+        resultado = { ok: true };
+      } else resultado = { ok: false, erro: comoErroApi(e) };
     }
     $(botaoId).disabled = false;
     emTrabalho[chave] = false;
@@ -864,7 +883,7 @@
       return;
     }
     if (erro.status === 404) {
-      await releituraAposAlteracao();
+      await releituraAposAlteracao(false);
       showProductNotFound();
       return;
     }
@@ -875,7 +894,7 @@
     if (doFormulario.length) mostrarErrosProduto(doFormulario);
     else notify(erro.mensagem, 'erro');
     // SKU repetido: outro navegador cadastrou depois da última leitura; a lista passa a mostrá-lo.
-    if (erro.status === 409) await releituraAposAlteracao();
+    if (erro.status === 409) await releituraAposAlteracao(false);
   }
   async function saveProduct(event) {
     event.preventDefault();
@@ -995,13 +1014,13 @@
       return;
     }
     if (erro.status === 404) {
-      await releituraAposAlteracao();
+      await releituraAposAlteracao(false);
       showRemoveNotFound();
       return;
     }
     if (erro.status === 409 && erro.campo === 'confirmar') {
       // Apareceram movimentações depois da última leitura: mostra o aviso atualizado.
-      await releituraAposAlteracao();
+      await releituraAposAlteracao(false);
       const p = data.products.find((x) => x.id === id);
       if (!p) {
         showRemoveNotFound();
@@ -1121,7 +1140,7 @@
       return;
     }
     if (erro.status === 404) {
-      await releituraAposAlteracao();
+      await releituraAposAlteracao(false);
       mostrarErroMovimentacao({
         campo: 'produto',
         erro: PRODUTO_NAO_ENCONTRADO,
@@ -1135,7 +1154,7 @@
     }
     // Saldo mudou em outro navegador: a prévia do diálogo passa a mostrar o saldo real.
     if (erro.status === 422) {
-      await releituraAposAlteracao();
+      await releituraAposAlteracao(false);
       updateMovementBalance();
     }
     mostrarErroMovimentacao({ campo, erro: erro.mensagem });
@@ -1576,7 +1595,7 @@
       {
         chave: 'restaurar',
         botaoId: 'reset-btn',
-        carregandoId: 'carregando',
+        carregandoId: 'restaurar-carregando',
         aoFalhar: (erro) =>
           notify(erro.indisponivel ? NADA_SALVO : erro.mensagem, 'erro'),
       },

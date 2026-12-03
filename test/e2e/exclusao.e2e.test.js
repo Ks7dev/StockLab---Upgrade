@@ -228,7 +228,7 @@ test('EX3b sem linhas restantes o foco vai para a busca', () =>
     await h.excluirProduto(page, 8);
     assert.match(
       await h.texto(page, '#product-table'),
-      /Nenhum produto encontrado\./,
+      /Nenhum produto encontrado para 'Webcam'\./,
     );
     await focoEm(page, '#search-input');
   }));

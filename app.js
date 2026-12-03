@@ -731,6 +731,8 @@
   }
   // Texto digitado na busca, sem espaços nas pontas ('' se não há busca).
   const termoDeBusca = () => $('search-input').value.trim();
+  // Só vale como busca se sobrar texto depois de normalizar (marcas combinantes soltas não valem).
+  const buscaAtiva = () => normalizarTexto(termoDeBusca()) !== '';
   function filtered() {
     return filtrarProdutos(data.products, {
       busca: termoDeBusca(),
@@ -776,7 +778,7 @@
         return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="state-badge ${c}">${s}</span>${textoEstoqueMinimo(minimo)}</td><td>${acoes}</td></tr>`;
       },
       `<tr><td colspan="6" style="text-align:center;padding:35px">${
-        termoDeBusca()
+        buscaAtiva()
           ? `Nenhum produto encontrado para '${escape(termoDeBusca())}'.`
           : 'Nenhum produto encontrado.'
       }</td></tr>`,

@@ -131,3 +131,12 @@ test('EB7 a busca combina com o filtro de categoria do select', () =>
     await buscar(page, 'HUB');
     assert.deepEqual(await nomes(page), ['Hub USB-C']);
   }));
+
+test('EB8 termo só com marcas combinantes vale como sem busca', () =>
+  comApp(async ({ page }) => {
+    await buscar(page, '\u0301');
+    assert.equal((await nomes(page)).length, 8);
+    await page.selectOption('#category-filter', 'Escritório');
+    await buscar(page, '\u0301');
+    assert.equal((await nomes(page)).length, 2);
+  }));

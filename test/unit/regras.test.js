@@ -2308,6 +2308,9 @@ test('RP7c: busca sem acentos, sem maiúsculas e por categoria (cartão 23)', ()
   assert.deepStrictEqual(ids({ busca: 'ace-202' }), [2]);
   assert.deepStrictEqual(ids({ busca: 'informatica' }), [1, 5, 8]);
   assert.deepStrictEqual(ids({ busca: '   ' }).length, 8);
+  // Só marcas combinantes: some na normalização e vale como sem busca.
+  assert.equal(normalizarTexto('\u0301'), '');
+  assert.equal(ids({ busca: '\u0301' }).length, 8);
   assert.deepStrictEqual(ids({ busca: 'nada-assim' }), []);
   // A busca combina (E) com o select de categoria, que continua exato.
   assert.deepStrictEqual(

@@ -31,6 +31,8 @@ const ARQUIVOS_PUBLICOS = {
   '/styles.css': 'styles.css',
 };
 
+const LIMITE_IMPORTACAO = '5mb';
+
 /**
  * Monta o aplicativo Express (sem ligar a porta, para os testes).
  * @param {{repositorio: object, agora?: () => Date}} opcoes Repositório já carregado;
@@ -63,6 +65,8 @@ function criarApp({ repositorio, agora }) {
     });
   }
 
+  // A importação dos dados do navegador (cartão 15) pode passar de 100 kb.
+  app.use('/api/dados/importar', express.json({ limit: LIMITE_IMPORTACAO }));
   app.use('/api', express.json({ limit: '100kb' }));
   app.use(
     '/api',

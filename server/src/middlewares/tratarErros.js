@@ -30,7 +30,9 @@ function tratarErros(erro, req, res, next) {
   if (erro && erro.type === 'entity.too.large') {
     return res.status(413).json({
       erro: {
-        mensagem: 'Requisição grande demais (limite de 100 kb).',
+        mensagem: `Requisição grande demais (limite de ${
+          Number.isFinite(erro.limit) ? Math.round(erro.limit / 1024) : 100
+        } kb).`,
         campo: null,
       },
     });

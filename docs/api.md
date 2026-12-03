@@ -45,7 +45,7 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | 403 | `restaurar` desativado (`STOCKLAB_DEMO=0`). |
 | 404 | Produto não existe; rota desconhecida. |
 | 409 | SKU repetido; exclusão de produto com movimentações sem `confirmar=true`. |
-| 413 | Corpo maior que 100 kb. |
+| 413 | Corpo maior que 100 kb (5 MB em `POST /api/dados/importar`). |
 | 422 | Movimentação válida no formato, mas que não cabe no saldo. |
 | 500 | Erro inesperado. |
 
@@ -67,6 +67,7 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | `POST /api/produtos/:id/ajustes` | 201 + `Location` | 400, 404 | Ajuste de inventário: define o saldo contado e registra a movimentação `ajuste`. |
 | `GET /api/resumo` | 200 | | Números da Visão geral. |
 | `POST /api/dados/restaurar` | 200 | 403 | Volta aos dados de exemplo. |
+| `POST /api/dados/importar` | 200 | 400, 413 | Substitui os dados do servidor pelos que estavam só no navegador (v1.5 ou v1.4). |
 
 ### GET /api/categorias
 
@@ -274,10 +275,35 @@ Volta aos dados de exemplo (8 produtos e 3 movimentações), **apagando** os pro
 
 Ligado por padrão (é um sistema de demonstração). Com `STOCKLAB_DEMO=0` no ambiente do servidor, responde **403** e não altera nada.
 
+### POST /api/dados/importar
+
+Migração do cartão 15: quem usou o StockLab antes da API tem produtos e movimentações só no `localStorage` do navegador. O front lê esses dados e os envia aqui, depois da confirmação da pessoa. **Substitui todos os dados do servidor** (produtos, movimentações e contadores de id); o `dados.js` atual vai antes para `server/data/backup/`. Não depende de `STOCKLAB_DEMO`.
+
+O corpo é um dos dois formatos do navegador:
+
+- **v1.5** (`stocklab.demo.v15`): `{ "products": [...], "movements": [...], "proximoIdProduto": 9, "proximoIdMovimentacao": 4 }`.
+- **v1.4** (`stocklab.demo.v14`): movimentações com o nome do produto em texto (`product`) em vez de `produtoId`. O servidor converte com `migrarV14paraV15` (as movimentações cujo nome não identifica um produto único viram "Produto removido" ou "Produto não identificado").
+
+A validação é a mesma que o servidor faz ao carregar o `dados.js` (`validarDadosV15`), feita **antes** de qualquer gravação; dado inválido responde 400 e nada muda (nem backup é criado). Os contadores de id são normalizados: nunca ficam abaixo do maior id existente + 1.
+
+```
+POST /api/dados/importar
+{ "products": [ { "id": 7, "name": "Produto só do navegador", "sku": "NAV-1", "category": "Acessórios", "price": 10, "stock": 4 } ],
+  "movements": [], "proximoIdProduto": 20, "proximoIdMovimentacao": 30 }
+
+200
+{ "mensagem": "Dados importados.", "formato": "v15", "produtos": 1, "movimentacoes": 0 }
+
+400
+{ "erro": { "mensagem": "Dados para importar inválidos: Lista de produtos inválida. Nada foi alterado.", "campo": null } }
+```
+
+Na resposta de uma importação v1.4 vem também `relatorio` (`produtos`, `movimentacoes`, `vinculadas`, `nomeInexistente`, `nomeRepetido`). **Limite do corpo desta rota: 5 MB** (as demais seguem em 100 kb); acima disso, 413.
+
 ## Limitações
 
 - **Sem autenticação.** O login do StockLab ainda existe só no navegador; a API não sabe quem está chamando e não confere permissões (perfis Administrador, Gestor e Operador). Por isso o servidor escuta em `127.0.0.1` por padrão: só quem usa o próprio computador acessa. **Não exponha a API na rede** (`HOST=0.0.0.0`, túnel, nuvem) enquanto o login e as permissões do lado do servidor não existirem (cartão futuro). Qualquer um que alcance a porta consegue ler, alterar e apagar todos os dados.
-- Só os arquivos `index.html`, `app.js`, `regras.js` e `styles.css` são servidos pela web. `server/data` (dados reais), `.git` e `package.json` não são acessíveis.
+- Só os arquivos `index.html`, `api.js`, `app.js`, `regras.js` e `styles.css` são servidos pela web. `server/data` (dados reais), `.git` e `package.json` não são acessíveis.
 - O arquivo `dados.js` só recebe dados serializados como JSON e é lido sem executar código. Os riscos do formato em arquivo (um processo, sem transações, arquivo que cresce) estão na [decisão 001](decisoes/001-dados-em-arquivo.md).
 - Sem limite de requisições por minuto e sem HTTPS.
 - A data das movimentações novas é a hora do servidor em UTC (ISO 8601 com `Z`); os dados de exemplo usam datas sem fuso.

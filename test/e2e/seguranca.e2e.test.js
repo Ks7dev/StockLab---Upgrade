@@ -38,7 +38,7 @@ test('S1 duas abas: a segunda saída (saldo já consumido pela outra aba) é rec
     await preparaSaida(abaB, 3);
 
     await abaA.click('#movement-form button[type="submit"]');
-    assert.equal(await h.texto(abaA, '#toast'), SUCESSO);
+    assert.equal(await h.toast(abaA), SUCESSO);
 
     await abaB.click('#movement-form button[type="submit"]');
     const erro = await h.texto(abaB, '#move-quantity-error');

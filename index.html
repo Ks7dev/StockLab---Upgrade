@@ -59,7 +59,7 @@
         <p id="storage-alert" class="form-warning" role="alert" hidden></p>
         <p id="sku-alert" class="form-warning" role="alert" hidden></p>
         <section class="hero"><div><div class="eyebrow">SISTEMA DE GESTÃO · VERSÃO 1.5</div><h1 id="page-title" tabindex="-1">Visão geral do estoque</h1><p id="page-description">Acompanhe os produtos, o saldo disponível e as últimas movimentações.</p></div><div class="hero-actions"><button class="button ghost" id="reset-btn" title="Voltar aos dados iniciais">↻ Restaurar dados</button><button class="button primary" id="add-btn">＋ Novo produto</button></div></section>
-        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+        <div id="toast" class="toast"></div>
         <section class="tab-content" id="tab-inicio">
           <div class="stat-grid">
             <div class="stat-card"><div class="stat-heading">Produtos cadastrados <span class="stat-icon">▤</span></div><div class="stat-number" id="metric-products">-</div><div class="stat-caption">Itens no catálogo</div></div>
@@ -171,8 +171,16 @@
         <button type="button" class="close-btn" data-close="movement-dialog" aria-label="Fechar">✕</button>
       </div>
       <div class="form-grid">
-        <label class="full">Produto<select id="move-product" required></select></label>
-        <label>Tipo de operação<select id="move-type"><option value="entrada">Entrada</option><option value="saida">Saída</option></select></label>
+        <div class="field full">
+          <label for="move-product">Produto</label>
+          <select id="move-product" required aria-describedby="move-product-error"></select>
+          <p id="move-product-error" class="field-error" role="alert" hidden></p>
+        </div>
+        <div class="field">
+          <label for="move-type">Tipo de operação</label>
+          <select id="move-type" aria-describedby="move-type-error"><option value="entrada">Entrada</option><option value="saida">Saída</option></select>
+          <p id="move-type-error" class="field-error" role="alert" hidden></p>
+        </div>
         <div class="field">
           <label for="move-quantity">Quantidade</label>
           <input id="move-quantity" type="number" min="1" step="1" required value="1" inputmode="numeric" aria-describedby="move-balance move-quantity-error">

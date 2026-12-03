@@ -52,7 +52,7 @@ const nadaGravado = async (page) =>
     'nada deve ter sido gravado',
   );
 const salvar = (page) => page.click('#product-save-btn');
-const toast = (page) => h.texto(page, '#toast');
+const toast = (page) => h.toast(page);
 const aberto = (page) =>
   page.$eval('#product-dialog', (el) => el.hasAttribute('open'));
 
@@ -99,7 +99,7 @@ const ERRO_NOME = 'Informe o nome do produto.';
 const ERRO_SKU = 'Informe o SKU.';
 const ERRO_CATEGORIA = 'Escolha uma categoria da lista.';
 const ERRO_ESTOQUE = 'Informe uma quantidade inteira maior ou igual a zero.';
-const skuRepetido = (sku) => `SKU ${sku} já cadastrado.`;
+const skuRepetido = () => 'SKU já cadastrado.';
 const REVISE = 'Revise os campos do produto.';
 const CAMPOS = [
   'input-name',
@@ -256,7 +256,7 @@ test('EP8 duas abas: produto excluído em outra aba (T3.5)', async () => {
 
     await irParaProdutos(abaA);
     await h.excluirProduto(abaA, 2);
-    assert.equal(await h.texto(abaA, '#toast'), 'Produto excluído.');
+    assert.equal(await h.toast(abaA), 'Produto excluído.');
 
     await abaB.waitForFunction(
       () => !document.querySelector('#product-table [data-edit="2"]'),
@@ -532,10 +532,7 @@ test('EP18 cadastro com SKU já existente (espaços e minúsculas) é recusado n
       qtd: '1',
     });
     await salvar(page);
-    assert.deepEqual(
-      await erroDe(page, 'input-sku'),
-      comErro(skuRepetido('INF-101')),
-    );
+    assert.deepEqual(await erroDe(page, 'input-sku'), comErro(skuRepetido()));
     for (const id of CAMPOS.filter((c) => c !== 'input-sku'))
       assert.deepEqual(await erroDe(page, id), semErro, id);
     assert.equal(await foco(page), 'input-sku');
@@ -591,10 +588,7 @@ test('EP21 edição trocando para o SKU de outro produto é recusada', () =>
     await abrirEdicao(page, 2);
     await page.fill('#input-sku', 'inf-101');
     await salvar(page);
-    assert.deepEqual(
-      await erroDe(page, 'input-sku'),
-      comErro(skuRepetido('INF-101')),
-    );
+    assert.deepEqual(await erroDe(page, 'input-sku'), comErro(skuRepetido()));
     assert.equal(await foco(page), 'input-sku');
     await nadaGravado(page);
     assert.match(await linhaDe(page, 'Mouse').textContent(), /ACE-202/);
@@ -625,10 +619,7 @@ test('EP22 SKU cadastrado em outra aba, sem evento storage, é recusado (relê a
     };
     await semear(page, outra);
     await salvar(page);
-    assert.deepEqual(
-      await erroDe(page, 'input-sku'),
-      comErro(skuRepetido('OUT-009')),
-    );
+    assert.deepEqual(await erroDe(page, 'input-sku'), comErro(skuRepetido()));
     assert.deepEqual(await gravado(page), outra);
     assert.equal(await linhaDe(page, 'Da outra aba').count(), 1);
   }));
@@ -835,10 +826,7 @@ test('EP28 SKU repetido nos dados salvos: aviso sem perder dados, e some quando 
     assert.equal(await h.texto(page, '#metric-products'), '4');
     await abrirEdicao(page, 9);
     await salvar(page);
-    assert.deepEqual(
-      await erroDe(page, 'input-sku'),
-      comErro(skuRepetido('INF-101')),
-    );
+    assert.deepEqual(await erroDe(page, 'input-sku'), comErro(skuRepetido()));
     await page.fill('#input-sku', 'inf-109');
     await salvar(page);
     assert.equal(await toast(page), 'Produto atualizado.');

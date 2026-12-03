@@ -791,7 +791,7 @@ test('EH11: falha ao gravar a migração mostra os dados migrados, só o toast e
     });
     await page.reload();
     assert.deepStrictEqual(await linhasProduto(page), LINHAS_CASOS);
-    assert.equal(await h.texto(page, '#toast'), FALHA_GRAVAR);
+    assert.equal(await h.toast(page), FALHA_GRAVAR);
     assert.equal((await aviso(page)).visivel, false);
     assert.equal(await bruto(page, KEY), null);
     assert.equal(await bruto(page, KEY_V14), v14);

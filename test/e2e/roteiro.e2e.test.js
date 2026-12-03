@@ -53,11 +53,7 @@ const semear = (page, k, texto) =>
 // toLocaleString usa NBSP entre "R$" e o número: normaliza para espaço comum.
 const normaliza = (s) => s.replace(/\s/g, ' ').trim();
 const valor = async (page) => normaliza(await h.texto(page, '#metric-value'));
-const esperaToast = (page, esperado) =>
-  page.waitForFunction(
-    (t) => document.querySelector('#toast').textContent.trim() === t,
-    esperado,
-  );
+const esperaToast = (page, esperado) => h.esperarToast(page, esperado);
 const esperaToastSumir = (page) =>
   page.waitForSelector('#toast:not(.visible)', { state: 'attached' });
 const dialogoFechado = (page, id) =>
@@ -324,7 +320,7 @@ for (const [perfil, opts] of PERFIS) {
         await abaA.locator('#product-form-alert').textContent(),
         'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.',
       );
-      const toastA = await h.texto(abaA, '#toast');
+      const toastA = await h.toast(abaA);
       assert.notEqual(toastA, 'Produto atualizado.');
       const dados = await gravado(abaA);
       assert.equal(

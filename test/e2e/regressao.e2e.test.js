@@ -47,7 +47,7 @@ test('R2 cadastro de produto', () =>
     await page.click('#product-form button[type="submit"]');
     assert.equal(await h.texto(page, '#metric-products'), '9');
     assert.equal(await h.texto(page, '#metric-units'), '71');
-    assert.equal(await h.texto(page, '#toast'), 'Produto cadastrado.');
+    assert.equal(await h.toast(page), 'Produto cadastrado.');
   }));
 
 test('R3 busca e filtro de categoria', () =>
@@ -103,10 +103,7 @@ test('R5 restaurar dados da demonstração', () =>
     assert.equal(await h.texto(page, '#metric-units'), '61');
     assert.equal(await h.linhasHistorico(page), 3);
     assert.equal(await h.saldoDe(page, 'Mouse sem fio Pro'), '3');
-    assert.equal(
-      await h.texto(page, '#toast'),
-      'Dados da demonstração restaurados.',
-    );
+    assert.equal(await h.toast(page), 'Dados da demonstração restaurados.');
   }));
 
 test('R6 (parcial) diálogo de movimentação cabe em 390x844', () =>

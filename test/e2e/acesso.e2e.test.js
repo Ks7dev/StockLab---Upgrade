@@ -409,10 +409,7 @@ test('AC11: Restaurar dados não apaga o acesso', () =>
     });
     page.once('dialog', (d) => d.accept());
     await page.click('#reset-btn');
-    assert.equal(
-      await h.texto(page, '#toast'),
-      'Dados da demonstração restaurados.',
-    );
+    assert.equal(await h.toast(page), 'Dados da demonstração restaurados.');
     assert.equal(await local(page, KEY_ACESSO), antes);
     assert.equal(await visivel(page, '#layout'), true);
     assert.equal(await h.texto(page, '#user-name'), 'Administrador');
@@ -457,16 +454,13 @@ const SEM_GERENCIAR =
 
 const irPara = (page, aba) => page.click(`.nav-link[data-tab="${aba}"]`);
 const acesso = async (page) => JSON.parse(await local(page, KEY_ACESSO));
-const limparToast = (page) =>
-  page.evaluate(() => {
-    document.getElementById('toast').textContent = '';
-  });
+const limparToast = (page) => h.limparToasts(page);
 const esperarTexto = (page, id, texto) =>
   page.waitForFunction(
     ([i, t]) => document.getElementById(i).textContent === t,
     [id, texto],
   );
-const esperarToast = (page, texto) => esperarTexto(page, 'toast', texto);
+const esperarToast = (page, texto) => h.esperarToast(page, texto);
 const linhaUsuario = (page, usuario) =>
   page.locator('#usuarios-tabela tr', {
     has: page.locator(`strong:text-is("${usuario}")`),

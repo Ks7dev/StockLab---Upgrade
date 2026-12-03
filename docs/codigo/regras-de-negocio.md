@@ -240,7 +240,7 @@ if (!categoria) erro('categoria', 'Escolha uma categoria da lista.');
 > [!NOTE]
 > **Corrigido no cartão 21 (issue #23) — D8.** O cadastro e a edição passaram a recusar SKU repetido, com o erro no próprio campo (`#input-sku-error`).
 
-**Regra implementada (cartão 21):** no cadastro e na edição o SKU não pode repetir o de outro produto. A comparação normaliza os dois lados (`normalizarSku`: sem espaços nas pontas e sem diferenciar maiúsculas) e, na edição, ignora o próprio produto (`p.id !== idAtual`, igualdade estrita). A mensagem é `SKU <SKU normalizado> já cadastrado.`.
+**Regra implementada (cartão 21):** no cadastro e na edição o SKU não pode repetir o de outro produto. A comparação normaliza os dois lados (`normalizarSku`: sem espaços nas pontas e sem diferenciar maiúsculas) e, na edição, ignora o próprio produto (`p.id !== idAtual`, igualdade estrita). A mensagem é `SKU já cadastrado.`.
 A verificação é feita sobre o que está gravado: `saveProduct` chama `syncFromStorage` antes de `validarProduto`, para achar também o SKU cadastrado em outra aba. O SKU é gravado em maiúsculas e sem espaços nas pontas a cada cadastro ou edição.
 
 **Ressalva:** a carga **não** exige a unicidade. Dados antigos com SKU repetido abrem normalmente e nada é apagado; `atualizarAvisoSku` (`app.js`), chamada a cada desenho do painel, usa `skusDuplicados` (`regras.js`) e mostra no `#sku-alert` (`index.html`) "Há produtos com o mesmo SKU: INF-101 (2), …. Edite um deles para corrigir.". O aviso some quando o conflito é resolvido editando um dos produtos.
@@ -644,7 +644,7 @@ const escape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<
 
 ### R29 — Fila e duração dos avisos (toast)
 
-**Regra implementada (issue #27):** `notify(mensagem, tipo)` põe cada aviso na fila de `#toast`; um aviso novo não substitui os anteriores. Tipos: `sucesso` (some após 3500 ms), `aviso` (some após 7000 ms) e `erro` (não some sozinho: fica até o usuário clicar em "Fechar"). Erro tem `role="alert"`; sucesso e aviso têm `role="status"` e `aria-live="polite"`. A fila guarda até 5 avisos (se encher, sai o mais antigo que some sozinho; erro nunca sai) e o mesmo erro já visível não se repete. Na v1.4: um único `#toast`, texto sobrescrito e temporizador reiniciado a cada mensagem (`app.js` L32, v1.4). Textos em [docs/guia-de-textos.md](../guia-de-textos.md).
+**Regra implementada (issue #27):** `notify(mensagem, tipo)` põe cada aviso na fila de `#toast`; um aviso novo não substitui os anteriores. Tipos: `sucesso` (some após 3500 ms), `aviso` (some após 7000 ms) e `erro` (não some sozinho: fica até o usuário clicar em "Fechar"). Erro tem `role="alert"`; sucesso e aviso têm `role="status"` e ficam no contêiner `#toast`, que é `aria-live="polite"`. A fila guarda até 5 avisos (se encher, sai o mais antigo que some sozinho; só com erros, sai o erro mais antigo). Com um `<dialog>` modal aberto, a fila é movida para dentro dele para continuar visível e o mesmo erro já visível não se repete. Na v1.4: um único `#toast`, texto sobrescrito e temporizador reiniciado a cada mensagem (`app.js` L32, v1.4). Textos em [docs/guia-de-textos.md](../guia-de-textos.md).
 
 **Código:** `notify`, `fecharAviso` e `AVISOS` (`app.js`, perto de `TITULOS_ABAS`). Na v1.4: `app.js` L32 (v1.4).
 

@@ -10,8 +10,8 @@ O glossário de botões e textos por aba é o cartão 26 (issue #28) e fica fora
 |---|---|---|---|---|
 | Erro de campo | Um dado digitado é inválido | Sob o campo (`<p class="field-error">`), com `aria-invalid` e foco no primeiro campo inválido | Não; some ao digitar no campo | `role="alert"` |
 | Erro (toast) | Algo falhou e o usuário precisa saber (falha de gravação, falta de permissão) | Fila de avisos no canto da tela, com botão "Fechar" | **Não.** Fica até o usuário fechar e nunca é substituído por outro aviso | `role="alert"` |
-| Aviso (toast) | Informação que não é falha nem sucesso | Fila de avisos | Sim, em 7 s | `role="status"`, `aria-live="polite"` |
-| Sucesso (toast) | A ação terminou **e a gravação foi confirmada** | Fila de avisos | Sim, em 3,5 s | `role="status"`, `aria-live="polite"` |
+| Aviso (toast) | Informação que não é falha nem sucesso | Fila de avisos | Sim, em 7 s | `role="status"`, dentro da região `aria-live="polite"` (`#toast`) |
+| Sucesso (toast) | A ação terminou **e a gravação foi confirmada** | Fila de avisos | Sim, em 3,5 s | `role="status"`, dentro da região `aria-live="polite"` (`#toast`) |
 | Alerta de tela | Situação do painel inteiro (dados ilegíveis, SKU repetido nos dados) | Faixa no alto da página | Até a situação acabar | `role="alert"` |
 
 Regras da fila (`notify(mensagem, tipo)` em `app.js`):
@@ -19,7 +19,9 @@ Regras da fila (`notify(mensagem, tipo)` em `app.js`):
 1. Aviso novo entra no fim da fila; nenhum substitui outro. Erro seguido de sucesso: os dois ficam visíveis.
 2. Sucesso só depois de `persist()` devolver `true`. Se a gravação falha, só o erro aparece e a tela volta ao que está gravado.
 3. Erro igual a um já visível não se repete.
-4. A fila guarda até 5 avisos. Se encher, sai o mais antigo que some sozinho; erro nunca sai sozinho.
+4. A fila guarda até 5 avisos. Se encher, sai o mais antigo que some sozinho. Se só houver erros, sai o **erro mais antigo** (escolha: a fila nunca cresce sem limite e o erro mais recente é o que o usuário precisa ver; o mesmo texto não se repete, então é raro chegar a 5 erros diferentes).
+5. Com um diálogo modal aberto, a fila é exibida dentro dele (o resto da página fica inerte e coberto), e volta ao lugar de origem quando o diálogo fecha. Assim, erro e aviso emitidos com o diálogo aberto ficam visíveis e são anunciados.
+6. Ao fechar um erro com o teclado, o foco vai para o próximo "Fechar"; sem outro erro, volta para o elemento que o tinha antes (se ainda estiver na tela) ou para o título da página.
 
 ## 2. Regras de escrita
 

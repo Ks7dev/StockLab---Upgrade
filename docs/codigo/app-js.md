@@ -195,8 +195,9 @@ As tabelas seguem a ordem do arquivo e cobrem as 89 funções de módulo. A colu
 
 | Função | Linha | Papel |
 |---|---|---|
-| `notify` | perto de `TITULOS_ABAS` | `notify(mensagem, tipo)` (`'sucesso'`, `'aviso'` ou `'erro'`; outro valor vira `'aviso'`) acrescenta um item na fila `#toast`: erro (`role="alert"`, botão "Fechar") fica até ser fechado; sucesso e aviso (`role="status"`, `aria-live="polite"`) somem sozinhos; erro igual ao já visível não se repete (R29, issue #27) |
-| `fecharAviso` | perto de `notify` | Remove um item da fila e, se o foco estava nele, passa o foco ao próximo botão "Fechar" |
+| `notify` | perto de `TITULOS_ABAS` | `notify(mensagem, tipo)` (`'sucesso'`, `'aviso'` ou `'erro'`; outro valor vira `'aviso'`) acrescenta um item na fila `#toast`: erro (`role="alert"`, botão "Fechar") fica até ser fechado; sucesso e aviso (`role="status"`, dentro do contêiner `aria-live="polite"`) somem sozinhos; antes de inserir, `posicionarFilaAvisos` põe a fila dentro do `<dialog>` modal aberto, se houver; com 5 itens, sai o mais antigo que some sozinho ou, só com erros, o erro mais antigo; erro igual ao já visível não se repete (R29, issue #27) |
+| `fecharAviso` | perto de `notify` | Remove um item da fila e, se o foco estava nele, passa o foco ao próximo "Fechar"; sem outro, ao elemento que tinha o foco quando o erro apareceu (se ainda estiver na tela) ou a `#page-title` |
+| `posicionarFilaAvisos` | perto de `notify` | Move `#toast` para dentro do último `<dialog>` aberto (o diálogo modal deixa `<main>` inerte) e de volta a `<main>` quando nenhum está aberto; é chamada por `notify` e por um `MutationObserver` no atributo `open` |
 | `mostrarErroMovimentacao` | perto de `saveMovement` | Mostra o erro de `aplicarMovimentacao` sob o campo certo (`move-product`, `move-type` ou `move-quantity`), com `aria-invalid` e foco |
 | `tab` | L526 | Troca de aba: ignora nome desconhecido, atualiza menu, seções e cabeçalho com `TITULOS_ABAS`, desenha a aba Perfil e chama `render` |
 | `linhaMovimentoPainel` | L543 | HTML de uma movimentação na lista "Últimas movimentações" da Visão geral |
@@ -438,7 +439,7 @@ Todas as ações abaixo começam por `exigir` ou `exigirOuFechar` e, quando vão
 - **Interação com `<form method="dialog">`:** o formulário é `method="dialog"` e tem `novalidate` (`index.html` L126). `event.preventDefault()` impede o fechamento automático: o diálogo só fecha pelo `close` do passo 8 ou quando `exigirOuFechar` nega. As restrições nativas (`required`, `min`, `step`) não bloqueiam mais o envio.
 
 > [!NOTE]
-> **Corrigido no cartão 21 (issue #23) — D8: SKU duplicado.** `saveProduct` (L719) passa a recusar SKU repetido, no cadastro e na edição (R09), por `validarProduto`: a mensagem `SKU X já cadastrado.` aparece em `#input-sku-error`. A comparação ignora espaços nas pontas e diferença de maiúsculas e minúsculas, porque o SKU é gravado em maiúsculas. Histórico (v1.4): `saveProduct` não comparava o `sku` com os produtos existentes. Dados antigos com SKU repetido continuam sendo lidos; `atualizarAvisoSku` só os sinaliza.
+> **Corrigido no cartão 21 (issue #23) — D8: SKU duplicado.** `saveProduct` (L719) passa a recusar SKU repetido, no cadastro e na edição (R09), por `validarProduto`: a mensagem `SKU já cadastrado.` aparece em `#input-sku-error`. A comparação ignora espaços nas pontas e diferença de maiúsculas e minúsculas, porque o SKU é gravado em maiúsculas. Histórico (v1.4): `saveProduct` não comparava o `sku` com os produtos existentes. Dados antigos com SKU repetido continuam sendo lidos; `atualizarAvisoSku` só os sinaliza.
 
 - **Auxiliares do diálogo (issues #3 e #23).** `limparErroProduto(campoId)` (L646) limpa a mensagem e o `aria-invalid` de um campo e, no preço (`campoId === CAMPOS_PRODUTO.preco`, L648–L649), reabilita "Salvar produto"; é o listener de `input` dos cinco campos de `CAMPOS_PRODUTO` e de `change` na categoria (L1320–L1324). `limparErrosProduto` (L651) faz isso nos cinco campos. `mostrarErrosProduto` (L658) é descrita no passo 6 de `saveProduct`. `resetProductDialog` (L686) é o inverso de `showProductNotFound` mais `limparErrosProduto` (L696). Botões e `#product-fields` usam a classe `hidden` (`display: none !important`) porque `.button` e `.form-grid` definem `display` e o atributo `hidden` não os esconderia; os parágrafos de alerta usam o atributo `hidden`.
 
@@ -602,7 +603,7 @@ No sucesso o objeto tem só `ok` e `estoque`. O nome do produto entra cru na men
 | Campo | Regra | Mensagem |
 |---|---|---|
 | `nome` | `trim`; obrigatório; no máximo 70 caracteres (`PRODUTO_NOME_MAXIMO`, contados por ponto de código); pode repetir | `Informe o nome do produto.` e `O nome do produto pode ter no máximo 70 caracteres.` |
-| `sku` | `trim` e maiúsculas (`normalizarSku`); obrigatório; no máximo 20 caracteres (`SKU_MAXIMO`, depois de normalizar); único entre os produtos, comparando os dois lados normalizados e ignorando o produto `idAtual` | `Informe o SKU.`, `O SKU pode ter no máximo 20 caracteres.` e `SKU <SKU> já cadastrado.` |
+| `sku` | `trim` e maiúsculas (`normalizarSku`); obrigatório; no máximo 20 caracteres (`SKU_MAXIMO`, depois de normalizar); único entre os produtos, comparando os dois lados normalizados e ignorando o produto `idAtual` | `Informe o SKU.`, `O SKU pode ter no máximo 20 caracteres.` e `SKU já cadastrado.` |
 | `categoria` | exatamente um item de `CATEGORIAS` | `Escolha uma categoria da lista.` |
 | `preco` | as regras de `validarPreco`, sem arredondar | as de `validarPreco` |
 | `estoque` | número ou texto não vazio convertido com `Number`; inteiro seguro maior ou igual a 0; texto vazio não vira 0; `-0` vira 0 | `Informe uma quantidade inteira maior ou igual a zero.` |

@@ -8,6 +8,8 @@ Este documento descreve a estrutura estática do `index.html` e o HTML que o `ap
 
 Convenção de referências: neste arquivo um `Lnnn` sem nome de arquivo é sempre do `index.html`. As referências do `app.js` são escritas `` `função` (`app.js` Lnnn) `` e as do `regras.js`, `` `função` (`regras.js` Lnnn) ``.
 
+> **Cartão 15 (issue #17), prevalece sobre o resto:** `index.html` carrega `api.js` antes de `app.js` (`<script defer src="api.js">`). Elementos novos: `#server-alert` (faixa "Servidor indisponível", com `#server-alert-titulo`, `#server-alert-detalhe` e `#server-retry-btn`), `#migracao-alert` (faixa dos dados antigos, com `#migracao-texto`, `#migracao-importar-btn` e `#migracao-descartar-btn`), `#carregando` (leitura inicial), `#product-carregando`, `#movement-carregando`, `#remove-carregando` e `#importar-carregando` (todos `role="status"`, "Carregando..."), `#input-stock-hint` (o estoque é somente leitura na edição), `#movement-save-btn` e o diálogo `#importar-dialog` (`#importar-desc`, `#importar-warning`, `#importar-cancel-btn`, `#importar-confirm-btn` "Substituir dados do servidor"). Os dados já não vêm do `localStorage`: o texto "Dados neste navegador" e as referências a `persist` desta página são do `app.js` anterior. Todo texto vindo da API continua indo por `textContent` ou `escape`.
+
 ## 1. Documento
 
 | Item | Valor | Linha |

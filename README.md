@@ -4,8 +4,8 @@ Painel de estoque para um pequeno comércio (sistema fictício de um projeto de 
 
 O projeto tem duas partes:
 
-- **Navegador (front):** `index.html`, `app.js`, `regras.js` e `styles.css`. **Continua abrindo direto pelo arquivo (`file://`), sem Node**, e grava tudo no `localStorage` do navegador, com o login só no navegador. Isso só muda no cartão 15, quando a tela passar a usar a API.
-- **Servidor Node.js (back-end, em construção):** API REST em JSON (Express), em `server/`, com os dados em arquivo. **A tela ainda não usa esta API.**
+- **Navegador (front):** `index.html`, `api.js`, `app.js`, `regras.js` e `styles.css`. Desde o cartão 15 a tela **precisa do servidor**: produtos e movimentações são lidos e gravados pela API (nada disso fica no `localStorage`). Abrir o `index.html` direto pelo arquivo (`file://`) mostra "Servidor indisponível". Rode `npm start` e abra <http://127.0.0.1:3000>. O login e os perfis continuam só no navegador (`localStorage`), e a API ainda não tem autenticação.
+- **Servidor Node.js (back-end):** API REST em JSON (Express), em `server/`, com os dados em arquivo, e que também entrega a tela.
 
 Este arquivo explica a parte técnica. Para usar o sistema pelo navegador (login, perfis, regras de estoque), veja o [LEIA-ME.txt](LEIA-ME.txt).
 
@@ -44,7 +44,7 @@ curl http://127.0.0.1:3000/api/resumo
 curl http://127.0.0.1:3000/api/categorias
 ```
 
-O servidor também entrega o `index.html`, o `app.js`, o `regras.js` e o `styles.css` em `http://127.0.0.1:3000/`, mas a tela aberta por lá usa o `localStorage` do navegador, igual à aberta por `file://`. Nenhum outro arquivo do projeto é servido.
+O servidor também entrega o `index.html`, o `api.js`, o `app.js`, o `regras.js` e o `styles.css` em `http://127.0.0.1:3000/`: **é por esse endereço que se usa o sistema**. Os dados vêm do servidor, então um produto cadastrado em um navegador aparece em outro depois de recarregar. Quem usou a versão anterior e tem dados só no navegador vê a faixa "Há dados salvos só neste navegador" e pode importá-los para o servidor (isso **substitui** os dados do servidor, com backup) ou descartá-los; a cópia antiga nunca é apagada, só renomeada para `<chave>.importado` ou `<chave>.descartado`. Nenhum outro arquivo do projeto é servido.
 
 Variáveis de ambiente (todas opcionais):
 
@@ -67,7 +67,8 @@ No PowerShell: `$env:PORT = 4000; npm start`.
 
 ```
 index.html, styles.css    Tela do navegador
-app.js                    Lógica da tela e armazenamento local (localStorage)
+api.js                    Cliente HTTP da API (fetch), usado pelo app.js
+app.js                    Lógica da tela (dados vêm da API; só o login usa o localStorage)
 regras.js                 Regras de negócio puras, usadas pelo navegador E pelo servidor
 server/
   server.js               Ponto de entrada (porta, pasta de dados, encerramento)

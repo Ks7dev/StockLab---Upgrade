@@ -2,7 +2,7 @@
 
 API JSON do servidor Node.js (`server/`). Cartões 13 e 14. Os dados ficam em `server/data/dados.js` ([decisão 001](decisoes/001-dados-em-arquivo.md)). Todas as regras de negócio vêm de `regras.js`, as mesmas do navegador.
 
-> **A tela do navegador ainda não usa esta API.** Ela continua gravando no `localStorage` até o cartão 15.
+> **A tela do navegador usa esta API** (cartão 15, `api.js`): produtos e movimentações não ficam mais no `localStorage`. O login e os perfis da tela continuam locais, **a API não tem autenticação** (escuta só em `127.0.0.1`; não a exponha na rede). Abrir o `index.html` por `file://` mostra "Servidor indisponível": use `npm start` e <http://127.0.0.1:3000>.
 
 ## Como subir
 

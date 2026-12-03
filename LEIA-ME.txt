@@ -9,7 +9,10 @@ produtos, saldos e movimentacoes de estoque, e quem mantem o sistema.
 
 COMO USAR
 1) Extraia todo o arquivo ZIP para uma pasta no computador.
-2) Abra o arquivo index.html no navegador Google Chrome ou Microsoft Edge.
+2) Suba o servidor (veja SERVIDOR NODE.JS, abaixo: "npm install" e
+   "npm start") e abra http://127.0.0.1:3000 no Google Chrome ou Microsoft
+   Edge. Abrir o index.html direto do arquivo mostra "Servidor
+   indisponivel": desde a versao 2.0 os dados ficam no servidor.
    No primeiro acesso, crie a senha do administrador; depois entre com
    usuario e senha (veja LOGIN E PERFIS).
 3) Explore as paginas Visao geral, Produtos, Movimentacoes, Perfil e acesso
@@ -183,7 +186,7 @@ em stocklab.acesso.v15.corrompido e o sistema volta ao primeiro acesso.
 SERVIDOR NODE.JS (em construcao, v2.0)
 Instalacao, variaveis, dados, backup e testes em detalhe: veja README.md.
 Exige Node 22+ e "npm install" (instala o Express). O servidor e opcional:
-o sistema continua abrindo direto pelo index.html, sem Node.
+a tela do sistema depende dele (os dados ficam no servidor).
 Comandos:
 npm start     - sobe o servidor em http://127.0.0.1:3000 (so este computador)
 npm run dev   - igual, reinicia ao salvar arquivos de server/
@@ -194,8 +197,14 @@ Variaveis: PORT (padrao 3000), HOST (padrao 127.0.0.1), STOCKLAB_DADOS_DIR
   server/data/backup/. Esses arquivos nao vao para o Git. Se o dados.js
   estiver danificado, o servidor nao inicia e guarda uma copia
   (dados.js.corrompido-...), sem apagar nada.
-- O navegador ainda usa o localStorage: a tela NAO le nem grava no
-  servidor. A ligacao entre as duas partes e o cartao 15.
+- A tela le e grava produtos e movimentacoes pelo servidor (cartao 15);
+  o login e os perfis continuam so no navegador (localStorage).
+- ATENCAO, MIGRACAO: se voce usou a versao anterior, seus produtos e
+  movimentacoes ficaram so neste navegador. Ao abrir o sistema aparece a
+  faixa "Ha dados salvos so neste navegador". "Importar para o servidor"
+  SUBSTITUI os dados do servidor (o servidor guarda um backup antes);
+  "Descartar" ignora os dados antigos. Em nenhum dos casos a copia e
+  apagada: ela so e renomeada (<chave>.importado ou <chave>.descartado).
 - A API (docs/api.md) ainda nao tem login: nao exponha o servidor na rede.
 - Decisao sobre o arquivo de dados: docs/decisoes/001-dados-em-arquivo.md
 

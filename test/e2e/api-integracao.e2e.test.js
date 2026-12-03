@@ -69,14 +69,36 @@ test('API1 cadastrar no navegador A aparece no navegador B depois de recarregar'
   }
 });
 
-test('API2 SKU duplicado mostra a mensagem da API sob o campo e o diálogo continua aberto', () =>
+test('API2 SKU duplicado (cadastrado por outro navegador) mostra a mensagem da API sob o campo e o diálogo continua aberto', () =>
   comApp(async ({ page }) => {
-    // ACE-202 já existe nos dados de exemplo.
-    await cadastrar(page, { nome: 'Outro mouse', sku: 'ACE-202' });
+    // Outro navegador cadastra o SKU depois de esta aba carregar: a conferência local
+    // não o conhece e quem recusa é a API (409, campo "sku").
+    const r = await h.api('POST', '/api/produtos', {
+      nome: 'Já existe',
+      sku: 'DUP-1',
+      categoria: 'Acessórios',
+      preco: 10,
+      estoque: 1,
+    });
+    assert.equal(r.status, 201);
+    await cadastrar(page, { nome: 'Outro produto', sku: 'DUP-1' });
     await page.locator('#input-sku-error').waitFor({ state: 'visible' });
-    assert.equal(await h.texto(page, '#input-sku-error'), 'SKU já cadastrado.');
+    const mensagem = (
+      await h.api('POST', '/api/produtos', {
+        nome: 'Outro produto',
+        sku: 'DUP-1',
+        categoria: 'Acessórios',
+        preco: 10,
+        estoque: 1,
+      })
+    ).corpo.erro.mensagem;
+    assert.equal(await h.texto(page, '#input-sku-error'), mensagem);
     assert.equal(await h.dialogoDeProdutoAberto(page), true);
-    assert.equal(h.estado().products.length, 8, 'nada foi gravado');
+    assert.equal(
+      h.estado().products.length,
+      9,
+      'só o produto do outro navegador',
+    );
     assert.equal(await page.locator('#toast .toast-sucesso').count(), 0);
   }));
 

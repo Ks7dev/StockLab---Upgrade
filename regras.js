@@ -1346,6 +1346,342 @@
     return 'Entrada';
   }
 
+  // ---- Aula 5: permissões por integrante e solicitações de acesso ----
+  // Só regras puras: as telas 3, 4 e 5 dependem do protótipo no Figma.
+
+  const NIVEIS_SOLICITACAO = Object.freeze([
+    'igual_ao_meu',
+    'gestor_personalizado',
+    'funcionario',
+  ]);
+  const ROTULOS_NIVEL = Object.freeze({
+    igual_ao_meu: 'Igual ao meu',
+    gestor_personalizado: 'Gestor personalizado',
+    funcionario: 'Funcionário',
+  });
+  const SITUACOES_SOLICITACAO = Object.freeze([
+    'pendente',
+    'aprovado',
+    'ajustado',
+    'recusado',
+  ]);
+  const MOTIVO_SOLICITACAO_MAXIMO = 200;
+
+  const somenteConfiguraveis = (lista) =>
+    PERMISSOES_CONFIGURAVEIS.filter(
+      (p) => Array.isArray(lista) && lista.includes(p),
+    );
+  const ehGestorAtivo = (u) =>
+    ehObjeto(u) && u.ativo === true && u.perfil === 'gestor';
+
+  /**
+   * Permissões efetivas de um usuário. Administrador: todas (fixas).
+   * Gestor/Operador: as individuais (permissoesIndividuais), se existirem;
+   * senão, as do perfil. Usuário inativo ou inválido: [] (falha fechada).
+   * @returns {string[]} Array novo, na ordem de PERMISSOES.
+   */
+  function permissoesDoUsuario(usuario, permissoes) {
+    if (!ehObjeto(usuario) || usuario.ativo !== true) return [];
+    if (usuario.perfil === 'administrador') return [...PERMISSOES];
+    if (usuario.perfil !== 'gestor' && usuario.perfil !== 'operador') return [];
+    if (Array.isArray(usuario.permissoesIndividuais))
+      return somenteConfiguraveis(usuario.permissoesIndividuais);
+    return permissoesDoPerfil(usuario.perfil, permissoes);
+  }
+
+  /**
+   * Compara as permissões do usuário com o padrão do perfil, para marcar
+   * "personalizada" na tela de permissões por integrante.
+   * @returns {{personalizado: boolean, adicionadas: string[], removidas: string[]}}
+   */
+  function permissoesPersonalizadas(usuario, permissoes) {
+    const vazio = { personalizado: false, adicionadas: [], removidas: [] };
+    if (
+      !ehObjeto(usuario) ||
+      usuario.perfil === 'administrador' ||
+      !Array.isArray(usuario.permissoesIndividuais)
+    )
+      return vazio;
+    const atuais = somenteConfiguraveis(usuario.permissoesIndividuais);
+    const padrao = permissoesDoPerfil(usuario.perfil, permissoes);
+    const adicionadas = atuais.filter((p) => !padrao.includes(p));
+    const removidas = padrao.filter((p) => !atuais.includes(p));
+    return {
+      personalizado: adicionadas.length > 0 || removidas.length > 0,
+      adicionadas,
+      removidas,
+    };
+  }
+
+  /**
+   * Permissões individuais que o administrador quer gravar para um integrante.
+   * @returns {{ok: true, permissoes: string[]} | {ok: false, campo: 'permissoes', erro: string}}
+   */
+  function validarPermissoesIndividuais(usuario, lista) {
+    if (!ehObjeto(usuario) || !PERFIS.includes(usuario.perfil))
+      return { ok: false, campo: 'permissoes', erro: 'Usuário inválido.' };
+    if (usuario.perfil === 'administrador')
+      return {
+        ok: false,
+        campo: 'permissoes',
+        erro: 'As permissões do administrador são fixas.',
+      };
+    if (
+      !Array.isArray(lista) ||
+      lista.some((p) => !PERMISSOES_CONFIGURAVEIS.includes(p))
+    )
+      return { ok: false, campo: 'permissoes', erro: 'Permissões inválidas.' };
+    return { ok: true, permissoes: somenteConfiguraveis(lista) };
+  }
+
+  /**
+   * Permissões de um nível de pedido, sempre limitadas às do gestor e sem
+   * gerenciar_usuarios.
+   * @param {string} nivel Um de NIVEIS_SOLICITACAO.
+   * @param {object} gestor Usuário que faz o pedido.
+   * @param {{permissoes?: object, escolhidas?: string[]}} [opcoes]
+   * @returns {{ok: true, perfil: 'gestor'|'operador', permissoes: string[]} | {ok: false, campo: string, erro: string}}
+   */
+  function permissoesDoNivel(nivel, gestor, opcoes = {}) {
+    const o = ehObjeto(opcoes) ? opcoes : {};
+    if (!NIVEIS_SOLICITACAO.includes(nivel))
+      return {
+        ok: false,
+        campo: 'nivel',
+        erro: 'Escolha o nível de acesso.',
+      };
+    const doGestor = permissoesDoUsuario(gestor, o.permissoes).filter(
+      (p) => p !== 'gerenciar_usuarios',
+    );
+    if (nivel === 'igual_ao_meu')
+      return { ok: true, perfil: 'gestor', permissoes: doGestor };
+    if (nivel === 'funcionario')
+      return {
+        ok: true,
+        perfil: 'operador',
+        permissoes: permissoesDoPerfil('operador', o.permissoes).filter((p) =>
+          doGestor.includes(p),
+        ),
+      };
+    const escolhidas = o.escolhidas;
+    if (!Array.isArray(escolhidas) || escolhidas.length === 0)
+      return {
+        ok: false,
+        campo: 'permissoes',
+        erro: 'Marque pelo menos uma permissão.',
+      };
+    const fora = escolhidas.find((p) => !doGestor.includes(p));
+    if (fora !== undefined)
+      return {
+        ok: false,
+        campo: 'permissoes',
+        erro:
+          fora === 'gerenciar_usuarios'
+            ? 'Gerenciar usuários e permissões não pode ser pedida.'
+            : 'Você não tem esta permissão.',
+      };
+    return {
+      ok: true,
+      perfil: 'gestor',
+      permissoes: somenteConfiguraveis(escolhidas),
+    };
+  }
+
+  function validarMotivo(motivo, campo, vazio) {
+    const m = ehTexto(motivo) ? motivo.trim() : '';
+    if (!m) return { ok: false, campo, erro: vazio };
+    if (tamanho(m) > MOTIVO_SOLICITACAO_MAXIMO)
+      return {
+        ok: false,
+        campo,
+        erro: `O motivo pode ter no máximo ${MOTIVO_SOLICITACAO_MAXIMO} caracteres.`,
+      };
+    if (CONTROLE.test(m))
+      return {
+        ok: false,
+        campo,
+        erro: 'O motivo não pode ter caracteres de controle.',
+      };
+    return { ok: true, motivo: m };
+  }
+
+  /**
+   * Pedido de acesso feito por um gestor. Ordem: gestor, nome, usuário
+   * (formato, usuário existente, pedido pendente), motivo, nível, permissões.
+   * @param {{nome: *, usuario: *, motivo: *, nivel: *, permissoes?: string[]}} dados
+   * @param {{gestor: object, usuarios?: object[], solicitacoes?: object[], permissoes?: object}} contexto
+   * @returns {{ok: true, solicitacao: object} | {ok: false, campo: string, erro: string}}
+   */
+  function validarSolicitacao(dados, contexto) {
+    const d = ehObjeto(dados) ? dados : {};
+    const c = ehObjeto(contexto) ? contexto : {};
+    if (!ehGestorAtivo(c.gestor))
+      return {
+        ok: false,
+        campo: 'gestor',
+        erro: 'Só um gestor ativo pode solicitar acesso.',
+      };
+    const nome = validarNomeExibicao(d.nome);
+    if (!nome.ok) return nome;
+    const usuario = normalizarUsuario(d.usuario);
+    if (!USUARIO_FORMATO.test(usuario))
+      return { ok: false, campo: 'usuario', erro: ERRO_USUARIO };
+    const usuarios = Array.isArray(c.usuarios) ? c.usuarios : [];
+    if (
+      usuarios.some(
+        (u) => ehObjeto(u) && normalizarUsuario(u.usuario) === usuario,
+      )
+    )
+      return { ok: false, campo: 'usuario', erro: 'Este usuário já existe.' };
+    const pedidos = Array.isArray(c.solicitacoes) ? c.solicitacoes : [];
+    if (
+      pedidos.some(
+        (s) =>
+          ehObjeto(s) &&
+          s.situacao === 'pendente' &&
+          normalizarUsuario(s.usuario) === usuario,
+      )
+    )
+      return {
+        ok: false,
+        campo: 'usuario',
+        erro: 'Já existe um pedido pendente para este usuário.',
+      };
+    const motivo = validarMotivo(d.motivo, 'motivo', 'Informe o motivo.');
+    if (!motivo.ok) return motivo;
+    const nivel = permissoesDoNivel(d.nivel, c.gestor, {
+      permissoes: c.permissoes,
+      escolhidas: d.permissoes,
+    });
+    if (!nivel.ok) return nivel;
+    return {
+      ok: true,
+      solicitacao: {
+        gestorId: c.gestor.id,
+        nome: nome.nome,
+        usuario,
+        motivo: motivo.motivo,
+        nivel: d.nivel,
+        perfil: nivel.perfil,
+        permissoes: nivel.permissoes,
+        situacao: 'pendente',
+      },
+    };
+  }
+
+  /**
+   * Frase de resumo do pedido, mostrada antes de enviar e na fila do admin.
+   * Ex.: "Gabriela pede acesso de Gestor personalizado para Ana Souza:
+   * registrar movimentação, cadastrar e editar produtos."
+   */
+  function resumoSolicitacao(nomeGestor, solicitacao) {
+    const s = ehObjeto(solicitacao) ? solicitacao : {};
+    const lista = somenteConfiguraveis(s.permissoes).map((p) => {
+      const r = ROTULOS_PERMISSAO[p];
+      return r.charAt(0).toLowerCase() + r.slice(1);
+    });
+    const nivel = ROTULOS_NIVEL[s.nivel] || 'nível desconhecido';
+    const detalhe = lista.length ? lista.join(', ') : 'só consulta';
+    return `${nomeGestor} pede acesso de ${nivel} para ${s.nome}: ${detalhe}.`;
+  }
+
+  /**
+   * Decisão do administrador sobre um pedido pendente.
+   * - aprovar: concede o pedido, limitado ao que o gestor tem hoje (se o
+   *   gestor perdeu permissões desde o pedido, a situação vira 'ajustado');
+   * - ajustar: o admin só pode retirar permissões do pedido;
+   * - recusar: exige motivo.
+   * @param {object} solicitacao Pedido gravado.
+   * @param {{acao: 'aprovar'|'ajustar'|'recusar', permissoes?: string[], motivo?: string}} decisao
+   * @param {{admin: object, gestor: object, usuarios?: object[], permissoes?: object}} contexto
+   * @returns {{ok: true, situacao: string, perfil: string, permissoes: string[], motivoRecusa?: string} | {ok: false, campo: string, erro: string}}
+   */
+  function decidirSolicitacao(solicitacao, decisao, contexto) {
+    const s = ehObjeto(solicitacao) ? solicitacao : {};
+    const d = ehObjeto(decisao) ? decisao : {};
+    const c = ehObjeto(contexto) ? contexto : {};
+    if (!temPermissao(c.admin, 'gerenciar_usuarios', c.permissoes))
+      return {
+        ok: false,
+        campo: 'admin',
+        erro: 'Só o administrador pode decidir pedidos.',
+      };
+    if (s.situacao !== 'pendente')
+      return {
+        ok: false,
+        campo: 'situacao',
+        erro: 'Este pedido já foi decidido.',
+      };
+    if (!['aprovar', 'ajustar', 'recusar'].includes(d.acao))
+      return { ok: false, campo: 'acao', erro: 'Decisão inválida.' };
+    if (d.acao === 'recusar') {
+      const motivo = validarMotivo(
+        d.motivo,
+        'motivo',
+        'Informe o motivo da recusa.',
+      );
+      if (!motivo.ok) return motivo;
+      return {
+        ok: true,
+        situacao: 'recusado',
+        perfil: s.perfil,
+        permissoes: [],
+        motivoRecusa: motivo.motivo,
+      };
+    }
+    if (!ehGestorAtivo(c.gestor) || c.gestor.id !== s.gestorId)
+      return {
+        ok: false,
+        campo: 'gestor',
+        erro: 'O gestor que fez o pedido não está mais ativo; recuse o pedido.',
+      };
+    const usuarios = Array.isArray(c.usuarios) ? c.usuarios : [];
+    if (
+      usuarios.some(
+        (u) =>
+          ehObjeto(u) &&
+          normalizarUsuario(u.usuario) === normalizarUsuario(s.usuario),
+      )
+    )
+      return { ok: false, campo: 'usuario', erro: 'Este usuário já existe.' };
+    const doGestor = permissoesDoUsuario(c.gestor, c.permissoes);
+    const teto = somenteConfiguraveis(s.permissoes).filter((p) =>
+      doGestor.includes(p),
+    );
+    if (d.acao === 'aprovar')
+      return {
+        ok: true,
+        situacao:
+          teto.length === somenteConfiguraveis(s.permissoes).length
+            ? 'aprovado'
+            : 'ajustado',
+        perfil: s.perfil,
+        permissoes: teto,
+      };
+    if (
+      !Array.isArray(d.permissoes) ||
+      d.permissoes.some((p) => !teto.includes(p))
+    )
+      return {
+        ok: false,
+        campo: 'permissoes',
+        erro: 'No ajuste só é possível retirar permissões do pedido.',
+      };
+    const ajustadas = somenteConfiguraveis(d.permissoes);
+    if (ajustadas.length === teto.length)
+      return {
+        ok: false,
+        campo: 'permissoes',
+        erro: 'Nenhuma permissão foi retirada; use Aprovar.',
+      };
+    return {
+      ok: true,
+      situacao: 'ajustado',
+      perfil: s.perfil,
+      permissoes: ajustadas,
+    };
+  }
+
   return Object.freeze({
     aplicarMovimentacao,
     calcularValorEmEstoque,
@@ -1398,5 +1734,16 @@
     calcularEstoqueMinimo,
     obterSituacao,
     produtosEmAlertaComMinimo,
+    NIVEIS_SOLICITACAO,
+    ROTULOS_NIVEL,
+    SITUACOES_SOLICITACAO,
+    MOTIVO_SOLICITACAO_MAXIMO,
+    permissoesDoUsuario,
+    permissoesPersonalizadas,
+    validarPermissoesIndividuais,
+    permissoesDoNivel,
+    validarSolicitacao,
+    resumoSolicitacao,
+    decidirSolicitacao,
   });
 });

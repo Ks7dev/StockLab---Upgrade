@@ -285,6 +285,21 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'DIAS_SEGURANCA_PADRAO',
     'HISTORICO_MINIMO_DIAS',
   ];
+  const constantesSolicitacao = [
+    'NIVEIS_SOLICITACAO',
+    'ROTULOS_NIVEL',
+    'SITUACOES_SOLICITACAO',
+    'MOTIVO_SOLICITACAO_MAXIMO',
+  ];
+  const solicitacoes = [
+    'permissoesDoUsuario',
+    'permissoesPersonalizadas',
+    'validarPermissoesIndividuais',
+    'permissoesDoNivel',
+    'validarSolicitacao',
+    'resumoSolicitacao',
+    'decidirSolicitacao',
+  ];
   const nomes = [
     ...antigas,
     'PERFIS',
@@ -302,6 +317,8 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     ...ajuste,
     ...constantesEstoqueMinimo,
     ...estoqueMinimo,
+    ...constantesSolicitacao,
+    ...solicitacoes,
   ];
   for (const nome of [
     ...antigas,
@@ -312,6 +329,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'aplicarAjuste',
     'rotuloTipoMovimentacao',
     ...estoqueMinimo,
+    ...solicitacoes,
   ]) {
     assert.equal(typeof regras[nome], 'function', nome);
   }
@@ -323,7 +341,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
   ]) {
     assert.ok(Array.isArray(regras[nome]), nome);
   }
-  assert.equal(nomes.length, 51);
+  assert.equal(nomes.length, 62);
   assert.deepStrictEqual(Object.keys(regras), nomes);
   assert.equal(regras.LIMITE_ESTOQUE_BAIXO, 5);
   assert.ok(Object.isFrozen(regras));

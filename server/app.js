@@ -27,6 +27,7 @@ const ARQUIVOS_PUBLICOS = {
   '/': 'index.html',
   '/index.html': 'index.html',
   '/app.js': 'app.js',
+  '/api.js': 'api.js',
   '/regras.js': 'regras.js',
   '/styles.css': 'styles.css',
 };

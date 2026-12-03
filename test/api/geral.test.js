@@ -18,6 +18,7 @@ test('arquivos do front são servidos pelas rotas explícitas', async (t) => {
     ['/', 'index.html', 'text/html'],
     ['/index.html', 'index.html', 'text/html'],
     ['/app.js', 'app.js', 'javascript'],
+    ['/api.js', 'api.js', 'javascript'],
     ['/regras.js', 'regras.js', 'javascript'],
     ['/styles.css', 'styles.css', 'text/css'],
   ];

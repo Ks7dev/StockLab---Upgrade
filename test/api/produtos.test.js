@@ -131,7 +131,7 @@ test('POST /api/produtos: SKU duplicado é 409 (ignora caixa e espaços)', async
   const r = await s.post('/api/produtos', produtoValido({ sku: ' inf-101 ' }));
   assert.equal(r.status, 409);
   assert.equal(r.corpo.erro.campo, 'sku');
-  assert.equal(r.corpo.erro.mensagem, 'SKU INF-101 já cadastrado.');
+  assert.equal(r.corpo.erro.mensagem, 'SKU já cadastrado.');
   assert.equal(s.textoDoArquivo(), antes);
 });
 

@@ -160,7 +160,7 @@ for (const tipo of ['transferencia', '', 'Saida', 'SAIDA', undefined]) {
       ok: false,
       estoque: 3,
       campo: 'tipo',
-      erro: 'Tipo de operação inválido.',
+      erro: 'Escolha o tipo de operação: entrada ou saída.',
     });
   });
 }
@@ -199,7 +199,7 @@ test('U16: tipo inválido tem precedência sobre quantidade', () => {
     ok: false,
     estoque: 3,
     campo: 'tipo',
-    erro: 'Tipo de operação inválido.',
+    erro: 'Escolha o tipo de operação: entrada ou saída.',
   });
 });
 
@@ -2545,7 +2545,7 @@ const ERRO_SKU = 'Informe o SKU.';
 const ERRO_SKU_LONGO = 'O SKU pode ter no máximo 20 caracteres.';
 const ERRO_CATEGORIA = 'Escolha uma categoria da lista.';
 const ERRO_ESTOQUE = 'Informe uma quantidade inteira maior ou igual a zero.';
-const skuRepetido = (sku) => `SKU ${sku} já cadastrado.`;
+const skuRepetido = () => 'SKU já cadastrado.';
 const DADOS_OK = {
   nome: 'Cabo HDMI',
   sku: 'CAB-001',
@@ -2632,7 +2632,7 @@ test('VP3: SKU obrigatório e limite de 20 depois de normalizar', () => {
 });
 
 test('VP4: SKU repetido compara os dois lados normalizados', () => {
-  const rep = soErro('sku', skuRepetido('INF-101'));
+  const rep = soErro('sku', skuRepetido());
   assert.deepStrictEqual(comDados({ sku: ' inf-101 ' }), rep);
   assert.deepStrictEqual(comDados({ sku: 'INF-101' }), rep);
   const lista = [{ id: 7, name: 'Antigo', sku: ' inf-101 ' }];
@@ -2652,7 +2652,7 @@ test('VP5: edição ignora o próprio produto (id estrito)', () => {
   );
   assert.deepStrictEqual(
     comDados({ sku: 'inf-101' }, PRODUTOS_EXEMPLO, 2),
-    soErro('sku', skuRepetido('INF-101')),
+    soErro('sku', skuRepetido()),
   );
   assert.equal(comDados({ sku: 'INF-101' }, PRODUTOS_EXEMPLO, '1').ok, false);
 });
@@ -2664,7 +2664,7 @@ test('VP6: conflito antigo só é aceito depois de resolvido', () => {
   ];
   assert.deepStrictEqual(
     comDados({ sku: 'DUP-1' }, legado, 1),
-    soErro('sku', skuRepetido('DUP-1')),
+    soErro('sku', skuRepetido()),
   );
   assert.equal(comDados({ sku: 'DUP-2' }, legado, 1).ok, true);
 });
@@ -2776,7 +2776,7 @@ test('VP10: agrega todos os erros, um por campo, na ordem do formulário', () =>
   );
   assert.deepStrictEqual(
     errosDe(r).map((e) => e.mensagem),
-    [skuRepetido('INF-101'), ERRO_CATEGORIA, E3, ERRO_ESTOQUE],
+    [skuRepetido(), ERRO_CATEGORIA, E3, ERRO_ESTOQUE],
   );
 });
 

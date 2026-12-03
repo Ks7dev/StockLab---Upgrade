@@ -38,7 +38,7 @@
         ok: false,
         estoque: produto.stock,
         campo: 'tipo',
-        erro: 'Tipo de operação inválido.',
+        erro: 'Escolha o tipo de operação: entrada ou saída.',
       };
     }
     if (
@@ -1212,7 +1212,7 @@
         (p) => ehObjeto(p) && p.id !== idAtual && normalizarSku(p.sku) === sku,
       )
     )
-      erro('sku', `SKU ${sku} já cadastrado.`);
+      erro('sku', 'SKU já cadastrado.');
 
     const categoria = CATEGORIAS.includes(d.categoria) ? d.categoria : '';
     if (!categoria) erro('categoria', 'Escolha uma categoria da lista.');

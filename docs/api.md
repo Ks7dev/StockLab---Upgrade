@@ -32,8 +32,8 @@ npm run dev        # reinicia ao salvar arquivos de server/
 
 ```json
 {
-  "erro": { "mensagem": "SKU INF-101 já cadastrado.", "campo": "sku" },
-  "erros": [{ "campo": "sku", "mensagem": "SKU INF-101 já cadastrado." }]
+  "erro": { "mensagem": "SKU já cadastrado.", "campo": "sku" },
+  "erros": [{ "campo": "sku", "mensagem": "SKU já cadastrado." }]
 }
 ```
 
@@ -130,8 +130,8 @@ POST /api/produtos
 SKU repetido (409) quando o **único** problema é o SKU já existir; se houver outro erro junto, a resposta é 400 com todos em `erros`:
 
 ```
-409  { "erro": { "mensagem": "SKU INF-101 já cadastrado.", "campo": "sku" },
-       "erros": [ { "campo": "sku", "mensagem": "SKU INF-101 já cadastrado." } ] }
+409  { "erro": { "mensagem": "SKU já cadastrado.", "campo": "sku" },
+       "erros": [ { "campo": "sku", "mensagem": "SKU já cadastrado." } ] }
 ```
 
 ### PUT /api/produtos/:id

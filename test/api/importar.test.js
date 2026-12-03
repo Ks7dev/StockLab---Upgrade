@@ -235,31 +235,13 @@ test('importar valida cada produto e cada movimentação como o cadastro e lista
     assert.match(r.corpo.erro.mensagem, re, JSON.stringify(extra));
     assert.match(r.corpo.erro.mensagem, /Nada foi alterado\.$/);
   }
-  // SKU duplicado (sem diferenciar maiúsculas) e movimentação órfã.
+  // SKU duplicado (sem diferenciar maiúsculas) e movimentação com tipo, quantidade e data inválidos.
   let r = await s.post('/api/dados/importar', {
     products: [prod(), prod({ id: 2, sku: 'ok-1' })],
     movements: [],
   });
   assert.equal(r.status, 400);
   assert.match(r.corpo.erro.mensagem, /SKU já cadastrado/);
-  r = await s.post('/api/dados/importar', {
-    products: [prod()],
-    movements: [
-      {
-        id: 1,
-        produtoId: 99,
-        type: 'entrada',
-        quantity: 1,
-        note: '',
-        date: 'x',
-      },
-    ],
-  });
-  assert.equal(r.status, 400);
-  assert.match(
-    r.corpo.erro.mensagem,
-    /Movimentação 1: o produto 99 não existe/,
-  );
   r = await s.post('/api/dados/importar', {
     products: [prod()],
     movements: [
@@ -323,4 +305,69 @@ test('STOCKLAB_IMPORTACAO=0 desliga a importação (403) e não muda nada; STOCK
   assert.match(r.corpo.erro.mensagem, /STOCKLAB_IMPORTACAO=0/);
   assert.equal(s.textoDoArquivo(), depois);
   assert.notEqual(antes, depois);
+});
+
+test('movimentação de produto já excluído é aceita e aparece como "Produto removido"', async (t) => {
+  const s = await comServidor(t);
+  const dados = estadoV15();
+  dados.movements.push({
+    id: 4,
+    produtoId: 99, // não está entre os produtos importados
+    type: 'saida',
+    quantity: 2,
+    note: 'Produto excluído depois',
+    date: '2026-11-11T10:00:00',
+  });
+  const r = await s.post('/api/dados/importar', dados);
+  assert.equal(r.status, 200);
+  assert.equal(r.corpo.movimentacoes, 2);
+  const hist = (await s.get('/api/movimentacoes')).corpo;
+  assert.ok(
+    hist.some((m) => m.produto === 'Produto removido' && m.produtoId === 99),
+  );
+});
+
+test('o DELETE com confirmar=true também mantém as movimentações (Produto removido)', async (t) => {
+  const s = await comServidor(t);
+  const antes = (await s.get('/api/movimentacoes')).corpo.length;
+  assert.ok(antes > 0);
+  const d = await s.delete('/api/produtos/2?confirmar=true');
+  assert.equal(d.status, 204);
+  const hist = (await s.get('/api/movimentacoes')).corpo;
+  assert.equal(hist.length, antes);
+  assert.ok(hist.some((m) => m.produto === 'Produto removido'));
+});
+
+test('importar ainda recusa vínculo ausente ou não inteiro, e data, tipo ou quantidade inválidos', async (t) => {
+  const s = await comServidor(t);
+  const antes = s.textoDoArquivo();
+  const mov = (extra) => ({
+    id: 1,
+    produtoId: 1,
+    type: 'entrada',
+    quantity: 1,
+    note: '',
+    date: '2026-11-11T10:00:00',
+    ...extra,
+  });
+  const produtos = estadoV15().products;
+  const ruins = [
+    mov({ produtoId: undefined }),
+    mov({ produtoId: 1.5 }),
+    mov({ produtoId: '1' }),
+    mov({ produtoId: 0 }),
+    mov({ date: 'ontem' }),
+    mov({ date: undefined }),
+    mov({ type: 'troca' }),
+    mov({ quantity: 0 }),
+  ];
+  for (const m of ruins) {
+    const r = await s.post('/api/dados/importar', {
+      products: produtos,
+      movements: [m],
+    });
+    assert.equal(r.status, 400, JSON.stringify(m));
+    assert.match(r.corpo.erro.mensagem, /Nada foi alterado\.$/);
+  }
+  assert.equal(s.textoDoArquivo(), antes);
 });

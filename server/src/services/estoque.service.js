@@ -14,9 +14,9 @@ const recortar = (texto, n = 30) =>
  * Problemas dos produtos e das movimentações a importar, em texto. Cada produto
  * passa por regras.validarProduto (as do cadastro: nome e SKU obrigatórios e
  * com limite, preço maior que zero, estoque inteiro maior ou igual a zero,
- * categoria da lista, SKU único) e cada movimentação precisa ter tipo e
- * quantidade válidos e, no formato v1.5, um produto que exista na lista
- * (a v1.4 liga pelo nome, e quem decide é a migração).
+ * categoria da lista, SKU único) e cada movimentação precisa ter tipo,
+ * quantidade e data válidos e um vínculo de produto válido; o produto pode já ter
+ * sido excluído (aparece como "Produto removido").
  * Estrutura geral inválida (listas ausentes etc.) fica com a validação do formato.
  */
 function problemasDaImportacao(corpo, ehV14) {
@@ -53,19 +53,24 @@ function problemasDaImportacao(corpo, ehV14) {
   movimentos.forEach((m, i) => {
     if (m === null || typeof m !== 'object') return; // a validação do formato recusa
     const rotulo = `Movimentação ${m.id ?? `na posição ${i + 1}`}`;
-    if (m.type === 'ajuste') {
-      if (!ehV14 && typeof m.produtoId === 'number' && !ids.has(m.produtoId))
-        problemas.push(`${rotulo}: o produto ${m.produtoId} não existe.`);
-      return;
-    }
+    // Movimentação de produto já excluído é dado legítimo ("Produto removido"):
+    // o produto não precisa estar na lista, mas o vínculo precisa ser um id válido
+    // (ou, na migração da v1.4, o nome registrado).
+    if (!ehV14 && m.produtoId !== null && !Number.isSafeInteger(m.produtoId))
+      problemas.push(`${rotulo}: o produto precisa ser um número inteiro.`);
+    else if (!ehV14 && typeof m.produtoId === 'number' && m.produtoId < 1)
+      problemas.push(
+        `${rotulo}: o produto precisa ser um número maior que zero.`,
+      );
+    if (typeof m.date !== 'string' || Number.isNaN(Date.parse(m.date)))
+      problemas.push(`${rotulo}: data inválida.`);
+    if (m.type === 'ajuste') return; // o formato do ajuste é conferido por validarDadosV15
     if (m.type !== 'entrada' && m.type !== 'saida')
       problemas.push(`${rotulo}: tipo inválido (use entrada ou saída).`);
     if (!(Number.isSafeInteger(m.quantity) && m.quantity > 0))
       problemas.push(
         `${rotulo}: a quantidade precisa ser um inteiro maior que zero.`,
       );
-    if (!ehV14 && typeof m.produtoId === 'number' && !ids.has(m.produtoId))
-      problemas.push(`${rotulo}: o produto ${m.produtoId} não existe.`);
   });
   return problemas;
 }

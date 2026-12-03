@@ -3,7 +3,6 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const h = require('./helpers');
 
-const KEY = 'stocklab.demo.v15';
 let browser;
 
 before(async () => {
@@ -24,19 +23,19 @@ async function comApp(fn, opts) {
 }
 
 const irParaProdutos = (page) => page.click('.nav-link[data-tab="produtos"]');
-const gravado = (page) =>
-  page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
-const grava = (page, d) =>
-  page.evaluate(
-    ([k, v]) => localStorage.setItem(k, JSON.stringify(v)),
-    [KEY, d],
+// Dados que o servidor guarda agora. "Grava" = outro navegador alterou o servidor
+// (a tela desta aba continua com a leitura anterior, até recarregar).
+const gravado = async () => h.estado();
+const grava = (_page, d) => h.semear(d);
+const nadaGravado = async () =>
+  assert.deepStrictEqual(
+    h.estado(),
+    h.exemplo(),
+    'nada deve ter sido gravado no servidor',
   );
-const nadaGravado = async (page) =>
-  assert.equal(
-    await page.evaluate((k) => localStorage.getItem(k), KEY),
-    null,
-    'nada deve ter sido gravado',
-  );
+// Espera o aviso de "produto não encontrado" (a resposta 404 chega depois do clique).
+const esperarNaoEncontrado = (page) =>
+  page.locator('#remove-alert').waitFor({ state: 'visible' });
 const toast = (page) => h.toast(page);
 const aberto = (page) =>
   page.$eval('#remove-dialog', (el) => el.hasAttribute('open'));
@@ -91,7 +90,7 @@ const AVISO_2 =
   'Este produto tem 2 movimentações registradas. Depois de excluído, o histórico passará a mostrar "Produto removido".';
 const NAO_ENCONTRADO =
   'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.';
-const FALHA_GRAVAR = 'O navegador não conseguiu salvar os dados localmente.';
+const ERRO_500 = 'Erro interno do servidor.';
 
 const NOTEBOOK = {
   id: 1,
@@ -190,7 +189,7 @@ test('EX2 Cancelar e ✕ fecham sem apagar (T4.2)', () =>
     await focoEm(page, '#product-table [data-remove="8"]');
   }));
 
-test('EX3 confirmar exclui, grava e persiste (T4.3)', () =>
+test('EX3 confirmar exclui no servidor e persiste ao recarregar (T4.3)', () =>
   comApp(async ({ page }) => {
     await irParaProdutos(page);
     await h.excluirProduto(page, 8);
@@ -209,7 +208,7 @@ test('EX3 confirmar exclui, grava e persiste (T4.3)', () =>
     assert.deepStrictEqual(dados.movements, MOVS_INICIAIS);
     assert.equal(dados.proximoIdProduto, 9);
     await focoEm(page, '#product-table [data-remove="7"]');
-    await page.reload();
+    await h.recarregar(page);
     await irParaProdutos(page);
     assert.equal(
       await page.locator('#product-table [data-remove="8"]').count(),
@@ -256,6 +255,7 @@ test('EX4 produto com movimentação: aviso, "Excluir mesmo assim" (T4.4)', () =
       await page.locator('#product-table [data-remove="2"]').count(),
       0,
     );
+    // Com movimentações, a tela envia confirmar=true e o histórico fica no servidor.
     const dados = await gravado(page);
     assert.equal(
       dados.movements.some((m) => m.produtoId === 2),
@@ -359,7 +359,7 @@ test('EX7 teclado e foco visível (T4.5)', () =>
     await nadaGravado(page);
   }));
 
-test('EX8 duas abas: movimentação da outra aba não é sobrescrita', async () => {
+test('EX8 dois navegadores: movimentação do outro não é sobrescrita', async () => {
   const { context, page: abaA, erros } = await h.abrirApp(browser);
   try {
     const abaB = await context.newPage();
@@ -390,12 +390,13 @@ test('EX8 duas abas: movimentação da outra aba não é sobrescrita', async () 
   }
 });
 
-test('EX9 dados defasados sem evento: confirmar decide sobre o gravado', () =>
+test('EX9 lista defasada: confirmar decide sobre o que o servidor tem', () =>
   comApp(async ({ page }) => {
     await irParaProdutos(page);
     await h.abrirExclusao(page, 8);
     await grava(page, { products: [NOTEBOOK, WEBCAM], movements: [] });
     await h.confirmarExclusao(page);
+    await h.esperarEnvio(page);
     assert.deepStrictEqual(await gravado(page), {
       ...soNotebook,
       proximoIdProduto: 9,
@@ -405,7 +406,7 @@ test('EX9 dados defasados sem evento: confirmar decide sobre o gravado', () =>
     assert.equal(await page.locator('#product-table [data-remove]').count(), 1);
   }));
 
-test('EX10 produto excluído em outra aba com o diálogo aberto', async () => {
+test('EX10 produto excluído por outro navegador com o diálogo aberto', async () => {
   const { context, page: abaA, erros } = await h.abrirApp(browser);
   try {
     const abaB = await context.newPage();
@@ -423,10 +424,13 @@ test('EX10 produto excluído em outra aba com o diálogo aberto', async () => {
       quantidade: 1,
     });
     const emB = await gravado(abaB);
-    await abaA.waitForFunction(
-      () => !document.querySelector('#product-table [data-remove="2"]'),
+    // Sem sincronização ao vivo: A ainda mostra o produto até o servidor responder 404.
+    assert.equal(
+      await abaA.locator('#product-table [data-remove="2"]').count(),
+      1,
     );
     await abaA.click('#remove-confirm-btn');
+    await esperarNaoEncontrado(abaA);
 
     assert.equal(await visivel(abaA, '#remove-alert'), true);
     assert.equal(await h.texto(abaA, '#remove-alert'), NAO_ENCONTRADO);
@@ -442,6 +446,11 @@ test('EX10 produto excluído em outra aba com o diálogo aberto', async () => {
     assert.notEqual(await toast(abaA), 'Produto excluído.');
     assert.deepStrictEqual(await gravado(abaA), emB);
 
+    // A tela releu o servidor: o produto sumiu da lista.
+    assert.equal(
+      await abaA.locator('#product-table [data-remove="2"]').count(),
+      0,
+    );
     await abaA.click('#remove-close-btn');
     assert.equal(await aberto(abaA), false);
     await focoEm(abaA, '#product-table [data-remove="3"]');
@@ -452,15 +461,20 @@ test('EX10 produto excluído em outra aba com o diálogo aberto', async () => {
   }
 });
 
-test('EX11 não encontrado ao confirmar, sem evento', () =>
+test('EX11 não encontrado ao confirmar (a API responde 404)', () =>
   comApp(async ({ page }) => {
     await irParaProdutos(page);
     await h.abrirExclusao(page, 2);
     await grava(page, soNotebook);
     await page.click('#remove-confirm-btn');
+    await esperarNaoEncontrado(page);
     assert.equal(await visivel(page, '#remove-alert'), true);
     assert.equal(await h.texto(page, '#remove-alert'), NAO_ENCONTRADO);
-    assert.deepStrictEqual(await gravado(page), soNotebook);
+    assert.deepStrictEqual(await gravado(page), {
+      ...soNotebook,
+      proximoIdProduto: 2,
+      proximoIdMovimentacao: 1,
+    });
     assert.notEqual(await toast(page), 'Produto excluído.');
     assert.equal(
       await page.locator('#product-table [data-remove="2"]').count(),
@@ -468,10 +482,23 @@ test('EX11 não encontrado ao confirmar, sem evento', () =>
     );
   }));
 
-test('EX12 não encontrado já ao abrir', () =>
+test('EX12 não encontrado já ao abrir (linha defasada na tela)', () =>
   comApp(async ({ page }) => {
     await irParaProdutos(page);
     await grava(page, soNotebook);
+    // Ao voltar para a janela a tela relê o servidor e o produto 8 some da lista.
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange')),
+    );
+    await page.waitForFunction(
+      () => !document.querySelector('#product-table [data-remove="8"]'),
+    );
+    // Uma linha antiga que sobrou no DOM (forçada aqui) abre direto o aviso.
+    await page.evaluate(() =>
+      document
+        .querySelector('#product-table tr td:last-child')
+        .insertAdjacentHTML('beforeend', '<button data-remove="8">x</button>'),
+    );
     await page.click('#product-table [data-remove="8"]');
     await page.waitForSelector('#remove-dialog[open]');
     assert.equal(await visivel(page, '#remove-alert'), true);
@@ -479,11 +506,11 @@ test('EX12 não encontrado já ao abrir', () =>
     assert.equal(await visivel(page, '#remove-confirm-btn'), false);
     assert.equal(await visivel(page, '#remove-close-btn'), true);
     await focoEm(page, '#remove-close-btn');
-    assert.equal(
-      await page.locator('#product-table [data-remove="8"]').count(),
-      0,
-    );
-    assert.deepStrictEqual(await gravado(page), soNotebook);
+    assert.deepStrictEqual(await gravado(page), {
+      ...soNotebook,
+      proximoIdProduto: 2,
+      proximoIdMovimentacao: 1,
+    });
   }));
 
 test('EX13 reabrir depois de "não encontrado" restaura o diálogo', () =>
@@ -492,6 +519,7 @@ test('EX13 reabrir depois de "não encontrado" restaura o diálogo', () =>
     await h.abrirExclusao(page, 2);
     await grava(page, soNotebook);
     await page.click('#remove-confirm-btn');
+    await esperarNaoEncontrado(page);
     await page.click('#remove-close-btn');
     assert.equal(await aberto(page), false);
     await h.abrirExclusao(page, 1);
@@ -509,23 +537,35 @@ test('EX13 reabrir depois de "não encontrado" restaura o diálogo', () =>
     await focoEm(page, '#remove-cancel-btn');
   }));
 
-test('EX14 falha ao gravar: sem sucesso falso, produto continua', () =>
+test('EX14 a API falha (500): sem sucesso falso, o diálogo continua e o produto também', () =>
   comApp(async ({ page }) => {
     await irParaProdutos(page);
-    await page.evaluate(() => {
-      Storage.prototype.setItem = () => {
-        throw new DOMException('cheio', 'QuotaExceededError');
-      };
-    });
-    await h.excluirProduto(page, 8);
-    assert.equal(await toast(page), FALHA_GRAVAR);
-    assert.equal(await aberto(page), false);
+    await page.route('**/api/produtos/8*', (rota) =>
+      rota.request().method() === 'DELETE'
+        ? rota.fulfill({
+            status: 500,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              erro: { mensagem: ERRO_500, campo: null },
+            }),
+          })
+        : rota.continue(),
+    );
+    await h.abrirExclusao(page, 8);
+    await page.click('#remove-confirm-btn');
+    await h.esperarEnvio(page);
+    await h.esperarToast(page, ERRO_500);
+    assert.equal(await h.toast(page), ERRO_500);
+    // Erro sem campo: aviso de erro e o diálogo continua aberto para tentar de novo.
+    assert.equal(await aberto(page), true);
+    assert.equal(await page.locator('#remove-confirm-btn').isEnabled(), true);
     assert.equal(
       await page.locator('#product-table [data-remove="8"]').count(),
       1,
     );
     assert.equal(await h.texto(page, '#metric-products'), '8');
     await nadaGravado(page);
+    await page.click('#remove-cancel-btn');
     await focoEm(page, '#product-table [data-remove="8"]');
   }));
 
@@ -573,6 +613,7 @@ test('EX15 acessibilidade e contraste', () =>
 
     await grava(page, soNotebook);
     await page.click('#remove-confirm-btn');
+    await esperarNaoEncontrado(page);
     assert.equal(await visivel(page, '#remove-alert'), true);
     await exigeContraste(page, '#remove-alert');
   }));
@@ -620,6 +661,7 @@ test('EX16 sem corte nem rolagem horizontal a 390 px', () =>
         );
       await grava(page, soNotebook);
       await page.click('#remove-confirm-btn');
+      await esperarNaoEncontrado(page);
       await confere(['#remove-alert', '#remove-close-btn']);
     },
     { viewport: { width: 390, height: 844 } },
@@ -649,6 +691,7 @@ test('EX17 os outros diálogos e o reset continuam funcionando', () =>
     assert.equal(await h.texto(page, '#metric-products'), '7');
     page.once('dialog', (d) => d.accept());
     await page.click('#reset-btn');
+    await h.esperarEnvio(page);
     await page.waitForFunction(
       () =>
         document.querySelectorAll('#product-table [data-remove]').length === 8,
@@ -673,7 +716,7 @@ test('EX18 nome com HTML aparece como texto', () =>
       ],
       movements: [],
     });
-    await page.reload();
+    await h.recarregar(page);
     await irParaProdutos(page);
     await h.abrirExclusao(page, 9);
     assert.equal(

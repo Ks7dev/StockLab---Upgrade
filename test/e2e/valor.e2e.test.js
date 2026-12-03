@@ -3,7 +3,6 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const h = require('./helpers');
 
-const KEY = 'stocklab.demo.v15';
 let browser;
 
 before(async () => {
@@ -102,17 +101,32 @@ test('EV5 persistência: valor se mantém após recarregar', () =>
       tipo: 'saida',
       quantidade: 2,
     });
-    await page.reload();
+    await h.recarregar(page);
     assert.equal(await valor(page), 'R$ 24.892,20');
   }));
 
-test('EV6 edição do estoque do Mouse de 3 para 5', () =>
+test('EV6 edição do Mouse: o preço muda o valor; o estoque é só leitura', () =>
   comApp(async ({ page }) => {
     await irParaProdutos(page);
     await page.click('[data-edit="2"]');
-    await page.fill('#input-stock', '5');
+    // O saldo só muda por movimentação (a API não aceita mudar o estoque na edição).
+    assert.equal(
+      await page.locator('#input-stock').getAttribute('readonly'),
+      '',
+    );
+    assert.equal(await page.locator('#input-stock-hint').isVisible(), true);
+    // Mesmo forçando um valor no campo, o estoque enviado é nenhum: o saldo continua 3.
+    await page.evaluate(() => {
+      document.getElementById('input-stock').value = '5';
+    });
+    await page.fill('#input-price', '100');
     await page.click('#product-form button[type="submit"]');
-    assert.equal(await valor(page), 'R$ 25.251,80');
+    await h.esperarEnvio(page);
+    assert.equal(await valor(page), 'R$ 25.102,30');
+    assert.equal(await h.texto(page, '#metric-units'), '61');
+    const mouse = h.estado().products.find((p) => p.id === 2);
+    assert.equal(mouse.stock, 3);
+    assert.equal(mouse.price, 100);
   }));
 
 test('EV7 exclusão do Notebook', () =>
@@ -130,6 +144,7 @@ test('EV8 cadastro de produto de R$ 10 com 10 unidades', () =>
     await page.fill('#input-price', '10');
     await page.fill('#input-stock', '10');
     await page.click('#product-form button[type="submit"]');
+    await h.esperarEnvio(page);
     assert.equal(await valor(page), 'R$ 25.172,00');
   }));
 
@@ -143,10 +158,11 @@ test('EV9 "Restaurar dados" volta ao valor inicial', () =>
     assert.equal(await valor(page), 'R$ 24.892,20');
     page.once('dialog', (d) => d.accept());
     await page.click('#reset-btn');
+    await h.esperarEnvio(page);
     assert.equal(await valor(page), 'R$ 25.072,00');
   }));
 
-test('EV10 duas abas: a outra aba atualiza o valor sem recarregar', async () => {
+test('EV10 dois navegadores: ao voltar para a aba, o valor é relido do servidor', async () => {
   const { context, page: abaA, erros } = await h.abrirApp(browser);
   try {
     const abaB = await context.newPage();
@@ -160,6 +176,11 @@ test('EV10 duas abas: a outra aba atualiza o valor sem recarregar', async () => 
       tipo: 'saida',
       quantidade: 2,
     });
+    // Sem sincronização ao vivo: A só muda ao voltar o foco (visibilitychange).
+    assert.equal(await valor(abaA), 'R$ 25.072,00');
+    await abaA.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange')),
+    );
     await abaA.waitForFunction(() =>
       document.getElementById('metric-value').textContent.includes('24.892,20'),
     );
@@ -170,11 +191,11 @@ test('EV10 duas abas: a outra aba atualiza o valor sem recarregar', async () => 
   }
 });
 
-test('EV11 dados adulterados no localStorage não geram NaN nem negativo', () =>
+test('EV11 dados adulterados no servidor não geram NaN nem negativo', () =>
   comApp(async ({ page }) => {
-    await page.evaluate((key) => {
-      const base = { category: 'Informática', stock: 3 };
-      const produtos = [
+    const base = { category: 'Informática', stock: 3 };
+    await h.semear({
+      products: [
         { id: 101, name: 'A', sku: 'A-1', price: '89.9', ...base },
         { id: 102, name: 'B', sku: 'B-1', price: 'abc', ...base },
         { id: 103, name: 'C', sku: 'C-1', price: null, ...base },
@@ -182,13 +203,10 @@ test('EV11 dados adulterados no localStorage não geram NaN nem negativo', () =>
         { id: 105, name: 'E', sku: 'E-1', ...base },
         { id: 106, name: 'F', sku: 'F-1', price: 10, ...base },
         { id: 107, name: 'G', sku: 'G-1', price: 0.1, ...base },
-      ];
-      localStorage.setItem(
-        key,
-        JSON.stringify({ products: produtos, movements: [] }),
-      );
-    }, KEY);
-    await page.reload();
+      ],
+      movements: [],
+    });
+    await h.recarregar(page);
     const v = await valor(page);
     assert.equal(v, 'R$ 30,30');
     assert.doesNotMatch(v, /NaN/);

@@ -45,6 +45,7 @@ test('R2 cadastro de produto', () =>
     await page.fill('#input-price', '10');
     await page.fill('#input-stock', '10');
     await page.click('#product-form button[type="submit"]');
+    await h.esperarEnvio(page);
     assert.equal(await h.texto(page, '#metric-products'), '9');
     assert.equal(await h.texto(page, '#metric-units'), '71');
     assert.equal(await h.toast(page), 'Produto cadastrado.');
@@ -99,6 +100,7 @@ test('R5 restaurar dados da demonstração', () =>
     assert.equal(await h.saldoDe(page, 'Mouse sem fio Pro'), '1');
     page.once('dialog', (d) => d.accept());
     await page.click('#reset-btn');
+    await h.esperarEnvio(page);
     assert.equal(await h.texto(page, '#metric-products'), '8');
     assert.equal(await h.texto(page, '#metric-units'), '61');
     assert.equal(await h.linhasHistorico(page), 3);

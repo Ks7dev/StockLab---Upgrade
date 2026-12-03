@@ -5,8 +5,8 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const h = require('./helpers');
 
-const KEY = 'stocklab.demo.v15';
-const FALHA_GRAVAR = 'O navegador não conseguiu salvar os dados localmente.';
+// Falha da API (cartão 15): o servidor responde 500 com o formato de erro da API.
+const FALHA_GRAVAR = 'Erro interno do servidor.';
 const SUCESSO = 'Movimentação registrada com sucesso.';
 let browser;
 
@@ -27,22 +27,41 @@ async function comApp(fn) {
   }
 }
 
-// Gravação simulada: o localStorage recusa gravar até o teste desfazer.
+// Falha de gravação simulada: toda escrita na API (POST/PUT/DELETE) responde 500
+// até o teste desfazer; as leituras (GET) seguem normais.
 const falharGravacao = (page) =>
+  page.route('**/api/**', (rota) =>
+    rota.request().method() === 'GET'
+      ? rota.continue()
+      : rota.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            erro: { mensagem: FALHA_GRAVAR, campo: null },
+          }),
+        }),
+  );
+const voltarGravacao = (page) => page.unroute('**/api/**');
+// Falha do armazenamento local do navegador: só vale para os dados de acesso
+// (login e perfis continuam no localStorage).
+const falharArmazenamentoLocal = (page) =>
   page.evaluate(() => {
-    window.__setItemOriginal = Storage.prototype.setItem;
     Storage.prototype.setItem = () => {
       throw new DOMException('cheio', 'QuotaExceededError');
     };
   });
-const voltarGravacao = (page) =>
-  page.evaluate(() => {
-    Storage.prototype.setItem = window.__setItemOriginal;
+// Nada foi gravado no servidor: ainda são os dados de exemplo.
+const nadaGravado = () => assert.deepStrictEqual(h.estado(), h.exemplo());
+// Com falha, o diálogo de movimentação continua aberto: fecha antes de tentar de novo.
+const entrada = async (page, quantidade = 1) => {
+  if (await h.dialogoAberto(page))
+    await page.click('[data-close="movement-dialog"].ghost');
+  await h.registrarMovimentacao(page, {
+    produtoId: 2,
+    tipo: 'entrada',
+    quantidade,
   });
-const gravadoBruto = (page) =>
-  page.evaluate((k) => localStorage.getItem(k), KEY);
-const entrada = (page, quantidade = 1) =>
-  h.registrarMovimentacao(page, { produtoId: 2, tipo: 'entrada', quantidade });
+};
 // O relógio dos testes é falso: avança o tempo para os avisos que somem sozinhos.
 const passar = (page, ms) => page.clock.fastForward(ms);
 const MOUSE = 'Mouse sem fio Pro';
@@ -57,8 +76,9 @@ test('MS1 movimentação com gravação falhando: só o erro, que fica até fech
     // A tela volta ao que está gravado: saldo e histórico não mudam.
     assert.equal(await h.saldoDe(page, MOUSE), '3');
     assert.equal(await h.linhasHistorico(page), 3);
-    assert.equal(await h.dialogoAberto(page), false);
-    assert.equal(await gravadoBruto(page), null);
+    // Erro sem campo: o diálogo continua aberto para tentar de novo.
+    assert.equal(await h.dialogoAberto(page), true);
+    nadaGravado();
     // Muito tempo depois, o erro continua.
     await passar(page, 60000);
     assert.deepEqual(await h.avisos(page), [FALHA_GRAVAR]);
@@ -78,15 +98,20 @@ test('MS2 cadastro e restauração com gravação falhando não dizem sucesso', 
     await page.fill('#input-price', '99.9');
     await page.fill('#input-stock', '4');
     await page.click('#product-save-btn');
+    await h.esperarEnvio(page);
+    await h.esperarToast(page, FALHA_GRAVAR);
     assert.deepEqual(await h.avisos(page), [FALHA_GRAVAR]);
     assert.equal(await h.texto(page, '#metric-products'), '8');
+    assert.equal(await h.dialogoDeProdutoAberto(page), true);
     await page.click('#toast .toast-fechar');
+    await page.click('#product-cancel-btn');
 
     page.once('dialog', (d) => d.accept());
     await page.click('#reset-btn');
+    await h.esperarToast(page, FALHA_GRAVAR);
     assert.deepEqual(await h.avisos(page), [FALHA_GRAVAR]);
     assert.equal(await page.locator('#toast .toast-sucesso').count(), 0);
-    assert.equal(await gravadoBruto(page), null);
+    nadaGravado();
   }));
 
 test('MS3 erro seguido de sucesso: os dois ficam em fila e o erro não é substituído', () =>
@@ -204,6 +229,7 @@ const falharReset = async (page) => {
   page.once('dialog', (d) => d.accept());
   await page.click('#reset-btn');
   await page.waitForSelector('#toast .toast-erro');
+  await h.esperarEnvio(page);
 };
 
 const fecharComEnter = async (page) => {
@@ -264,7 +290,7 @@ test('MS9 erro com diálogo modal aberto fica visível dentro do diálogo', () =
     await page.waitForSelector('#senha-usuario-dialog[open]');
     await page.fill('#redef-senha', 'Redefinida-123');
     await page.fill('#redef-confirmacao', 'Redefinida-123');
-    await falharGravacao(page);
+    await falharArmazenamentoLocal(page);
     await page.click('#redef-salvar');
     await page.waitForSelector('#toast .toast-erro');
 

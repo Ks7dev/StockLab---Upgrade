@@ -34,15 +34,36 @@
     'rotuloTipoMovimentacao',
   ];
   const regras = window.StockLabRegras;
-  if (!regras || NECESSARIAS.some((n) => typeof regras[n] !== 'function')) {
+  const clienteApi = window.StockLabApi;
+  const falhaDeCarga = (arquivo) => {
     const aviso = document.createElement('div');
     aviso.className = 'load-error';
     aviso.setAttribute('role', 'alert');
-    aviso.textContent =
-      'Não foi possível carregar o arquivo regras.js. Confirme que ele está na mesma pasta do index.html e recarregue a página.';
+    aviso.textContent = `Não foi possível carregar o arquivo ${arquivo}. Confirme que ele está na mesma pasta do index.html e recarregue a página.`;
     document.body.prepend(aviso);
+  };
+  if (!regras || NECESSARIAS.some((n) => typeof regras[n] !== 'function')) {
+    falhaDeCarga('regras.js');
     return;
   }
+  if (
+    !clienteApi ||
+    typeof clienteApi.ErroApi !== 'function' ||
+    typeof clienteApi.apiListarProdutos !== 'function'
+  ) {
+    falhaDeCarga('api.js');
+    return;
+  }
+  const {
+    ErroApi,
+    apiListarProdutos,
+    apiSalvarProduto,
+    apiExcluirProduto,
+    apiListarMovimentacoes,
+    apiRegistrarMovimentacao,
+    apiRestaurarDados,
+    apiImportarDados,
+  } = clienteApi;
   const {
     aplicarMovimentacao,
     calcularValorEmEstoque,
@@ -79,21 +100,13 @@
     ROTULOS_PERFIL,
     CATEGORIAS,
   } = regras;
-  const KEY = 'stocklab.demo.v15';
-  // Chave da v1.4: só lida, uma vez, para migrar; nunca gravada nem apagada (cópia de segurança).
-  const KEY_V14 = 'stocklab.demo.v14';
-  // Cópia literal do conteúdo da v15 que não pôde ser lido (antes de qualquer gravação).
-  const KEY_CORROMPIDO = 'stocklab.demo.v15.corrompido';
-  const AVISO_CORROMPIDO =
-    'Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo.';
-  const AVISO_CORROMPIDO_SEM_COPIA =
-    'Os dados salvos neste navegador não puderam ser lidos. O StockLab abriu com os dados de exemplo.';
-  const AVISO_V14_ILEGIVEL =
-    'Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo.';
-  const AVISO_MIGRADO =
-    'Os dados da versão 1.4 foram atualizados para a versão 1.5.';
   const PRODUTO_NAO_ENCONTRADO =
     'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.';
+  // Cartão 15: os dados vêm do servidor (API). Textos do estado da conexão.
+  const SERVIDOR_INDISPONIVEL = 'Servidor indisponível';
+  const ORIENTACAO_SERVIDOR =
+    'Não foi possível falar com o servidor do StockLab. Rode "npm start" na pasta do projeto e abra http://127.0.0.1:3000 no navegador.';
+  const NADA_SALVO = 'Servidor indisponível. Nada foi salvo.';
   const AVISO_FALHA_TELA =
     'Não foi possível exibir todos os dados na tela. Recarregue a página.';
   // Campo do formulário de produto para cada erro de validarProduto (issue #23);
@@ -125,7 +138,7 @@
   const FALHA_GRAVAR_ACESSO =
     'O navegador não conseguiu salvar os dados de acesso.';
   const ERRO_SEM_CRIPTO =
-    'Este navegador não oferece a criptografia necessária para o login. Abra o index.html no Google Chrome ou no Microsoft Edge, direto do arquivo ou por http://localhost.';
+    'Este navegador não oferece a criptografia necessária para o login. Abra o StockLab (http://127.0.0.1:3000) no Google Chrome ou no Microsoft Edge.';
   const ERRO_ARMAZENAMENTO =
     'O navegador bloqueou o armazenamento local, e o StockLab não consegue guardar os usuários. Libere o armazenamento do site e recarregue a página.';
   const muitasTentativas = (s) =>
@@ -140,102 +153,6 @@
   };
   const USE_MEU_PERFIL = 'Para trocar a sua senha, use Meu perfil.';
   const semPermissao = (p) => `Seu perfil não tem permissão para ${ACOES[p]}.`;
-  const initialData = () => ({
-    products: [
-      {
-        id: 1,
-        name: 'Notebook Slim 14',
-        sku: 'INF-101',
-        category: 'Informática',
-        price: 2899.9,
-        stock: 7,
-      },
-      {
-        id: 2,
-        name: 'Mouse sem fio Pro',
-        sku: 'ACE-202',
-        category: 'Acessórios',
-        price: 89.9,
-        stock: 3,
-      },
-      {
-        id: 3,
-        name: 'Teclado compacto',
-        sku: 'ACE-203',
-        category: 'Acessórios',
-        price: 159.9,
-        stock: 12,
-      },
-      {
-        id: 4,
-        name: 'Caderno executivo A5',
-        sku: 'ESC-104',
-        category: 'Escritório',
-        price: 27.5,
-        stock: 4,
-      },
-      {
-        id: 5,
-        name: 'Monitor LED 24',
-        sku: 'INF-105',
-        category: 'Informática',
-        price: 829.0,
-        stock: 2,
-      },
-      {
-        id: 6,
-        name: 'Caneta gel azul',
-        sku: 'ESC-106',
-        category: 'Escritório',
-        price: 7.9,
-        stock: 28,
-      },
-      {
-        id: 7,
-        name: 'Hub USB-C',
-        sku: 'ACE-207',
-        category: 'Acessórios',
-        price: 119.0,
-        stock: 5,
-      },
-      {
-        id: 8,
-        name: 'Webcam Full HD',
-        sku: 'INF-108',
-        category: 'Informática',
-        price: 249.0,
-        stock: 0,
-      },
-    ],
-    movements: [
-      {
-        id: 1,
-        produtoId: 2,
-        type: 'saida',
-        quantity: 2,
-        note: 'Venda balcão',
-        date: '2026-11-18T10:05:00',
-      },
-      {
-        id: 2,
-        produtoId: 6,
-        type: 'entrada',
-        quantity: 12,
-        note: 'Reposição',
-        date: '2026-11-18T11:20:00',
-      },
-      {
-        id: 3,
-        produtoId: 5,
-        type: 'saida',
-        quantity: 1,
-        note: 'Pedido 387',
-        date: '2026-11-19T14:40:00',
-      },
-    ],
-    proximoIdProduto: 9,
-    proximoIdMovimentacao: 4,
-  });
   const $ = (id) => document.getElementById(id);
   const money = (n) =>
     Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -255,71 +172,11 @@
   // Linhas de uma lista, ou a mensagem de lista vazia.
   const listaOuVazio = (itens, linha, vazio) =>
     itens.length ? itens.map(linha).join('') : vazio;
-  // Texto gravado na chave v15 → dados válidos (contadores normalizados) ou null (issue #5).
-  const interpretar = (bruto) => {
-    try {
-      const r = validarDadosV15(JSON.parse(bruto));
-      return r.ok ? r.dados : null;
-    } catch {
-      return null;
-    }
-  };
-  // Lê a chave v15; devolve null se não houver ou se estiver ilegível/fora do formato.
-  const readStorage = () => {
-    try {
-      return interpretar(localStorage.getItem(KEY));
-    } catch {
-      return null;
-    }
-  };
-  // Carga (issue #5): v15 válida; v15 ilegível → cópia e dados de exemplo (não grava a v15);
-  // sem v15 → migra a v1.4 uma vez (a chave v14 fica intacta); sem nada → exemplo (não grava).
-  function carregar() {
-    let bruto;
-    try {
-      bruto = localStorage.getItem(KEY);
-    } catch {
-      return { dados: initialData(), aviso: '' };
-    }
-    if (bruto !== null) {
-      const salvo = interpretar(bruto);
-      if (salvo) return { dados: salvo, aviso: '' };
-      try {
-        localStorage.setItem(KEY_CORROMPIDO, bruto);
-        return { dados: initialData(), aviso: AVISO_CORROMPIDO };
-      } catch {
-        return { dados: initialData(), aviso: AVISO_CORROMPIDO_SEM_COPIA };
-      }
-    }
-    let antigo = null;
-    let migracao = { ok: false };
-    try {
-      antigo = localStorage.getItem(KEY_V14);
-      if (antigo !== null) migracao = migrarV14paraV15(JSON.parse(antigo));
-    } catch {
-      migracao = { ok: false };
-    }
-    if (antigo === null) return { dados: initialData(), aviso: '' };
-    if (!migracao.ok)
-      return { dados: initialData(), aviso: AVISO_V14_ILEGIVEL };
-    return { dados: migracao.dados, aviso: '', migracao: migracao.relatorio };
-  }
-  let data = null; // só é carregado depois do login
-  // Outra aba pode ter gravado depois da última leitura: sincroniza antes de
-  // decidir qualquer movimentação (evita saída acima do saldo real).
-  const syncFromStorage = () => {
-    const saved = readStorage();
-    if (saved) data = saved;
-  };
-  const persist = () => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(data));
-      return true;
-    } catch {
-      notify('O navegador não conseguiu salvar os dados localmente.', 'erro');
-      return false;
-    }
-  };
+  // Dados do estoque (issue #17): ficam em memória, lidos do servidor pela API.
+  // Nada de produto ou movimentação é lido ou gravado no localStorage, a não ser
+  // a leitura única para migração (bloco "Migração" mais abaixo).
+  let data = { products: [], movements: [] };
+  let carregado = false; // true depois da primeira leitura bem-sucedida da API
   // ---- Issue #30: login, sessão e permissões ----
   // Crypto (só aqui é assíncrono): PBKDF2-HMAC-SHA-256 pela Web Crypto.
   const temCripto = Boolean(
@@ -487,10 +344,13 @@
     $('reset-btn').hidden = !pode('restaurar');
     $('export-btn').hidden = !pode('exportar');
     $('move-btn').hidden = !pode('movimentar');
+    atualizarBotoesDeDados();
+    atualizarAvisoMigracao();
     for (const [dialogo, permissao] of [
       ['product-dialog', 'produto_editar'],
       ['movement-dialog', 'movimentar'],
       ['remove-dialog', 'produto_excluir'],
+      ['importar-dialog', 'restaurar'],
       ['senha-usuario-dialog', 'gerenciar_usuarios'],
     ])
       if (!pode(permissao) && $(dialogo).open) $(dialogo).close();
@@ -502,7 +362,7 @@
   // é o estado da fila). Erro não é sobrescrito nem some sozinho: fica até o
   // usuário fechar (role="alert"). Sucesso e aviso somem sozinhos e são lidos
   // com cortesia (o contêiner é aria-live="polite" desde o carregamento).
-  // Sucesso só é emitido depois da gravação confirmada (persist()).
+  // Sucesso só é emitido depois da resposta OK da API (issue #17).
   const AVISOS = {
     sucesso: { ms: 3500 },
     aviso: { ms: 7000 },
@@ -598,6 +458,122 @@
     }
     atualizarFilaAvisos();
   }
+  // ---- Issue #17: dados vindos da API ----
+  // Chamadas à API em andamento (para não reler no meio de um envio).
+  let requisicoes = 0;
+  // Um envio por vez em cada formulário: sem envio duplo (botão desabilitado e esta trava).
+  const emTrabalho = {
+    produto: false,
+    movimentacao: false,
+    remocao: false,
+    restaurar: false,
+    importar: false,
+  };
+  const comoErroApi = (e) =>
+    e instanceof ErroApi
+      ? e
+      : new ErroApi({ mensagem: 'Não foi possível concluir a operação.' });
+  // Faixa persistente (não some sozinha): servidor fora do ar ou falha ao carregar.
+  function mostrarFalhaDeCarga(erro) {
+    $('server-alert-titulo').textContent = erro.indisponivel
+      ? SERVIDOR_INDISPONIVEL
+      : 'Não foi possível carregar os dados';
+    $('server-alert-detalhe').textContent = erro.indisponivel
+      ? ORIENTACAO_SERVIDOR
+      : erro.mensagem;
+    $('server-alert').hidden = false;
+  }
+  // Toda chamada passa por aqui: servidor que não responde acende a faixa;
+  // qualquer resposta da API (até de erro) prova que ele está no ar.
+  async function chamarApi(chamada) {
+    requisicoes += 1;
+    try {
+      const resultado = await chamada();
+      $('server-alert').hidden = true;
+      return resultado;
+    } catch (e) {
+      const erro = comoErroApi(e);
+      if (erro.indisponivel) mostrarFalhaDeCarga(erro);
+      else $('server-alert').hidden = true;
+      throw erro;
+    } finally {
+      requisicoes -= 1;
+    }
+  }
+  // Lê produtos e movimentações do servidor; só troca `data` se as duas leituras derem certo.
+  async function carregarDados() {
+    const [produtos, movimentos] = await chamarApi(() =>
+      Promise.all([apiListarProdutos(), apiListarMovimentacoes()]),
+    );
+    if (!Array.isArray(produtos) || !Array.isArray(movimentos))
+      throw new ErroApi({ mensagem: 'Resposta inesperada do servidor.' });
+    // A API entrega as movimentações da mais nova para a mais antiga; a tela
+    // (ultimasMovimentacoes) espera a ordem de gravação, da mais antiga para a mais nova.
+    data = { products: produtos, movements: [...movimentos].reverse() };
+    carregado = true;
+  }
+  // Sem dados do servidor não há o que cadastrar, movimentar, exportar ou restaurar.
+  function atualizarBotoesDeDados() {
+    for (const id of ['add-btn', 'move-btn', 'reset-btn', 'export-btn'])
+      $(id).disabled = !carregado;
+  }
+  // Depois de uma alteração: relê do servidor e redesenha. Falha na releitura não
+  // desfaz a alteração (o servidor já a confirmou); a faixa de erro explica.
+  async function releituraAposAlteracao() {
+    try {
+      await carregarDados();
+      atualizarBotoesDeDados();
+    } catch {}
+    render();
+  }
+  // Voltar para a aba/janela: outro navegador pode ter alterado os dados.
+  // Substitui a antiga sincronização entre abas pelo evento "storage".
+  let atualizando = false;
+  async function atualizarEmSegundoPlano() {
+    if (!painelIniciado || atualizando || requisicoes > 0) return;
+    atualizando = true;
+    try {
+      await carregarDados();
+      atualizarBotoesDeDados();
+      render();
+      if ($('movement-dialog').open) updateMovementBalance();
+    } catch {
+    } finally {
+      atualizando = false;
+    }
+  }
+  // Envio de um formulário: trava contra envio duplo, desabilita o botão e mostra
+  // "Carregando..." até a resposta. Devolve { ok, valor } ou { ok: false, erro } (ErroApi),
+  // ou { ocupado: true } se já havia um envio em andamento. `aoFalhar(erro)` mostra o erro
+  // (campo, aviso...) ainda dentro do "Carregando...", com o botão já de volta.
+  async function enviar({ chave, botaoId, carregandoId, aoFalhar }, tarefa) {
+    if (emTrabalho[chave]) return { ocupado: true };
+    emTrabalho[chave] = true;
+    // Botão desabilitado perde o foco: guarda para devolver ao terminar.
+    const tinhaFoco = document.activeElement === $(botaoId);
+    $(botaoId).disabled = true;
+    $(carregandoId).hidden = false;
+    let resultado;
+    try {
+      resultado = { ok: true, valor: await tarefa() };
+    } catch (e) {
+      resultado = { ok: false, erro: comoErroApi(e) };
+    }
+    $(botaoId).disabled = false;
+    emTrabalho[chave] = false;
+    if (
+      tinhaFoco &&
+      [document.body, $(botaoId)].includes(document.activeElement) &&
+      focavel($(botaoId))
+    )
+      $(botaoId).focus();
+    try {
+      if (!resultado.ok && aoFalhar) await aoFalhar(resultado.erro);
+    } finally {
+      $(carregandoId).hidden = true;
+    }
+    return resultado;
+  }
   const TITULOS_ABAS = {
     inicio: [
       'Visão geral',
@@ -687,6 +663,8 @@
     $('sku-alert').hidden = !texto;
   }
   function desenharPainel() {
+    // Antes da primeira resposta da API não há o que mostrar (nem "0 produtos").
+    if (!carregado) return;
     atualizarAvisoSku();
     const totais = totaisDoPainel(data.products);
     $('metric-products').textContent = number(totais.produtos);
@@ -756,6 +734,7 @@
     return `<small class="min-stock" title="${escape(explicacao)}">mín. ${number(m.estoqueMinimo)} (${origem})</small>`;
   }
   function renderProducts() {
+    if (!carregado) return;
     const hoje = new Date();
     let products = filtered();
     $('table-summary').textContent =
@@ -785,6 +764,7 @@
     );
   }
   function renderMovements() {
+    if (!carregado) return;
     $('movement-table').innerHTML = listaOuVazio(
       ultimasMovimentacoes(data.movements),
       linhaMovimentoTabela,
@@ -863,22 +843,55 @@
         : '';
     $('input-price').value = p?.price ?? '';
     $('input-stock').value = p?.stock ?? '';
+    // O saldo só muda por movimentação (a API recusa mudar o estoque na edição).
+    $('input-stock').readOnly = Boolean(p);
+    $('input-stock-hint').hidden = !p;
     $('product-dialog').showModal();
   }
-  function saveProduct(event) {
+  // Corpo de POST/PUT /api/produtos. O estoque só vai no cadastro (estoque inicial).
+  const corpoDoProduto = (produto, edicao) => ({
+    nome: produto.name,
+    sku: produto.sku,
+    categoria: produto.category,
+    preco: produto.price,
+    ...(edicao ? {} : { estoque: produto.stock }),
+  });
+  // Erro da API no diálogo de produto: o que tem campo do formulário aparece sob o
+  // campo (e o diálogo continua aberto); o resto vira aviso de erro.
+  async function falhaDeProduto(erro) {
+    if (erro.indisponivel) {
+      notify(NADA_SALVO, 'erro');
+      return;
+    }
+    if (erro.status === 404) {
+      await releituraAposAlteracao();
+      showProductNotFound();
+      return;
+    }
+    const lista = erro.erros?.length
+      ? erro.erros
+      : [{ campo: erro.campo, mensagem: erro.mensagem }];
+    const doFormulario = lista.filter((e) => CAMPOS_PRODUTO[e.campo]);
+    if (doFormulario.length) mostrarErrosProduto(doFormulario);
+    else notify(erro.mensagem, 'erro');
+    // SKU repetido: outro navegador cadastrou depois da última leitura; a lista passa a mostrá-lo.
+    if (erro.status === 409) await releituraAposAlteracao();
+  }
+  async function saveProduct(event) {
     event.preventDefault();
+    if (emTrabalho.produto) return;
     if (!exigirOuFechar('produto_editar', 'product-dialog')) return;
     const id = Number($('product-id').value);
-    // Outra aba pode ter excluído ou criado produtos: decide sobre o que está
-    // gravado, inclusive a unicidade do SKU (issue #23).
-    syncFromStorage();
     const p = id ? data.products.find((x) => x.id === id) : null;
+    // A lista pode estar defasada (outro navegador excluiu o produto).
     if (id && !p) {
       render();
       showProductNotFound();
       return;
     }
     const precoBruto = $('input-price').value;
+    // Validação local, para responder sem ir ao servidor. Quem decide é a API
+    // (SKU repetido cadastrado em outro navegador, por exemplo).
     const v = validarProduto(
       {
         nome: $('input-name').value,
@@ -895,21 +908,23 @@
       mostrarErrosProduto(v.erros);
       return;
     }
-    const antes = structuredClone(data);
-    if (p) {
-      Object.assign(p, v.produto);
-    } else {
-      const novoId = data.proximoIdProduto;
-      data.products.push({ id: novoId, ...v.produto });
-      data.proximoIdProduto = novoId + 1;
-    }
-    const gravado = persist();
-    // Nada foi gravado: a tela volta ao que está no armazenamento.
-    if (!gravado) data = antes;
-    render();
+    const r = await enviar(
+      {
+        chave: 'produto',
+        botaoId: 'product-save-btn',
+        carregandoId: 'product-carregando',
+        aoFalhar: falhaDeProduto,
+      },
+      async () => {
+        await chamarApi(() =>
+          apiSalvarProduto(id || null, corpoDoProduto(v.produto, Boolean(id))),
+        );
+        await releituraAposAlteracao();
+      },
+    );
+    if (!r.ok) return; // ocupado ou erro (já mostrado por falhaDeProduto)
     $('product-dialog').close();
-    if (gravado)
-      notify(id ? 'Produto atualizado.' : 'Produto cadastrado.', 'sucesso');
+    notify(id ? 'Produto atualizado.' : 'Produto cadastrado.', 'sucesso');
   }
   const movementWarning = (n) =>
     n === 1
@@ -942,11 +957,20 @@
   const botoesExcluir = () => [
     ...$('product-table').querySelectorAll('[data-remove]'),
   ];
+  // Texto do diálogo de exclusão para o produto `p` (com o aviso de movimentações, se houver).
+  function descreverRemocao(p) {
+    const n = contarMovimentacoes(data.movements, p);
+    $('remove-dialog-desc').textContent =
+      `Excluir ${p.name} (${p.sku})? Esta ação não pode ser desfeita.`;
+    if (n > 0) {
+      $('remove-warning').textContent = movementWarning(n);
+      $('remove-warning').hidden = false;
+      $('remove-confirm-btn').textContent = 'Excluir mesmo assim';
+    }
+  }
   // "Excluir" só abre a confirmação; nada é apagado aqui.
   function removeProduct(id) {
     if (!exigir('produto_excluir')) return;
-    // Outra aba pode ter excluído o produto ou registrado movimentações.
-    syncFromStorage();
     const botoes = botoesExcluir();
     removeTarget = {
       id,
@@ -960,36 +984,66 @@
       showRemoveNotFound();
       return;
     }
-    const n = contarMovimentacoes(data.movements, p);
-    $('remove-dialog-desc').textContent =
-      `Excluir ${p.name} (${p.sku})? Esta ação não pode ser desfeita.`;
-    if (n > 0) {
-      $('remove-warning').textContent = movementWarning(n);
-      $('remove-warning').hidden = false;
-      $('remove-confirm-btn').textContent = 'Excluir mesmo assim';
-    }
+    descreverRemocao(p);
     $('remove-dialog').showModal();
     $('remove-cancel-btn').focus();
   }
-  function confirmRemoveProduct() {
-    if (!removeTarget) return;
+  // Erro da API ao excluir: o diálogo continua aberto (menos quando o produto sumiu).
+  async function falhaDeRemocao(erro, id) {
+    if (erro.indisponivel) {
+      notify(NADA_SALVO, 'erro');
+      return;
+    }
+    if (erro.status === 404) {
+      await releituraAposAlteracao();
+      showRemoveNotFound();
+      return;
+    }
+    if (erro.status === 409 && erro.campo === 'confirmar') {
+      // Apareceram movimentações depois da última leitura: mostra o aviso atualizado.
+      await releituraAposAlteracao();
+      const p = data.products.find((x) => x.id === id);
+      if (!p) {
+        showRemoveNotFound();
+        return;
+      }
+      resetRemoveDialog();
+      descreverRemocao(p);
+      notify(
+        'O histórico do produto mudou. Leia o aviso e confirme de novo.',
+        'aviso',
+      );
+      return;
+    }
+    notify(erro.mensagem, 'erro');
+  }
+  async function confirmRemoveProduct() {
+    if (!removeTarget || emTrabalho.remocao) return;
     if (!exigirOuFechar('produto_excluir', 'remove-dialog')) return;
     const { id } = removeTarget;
-    // Decide sobre o que está gravado: não sobrescreve o que outra aba gravou.
-    syncFromStorage();
-    if (!data.products.some((p) => p.id === id)) {
+    const p = data.products.find((x) => x.id === id);
+    if (!p) {
       render();
       showRemoveNotFound();
       return;
     }
-    const antes = data.products;
-    data.products = data.products.filter((p) => p.id !== id);
-    const gravado = persist();
-    // Nada foi gravado: a tela continua mostrando o produto, como o armazenamento.
-    if (!gravado) data.products = antes;
-    render();
+    // Com movimentações a API só exclui com confirmar=true (o aviso já foi mostrado).
+    const confirmar = contarMovimentacoes(data.movements, p) > 0;
+    const r = await enviar(
+      {
+        chave: 'remocao',
+        botaoId: 'remove-confirm-btn',
+        carregandoId: 'remove-carregando',
+        aoFalhar: (erro) => falhaDeRemocao(erro, id),
+      },
+      async () => {
+        await chamarApi(() => apiExcluirProduto(id, { confirmar }));
+        await releituraAposAlteracao();
+      },
+    );
+    if (!r.ok) return;
     $('remove-dialog').close();
-    if (gravado) notify('Produto excluído.', 'sucesso');
+    notify('Produto excluído.', 'sucesso');
   }
   // Ao fechar (Cancelar, ✕, Esc, Fechar ou depois de excluir): o foco volta à
   // linha; se ela sumiu, à linha que ocupou o lugar; sem linhas, à busca.
@@ -1055,36 +1109,73 @@
     limparErros(ERROS_MOVIMENTACAO, Object.values(CAMPOS_MOVIMENTACAO));
     updateMovementBalance();
   }
-  function saveMovement(event) {
+  // Campo da API (POST /api/movimentacoes) → campo do diálogo.
+  const CAMPO_API_MOVIMENTACAO = {
+    produtoId: 'produto',
+    tipo: 'tipo',
+    quantidade: 'quantidade',
+  };
+  async function falhaDeMovimentacao(erro) {
+    if (erro.indisponivel) {
+      notify(NADA_SALVO, 'erro');
+      return;
+    }
+    if (erro.status === 404) {
+      await releituraAposAlteracao();
+      mostrarErroMovimentacao({
+        campo: 'produto',
+        erro: PRODUTO_NAO_ENCONTRADO,
+      });
+      return;
+    }
+    const campo = CAMPO_API_MOVIMENTACAO[erro.campo];
+    if (!campo) {
+      notify(erro.mensagem, 'erro');
+      return;
+    }
+    // Saldo mudou em outro navegador: a prévia do diálogo passa a mostrar o saldo real.
+    if (erro.status === 422) {
+      await releituraAposAlteracao();
+      updateMovementBalance();
+    }
+    mostrarErroMovimentacao({ campo, erro: erro.mensagem });
+  }
+  async function saveMovement(event) {
     event.preventDefault();
+    if (emTrabalho.movimentacao) return;
     if (!exigirOuFechar('movimentar', 'movement-dialog')) return;
-    syncFromStorage();
     const type = $('move-type').value,
       quantity = Number($('move-quantity').value),
       note = $('move-note').value.trim(),
       p = selectedMovementProduct();
+    // Conferência local (resposta imediata); a API confere de novo com o saldo gravado.
     const result = aplicarMovimentacao(p, type, quantity);
     if (!result.ok) {
       mostrarErroMovimentacao(result);
       return;
     }
-    const antes = structuredClone(data);
-    p.stock = result.estoque;
-    data.movements.push({
-      id: data.proximoIdMovimentacao,
-      produtoId: p.id,
-      type,
-      quantity,
-      note,
-      date: new Date().toISOString(),
-    });
-    data.proximoIdMovimentacao += 1;
-    const gravado = persist();
-    // Nada foi gravado: a tela volta ao que está no armazenamento.
-    if (!gravado) data = antes;
-    render();
+    const r = await enviar(
+      {
+        chave: 'movimentacao',
+        botaoId: 'movement-save-btn',
+        carregandoId: 'movement-carregando',
+        aoFalhar: falhaDeMovimentacao,
+      },
+      async () => {
+        await chamarApi(() =>
+          apiRegistrarMovimentacao({
+            produtoId: p.id,
+            tipo: type,
+            quantidade: quantity,
+            observacao: note,
+          }),
+        );
+        await releituraAposAlteracao();
+      },
+    );
+    if (!r.ok) return;
     $('movement-dialog').close();
-    if (gravado) notify('Movimentação registrada com sucesso.', 'sucesso');
+    notify('Movimentação registrada com sucesso.', 'sucesso');
   }
   function exportCsv() {
     if (!exigir('exportar')) return;
@@ -1472,6 +1563,180 @@
     for (const id of ['category-filter', 'input-category'])
       $(id).append(...CATEGORIAS.map((c) => new Option(c, c)));
   }
+  // Restaurar: pede ao servidor os dados de exemplo (substitui tudo; o servidor guarda backup).
+  async function restaurarDados() {
+    if (!exigir('restaurar')) return;
+    if (
+      !confirm(
+        'Restaurar os dados iniciais da demonstração? Todos os produtos e movimentações do servidor serão substituídos pelos dados de exemplo.',
+      )
+    )
+      return;
+    const r = await enviar(
+      {
+        chave: 'restaurar',
+        botaoId: 'reset-btn',
+        carregandoId: 'carregando',
+        aoFalhar: (erro) =>
+          notify(erro.indisponivel ? NADA_SALVO : erro.mensagem, 'erro'),
+      },
+      async () => {
+        await chamarApi(() => apiRestaurarDados());
+        await releituraAposAlteracao();
+      },
+    );
+    if (!r.ok) return;
+    $('search-input').value = '';
+    $('category-filter').value = '';
+    render();
+    $('storage-alert').textContent = '';
+    $('storage-alert').hidden = true;
+    notify('Dados da demonstração restaurados.', 'sucesso');
+  }
+  // ---- Migração dos dados que ficaram só no navegador (issue #17) ----
+  // ÚNICO ponto do app que toca no localStorage de produtos e movimentações, e só
+  // para migrar: LÊ a chave da v1.5 (ou, se não houver, a da v1.4) e, depois de a
+  // pessoa importar ou descartar, a RENOMEIA para "<chave>.importado" ou
+  // "<chave>.descartado" (nunca apaga a cópia). Nada do estoque é gravado nele.
+  // O teste test/unit/sem-armazenamento-local.test.js vigia que só este bloco o faça.
+  const DADOS_ANTIGOS = [
+    { chave: 'stocklab.demo.v15', versao: '1.5' },
+    { chave: 'stocklab.demo.v14', versao: '1.4' },
+  ];
+  let migracao = null; // dados antigos pendentes de decisão, ou null
+  function lerDadosAntigos() {
+    const [v15, v14] = DADOS_ANTIGOS;
+    let alvo = null;
+    let bruto = null;
+    try {
+      bruto = localStorage.getItem(v15.chave);
+      if (bruto !== null) alvo = v15;
+      else if (
+        // A v1.4 fica guardada para sempre depois de migrada pela v1.5: só vale
+        // se a v1.5 nunca foi importada nem descartada.
+        localStorage.getItem(`${v15.chave}.importado`) === null &&
+        localStorage.getItem(`${v15.chave}.descartado`) === null
+      ) {
+        bruto = localStorage.getItem(v14.chave);
+        if (bruto !== null) alvo = v14;
+      }
+    } catch {
+      return null;
+    }
+    if (!alvo) return null;
+    let corpo = null;
+    let produtos = 0;
+    let movimentacoes = 0;
+    try {
+      const json = JSON.parse(bruto);
+      const r = alvo === v15 ? validarDadosV15(json) : migrarV14paraV15(json);
+      if (r.ok) {
+        corpo = alvo === v15 ? r.dados : json; // a v1.4 é convertida pelo servidor
+        produtos = r.dados.products.length;
+        movimentacoes = r.dados.movements.length;
+      }
+    } catch {}
+    return { ...alvo, bruto, corpo, produtos, movimentacoes };
+  }
+  // Renomeia a chave (copia para o novo nome e só então remove a antiga).
+  function guardarDadosAntigos(antigo, sufixo) {
+    try {
+      localStorage.setItem(`${antigo.chave}.${sufixo}`, antigo.bruto);
+      localStorage.removeItem(antigo.chave);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  const plural = (n, um, varios) => `${number(n)} ${n === 1 ? um : varios}`;
+  function atualizarAvisoMigracao() {
+    const mostrar = Boolean(migracao) && pode('restaurar');
+    $('migracao-alert').hidden = !mostrar;
+    if (!mostrar) return;
+    $('migracao-texto').textContent = migracao.corpo
+      ? `Há dados salvos só neste navegador (versão ${migracao.versao}): ${plural(migracao.produtos, 'produto', 'produtos')} e ${plural(migracao.movimentacoes, 'movimentação', 'movimentações')}. Eles não estão no servidor.`
+      : `Há dados salvos só neste navegador (versão ${migracao.versao}), mas não puderam ser lidos e não podem ser importados.`;
+    $('migracao-importar-btn').hidden = !migracao.corpo;
+  }
+  // Outra aba pode já ter importado ou descartado: relê a chave antes de agir.
+  // Devolve os dados antigos ainda pendentes, ou null (e esconde o aviso).
+  function migracaoPendente() {
+    const agora = lerDadosAntigos();
+    if (!agora || agora.bruto !== migracao?.bruto) {
+      migracao = agora;
+      atualizarAvisoMigracao();
+      if (!agora)
+        notify(
+          'Os dados salvos neste navegador já foram importados ou descartados em outra aba.',
+          'aviso',
+        );
+    }
+    return migracao;
+  }
+  function abrirImportacao() {
+    if (!exigir('restaurar') || !migracaoPendente()?.corpo) return;
+    $('importar-desc').textContent =
+      `Importar ${plural(migracao.produtos, 'produto', 'produtos')} e ${plural(migracao.movimentacoes, 'movimentação', 'movimentações')} salvos neste navegador (versão ${migracao.versao})?`;
+    $('importar-warning').textContent =
+      `Isto substitui os dados do servidor (${plural(data.products.length, 'produto', 'produtos')} e ${plural(data.movements.length, 'movimentação', 'movimentações')} agora). O servidor guarda um backup dos dados atuais.`;
+    $('importar-dialog').showModal();
+    $('importar-cancel-btn').focus();
+  }
+  async function importarDadosAntigos() {
+    if (emTrabalho.importar) return;
+    if (!exigirOuFechar('restaurar', 'importar-dialog')) return;
+    const antigo = migracaoPendente();
+    if (!antigo?.corpo) {
+      $('importar-dialog').close();
+      return;
+    }
+    const r = await enviar(
+      {
+        chave: 'importar',
+        botaoId: 'importar-confirm-btn',
+        carregandoId: 'importar-carregando',
+        aoFalhar: (erro) =>
+          notify(erro.indisponivel ? NADA_SALVO : erro.mensagem, 'erro'),
+      },
+      async () => {
+        await chamarApi(() => apiImportarDados(antigo.corpo));
+        await releituraAposAlteracao();
+      },
+    );
+    if (!r.ok) return;
+    const guardou = guardarDadosAntigos(antigo, 'importado');
+    migracao = null;
+    $('importar-dialog').close();
+    atualizarAvisoMigracao();
+    notify(
+      `Dados do navegador importados para o servidor: ${plural(antigo.produtos, 'produto', 'produtos')} e ${plural(antigo.movimentacoes, 'movimentação', 'movimentações')}.`,
+      'sucesso',
+    );
+    if (!guardou)
+      notify(
+        'Os dados foram importados, mas o navegador não conseguiu marcar a cópia antiga como importada. O aviso pode voltar.',
+        'aviso',
+      );
+  }
+  function descartarDadosAntigos() {
+    if (!exigir('restaurar')) return;
+    const antigo = migracaoPendente();
+    if (!antigo) return;
+    if (!guardarDadosAntigos(antigo, 'descartado')) {
+      notify(
+        'O navegador não conseguiu guardar a cópia. Os dados continuam salvos como estavam.',
+        'erro',
+      );
+      return;
+    }
+    migracao = null;
+    atualizarAvisoMigracao();
+    notify(
+      `Dados do navegador descartados. Uma cópia ficou guardada neste navegador (${antigo.chave}.descartado).`,
+      'aviso',
+    );
+  }
+  // ---- Fim da migração ----
   function ligarEventosPainel() {
     preencherCategorias();
     document
@@ -1515,70 +1780,54 @@
     $('move-quantity').addEventListener('input', onMovementFieldChange);
     $('export-btn').addEventListener('click', exportCsv);
     ligarEventosPerfil();
-    // Mudança feita em outra aba: atualiza a tela e a prévia de saldo.
+    // Mudança de acesso feita em outra aba (login e perfis continuam locais).
     window.addEventListener('storage', (e) => {
-      if (e.key === null || e.key === KEY_ACESSO) {
-        const s = sessaoOuEncerrar();
-        if (!s) return;
-        atual = s;
-        aplicarPermissoes();
-        render();
-      }
-      if (e.key !== null && e.key !== KEY) return;
-      syncFromStorage();
+      if (e.key !== null && e.key !== KEY_ACESSO) return;
+      const s = sessaoOuEncerrar();
+      if (!s) return;
+      atual = s;
+      aplicarPermissoes();
       render();
-      if ($('movement-dialog').open) updateMovementBalance();
     });
-    $('reset-btn').addEventListener('click', () => {
-      if (!exigir('restaurar')) return;
-      if (
-        confirm(
-          'Restaurar os dados iniciais da demonstração? As alterações feitas neste navegador serão perdidas.',
-        )
-      ) {
-        const antes = data;
-        data = initialData();
-        const gravado = persist();
-        // Nada foi gravado: a tela continua com os dados de antes.
-        if (!gravado) data = antes;
-        $('search-input').value = '';
-        $('category-filter').value = '';
-        render();
-        if (gravado) {
-          $('storage-alert').textContent = '';
-          $('storage-alert').hidden = true;
-          notify('Dados da demonstração restaurados.', 'sucesso');
-        }
-      }
+    // Dados do estoque: ao voltar para a aba, relê do servidor.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') atualizarEmSegundoPlano();
     });
+    $('server-retry-btn').addEventListener('click', carregarInicial);
+    $('migracao-importar-btn').addEventListener('click', abrirImportacao);
+    $('migracao-descartar-btn').addEventListener(
+      'click',
+      descartarDadosAntigos,
+    );
+    $('importar-confirm-btn').addEventListener('click', importarDadosAntigos);
+    $('reset-btn').addEventListener('click', restaurarDados);
     $('logout-btn').addEventListener('click', () => encerrarSessao(AVISO_SAIU));
   }
-  // Fim da carga (issue #5): grava a migração uma única vez e mostra o aviso da carga.
-  function aplicarCarga(carga) {
-    let avisoCarga = carga.aviso;
-    if (carga.migracao && persist()) {
-      const sem = carga.migracao.nomeInexistente + carga.migracao.nomeRepetido;
-      avisoCarga = sem
-        ? `${AVISO_MIGRADO} Movimentações sem produto correspondente: ${number(sem)}. Elas aparecem no histórico como "Produto removido" ou "Produto não identificado".`
-        : AVISO_MIGRADO;
+  // Primeira leitura dos dados no servidor (e de novo no "Tentar novamente").
+  async function carregarInicial() {
+    $('carregando').hidden = false;
+    try {
+      await carregarDados();
+      migracao = lerDadosAntigos();
+    } catch (e) {
+      mostrarFalhaDeCarga(comoErroApi(e));
+    } finally {
+      $('carregando').hidden = true;
     }
-    if (avisoCarga) {
-      $('storage-alert').textContent = avisoCarga;
-      $('storage-alert').hidden = false;
-    }
+    atualizarBotoesDeDados();
+    atualizarAvisoMigracao();
+    render();
   }
   let painelIniciado = false;
-  // Só aqui os dados do estoque são lidos e desenhados (sempre com sessão válida).
+  // Só aqui os dados do estoque são pedidos ao servidor (sempre com sessão válida).
   function iniciarPainel(s, interativo) {
     atual = s;
     $('login-screen').hidden = true;
     $('layout').hidden = false;
     if (!painelIniciado) {
       painelIniciado = true;
-      const carga = carregar();
-      data = carga.dados;
       ligarEventosPainel();
-      aplicarCarga(carga);
+      carregarInicial();
     }
     aplicarPermissoes();
     render();

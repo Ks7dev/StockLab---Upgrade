@@ -35,7 +35,7 @@ test('E0 carga: regras carregadas e contadores iniciais', () =>
     assert.equal(await h.texto(page, '#metric-alerts'), '4');
   }));
 
-test('E1 sequência T1.1 a T1.4 com persistência', () =>
+test('E1 sequência T1.1 a T1.4 com persistência no servidor', () =>
   comApp(async ({ page }) => {
     // T1.1 saída de 2
     await h.registrarMovimentacao(page, {
@@ -95,6 +95,7 @@ test('E1 sequência T1.1 a T1.4 com persistência', () =>
       0,
     );
     await page.click('#movement-form button[type="submit"]');
+    await h.esperarEnvio(page);
 
     // T1.4 saída até zerar
     assert.equal(await h.dialogoAberto(page), false);
@@ -109,8 +110,8 @@ test('E1 sequência T1.1 a T1.4 com persistência', () =>
     assert.equal(await h.texto(page, '#metric-units'), '58');
     assert.equal(await h.linhasHistorico(page), 6);
 
-    // persistência
-    await page.reload();
+    // persistência (no servidor)
+    await h.recarregar(page);
     assert.equal(await h.saldoDe(page, MOUSE), '0');
     assert.equal(await h.texto(page, '#metric-units'), '58');
     assert.equal(await h.linhasHistorico(page), 6);

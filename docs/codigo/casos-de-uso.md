@@ -188,8 +188,8 @@ Casos de uso com borda vermelha têm ao menos um defeito **aberto** na develop c
 |---|---|---|
 | D7 | parcialmente corrigido na #29: o tipo inválido não entra mais (R19), mas uma movimentação gravada sem `type` ainda aparece como "Entrada" no painel e como "Saída" no histórico | UC-01, UC-08 |
 | D8 | corrigido no cartão 21 (issue #23): `validarProduto` recusa SKU repetido no cadastro e na edição | UC-04, UC-05 |
-| D9 | aberto | UC-03, UC-09 |
-| D12 | aberto | UC-09 |
+| D9 | corrigido no cartão 23 (issue #25): a busca ignora maiúsculas, acentos e espaços e inclui a categoria | UC-03, UC-09 |
+| D12 | corrigido no cartão 24 (issue #26): CSV pt-BR com vírgula decimal e proteção contra fórmula | UC-09 |
 | D13 | aberto, informativo | UC-01 |
 | D14 | aberto | UC-03 |
 | D11 | corrigido na #29 | UC-02 |
@@ -199,13 +199,13 @@ Casos de uso com borda vermelha têm ao menos um defeito **aberto** na develop c
 flowchart LR
   UC01(("UC-01 Painel: D7 parcial, D13"))
   UC02(("UC-02 Navegar: D11 corrigido"))
-  UC03(("UC-03 Buscar: D9, D14"))
+  UC03(("UC-03 Buscar: D9 corrigido, D14"))
   UC04(("UC-04 Cadastrar: D8 corrigido"))
   UC05(("UC-05 Editar: D8 corrigido"))
   UC06(("UC-06 Excluir: D4, D5 corrigidos"))
   UC07(("UC-07 Movimentar: D1, D5 corrigidos"))
   UC08(("UC-08 Histórico: D7 parcial"))
-  UC09(("UC-09 Exportar: D9, D12"))
+  UC09(("UC-09 Exportar: D9 e D12 corrigidos"))
   classDef defeito stroke:#c14440,stroke-width:3px
   class UC01,UC03,UC08,UC09 defeito
 ```
@@ -306,14 +306,14 @@ Valores com os dados de demonstração (`initialData`, `app.js` L133): 8 produto
 
 1. A pessoa digita no campo de busca; o evento `input` de `search-input` (`app.js` L1333) chama `comProtecao(renderProducts)`.
 2. `renderProducts` (`app.js` L615) chama `filtered` (`app.js` L616), que lê o texto de `search-input` (`app.js` L611) e a categoria de `category-filter` (`app.js` L612).
-3. `filtered` (`app.js` L609) delega a `filtrarProdutos` (`app.js` L610): categoria igual (se escolhida) E texto, sem espaços nas pontas, contido no nome ou no SKU (`regras.js` L436).
+3. `filtered` (`app.js` L609) delega a `filtrarProdutos` (`app.js` L610): categoria igual (se escolhida) E texto contido no nome, no SKU ou na categoria, sem diferenciar maiúsculas, acentos nem espaços nas pontas (`normalizarTexto`, cartão 23).
 4. O sistema atualiza `#table-summary` com "Exibindo X de Y produto(s)" (`table-summary`, `app.js` L617).
 5. O sistema reescreve `#product-table` (`product-table`, `app.js` L619) com nome, SKU, categoria, preço, estoque, selo de situação (`situacaoDoEstoque`, `app.js` L622) e, conforme a permissão, os botões "Editar" (`pode('produto_editar')`, `app.js` L624) e "Excluir" (`pode('produto_excluir')`, `app.js` L627).
 6. Ao trocar a categoria, o evento `change` repete os passos 2 a 5 (`category-filter`, `app.js` L1336).
 
 **Fluxos alternativos / de exceção**
 
-- A1. Nenhum resultado: linha única "Nenhum produto encontrado." com `colspan="6"` (`app.js` L635).
+- A1. Nenhum resultado: linha única com `colspan="6"`: "Nenhum produto encontrado para '<termo>'." (termo escapado) quando há busca, ou "Nenhum produto encontrado." quando só o select de categoria filtra (`app.js` L635).
 - A2. Texto vazio ou só espaços: não filtra por texto (`busca`, `regras.js` L439).
 - A3. Sem permissão de edição ou de exclusão: a coluna Ações mostra "—" no lugar dos botões (`muted-cell`, `app.js` L632).
 - A4. Sessão encerrada em outra aba: como no UC-01.
@@ -325,7 +325,7 @@ Valores com os dados de demonstração (`initialData`, `app.js` L133): 8 produto
 **Rastreabilidade:** `filtered` (`app.js` L609), `renderProducts` (`app.js` L615), `situacaoDoEstoque` (`regras.js` L397), `filtrarProdutos` (`regras.js` L436); listeners de `search-input` (`app.js` L1333) e `category-filter` (`app.js` L1336); HTML em `search-input` (`index.html` L75).
 
 > [!NOTE]
-> **Comportamento atual — D9: busca sensível a maiúsculas e acentos.** `filtrarProdutos` usa `includes` sem normalização (`includes`, `regras.js` L444): buscar "notebook" não encontra "Notebook Slim 14" e "inf-101" não encontra o SKU "INF-101". Sem cartão no plano.
+> **Corrigido no cartão 23 (issue #25) — D9.** `filtrarProdutos` normaliza o termo e os campos com `normalizarTexto`: "notebook" encontra "Notebook Slim 14" e "inf-101" encontra o SKU "INF-101". Histórico: a busca usava `includes` sem normalização.
 
 > [!NOTE]
 > **Comportamento atual — D14: foco da busca sem indicador.** O campo de busca não mostra anel de foco (ver [css.md](css.md)).
@@ -577,7 +577,7 @@ Nota sobre dados de exemplo: as movimentações da demonstração têm data sem 
 > **D12 corrigido (cartão 24).** O preço e o valor total saem em formato pt-BR (`formatarDecimalBR`), por exemplo `2899,90`.
 
 > [!NOTE]
-> **Comportamento atual — D9.** O recorte exportado usa a mesma busca sensível a maiúsculas e acentos do UC-03.
+> **Corrigido no cartão 23 (issue #25) — D9.** O recorte exportado usa a mesma busca do UC-03 (sem diferenciar maiúsculas e acentos, também na categoria).
 
 ### UC-10 — Restaurar dados da demonstração
 
@@ -1072,13 +1072,13 @@ Notas:
 |---|---|---|---|---|---|---|
 | UC-01 Consultar painel | `iniciarPainel`, `desenharPainel`, `comProtecao`, `linhaMovimentoPainel` | `iniciarPainel` (`app.js` L1395), `desenharPainel` (`app.js` L570), `comProtecao` (`app.js` L595), `linhaMovimentoPainel` (`app.js` L543) | só sessão válida | R02, R03, R09, R20, R21, R22, R23, R28 | D3 (corrigido), D7 (parcial), D13 | #2, #23, #29 |
 | UC-02 Navegar entre seções | `tab`, `renderPerfil` | `tab` (`app.js` L526), `TITULOS_ABAS` (`app.js` L499), `renderPerfil` (`app.js` L935) | só sessão válida | R25 | D11 (corrigido) | #29 |
-| UC-03 Buscar e filtrar produtos | `filtered`, `renderProducts`, `filtrarProdutos` | `filtered` (`app.js` L609), `renderProducts` (`app.js` L615) | só sessão válida | R20, R24, R25, R28 | D9, D14 | - |
+| UC-03 Buscar e filtrar produtos | `filtered`, `renderProducts`, `filtrarProdutos` | `filtered` (`app.js` L609), `renderProducts` (`app.js` L615) | só sessão válida | R20, R24, R25, R28 | D9 (corrigido), D14 | - |
 | UC-04 Cadastrar produto | `openProduct`, `saveProduct` | `openProduct` (`app.js` L698), `saveProduct` (`app.js` L719) | `produto_editar` | R05, R06, R07, R08, R09, R10, R34 | D8 e D10 (corrigidos) | #5, #23 (cartão 21) |
 | UC-05 Editar produto | `openProduct`, `saveProduct` | `openProduct` (`app.js` L698), `saveProduct` (`app.js` L719) | `produto_editar` | R05, R06, R07, R08, R09, R11, R18, R34 | D2, D6 e D8 (corrigidos) | #3, #23 (cartão 21) |
 | UC-06 Excluir produto | `removeProduct`, `confirmRemoveProduct`, `restoreRemoveFocus` | `removeProduct` (`app.js` L793), `confirmRemoveProduct` (`app.js` L821), `restoreRemoveFocus` (`app.js` L843) | `produto_excluir` | R12, R18, R34 | D4 e D5 (corrigidos) | #4, #5 |
 | UC-07 Registrar movimentação | `openMovement`, `saveMovement`, `updateMovementBalance` | `openMovement` (`app.js` L853), `saveMovement` (`app.js` L890), `updateMovementBalance` (`app.js` L873) | `movimentar` | R10, R13, R14, R15, R16, R17, R18, R19, R34 | D1 e D5 (corrigidos), D7 (parcial) | #1, #5, #29 |
 | UC-08 Consultar histórico | `renderMovements`, `linhaMovimentoTabela`, `produtoDaMovimentacao` | `renderMovements` (`app.js` L638), `linhaMovimentoTabela` (`app.js` L552) | só sessão válida | R18, R19, R28 | D5 (corrigido), D7 (parcial) | #5, #29 |
-| UC-09 Exportar CSV | `exportCsv`, `filtered`, `montarCsvProdutos` | `exportCsv` (`app.js` L920), `filtered` (`app.js` L609) | `exportar` | R25, R26, R34 | D9, D12 | - |
+| UC-09 Exportar CSV | `exportCsv`, `filtered`, `montarCsvProdutos` | `exportCsv` (`app.js` L920), `filtered` (`app.js` L609) | `exportar` | R25, R26, R34 | D9 e D12 (corrigidos) | - |
 | UC-10 Restaurar dados | listener de `reset-btn`, `initialData` | `reset-btn` (`app.js` L1360), `initialData` (`app.js` L133) | `restaurar` | R01, R27, R34 | - | #30 |
 | UC-11 Cancelar ou fechar diálogo | listener de `data-close`, `restoreRemoveFocus` | `dataset.close` (`app.js` L1316), `restoreRemoveFocus` (`app.js` L843) | só sessão válida | - | - | - |
 | UC-12 Persistir dados | `persist`, `carregar`, `aplicarCarga` | `persist` (`app.js` L304), `carregar` (`app.js` L267), `aplicarCarga` (`app.js` L1380) | incluído nos demais | R01, R02, R03, R04 | D5 (corrigido) | #5 |

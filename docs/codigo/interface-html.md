@@ -401,7 +401,7 @@ Os dois controles ficam em `.filters` (L75).
 | `search-input` | `input[type=search]` | `placeholder` e `aria-label` "Buscar produto ou código" | — | `input` (`app.js` L1333) -> `comProtecao(renderProducts)` |
 | `category-filter` | `select` | `aria-label="Filtrar categoria"` | `""` "Todas as categorias"; Informática; Escritório; Acessórios (as três últimas acrescentadas por `preencherCategorias`, com `value` igual ao texto) | `change` (`app.js` L1336) -> `comProtecao(renderProducts)` |
 
-`filtered` (`app.js` L609) chama `filtrarProdutos` (`regras.js` L436): categoria exata e busca (com `trim`) contida no nome ou no SKU, diferenciando maiúsculas e acentos (D9; ver UC-03 em [casos-de-uso.md](casos-de-uso.md)). A mesma lista filtrada alimenta `exportCsv` (`app.js` L920).
+`filtered` (`app.js` L609) chama `filtrarProdutos` (`regras.js` L436): categoria exata (select) combinada por E com a busca, que passa por `normalizarTexto` (sem maiúsculas, acentos e espaços nas pontas) e é procurada no nome, no SKU e na categoria (D9 corrigido no cartão 23; ver UC-03 em [casos-de-uso.md](casos-de-uso.md)). A mesma lista filtrada alimenta `exportCsv` (`app.js` L920).
 
 ### 6.3a Aviso de tela e de carga (`#storage-alert`, L59)
 
@@ -711,7 +711,7 @@ O nome vem de `produtoDaMovimentacao` (`regras.js` L361), que acha o produto pel
 
 A situação vem de `situacaoDoEstoque` (`regras.js` L397): estoque 0 -> "Sem estoque" (`zero`); menor que `LIMITE_ESTOQUE_BAIXO` (5) -> "Estoque baixo" (`low`); senão "Disponível" (`good`). **Os botões dependem da permissão:** "Editar" só aparece com `pode('produto_editar')` e "Excluir" com `pode('produto_excluir')` (`pode`, `app.js` L433). Sem nenhuma das duas, a célula de ações mostra `<span class="muted-cell" aria-label="Sem ações disponíveis">—</span>` (classe `.muted-cell`, `styles.css` L45).
 
-Estado vazio: `<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>` (é o único estilo inline gerado pelo JS).
+Estado vazio: `<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>` (é o único estilo inline gerado pelo JS). Com busca (termo que não fica vazio depois de `normalizarTexto`), o texto é `Nenhum produto encontrado para '<termo>'.`, com o termo escapado (R28).
 
 ### 8.5 `#movement-table`
 

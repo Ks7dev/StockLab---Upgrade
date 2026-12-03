@@ -32,6 +32,7 @@ const {
   produtosEmAlerta,
   totaisDoPainel,
   ultimasMovimentacoes,
+  normalizarTexto,
   filtrarProdutos,
   montarCsvProdutos,
   gerarCsv,
@@ -255,6 +256,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'produtosEmAlerta',
     'totaisDoPainel',
     'ultimasMovimentacoes',
+    'normalizarTexto',
     'filtrarProdutos',
     'montarCsvProdutos',
     'validarCamposProduto',
@@ -323,7 +325,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
   ]) {
     assert.ok(Array.isArray(regras[nome]), nome);
   }
-  assert.equal(nomes.length, 51);
+  assert.equal(nomes.length, 52);
   assert.deepStrictEqual(Object.keys(regras), nomes);
   assert.equal(regras.LIMITE_ESTOQUE_BAIXO, 5);
   assert.ok(Object.isFrozen(regras));
@@ -2268,9 +2270,9 @@ test('RP7: filtrarProdutos', () => {
   assert.notStrictEqual(todos, PRODUTOS_EXEMPLO);
   assert.deepStrictEqual(ids({ busca: 'ACE' }), [2, 3, 7]);
   assert.deepStrictEqual(ids({ busca: '  ACE ' }), [2, 3, 7]);
-  assert.deepStrictEqual(ids({ busca: 'ace' }), []);
-  assert.deepStrictEqual(ids({ busca: 'caneta' }), []);
-  assert.deepStrictEqual(ids({ busca: 'Informatica' }), []);
+  assert.deepStrictEqual(ids({ busca: 'ace' }), [2, 3, 7]);
+  assert.deepStrictEqual(ids({ busca: 'caneta' }), [6]);
+  assert.deepStrictEqual(ids({ busca: 'Informatica' }), [1, 5, 8]);
   assert.deepStrictEqual(ids({ busca: 'Mouse', categoria: 'Acessórios' }), [2]);
   assert.deepStrictEqual(ids({ categoria: 'Escritório' }), [4, 6]);
   assert.deepStrictEqual(
@@ -2279,6 +2281,44 @@ test('RP7: filtrarProdutos', () => {
   );
   assert.equal(filtrarProdutos(PRODUTOS_EXEMPLO, undefined).length, 8);
   assert.deepStrictEqual(filtrarProdutos(null, {}), []);
+});
+
+test('RP7b: normalizarTexto (cartão 23)', () => {
+  assert.equal(normalizarTexto('  MoUsE '), 'mouse');
+  assert.equal(normalizarTexto('Compácto'), 'compacto');
+  assert.equal(normalizarTexto('Escritório'), 'escritorio');
+  assert.equal(normalizarTexto('ÇÃO'), 'cao');
+  // Forma decomposta (e + acento combinante) também vira a letra simples.
+  assert.equal(normalizarTexto('Escrito\u0301rio'), 'escritorio');
+  assert.equal(normalizarTexto('ACE-202'), 'ace-202');
+  assert.equal(normalizarTexto(''), '');
+  assert.equal(normalizarTexto('   '), '');
+  assert.equal(normalizarTexto(undefined), '');
+  assert.equal(normalizarTexto(null), '');
+  assert.equal(normalizarTexto(42), '');
+});
+
+test('RP7c: busca sem acentos, sem maiúsculas e por categoria (cartão 23)', () => {
+  const ids = (f) => filtrarProdutos(PRODUTOS_EXEMPLO, f).map((p) => p.id);
+  for (const b of ['mouse', 'MOUSE', ' Mouse ', 'MoUsE'])
+    assert.deepStrictEqual(ids({ busca: b }), [2], b);
+  assert.deepStrictEqual(ids({ busca: 'escritorio' }), [4, 6]);
+  assert.deepStrictEqual(ids({ busca: 'ESCRITÓRIO' }), [4, 6]);
+  assert.deepStrictEqual(ids({ busca: 'compácto' }), [3]);
+  assert.deepStrictEqual(ids({ busca: 'ace-202' }), [2]);
+  assert.deepStrictEqual(ids({ busca: 'informatica' }), [1, 5, 8]);
+  assert.deepStrictEqual(ids({ busca: '   ' }).length, 8);
+  // Só marcas combinantes: some na normalização e vale como sem busca.
+  assert.equal(normalizarTexto('\u0301'), '');
+  assert.equal(ids({ busca: '\u0301' }).length, 8);
+  assert.deepStrictEqual(ids({ busca: 'nada-assim' }), []);
+  // A busca combina (E) com o select de categoria, que continua exato.
+  assert.deepStrictEqual(
+    ids({ busca: 'escritorio', categoria: 'Acessórios' }),
+    [],
+  );
+  assert.deepStrictEqual(ids({ busca: 'ca', categoria: 'Escritório' }), [4, 6]);
+  assert.deepStrictEqual(ids({ categoria: 'escritorio' }), []);
 });
 
 test('RP8: montarCsvProdutos (cartão 24)', () => {

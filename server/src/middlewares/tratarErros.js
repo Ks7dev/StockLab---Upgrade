@@ -2,6 +2,16 @@
 
 const { ErroDeNegocio } = require('../utils/erros.js');
 
+/** 5242880 -> "5 MB"; 102400 -> "100 kb". */
+function limiteLegivel(bytes) {
+  if (!Number.isFinite(bytes)) return '100 kb';
+  if (bytes >= 1024 * 1024) {
+    const mb = bytes / (1024 * 1024);
+    return `${Number.isInteger(mb) ? mb : mb.toFixed(1).replace('.', ',')} MB`;
+  }
+  return `${Math.round(bytes / 1024)} kb`;
+}
+
 /** Resposta para uma rota inexistente (qualquer caminho). */
 function naoEncontrado(req, res) {
   res.status(404).json({
@@ -30,9 +40,7 @@ function tratarErros(erro, req, res, next) {
   if (erro && erro.type === 'entity.too.large') {
     return res.status(413).json({
       erro: {
-        mensagem: `Requisição grande demais (limite de ${
-          Number.isFinite(erro.limit) ? Math.round(erro.limit / 1024) : 100
-        } kb).`,
+        mensagem: `Requisição grande demais (limite de ${limiteLegivel(erro.limit)}).`,
         campo: null,
       },
     });

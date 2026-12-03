@@ -5,6 +5,79 @@ const { dadosExemplo } = require('../dados-exemplo.js');
 const { ErroDeNegocio } = require('../utils/erros.js');
 
 const QUANTIDADE_ULTIMAS = 5;
+const MAXIMO_PROBLEMAS = 10;
+
+const recortar = (texto, n = 30) =>
+  texto.length > n ? `${texto.slice(0, n)}...` : texto;
+
+/**
+ * Problemas dos produtos e das movimentações a importar, em texto. Cada produto
+ * passa por regras.validarProduto (as do cadastro: nome e SKU obrigatórios e
+ * com limite, preço maior que zero, estoque inteiro maior ou igual a zero,
+ * categoria da lista, SKU único) e cada movimentação precisa ter tipo e
+ * quantidade válidos e, no formato v1.5, um produto que exista na lista
+ * (a v1.4 liga pelo nome, e quem decide é a migração).
+ * Estrutura geral inválida (listas ausentes etc.) fica com a validação do formato.
+ */
+function problemasDaImportacao(corpo, ehV14) {
+  const problemas = [];
+  if (corpo === null || typeof corpo !== 'object') return problemas;
+  const produtos = Array.isArray(corpo.products) ? corpo.products : [];
+  const ids = new Set();
+  produtos.forEach((p, i) => {
+    if (p === null || typeof p !== 'object') {
+      problemas.push(`Produto na posição ${i + 1}: formato inválido.`);
+      return;
+    }
+    if (typeof p.id === 'number') ids.add(p.id);
+    const rotulo = `${recortar(String(p.name ?? 'sem nome'))} (id ${p.id})`;
+    const r = regras.validarProduto(
+      {
+        nome: p.name,
+        sku: p.sku,
+        categoria: p.category,
+        preco: p.price,
+        estoque: p.stock,
+        prazoReposicaoDias: p.prazoReposicaoDias,
+        estoqueSeguranca: p.estoqueSeguranca,
+        estoqueMinimoManual: p.estoqueMinimoManual,
+      },
+      produtos,
+      p.id,
+    );
+    if (!r.ok)
+      for (const e of r.erros)
+        problemas.push(`Produto ${rotulo}: ${e.mensagem}`);
+  });
+  const movimentos = Array.isArray(corpo.movements) ? corpo.movements : [];
+  movimentos.forEach((m, i) => {
+    if (m === null || typeof m !== 'object') return; // a validação do formato recusa
+    const rotulo = `Movimentação ${m.id ?? `na posição ${i + 1}`}`;
+    if (m.type === 'ajuste') {
+      if (!ehV14 && typeof m.produtoId === 'number' && !ids.has(m.produtoId))
+        problemas.push(`${rotulo}: o produto ${m.produtoId} não existe.`);
+      return;
+    }
+    if (m.type !== 'entrada' && m.type !== 'saida')
+      problemas.push(`${rotulo}: tipo inválido (use entrada ou saída).`);
+    if (!(Number.isSafeInteger(m.quantity) && m.quantity > 0))
+      problemas.push(
+        `${rotulo}: a quantidade precisa ser um inteiro maior que zero.`,
+      );
+    if (!ehV14 && typeof m.produtoId === 'number' && !ids.has(m.produtoId))
+      problemas.push(`${rotulo}: o produto ${m.produtoId} não existe.`);
+  });
+  return problemas;
+}
+
+/** Lista curta dos problemas, com a contagem do que ficou de fora. */
+function resumirProblemas(problemas) {
+  const mostrados = problemas.slice(0, MAXIMO_PROBLEMAS).join(' ');
+  const resto = problemas.length - MAXIMO_PROBLEMAS;
+  return resto > 0
+    ? `${mostrados} (e mais ${resto} ${resto === 1 ? 'problema' : 'problemas'}.)`
+    : mostrados;
+}
 
 function criarEstoqueService({ repositorio, agora = () => new Date() }) {
   /** Números do painel (Visão geral), todos calculados por regras.js. */
@@ -45,17 +118,37 @@ function criarEstoqueService({ repositorio, agora = () => new Date() }) {
    * backup do arquivo atual e substitui os dados, na fila de gravação.
    */
   async function importarDados(corpo) {
-    const ehV14 =
+    const lista = (x) => (Array.isArray(x) ? x : []);
+    const movimentos = lista(corpo?.movements);
+    const temV14 = movimentos.some(
+      (m) =>
+        m !== null &&
+        typeof m === 'object' &&
+        typeof m.product === 'string' &&
+        !('produtoId' in m),
+    );
+    // A v1.4 não tem contadores de id; sem movimentações, é só o que a distingue.
+    const semContadores =
       corpo !== null &&
       typeof corpo === 'object' &&
-      Array.isArray(corpo.movements) &&
-      corpo.movements.some(
-        (m) =>
-          m !== null &&
-          typeof m === 'object' &&
-          typeof m.product === 'string' &&
-          !('produtoId' in m),
+      !('proximoIdProduto' in corpo) &&
+      !('proximoIdMovimentacao' in corpo);
+    const ehV14 = temV14 || (semContadores && movimentos.length === 0);
+
+    // Mesmas regras do cadastro e da movimentação, item a item, antes de tudo.
+    const problemas = problemasDaImportacao(corpo, ehV14);
+    if (problemas.length) {
+      throw new ErroDeNegocio(
+        400,
+        `Dados para importar inválidos: ${resumirProblemas(problemas)} Nada foi alterado.`,
+        null,
+        problemas.slice(0, MAXIMO_PROBLEMAS).map((mensagem) => ({
+          campo: null,
+          mensagem,
+        })),
       );
+    }
+
     let resultado;
     let relatorio;
     if (ehV14) {

@@ -37,7 +37,7 @@ const nadaGravado = async (page) =>
     null,
     'nada deve ter sido gravado',
   );
-const toast = (page) => h.texto(page, '#toast');
+const toast = (page) => h.toast(page);
 const aberto = (page) =>
   page.$eval('#remove-dialog', (el) => el.hasAttribute('open'));
 const visivel = (page, sel) => page.locator(sel).isVisible();

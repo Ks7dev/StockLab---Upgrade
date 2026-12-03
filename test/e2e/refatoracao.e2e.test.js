@@ -310,12 +310,8 @@ test('RF10 v1.4 com movimentação adulterada não migra e fica intacta', () =>
 // Ação recusada por falta de permissão fecha o diálogo forçado (exigirOuFechar).
 test('RF8 diálogo aberto à força é fechado quando o perfil não tem permissão', () =>
   comApp(async ({ page, context, erros }) => {
-    const toast = (p) => h.texto(p, '#toast');
-    const esperarToast = (p, t) =>
-      p.waitForFunction(
-        ([i, x]) => document.getElementById(i).textContent === x,
-        ['toast', t],
-      );
+    const toast = (p) => h.toast(p);
+    const esperarToast = (p, t) => h.esperarToast(p, t);
     await page.click('.nav-link[data-tab="perfil"]');
     await page.fill('#novo-usuario', 'oper1');
     await page.fill('#novo-nome', 'oper1');
@@ -358,7 +354,7 @@ test('RF8 diálogo aberto à força é fechado quando o perfil não tem permiss�
     await esperarToast(page, 'Permissões salvas.');
     await o.waitForFunction(() => document.getElementById('move-btn').hidden);
     await o.evaluate(() => {
-      document.getElementById('toast').textContent = '';
+      document.getElementById('toast').replaceChildren();
       document.getElementById('movement-dialog').showModal();
     });
     assert.equal(await aberto('movement-dialog'), true);

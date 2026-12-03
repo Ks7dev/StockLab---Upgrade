@@ -355,7 +355,7 @@ Valores com os dados de demonstração (`initialData`, `app.js` L133): 8 produto
 
 - A1. Sem permissão: o botão "＋ Novo produto" não aparece (`add-btn`, `app.js` L476). Se o clique for disparado mesmo assim, `exigir` mostra o toast `Seu perfil não tem permissão para cadastrar ou editar produtos.` (`semPermissao`, `app.js` L132) e o diálogo não abre; se a permissão se perde com o diálogo aberto, `exigirOuFechar` o fecha (`close`, `app.js` L450).
 - A2. Sessão encerrada em outra aba: `exigir` chama `sessaoOuEncerrar` (`app.js` L437) e a página recarrega para o login com o aviso.
-- A3. SKU repetido: o erro "SKU <SKU> já cadastrado." aparece sob o campo SKU (`input-sku-error`, `index.html` L142), o campo recebe `aria-invalid` e foco, e o diálogo permanece aberto, sem gravar (`mostrarErrosProduto`, `app.js` L658). Dois SKUs que só diferem por espaços nas pontas ou por maiúsculas e minúsculas contam como repetidos.
+- A3. SKU repetido: o erro "SKU já cadastrado." aparece sob o campo SKU (`input-sku-error`, `index.html` L142), o campo recebe `aria-invalid` e foco, e o diálogo permanece aberto, sem gravar (`mostrarErrosProduto`, `app.js` L658). Dois SKUs que só diferem por espaços nas pontas ou por maiúsculas e minúsculas contam como repetidos.
 - A4. Outro campo inválido ou vazio: cada campo com erro mostra a sua mensagem sob ele (`input-name-error`, `input-sku-error`, `input-category-error`, `input-price-error` e `input-stock-error`) e o foco vai para o primeiro, na ordem do formulário; o diálogo permanece aberto. Mensagens: "Informe o nome do produto.", "O nome do produto pode ter no máximo 70 caracteres.", "Informe o SKU.", "O SKU pode ter no máximo 20 caracteres.", "Escolha uma categoria da lista.", "Informe uma quantidade inteira maior ou igual a zero." e, no preço, "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." ou "Informe o preço com no máximo 2 casas decimais.". Com erro no preço, "Salvar produto" fica desabilitado até a pessoa digitar de novo no preço (`product-save-btn`, `app.js` L665). Com erro em outro campo, também aparece o toast "Revise os campos do produto." (`notify`, `app.js` L667). Digitar num campo (ou trocar a categoria) apaga o erro daquele campo (`limparErroProduto`, `app.js` L646).
 - A5. Cancelar: ver UC-11.
 - A6. Falha ao gravar no `localStorage`: só o toast "O navegador não conseguiu salvar os dados localmente." (`notify`, `app.js` L309); não há mensagem de sucesso (`gravado`, `app.js` L759).
@@ -397,7 +397,7 @@ Valores com os dados de demonstração (`initialData`, `app.js` L133): 8 produto
 - A1. Sem permissão: o botão "Editar" não aparece na linha (`pode('produto_editar')`, `app.js` L624); a coluna mostra "—" se também faltar a de exclusão. Se o evento for disparado mesmo assim, o toast é `Seu perfil não tem permissão para cadastrar ou editar produtos.` (`semPermissao`, `app.js` L132).
 - A2. Sessão encerrada em outra aba: a página recarrega para o login (`sessaoOuEncerrar`, `app.js` L437).
 - A3. Produto excluído em outra aba: depois de `syncFromStorage` o produto não existe; o sistema redesenha a tabela sem a linha (`render`, `app.js` L728) e mostra no diálogo o alerta "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva." (`showProductNotFound`, `app.js` L729), sem campos nem "Salvar", só o botão "Fechar" com foco. Nada é gravado e não há toast de sucesso.
-- A4. SKU de outro produto: o erro "SKU <SKU> já cadastrado." aparece sob o campo SKU e nada é gravado (`mostrarErrosProduto`, `app.js` L658).
+- A4. SKU de outro produto: o erro "SKU já cadastrado." aparece sob o campo SKU e nada é gravado (`mostrarErrosProduto`, `app.js` L658).
 - A5. Outro campo inválido: erro por campo, com foco no primeiro, e "Salvar produto" desabilitado se o erro for no preço; com erro fora do preço, também o toast "Revise os campos do produto." (`notify`, `app.js` L667). O diálogo permanece aberto. As mensagens são as do UC-04, A4.
 - A6. Falha ao gravar: só o toast "O navegador não conseguiu salvar os dados localmente." (`notify`, `app.js` L309).
 - A7. Cancelar: ver UC-11.
@@ -486,7 +486,7 @@ Valores com os dados de demonstração (`initialData`, `app.js` L133): 8 produto
 - A1. Nenhum produto cadastrado: toast "Cadastre um produto antes de movimentar." (`notify`, `app.js` L856) e o diálogo não abre.
 - A2. Saída maior que o saldo: o erro "Saída de X un. maior que o saldo atual (Y un.) de <produto>." aparece sob o campo Quantidade, com foco e `aria-invalid` (`marcarInvalido`, `app.js` L901; mensagem em `maior que o saldo atual`, `regras.js` L73); nada é gravado e o diálogo permanece aberto.
 - A3. Quantidade inválida (vazia, 0, negativa, decimal): "Informe uma quantidade inteira maior que zero." sob o campo (`marcarInvalido`, `app.js` L901; mensagem em `Informe uma quantidade inteira maior que zero.`, `regras.js` L53).
-- A4. Produto ou tipo inválido (só se o HTML for contornado): toast com a mensagem da regra, "Selecione um produto válido." ou "Tipo de operação inválido." (`notify(result.erro)`, `app.js` L902; `Tipo de operação inválido.`, `regras.js` L41); nada é gravado.
+- A4. Produto ou tipo inválido (só se o HTML for contornado): mensagem da regra sob o campo (`move-product-error` ou `move-type-error`), "Selecione um produto válido." ou "Escolha o tipo de operação: entrada ou saída." (`notify(result.erro)`, `app.js` L902; `Escolha o tipo de operação: entrada ou saída.`, `regras.js` L41); nada é gravado.
 - A5. Sem permissão: o botão "＋ Registrar movimentação" não aparece (`move-btn`, `app.js` L479). Se o evento for disparado mesmo assim, `exigir` mostra o toast `Seu perfil não tem permissão para registrar movimentações.` (`semPermissao`, `app.js` L132); se a permissão se perde com o diálogo aberto, `exigirOuFechar` o fecha (`close`, `app.js` L450).
 - A6. Sessão encerrada em outra aba: a página recarrega para o login (`sessaoOuEncerrar`, `app.js` L437).
 - A7. Cancelar: ver UC-11.
@@ -506,7 +506,7 @@ Valores com os dados de demonstração (`initialData`, `app.js` L133): 8 produto
 > **Corrigido na v1.5 — D1 e D5.** A saída agora subtrai o estoque e uma saída acima do saldo é bloqueada (D1, issue #1; `aplicarMovimentacao`, `regras.js` L21), e a movimentação guarda o `produtoId` em vez do nome (D5, issue #5; `produtoId`, `app.js` L908). Histórico (v1.4): só `entrada` somava ao estoque e a saída era gravada sem alterar o saldo.
 
 > [!NOTE]
-> **Parcialmente corrigido — D7.** O tipo de movimentação é validado (`aplicarMovimentacao` recusa tipo diferente de `entrada` e `saida` com `Tipo de operação inválido.`, `regras.js` L41; R19). O defeito que resta é só de exibição, para uma movimentação sem `type` gravada por fora da interface (UC-01, UC-08).
+> **Parcialmente corrigido — D7.** O tipo de movimentação é validado (`aplicarMovimentacao` recusa tipo diferente de `entrada` e `saida` com `Escolha o tipo de operação: entrada ou saída.`, `regras.js` L41; R19). O defeito que resta é só de exibição, para uma movimentação sem `type` gravada por fora da interface (UC-01, UC-08).
 
 ### UC-08 — Consultar histórico de movimentações
 

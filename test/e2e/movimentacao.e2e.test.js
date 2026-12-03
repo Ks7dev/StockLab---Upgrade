@@ -50,7 +50,7 @@ test('E1 sequência T1.1 a T1.4 com persistência', () =>
     assert.match(primeira, /Mouse sem fio Pro/);
     assert.match(primeira, /Saída/);
     assert.match(primeira, /2/);
-    assert.equal(await h.texto(page, '#toast'), SUCESSO);
+    assert.equal(await h.toast(page), SUCESSO);
     assert.equal(await h.dialogoAberto(page), false);
 
     // T1.2 entrada de 5

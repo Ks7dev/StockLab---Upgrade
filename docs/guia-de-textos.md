@@ -1,0 +1,129 @@
+# Guia de textos do StockLab (mensagens ao usuário)
+
+Cartão 25 (issue #27). Este guia reúne as mensagens que o StockLab mostra hoje e as regras para escrever as próximas. As mensagens de validação vêm de `regras.js` e serão reaproveitadas como respostas da API (campo `erro.mensagem`, ver [api.md](api.md)); por isso elas não citam a tela ("clique em...") nem dependem do campo estar à vista.
+
+O glossário de botões e textos por aba é o cartão 26 (issue #28) e fica fora deste guia.
+
+## 1. Como as mensagens aparecem
+
+| Tipo | Quando usar | Onde aparece | Some sozinho? | Leitor de tela |
+|---|---|---|---|---|
+| Erro de campo | Um dado digitado é inválido | Sob o campo (`<p class="field-error">`), com `aria-invalid` e foco no primeiro campo inválido | Não; some ao digitar no campo | `role="alert"` |
+| Erro (toast) | Algo falhou e o usuário precisa saber (falha de gravação, falta de permissão) | Fila de avisos no canto da tela, com botão "Fechar" | **Não.** Fica até o usuário fechar e nunca é substituído por outro aviso | `role="alert"` |
+| Aviso (toast) | Informação que não é falha nem sucesso | Fila de avisos | Sim, em 7 s | `role="status"`, dentro da região `aria-live="polite"` (`#toast`) |
+| Sucesso (toast) | A ação terminou **e a gravação foi confirmada** | Fila de avisos | Sim, em 3,5 s | `role="status"`, dentro da região `aria-live="polite"` (`#toast`) |
+| Alerta de tela | Situação do painel inteiro (dados ilegíveis, SKU repetido nos dados) | Faixa no alto da página | Até a situação acabar | `role="alert"` |
+
+Regras da fila (`notify(mensagem, tipo)` em `app.js`):
+
+1. Aviso novo entra no fim da fila; nenhum substitui outro. Erro seguido de sucesso: os dois ficam visíveis.
+2. Sucesso só depois de `persist()` devolver `true`. Se a gravação falha, só o erro aparece e a tela volta ao que está gravado.
+3. Erro igual a um já visível não se repete.
+4. A fila guarda até 5 avisos. Se encher, sai o mais antigo que some sozinho. Se só houver erros, sai o **erro mais antigo** (escolha: a fila nunca cresce sem limite e o erro mais recente é o que o usuário precisa ver; o mesmo texto não se repete, então é raro chegar a 5 erros diferentes).
+5. Com um diálogo modal aberto, a fila é exibida dentro dele (o resto da página fica inerte e coberto), e volta ao lugar de origem quando o diálogo fecha. Assim, erro e aviso emitidos com o diálogo aberto ficam visíveis e são anunciados.
+6. Ao fechar um erro com o teclado, o foco vai para o próximo "Fechar"; sem outro erro, volta para o elemento que o tinha antes (se ainda estiver na tela) ou para o título da página.
+
+## 2. Regras de escrita
+
+- Frase completa, com ponto final, em português do Brasil.
+- Diga o que está errado **e** o que fazer: "Informe um preço maior que zero.", não "Preço inválido".
+- Comece por um verbo no imperativo quando o usuário precisa agir ("Informe...", "Escolha...", "Selecione...").
+- Uma mensagem por campo, específica daquele campo. Texto genérico ("Dados inválidos") não é usado.
+- Sem culpar o usuário e sem jargão técnico ("exceção", "null", "QuotaExceededError").
+- Números do contexto entram na frase quando ajudam a corrigir (saldo atual, limite).
+- Sucesso é curto e diz o que aconteceu: "Produto cadastrado.".
+- Nunca diga sucesso antes de a gravação ser confirmada.
+- Mensagem de regra (`regras.js`) não menciona a tela, para valer também na API.
+
+## 3. Mensagens atuais
+
+### 3.1 Produto (`validarProduto`, sob o campo)
+
+| Campo | Mensagem |
+|---|---|
+| Nome | `Informe o nome do produto.` |
+| Nome | `O nome do produto pode ter no máximo 70 caracteres.` |
+| SKU | `Informe o SKU.` |
+| SKU | `O SKU pode ter no máximo 20 caracteres.` |
+| SKU | `SKU já cadastrado.` |
+| Categoria | `Escolha uma categoria da lista.` |
+| Preço | `Informe um preço maior que zero.` |
+| Preço | `Informe um preço de até R$ 1.000.000,00.` |
+| Preço | `Informe o preço com no máximo 2 casas decimais.` |
+| Quantidade | `Informe uma quantidade inteira maior ou igual a zero.` |
+| Prazo de reposição (API) | `Informe o prazo de reposição em dias, um inteiro de 1 a 365.` |
+| Estoque de segurança (API) | `Informe o estoque de segurança como um inteiro maior ou igual a zero.` |
+| Estoque mínimo manual (API) | `Informe o estoque mínimo manual como um inteiro maior ou igual a zero.` |
+
+Resumo (aviso, some sozinho): `Revise os campos do produto.`, quando há erro em campo que não é o preço.
+Produto sumiu em outra aba (alerta no diálogo): `Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.`
+
+### 3.2 Movimentação (`aplicarMovimentacao`, sob o campo)
+
+| Campo | Mensagem |
+|---|---|
+| Produto | `Selecione um produto válido.` |
+| Tipo de operação | `Escolha o tipo de operação: entrada ou saída.` |
+| Quantidade | `Informe uma quantidade inteira maior que zero.` |
+| Quantidade (entrada) | `Entrada de X un. ultrapassa o saldo máximo permitido (9007199254740991 un.) de <produto>.` |
+| Quantidade (saída) | `Saída de X un. maior que o saldo atual (Y un.) de <produto>.` |
+
+### 3.3 Ajuste de inventário (`aplicarAjuste`, por enquanto só na API)
+
+`Selecione um produto válido.`, `Informe o saldo contado como um número inteiro maior ou igual a zero.`, `Informe o motivo do ajuste.`, `O motivo deve ter pelo menos 3 caracteres.`, `O motivo pode ter no máximo 200 caracteres.`, `O saldo informado é igual ao atual; nada a ajustar.`
+
+### 3.4 Sucesso (toast `sucesso`, só depois de gravar)
+
+| Ação | Mensagem |
+|---|---|
+| Cadastrar produto | `Produto cadastrado.` |
+| Editar produto | `Produto atualizado.` |
+| Excluir produto | `Produto excluído.` |
+| Registrar movimentação | `Movimentação registrada com sucesso.` |
+| Exportar CSV | `Exportação concluída.` |
+| Restaurar dados | `Dados da demonstração restaurados.` |
+| Nome de exibição | `Nome atualizado.` |
+| Trocar a própria senha | `Senha alterada.` |
+| Criar usuário | `Usuário <usuário> criado.` |
+| Mudar perfil | `Perfil de <usuário> alterado para <perfil>.` |
+| Ativar ou desativar | `Usuário <usuário> ativado.` / `Usuário <usuário> desativado.` |
+| Redefinir senha | `Senha de <usuário> redefinida.` |
+| Salvar permissões | `Permissões salvas.` |
+
+### 3.5 Aviso (toast `aviso`)
+
+`Revise os campos do produto.` e `Cadastre um produto antes de movimentar.`
+
+### 3.6 Erro (toast `erro`, fica até fechar)
+
+| Situação | Mensagem |
+|---|---|
+| Falha ao gravar os dados | `O navegador não conseguiu salvar os dados localmente.` |
+| Falha ao gravar o acesso | `O navegador não conseguiu salvar os dados de acesso.` |
+| Sem permissão | `Seu perfil não tem permissão para <ação>.` (ações: registrar movimentações; cadastrar ou editar produtos; excluir produtos; exportar CSV; restaurar os dados; gerenciar usuários e permissões) |
+| Redefinir a própria senha | `Para trocar a sua senha, use Meu perfil.` |
+| Alteração de usuário recusada | `É preciso manter pelo menos um administrador ativo.`; `Usuário não encontrado; ele pode ter sido alterado em outra aba. Nenhuma alteração foi salva.`; `Selecione um perfil válido.`; `Situação inválida.`; `Permissões inválidas.` |
+
+### 3.7 Acesso (erros de campo e alertas dos formulários de login, perfil e usuários)
+
+| Onde | Mensagem |
+|---|---|
+| Nome | `Informe o nome de exibição.`; `O nome pode ter no máximo 60 caracteres.`; `O nome não pode ter caracteres de controle.` |
+| Usuário | `O usuário deve ter de 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.`; `Este usuário já existe.` |
+| Perfil | `Selecione um perfil válido.` |
+| Senha | `A senha precisa ter pelo menos 8 caracteres.`; `A senha pode ter no máximo 128 caracteres.`; `A senha não pode ter só espaços.`; `A confirmação não confere com a senha.`; `A senha atual não confere.` |
+| Login | `Usuário ou senha inválidos.`; `Muitas tentativas seguidas. Aguarde N s e tente de novo.` |
+| Primeiro acesso | `O administrador já foi criado em outra aba. Entre com usuário e senha.` |
+| Navegador | `Este navegador não oferece a criptografia necessária para o login. Abra o index.html no Google Chrome ou no Microsoft Edge, direto do arquivo ou por http://localhost.`; `O navegador bloqueou o armazenamento local, e o StockLab não consegue guardar os usuários. Libere o armazenamento do site e recarregue a página.` |
+| Sessão | `Você saiu do StockLab.`; `Sua sessão foi encerrada porque o seu acesso foi alterado. Entre novamente.`; `Os dados de acesso salvos neste navegador não puderam ser lidos e foram guardados à parte. Crie de novo a senha do administrador.` |
+
+### 3.8 Alertas de tela
+
+`Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo.`; a mesma sem "e foram guardados à parte"; `Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo.`; `Os dados da versão 1.4 foram atualizados para a versão 1.5.`; `Não foi possível exibir todos os dados na tela. Recarregue a página.`; `Há produtos com o mesmo SKU: INF-101 (2). Edite um deles para corrigir.`
+
+## 4. Ao criar uma mensagem nova
+
+1. Escolha o tipo pela tabela da seção 1.
+2. Se é de validação, escreva em `regras.js` (reaproveitada pela API), devolva o `campo` e atualize o teste unitário.
+3. Se é toast, chame `notify(texto, 'sucesso' | 'aviso' | 'erro')`; sucesso só depois de `persist()` devolver `true`.
+4. Acrescente a mensagem a este guia.

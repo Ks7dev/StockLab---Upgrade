@@ -120,7 +120,7 @@ Dos 30 itens (23 funções e 7 constantes) que o app desestrutura de `regras`, `
 | `data` | L297 | `{products, movements, proximoIdProduto, proximoIdMovimentacao}` ou `null` | Estado único do estoque. É `null` até `data = carga.dados` (L1402); reatribuído por `syncFromStorage`, por `confirmRemoveProduct` (com rollback) e pelo reset de demonstração |
 | `atual` | L432 | `{usuario, acesso}` ou `null` | Última leitura da sessão: **só para desenhar** (`pode`); as ações releem a sessão em `exigir` |
 | `removeTarget` | L490 | `{id, index}` ou `null` | Produto do diálogo de exclusão e posição da linha na tabela; zerado em `restoreRemoveFocus` |
-| `notificationTimer` | L491 | número (id do timer) | `setTimeout` do toast, reiniciado a cada `notify` |
+| `AVISOS` e `MAX_AVISOS` | perto de `notify` | objeto e número | Duração por tipo de aviso (`sucesso` 3500 ms, `aviso` 7000 ms, `erro` 0 = até fechar) e tamanho máximo da fila (5). Não há mais `notificationTimer`: cada aviso tem o seu `setTimeout` |
 | `assinaturaMatriz` | L933 | texto JSON ou `null` | Permissões que a matriz da aba Perfil desenhou; evita apagar marcas não salvas |
 | `gestaoOcupada` | L934 | booleano | Trava de `comTrava`: um envio por vez na aba Perfil |
 | `painelIniciado` | L1393 | booleano | Garante que `carregar` e `ligarEventosPainel` rodem uma única vez |
@@ -195,7 +195,10 @@ As tabelas seguem a ordem do arquivo e cobrem as 89 funções de módulo. A colu
 
 | Função | Linha | Papel |
 |---|---|---|
-| `notify` | L492 | Mostra o toast em `#toast` por 3500 ms (R29) |
+| `notify` | perto de `TITULOS_ABAS` | `notify(mensagem, tipo)` (`'sucesso'`, `'aviso'` ou `'erro'`; outro valor vira `'aviso'`) acrescenta um item na fila `#toast`: erro (`role="alert"`, botão "Fechar") fica até ser fechado; sucesso e aviso (`role="status"`, dentro do contêiner `aria-live="polite"`) somem sozinhos; antes de inserir, `posicionarFilaAvisos` põe a fila dentro do `<dialog>` modal aberto, se houver; com 5 itens, sai o mais antigo que some sozinho ou, só com erros, o erro mais antigo; erro igual ao já visível não se repete (R29, issue #27) |
+| `fecharAviso` | perto de `notify` | Remove um item da fila e, se o foco estava nele, passa o foco ao próximo "Fechar"; sem outro, ao elemento que tinha o foco quando o erro apareceu (se ainda estiver na tela) ou a `#page-title` |
+| `posicionarFilaAvisos` | perto de `notify` | Move `#toast` para dentro do último `<dialog>` aberto (o diálogo modal deixa `<main>` inerte) e de volta a `<main>` quando nenhum está aberto; é chamada por `notify` e por um `MutationObserver` no atributo `open` |
+| `mostrarErroMovimentacao` | perto de `saveMovement` | Mostra o erro de `aplicarMovimentacao` sob o campo certo (`move-product`, `move-type` ou `move-quantity`), com `aria-invalid` e foco |
 | `tab` | L526 | Troca de aba: ignora nome desconhecido, atualiza menu, seções e cabeçalho com `TITULOS_ABAS`, desenha a aba Perfil e chama `render` |
 | `linhaMovimentoPainel` | L543 | HTML de uma movimentação na lista "Últimas movimentações" da Visão geral |
 | `linhaMovimentoTabela` | L552 | HTML de uma linha da tabela do histórico |
@@ -436,7 +439,7 @@ Todas as ações abaixo começam por `exigir` ou `exigirOuFechar` e, quando vão
 - **Interação com `<form method="dialog">`:** o formulário é `method="dialog"` e tem `novalidate` (`index.html` L126). `event.preventDefault()` impede o fechamento automático: o diálogo só fecha pelo `close` do passo 8 ou quando `exigirOuFechar` nega. As restrições nativas (`required`, `min`, `step`) não bloqueiam mais o envio.
 
 > [!NOTE]
-> **Corrigido no cartão 21 (issue #23) — D8: SKU duplicado.** `saveProduct` (L719) passa a recusar SKU repetido, no cadastro e na edição (R09), por `validarProduto`: a mensagem `SKU X já cadastrado.` aparece em `#input-sku-error`. A comparação ignora espaços nas pontas e diferença de maiúsculas e minúsculas, porque o SKU é gravado em maiúsculas. Histórico (v1.4): `saveProduct` não comparava o `sku` com os produtos existentes. Dados antigos com SKU repetido continuam sendo lidos; `atualizarAvisoSku` só os sinaliza.
+> **Corrigido no cartão 21 (issue #23) — D8: SKU duplicado.** `saveProduct` (L719) passa a recusar SKU repetido, no cadastro e na edição (R09), por `validarProduto`: a mensagem `SKU já cadastrado.` aparece em `#input-sku-error`. A comparação ignora espaços nas pontas e diferença de maiúsculas e minúsculas, porque o SKU é gravado em maiúsculas. Histórico (v1.4): `saveProduct` não comparava o `sku` com os produtos existentes. Dados antigos com SKU repetido continuam sendo lidos; `atualizarAvisoSku` só os sinaliza.
 
 - **Auxiliares do diálogo (issues #3 e #23).** `limparErroProduto(campoId)` (L646) limpa a mensagem e o `aria-invalid` de um campo e, no preço (`campoId === CAMPOS_PRODUTO.preco`, L648–L649), reabilita "Salvar produto"; é o listener de `input` dos cinco campos de `CAMPOS_PRODUTO` e de `change` na categoria (L1320–L1324). `limparErrosProduto` (L651) faz isso nos cinco campos. `mostrarErrosProduto` (L658) é descrita no passo 6 de `saveProduct`. `resetProductDialog` (L686) é o inverso de `showProductNotFound` mais `limparErrosProduto` (L696). Botões e `#product-fields` usam a classe `hidden` (`display: none !important`) porque `.button` e `.form-grid` definem `display` e o atributo `hidden` não os esconderia; os parágrafos de alerta usam o atributo `hidden`.
 
@@ -456,12 +459,12 @@ Todas as ações abaixo começam por `exigir` ou `exigirOuFechar` e, quando vão
   2. `syncFromStorage()` (L893);
   3. lê tipo, quantidade (`Number`), observação (`trim`) e o produto (L894–L897);
   4. `result = aplicarMovimentacao(p, type, quantity)` (L898): toda a validação (produto, tipo, quantidade inteira maior que zero e saída maior que o saldo) está em `regras.js`;
-  5. erro: se `result.campo === 'quantidade'` (L900), `marcarInvalido` (L901) mostra a mensagem sob o campo, com foco; nos demais casos (`produto`, `tipo`), `notify(result.erro)` (L902) mostra o toast; em ambos, nada é gravado e o diálogo fica aberto;
+  5. erro: se `result.campo === 'quantidade'` (L900), `marcarInvalido` (L901) mostra a mensagem sob o campo, com foco; `mostrarErroMovimentacao` mostra a mensagem sob o campo do erro (`produto`, `tipo` ou `quantidade`), com foco nele; nada é gravado e o diálogo fica aberto;
   6. `p.stock = result.estoque` (L905) e `data.movements.push` (L906–L913) da movimentação `{id: data.proximoIdMovimentacao, produtoId: p.id, type, quantity, note, date}`, com `toISOString` (L912); o contador sobe com `data.proximoIdMovimentacao += 1` (L914);
-  7. `persist()` (L915), `render` (L916), `close` (L917) e `Movimentação registrada com sucesso.` (L918).
+  7. `persist()` (devolve `true` ou `false`), `render`, `close`; só se gravou, `Movimentação registrada com sucesso.` (tipo `sucesso`). Se a gravação falhou, `data` volta ao que estava antes da alteração e só o erro de `persist` aparece (issue #27).
 
 > [!NOTE]
-> **Comportamento atual (R04).** `saveMovement` e o reset de demonstração chamam `persist()` sem checar o retorno (L915 e L1368): se a gravação falhar, o toast de erro de `persist` é logo substituído pelo de sucesso, porque `notify` só troca o texto. `saveProduct` e `confirmRemoveProduct` checam o retorno e não têm esse problema.
+> **Corrigido na issue #27 (R04).** `saveMovement` e o reset de demonstração agora conferem o retorno de `persist()`, como `saveProduct` e `confirmRemoveProduct`: em falha não há mensagem de sucesso, a tela volta ao que está gravado e o erro fica na fila até ser fechado (a fila não sobrescreve, ao contrário do `notify` antigo).
 
 #### `exportCsv`
 
@@ -481,11 +484,11 @@ Todas as ações abaixo começam por `exigir` ou `exigirOuFechar` e, quando vão
 |---|---|---|
 | L309 | `O navegador não conseguiu salvar os dados localmente.` | `persist` |
 | L442 | `semPermissao` (o texto está em `semPermissao`, L132) | `exigir` |
-| L667 | `Revise os campos do produto.` (só quando algum erro não é do preço) | `mostrarErrosProduto` |
+| L667 | `Revise os campos do produto.` (tipo `aviso`; só quando algum erro não é do preço) | `mostrarErrosProduto` |
 | L759 | `Produto atualizado.` e `Produto cadastrado.` (só se gravou) | `saveProduct` |
 | L839 | `Produto excluído.` (só se gravou) | `confirmRemoveProduct` |
 | L856 | `Cadastre um produto antes de movimentar.` | `openMovement` |
-| L902 | `notify(result.erro)`: `Selecione um produto válido.` (`regras.js` L33) e `Tipo de operação inválido.` (`regras.js` L41) | `saveMovement` |
+| — | (sem `notify`) `Selecione um produto válido.` (`regras.js` L33) e `Escolha o tipo de operação: entrada ou saída.` (`regras.js` L41) aparecem sob `move-product` e `move-type` | `mostrarErroMovimentacao` |
 | L918 | `Movimentação registrada com sucesso.` | `saveMovement` |
 | L930 | `Exportação concluída.` | `exportCsv` |
 | L1038 | `Nome atualizado.` | `salvarNome` |
@@ -501,10 +504,10 @@ Outras mensagens, fora do `notify` ou repassadas de uma função de `regras.js`:
 
 - `FALHA_GRAVAR_ACESSO` (L115) é o texto do toast quando uma gravação de acesso falha em `salvarAcesso`, `trocarSenha`, `criarUsuario` e `redefinirSenha` (`FALHA_GRAVAR_ACESSO`, L1007, L1078, L1140 e L1246) e do bloco `pa-erro` do primeiro acesso (`FALHA_GRAVAR_ACESSO`, L1608).
 - `USE_MEU_PERFIL` (L131) é o toast de `abrirRedefinirSenha` e de `redefinirSenha` quando o alvo é o próprio usuário (`USE_MEU_PERFIL`, L1197 e L1218).
-- Em `mudarPerfil`, `alternarAtivo` e `salvarPermissoes` o toast é `notify(v.erro)` (L1165, L1184 e L1264), a mensagem devolvida por `validarAlteracaoUsuario` ou `validarPermissoes` (por exemplo `É preciso manter pelo menos um administrador ativo.`, `regras.js` L694, e `Permissões inválidas.`, `regras.js` L705).
+- Em `mudarPerfil`, `alternarAtivo` e `salvarPermissoes` o toast é `notify(v.erro, 'erro')` (L1165, L1184 e L1264), a mensagem devolvida por `validarAlteracaoUsuario` ou `validarPermissoes` (por exemplo `É preciso manter pelo menos um administrador ativo.`, `regras.js` L694, e `Permissões inválidas.`, `regras.js` L705).
 - `Usuário não encontrado; ele pode ter sido alterado em outra aba. Nenhuma alteração foi salva.` (`regras.js` L671) é obtida com `validarAlteracaoUsuario([], id, {})` (L1202, em `abrirRedefinirSenha`) e com `validarAlteracaoUsuario(acesso.usuarios, id, {})` (L1240, em `redefinirSenha`).
 - `A senha atual não confere.` (L1057) aparece no bloco `perfil-senha-erro`.
-- Erros do produto, cada um no `${id}-error` do seu campo (`mostrarErrosProduto`, L661), com o texto de `validarProduto` (`regras.js` L834): `Informe o nome do produto.` (`regras.js` L841), `O nome do produto pode ter no máximo 70 caracteres.`, `Informe o SKU.`, `O SKU pode ter no máximo 20 caracteres.`, `SKU <SKU> já cadastrado.`, `Escolha uma categoria da lista.` e `Informe uma quantidade inteira maior ou igual a zero.`; no preço, os de `validarPreco`: `Informe um preço maior que zero.` (`regras.js` L118), `Informe um preço de até R$ 1.000.000,00.` (`regras.js` L125) e `Informe o preço com no máximo 2 casas decimais.` (`regras.js` L132).
+- Erros do produto, cada um no `${id}-error` do seu campo (`mostrarErrosProduto`, L661), com o texto de `validarProduto` (`regras.js` L834): `Informe o nome do produto.` (`regras.js` L841), `O nome do produto pode ter no máximo 70 caracteres.`, `Informe o SKU.`, `O SKU pode ter no máximo 20 caracteres.`, `SKU já cadastrado.`, `Escolha uma categoria da lista.` e `Informe uma quantidade inteira maior ou igual a zero.`; no preço, os de `validarPreco`: `Informe um preço maior que zero.` (`regras.js` L118), `Informe um preço de até R$ 1.000.000,00.` (`regras.js` L125) e `Informe o preço com no máximo 2 casas decimais.` (`regras.js` L132).
 - Erro da quantidade, no campo `move-quantity-error`: `Informe uma quantidade inteira maior que zero.` (`regras.js` L53) e `maior que o saldo atual` (`regras.js` L73), com o texto `Saída de X un. maior que o saldo atual (Y un.) de <produto>.`
 - Alerta de produto não encontrado: `PRODUTO_NAO_ENCONTRADO` (L85), em `product-form-alert` e `remove-alert`.
 
@@ -582,7 +585,7 @@ Auxiliares internos, **não exportados**: `PRECO_MAXIMO` (`regras.js` L103), `eh
 | Entrada válida | `{ ok: true, estoque: produto.stock + quantidade }` |
 | Saída válida (`quantidade <= stock`) | `{ ok: true, estoque: produto.stock - quantidade }` |
 | Produto inválido (não objeto, sem `name` em texto ou sem `stock` inteiro seguro maior ou igual a zero) | `{ ok: false, estoque: null, campo: 'produto', erro }` com `Selecione um produto válido.` (`regras.js` L33) |
-| Tipo diferente de `'entrada'` e `'saida'` (exato, sem `trim`) | `{ ok: false, estoque: stock, campo: 'tipo', erro }` com `Tipo de operação inválido.` (`regras.js` L41) |
+| Tipo diferente de `'entrada'` e `'saida'` (exato, sem `trim`) | `{ ok: false, estoque: stock, campo: 'tipo', erro }` com `Escolha o tipo de operação: entrada ou saída.` (`regras.js` L41) |
 | Quantidade que não é número inteiro seguro maior que zero (texto, `NaN`, decimal, 0, negativa) | `{ ok: false, estoque: stock, campo: 'quantidade', erro }` com `Informe uma quantidade inteira maior que zero.` (`regras.js` L53) |
 | Entrada que ultrapassa o maior inteiro seguro | `campo: 'quantidade'`, `erro` contém `ultrapassa o saldo máximo permitido` (`regras.js` L63) |
 | Saída maior que o saldo | `campo: 'quantidade'`, `erro` contém `maior que o saldo atual` (`regras.js` L73) |
@@ -600,7 +603,7 @@ No sucesso o objeto tem só `ok` e `estoque`. O nome do produto entra cru na men
 | Campo | Regra | Mensagem |
 |---|---|---|
 | `nome` | `trim`; obrigatório; no máximo 70 caracteres (`PRODUTO_NOME_MAXIMO`, contados por ponto de código); pode repetir | `Informe o nome do produto.` e `O nome do produto pode ter no máximo 70 caracteres.` |
-| `sku` | `trim` e maiúsculas (`normalizarSku`); obrigatório; no máximo 20 caracteres (`SKU_MAXIMO`, depois de normalizar); único entre os produtos, comparando os dois lados normalizados e ignorando o produto `idAtual` | `Informe o SKU.`, `O SKU pode ter no máximo 20 caracteres.` e `SKU <SKU> já cadastrado.` |
+| `sku` | `trim` e maiúsculas (`normalizarSku`); obrigatório; no máximo 20 caracteres (`SKU_MAXIMO`, depois de normalizar); único entre os produtos, comparando os dois lados normalizados e ignorando o produto `idAtual` | `Informe o SKU.`, `O SKU pode ter no máximo 20 caracteres.` e `SKU já cadastrado.` |
 | `categoria` | exatamente um item de `CATEGORIAS` | `Escolha uma categoria da lista.` |
 | `preco` | as regras de `validarPreco`, sem arredondar | as de `validarPreco` |
 | `estoque` | número ou texto não vazio convertido com `Number`; inteiro seguro maior ou igual a 0; texto vazio não vira 0; `-0` vira 0 | `Informe uma quantidade inteira maior ou igual a zero.` |
@@ -709,7 +712,7 @@ flowchart TD
   N -->|"não"| N2["só o toast de falha de persist"]
 ```
 
-`mostrarErrosProduto` mostra todos os erros de uma vez, e o erro de preço e o toast "Revise os campos do produto." podem aparecer juntos: o código desabilita `product-save-btn` (L665) e chama `notify` (L667) antes de focar o primeiro campo com erro. Em relação à develop sem o cartão 21, a validação passou a rodar depois de `syncFromStorage`, para que a unicidade do SKU seja decidida sobre o que está gravado.
+`mostrarErrosProduto` mostra todos os erros de uma vez, e o erro de preço e o aviso "Revise os campos do produto." podem aparecer juntos: o código desabilita `product-save-btn` (L665) e chama `notify` (L667) antes de focar o primeiro campo com erro. Em relação à develop sem o cartão 21, a validação passou a rodar depois de `syncFromStorage`, para que a unicidade do SKU seja decidida sobre o que está gravado.
 
 ### 8.3 Registrar movimentação
 
@@ -724,12 +727,14 @@ flowchart TD
   SY --> AM["result = aplicarMovimentacao(p, type, quantity)"]
   AM --> OK{"result.ok?"}
   OK -->|"não, campo quantidade"| E1["marcarInvalido sob Quantidade, diálogo aberto, nada gravado"]
-  OK -->|"não, produto ou tipo"| E2["notify result.erro, diálogo aberto, nada gravado"]
+  OK -->|"não, produto ou tipo"| E2["mostrarErroMovimentacao sob Produto ou Tipo, diálogo aberto, nada gravado"]
   OK -->|"sim"| ST["p.stock = result.estoque"]
   ST --> PUSH["push com produtoId, type, quantity, note e date ISO"]
   PUSH --> PS["persist()"]
-  PS --> R["render e close"]
-  R --> N["notify Movimentação registrada com sucesso."]
+  PS --> G{"gravou?"}
+  G -->|"não"| GF["data volta ao estado anterior, render e close, só o erro de persist"]
+  G -->|"sim"| R["render e close"]
+  R --> N["notify Movimentação registrada com sucesso. (sucesso)"]
 ```
 
 ### 8.4 Excluir produto
@@ -841,7 +846,7 @@ A tabela completa de ids, atributos `data-*` e elementos esperados pelo JS está
 - **Atributos `data-*` do HTML:** `data-tab` (`index.html` L48 a `index.html` L52), lido como `dataset.tab` (L530), `data-open-tab` (L1309, `index.html` L71) e `data-close` (L1314, nos botões dos quatro diálogos).
 - **Atributos `data-*` gerados pelo JS:** `data-edit` (L625) e `data-remove` (L628) na tabela de produtos; `data-usuario-id`, `data-perfil-de`, `data-alternar-ativo` e `data-redefinir-senha` na tabela de usuários (L956); `data-perfil` e `data-permissao` nas caixas da matriz (L963). A delegação da tabela de produtos lê `data-edit` (L1326) e `data-remove` (L1327); a da tabela de usuários lê `data-perfil-de` (L1287), `data-alternar-ativo` (L1291) e `data-redefinir-senha` (L1292); `salvarPermissoes` lê `data-perfil` e `data-permissao` em L1258.
 - **Atributo `hidden` × classe `hidden`.** Elementos que o JS esconde com `.hidden = true` usam o atributo (`[hidden]` em `styles.css` L29, `display: none !important`): botões do cabeçalho (`add-btn` em L476 até `move-btn` em L479), painéis, blocos de erro. Botões de diálogo e `product-fields` usam a **classe** `hidden` (`classList.add('hidden')`, L674): `.button` e `.form-grid` definem `display` e o atributo não os esconderia (`.hidden` em `styles.css` L1). As seções de aba também usam a classe (L532).
-- **Classes que o JS alterna:** `active` (L530, em `.nav-link`), `hidden` (L532, em `.tab-content`) e `visible` (L495, em `#toast`).
+- **Classes que o JS alterna:** `active` (L530, em `.nav-link`), `hidden` (L532, em `.tab-content`) e `visible` (em `#toast`, quando a fila tem itens).
 - **Classes geradas nos templates:**
   - painel: `item-row` (L550), `item-name` (L548), `item-sub` (L548), `movement-meta` (L550), `movement-type` (L550, com `saida` quando a movimentação é saída), `qty-tag` (L583), `empty` (L584), `removed-detail` (L549) e `state-badge neutral` (L549, produto sem vínculo);
   - tabela de produtos: `state-badge` (L633) com `good`, `low` ou `zero`, `table-actions` (L631), `danger` no botão Excluir (L628) e `muted-cell` quando não há ação disponível (L632);
@@ -857,7 +862,7 @@ A tabela completa de ids, atributos `data-*` e elementos esperados pelo JS está
 | Valor fixo | Onde está |
 |---|---|
 | Limite de estoque baixo (`5`) | `LIMITE_ESTOQUE_BAIXO` em `regras.js` L390 (uma só ocorrência; `situacaoDoEstoque` e `produtosEmAlerta` o usam) |
-| Duração do toast (3500 ms) | `notificationTimer` (L497) |
+| Duração dos avisos (sucesso 3500 ms, aviso 7000 ms; erro até fechar) | `AVISOS` (perto de `notify`) |
 | Revogação da URL do CSV (500 ms) | `revokeObjectURL` (L929) |
 | Nome do arquivo CSV | `stocklab-produtos.csv` (L927) |
 | Colunas, separador (`;`), quebra de linha e aspas do CSV | `montarCsvProdutos` em `regras.js` L453 (`cabecalho`, `regras.js` L454); o BOM é acrescentado em `exportCsv` (`new Blob`, L923) |

@@ -96,6 +96,32 @@ async function texto(page, seletor) {
   return (await page.locator(seletor).first().textContent()).trim();
 }
 
+// Fila de avisos (issue #27): textos dos itens de #toast, do mais antigo ao mais novo.
+function avisos(page) {
+  return page.$$eval('#toast .toast-texto', (els) =>
+    els.map((e) => e.textContent.trim()),
+  );
+}
+// Texto do aviso mais recente ('' se a fila está vazia).
+async function toast(page) {
+  const lista = await avisos(page);
+  return lista.length ? lista[lista.length - 1] : '';
+}
+// Espera o aviso mais recente ter exatamente este texto.
+function esperarToast(page, esperado) {
+  return page.waitForFunction((t) => {
+    const itens = document.querySelectorAll('#toast .toast-texto');
+    return itens.length > 0 && itens[itens.length - 1].textContent.trim() === t;
+  }, esperado);
+}
+// Esvazia a fila (só nos testes: o app não tem estado fora do DOM).
+function limparToasts(page) {
+  return page.evaluate(() => {
+    document.getElementById('toast').replaceChildren();
+    document.getElementById('toast').classList.remove('visible');
+  });
+}
+
 function linhaDoProduto(page, nome) {
   return page.locator('#product-table tr', { hasText: nome }).first();
 }
@@ -147,6 +173,10 @@ module.exports = {
   abrirDialogoMovimentacao,
   registrarMovimentacao,
   texto,
+  avisos,
+  toast,
+  esperarToast,
+  limparToasts,
   saldoDe,
   situacaoDe,
   linhasHistorico,

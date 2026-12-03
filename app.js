@@ -314,7 +314,7 @@
       localStorage.setItem(KEY, JSON.stringify(data));
       return true;
     } catch {
-      notify('O navegador não conseguiu salvar os dados localmente.');
+      notify('O navegador não conseguiu salvar os dados localmente.', 'erro');
       return false;
     }
   };
@@ -447,7 +447,7 @@
     atual = s;
     aplicarPermissoes();
     if (!temPermissao(s.usuario, p, s.acesso.permissoes)) {
-      notify(semPermissao(p));
+      notify(semPermissao(p), 'erro');
       return false;
     }
     return true;
@@ -496,13 +496,105 @@
     if (!$('tab-perfil').classList.contains('hidden')) renderPerfil();
   }
   let removeTarget = null; // { id, index } do produto no diálogo de exclusão
-  let notificationTimer;
-  function notify(message) {
-    const el = $('toast');
-    el.textContent = message;
-    el.classList.add('visible');
-    clearTimeout(notificationTimer);
-    notificationTimer = setTimeout(() => el.classList.remove('visible'), 3500);
+  // Issue #27: fila de avisos. Cada aviso é um item do contêiner #toast (o DOM
+  // é o estado da fila). Erro não é sobrescrito nem some sozinho: fica até o
+  // usuário fechar (role="alert"). Sucesso e aviso somem sozinhos e são lidos
+  // com cortesia (o contêiner é aria-live="polite" desde o carregamento).
+  // Sucesso só é emitido depois da gravação confirmada (persist()).
+  const AVISOS = {
+    sucesso: { ms: 3500 },
+    aviso: { ms: 7000 },
+    erro: { ms: 0 },
+  };
+  const MAX_AVISOS = 5;
+  // Um <dialog> modal deixa o resto da página inerte e cobre o #toast com o
+  // backdrop. Enquanto houver diálogo aberto, a fila mora dentro dele (o último
+  // aberto) e volta para o lugar de origem quando ele fecha.
+  let filaOrigem = null; // { pai, proximo } do #toast no HTML
+  function posicionarFilaAvisos() {
+    const fila = $('toast');
+    if (!filaOrigem)
+      filaOrigem = { pai: fila.parentElement, proximo: fila.nextSibling };
+    const abertos = document.querySelectorAll('dialog[open]');
+    const dialogo = abertos[abertos.length - 1];
+    if (dialogo) {
+      if (fila.parentElement !== dialogo) dialogo.appendChild(fila);
+    } else if (fila.parentElement !== filaOrigem.pai) {
+      filaOrigem.pai.insertBefore(fila, filaOrigem.proximo);
+    }
+  }
+  new MutationObserver(posicionarFilaAvisos).observe(document.body, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['open'],
+  });
+  function atualizarFilaAvisos() {
+    const fila = $('toast');
+    fila.classList.toggle('visible', fila.children.length > 0);
+  }
+  const focavel = (el) =>
+    Boolean(el) &&
+    el.isConnected &&
+    el.getClientRects().length > 0 &&
+    !el.closest('#toast');
+  // Fechar um erro com o foco nele: o foco vai para o próximo "Fechar"; sem
+  // outro erro, volta para o elemento que o tinha quando o erro apareceu (se
+  // ainda estiver na tela) ou, senão, para o título da página.
+  function fecharAviso(item) {
+    const tinhaFoco = item.contains(document.activeElement);
+    const anterior = item.focoAnterior;
+    item.remove();
+    atualizarFilaAvisos();
+    if (!tinhaFoco) return;
+    const proximo = $('toast').querySelector('.toast-fechar');
+    if (proximo) proximo.focus();
+    else if (focavel(anterior)) anterior.focus();
+    else $('page-title').focus();
+  }
+  function notify(message, tipo = 'aviso') {
+    if (!AVISOS[tipo]) tipo = 'aviso';
+    posicionarFilaAvisos();
+    const fila = $('toast');
+    // O mesmo erro já na tela não se repete.
+    if (
+      tipo === 'erro' &&
+      [...fila.querySelectorAll('.toast-erro .toast-texto')].some(
+        (t) => t.textContent === message,
+      )
+    )
+      return;
+    // Fila cheia: sai o aviso mais antigo que some sozinho; se só há erros,
+    // sai o erro mais antigo (a fila nunca passa de MAX_AVISOS).
+    if (fila.children.length >= MAX_AVISOS) {
+      const descartavel = [...fila.children].find(
+        (i) => !i.classList.contains('toast-erro'),
+      );
+      (descartavel ?? fila.children[0]).remove();
+    }
+    const item = document.createElement('div');
+    item.className = `toast-item toast-${tipo}`;
+    item.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
+    item.focoAnterior = document.activeElement;
+    fila.appendChild(item);
+    const texto = document.createElement('span');
+    texto.className = 'toast-texto';
+    texto.textContent = message;
+    item.appendChild(texto);
+    if (tipo === 'erro') {
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = 'toast-fechar';
+      botao.textContent = 'Fechar';
+      botao.setAttribute('aria-label', 'Fechar aviso de erro');
+      botao.addEventListener('click', () => fecharAviso(item));
+      item.appendChild(botao);
+    } else {
+      setTimeout(() => {
+        item.remove();
+        atualizarFilaAvisos();
+      }, AVISOS[tipo].ms);
+    }
+    atualizarFilaAvisos();
   }
   const TITULOS_ABAS = {
     inicio: [
@@ -711,7 +803,7 @@
     if (erros.some((e) => e.campo === 'preco'))
       $('product-save-btn').disabled = true;
     if (erros.some((e) => e.campo !== 'preco'))
-      notify('Revise os campos do produto.');
+      notify('Revise os campos do produto.', 'aviso');
     $(CAMPOS_PRODUTO[erros[0].campo]).focus();
   }
   // Troca o conteúdo do diálogo pelo aviso de produto não encontrado e o botão Fechar.
@@ -793,6 +885,7 @@
       mostrarErrosProduto(v.erros);
       return;
     }
+    const antes = structuredClone(data);
     if (p) {
       Object.assign(p, v.produto);
     } else {
@@ -801,9 +894,12 @@
       data.proximoIdProduto = novoId + 1;
     }
     const gravado = persist();
+    // Nada foi gravado: a tela volta ao que está no armazenamento.
+    if (!gravado) data = antes;
     render();
     $('product-dialog').close();
-    if (gravado) notify(id ? 'Produto atualizado.' : 'Produto cadastrado.');
+    if (gravado)
+      notify(id ? 'Produto atualizado.' : 'Produto cadastrado.', 'sucesso');
   }
   const movementWarning = (n) =>
     n === 1
@@ -883,7 +979,7 @@
     if (!gravado) data.products = antes;
     render();
     $('remove-dialog').close();
-    if (gravado) notify('Produto excluído.');
+    if (gravado) notify('Produto excluído.', 'sucesso');
   }
   // Ao fechar (Cancelar, ✕, Esc, Fechar ou depois de excluir): o foco volta à
   // linha; se ela sumiu, à linha que ocupou o lugar; sem linhas, à busca.
@@ -900,7 +996,7 @@
   function openMovement() {
     if (!exigir('movimentar')) return;
     if (!data.products.length) {
-      notify('Cadastre um produto antes de movimentar.');
+      notify('Cadastre um produto antes de movimentar.', 'aviso');
       return;
     }
     $('movement-form').reset();
@@ -910,7 +1006,7 @@
           `<option value="${p.id}">${escape(p.name)} · ${escape(p.sku)}</option>`,
       )
       .join('');
-    limparErros(['move-quantity-error'], ['move-quantity']);
+    limparErros(ERROS_MOVIMENTACAO, Object.values(CAMPOS_MOVIMENTACAO));
     updateMovementBalance();
     $('movement-dialog').showModal();
   }
@@ -930,8 +1026,23 @@
       text += ` · Após a ${type === 'saida' ? 'saída' : 'entrada'}: ${number(r.estoque)} un.`;
     $('move-balance').textContent = text;
   }
+  // Cada erro de aplicarMovimentacao aparece sob o seu campo, com foco nele.
+  const CAMPOS_MOVIMENTACAO = {
+    produto: 'move-product',
+    tipo: 'move-type',
+    quantidade: 'move-quantity',
+  };
+  const ERROS_MOVIMENTACAO = Object.values(CAMPOS_MOVIMENTACAO).map(
+    (id) => `${id}-error`,
+  );
+  function mostrarErroMovimentacao({ campo, erro }) {
+    const campoId =
+      CAMPOS_MOVIMENTACAO[campo] ?? CAMPOS_MOVIMENTACAO.quantidade;
+    limparErros(ERROS_MOVIMENTACAO, Object.values(CAMPOS_MOVIMENTACAO));
+    marcarInvalido(`${campoId}-error`, erro, campoId);
+  }
   function onMovementFieldChange() {
-    limparErros(['move-quantity-error'], ['move-quantity']);
+    limparErros(ERROS_MOVIMENTACAO, Object.values(CAMPOS_MOVIMENTACAO));
     updateMovementBalance();
   }
   function saveMovement(event) {
@@ -944,11 +1055,10 @@
       p = selectedMovementProduct();
     const result = aplicarMovimentacao(p, type, quantity);
     if (!result.ok) {
-      if (result.campo === 'quantidade')
-        marcarInvalido('move-quantity-error', result.erro, 'move-quantity');
-      else notify(result.erro);
+      mostrarErroMovimentacao(result);
       return;
     }
+    const antes = structuredClone(data);
     p.stock = result.estoque;
     data.movements.push({
       id: data.proximoIdMovimentacao,
@@ -959,10 +1069,12 @@
       date: new Date().toISOString(),
     });
     data.proximoIdMovimentacao += 1;
-    persist();
+    const gravado = persist();
+    // Nada foi gravado: a tela volta ao que está no armazenamento.
+    if (!gravado) data = antes;
     render();
     $('movement-dialog').close();
-    notify('Movimentação registrada com sucesso.');
+    if (gravado) notify('Movimentação registrada com sucesso.', 'sucesso');
   }
   function exportCsv() {
     if (!exigir('exportar')) return;
@@ -977,7 +1089,7 @@
     a.download = nomeArquivoCsv('stocklab-produtos', new Date());
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 500);
-    notify('Exportação concluída.');
+    notify('Exportação concluída.', 'sucesso');
   }
   // ---- Issue #30: aba Perfil e acesso ----
   let assinaturaMatriz = null; // permissões desenhadas na matriz (preserva marcas não salvas)
@@ -1054,7 +1166,7 @@
   function salvarAcesso(acesso, mensagem, sessaoNova) {
     if (!gravarAcesso(acesso)) {
       assinaturaMatriz = null;
-      notify(FALHA_GRAVAR_ACESSO);
+      notify(FALHA_GRAVAR_ACESSO, 'erro');
       renderPerfil();
       return false;
     }
@@ -1063,7 +1175,7 @@
     if (!s) return true;
     atual = s;
     aplicarPermissoes();
-    if (mensagem) notify(mensagem);
+    if (mensagem) notify(mensagem, 'sucesso');
     return true;
   }
   function salvarNome(event) {
@@ -1125,7 +1237,7 @@
     const s2 = sessaoOuEncerrar();
     if (!s2) return;
     if (!cred) {
-      notify(FALHA_GRAVAR_ACESSO);
+      notify(FALHA_GRAVAR_ACESSO, 'erro');
       return;
     }
     const acesso = acessoAtual();
@@ -1187,7 +1299,7 @@
       return;
     }
     if (!cred) {
-      notify(FALHA_GRAVAR_ACESSO);
+      notify(FALHA_GRAVAR_ACESSO, 'erro');
       return;
     }
     const id = acesso.proximoIdUsuario;
@@ -1212,7 +1324,7 @@
     if (!acesso) return;
     const v = validarAlteracaoUsuario(acesso.usuarios, id, { perfil });
     if (!v.ok) {
-      notify(v.erro);
+      notify(v.erro, 'erro');
       renderPerfil();
       return;
     }
@@ -1231,7 +1343,7 @@
       ativo: alvo ? !alvo.ativo : true,
     });
     if (!v.ok) {
-      notify(v.erro);
+      notify(v.erro, 'erro');
       renderPerfil();
       return;
     }
@@ -1244,12 +1356,12 @@
   function abrirRedefinirSenha(id) {
     if (!exigir('gerenciar_usuarios')) return;
     if (id === atual.usuario.id) {
-      notify(USE_MEU_PERFIL);
+      notify(USE_MEU_PERFIL, 'erro');
       return;
     }
     const alvo = atual.acesso.usuarios.find((u) => u.id === id);
     if (!alvo) {
-      notify(validarAlteracaoUsuario([], id, {}).erro);
+      notify(validarAlteracaoUsuario([], id, {}).erro, 'erro');
       renderPerfil();
       return;
     }
@@ -1265,7 +1377,7 @@
     if (!exigirOuFechar('gerenciar_usuarios', 'senha-usuario-dialog')) return;
     const id = Number($('redef-id').value);
     if (id === atual.usuario.id) {
-      notify(USE_MEU_PERFIL);
+      notify(USE_MEU_PERFIL, 'erro');
       return;
     }
     const senha = $('redef-senha').value;
@@ -1287,13 +1399,13 @@
     if (!acesso) return;
     const alvo = acesso.usuarios.find((u) => u.id === id);
     if (!alvo) {
-      notify(validarAlteracaoUsuario(acesso.usuarios, id, {}).erro);
+      notify(validarAlteracaoUsuario(acesso.usuarios, id, {}).erro, 'erro');
       $('senha-usuario-dialog').close();
       renderPerfil();
       return;
     }
     if (!cred) {
-      notify(FALHA_GRAVAR_ACESSO);
+      notify(FALHA_GRAVAR_ACESSO, 'erro');
       return;
     }
     Object.assign(alvo, cred);
@@ -1311,7 +1423,7 @@
     if (!exigir('gerenciar_usuarios')) return;
     const v = validarPermissoes(marcadas);
     if (!v.ok) {
-      notify(v.erro);
+      notify(v.erro, 'erro');
       return;
     }
     const acesso = acessoAtual();
@@ -1414,14 +1526,19 @@
           'Restaurar os dados iniciais da demonstração? As alterações feitas neste navegador serão perdidas.',
         )
       ) {
+        const antes = data;
         data = initialData();
-        persist();
+        const gravado = persist();
+        // Nada foi gravado: a tela continua com os dados de antes.
+        if (!gravado) data = antes;
         $('search-input').value = '';
         $('category-filter').value = '';
         render();
-        $('storage-alert').textContent = '';
-        $('storage-alert').hidden = true;
-        notify('Dados da demonstração restaurados.');
+        if (gravado) {
+          $('storage-alert').textContent = '';
+          $('storage-alert').hidden = true;
+          notify('Dados da demonstração restaurados.', 'sucesso');
+        }
       }
     });
     $('logout-btn').addEventListener('click', () => encerrarSessao(AVISO_SAIU));

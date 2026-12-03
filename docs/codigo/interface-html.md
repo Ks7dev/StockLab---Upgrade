@@ -60,7 +60,7 @@ body (L12)
 │        ├─ p#storage-alert.form-warning[role=alert][hidden] (L59)
 │        ├─ p#sku-alert.form-warning[role=alert][hidden] (L60)
 │        ├─ section.hero (L61): h1#page-title[tabindex=-1], p#page-description, button#reset-btn, button#add-btn
-│        ├─ div#toast.toast[role=status][aria-live=polite] (L62)
+│        ├─ div#toast.toast[aria-live=polite] (L62): fila de avisos; cada item é criado por `notify` (`.toast-item.toast-sucesso|aviso|erro`)
 │        ├─ section#tab-inicio.tab-content (L63–L72)                       [visível]
 │        │  ├─ div.stat-grid (L64–L69) -> 4x div.stat-card
 │        │  └─ div.two-cols (L70–L71): painel "Estoque em atenção" e painel "Últimas movimentações"
@@ -205,7 +205,7 @@ Contagem conferida no HTML da develop com o cartão 21: 123 atributos `id`, todo
 | 29 | `page-description` | L61 | `<p>` | `tab` |
 | 30 | `reset-btn` | L61 | `<button>` | `aplicarPermissoes`, `ligarEventosPainel` |
 | 31 | `add-btn` | L61 | `<button>` | `aplicarPermissoes`, `ligarEventosPainel` |
-| 32 | `toast` | L62 | `<div>` | `notify` |
+| 32 | `toast` | L62 | `<div>` | `notify`, `fecharAviso`, `atualizarFilaAvisos` |
 | 33 | `tab-inicio` | L63 | `<section>` | `tab` (compara o `id` com `tab-${name}`) |
 | 34 | `metric-products` | L65 | `<div>` | `desenharPainel` |
 | 35 | `metric-units` | L66 | `<div>` | `desenharPainel` |
@@ -355,8 +355,8 @@ Placeholders: `#input-name` "Ex.: Mouse sem fio" (L136) e `#input-sku` "Ex.: ACE
 
 - Por campo (nome, SKU, categoria, preço e quantidade): `mostrarErrosProduto` (`app.js` L658) escreve cada mensagem no `p.field-error` do campo (`${id}-error`), marca o campo com `aria-invalid="true"` e dá foco ao primeiro campo com erro, na ordem do formulário. Um `input` (ou `change`, na categoria) no campo desfaz o erro daquele campo: `limparErroProduto` (`app.js` L646), ligado em `ligarEventosPainel` (`app.js` L1303); os listeners, do laço sobre `CAMPOS_PRODUTO`, ficam em `app.js` L1320–L1324.
 - Erro no preço: além disso, "Salvar produto" fica desabilitado até a pessoa digitar de novo no preço (`limparErroProduto` reabilita).
-- Erro em qualquer campo que não seja o preço: também o toast "Revise os campos do produto.".
-- SKU repetido: "SKU X já cadastrado." em `#input-sku-error` (comparação sem diferenciar maiúsculas e sem espaços nas pontas).
+- Erro em qualquer campo que não seja o preço: também o aviso (some sozinho) "Revise os campos do produto.".
+- SKU repetido: "SKU já cadastrado." em `#input-sku-error` (comparação sem diferenciar maiúsculas e sem espaços nas pontas).
 - Produto editado já excluído em outra aba: `showProductNotFound` (`app.js` L679) mostra o alerta e o botão "Fechar" e oculta `#product-fields`, "Cancelar" e "Salvar produto"; `resetProductDialog` (`app.js` L686) desfaz ao reabrir (e limpa os erros por campo com `limparErrosProduto`).
 
 Observações:
@@ -376,16 +376,16 @@ Diálogo `#movement-dialog` (L167). Título `h2` estático "Nova movimentação"
 | id | Rótulo | Tipo | required | min | maxlength | step | Valor inicial | Opções | Validação |
 |---|---|---|---|---|---|---|---|---|---|
 | `move-product` (L174) | Produto (`label.full`) | `select` | sim | — | — | — | preenchido por `openMovement` | uma `<option value="${p.id}">nome · SKU</option>` por produto | `aplicarMovimentacao`: produto precisa existir |
-| `move-type` (L175) | Tipo de operação | `select` | não | — | — | — | 1ª opção ("Entrada") | `entrada` "Entrada"; `saida` "Saída" | `aplicarMovimentacao`: 'Tipo de operação inválido.' |
+| `move-type` (L175) | Tipo de operação | `select` | não | — | — | — | 1ª opção ("Entrada") | `entrada` "Entrada"; `saida` "Saída" | `aplicarMovimentacao`: 'Escolha o tipo de operação: entrada ou saída.' |
 | `move-quantity` (L178) | Quantidade (`label[for]` em `div.field`) | `number` | sim | 1 | — | 1 | `value="1"` (volta a 1 pelo `reset()`) | — | `aplicarMovimentacao`: inteiro maior que zero; saída não pode passar do saldo |
 | `move-balance` (L181) | (parágrafo `p.full.form-hint`, `aria-live="polite"`) | — | — | — | — | — | vazio | — | prévia "Saldo atual: X un. · Após a saída: Y un." |
 | `move-note` (L182) | Observação (`label.full`) | texto | não | — | 80 | — | vazio | — | `trim()`; opcional |
 
 Placeholder de `#move-note`: "Ex.: Reposição do fornecedor" (L182). `#move-quantity` tem `inputmode="numeric"` e `aria-describedby="move-balance move-quantity-error"`; o erro fica em `#move-quantity-error` (L179).
 
-- `openMovement` (`app.js` L853): `exigir('movimentar')`; sem produtos, toast "Cadastre um produto antes de movimentar." e o diálogo não abre; senão `reset()`, preenche `#move-product` com `escape(p.name) · escape(p.sku)`, limpa o erro e calcula a prévia.
+- `openMovement` (`app.js` L853): `exigir('movimentar')`; sem produtos, aviso "Cadastre um produto antes de movimentar." e o diálogo não abre; senão `reset()`, preenche `#move-product` com `escape(p.name) · escape(p.sku)`, limpa o erro e calcula a prévia.
 - `updateMovementBalance` (`app.js` L873) escreve a prévia em `#move-balance`; é chamada por `onMovementFieldChange` (`app.js` L886), ligada a `change` em `#move-product` e `#move-type` e a `input` em `#move-quantity` (`app.js` L1341–L1343), e também quando outra aba grava e o diálogo está aberto.
-- `saveMovement` (`app.js` L890): `exigirOuFechar('movimentar', 'movement-dialog')`; `syncFromStorage`; `aplicarMovimentacao` (`regras.js` L21). Erro de quantidade vai para `#move-quantity-error` com foco no campo; os demais erros (produto, tipo, saldo) vão para toast. Sucesso: atualiza o estoque, grava a movimentação com `produtoId`, `persist`, `render`, fecha e mostra "Movimentação registrada com sucesso.".
+- `saveMovement` (`app.js` L890): `exigirOuFechar('movimentar', 'movement-dialog')`; `syncFromStorage`; `aplicarMovimentacao` (`regras.js` L21). Cada erro vai sob o seu campo, com foco nele: produto em `#move-product-error`, tipo em `#move-type-error` e quantidade/saldo em `#move-quantity-error`. Sucesso: atualiza o estoque, grava a movimentação com `produtoId`, `persist`, `render`, fecha e, só se a gravação deu certo, mostra "Movimentação registrada com sucesso.".
 - `#move-type` não tem `required`, mas sempre tem valor, porque a primeira opção fica selecionada por padrão.
 
 > [!NOTE]
@@ -812,7 +812,7 @@ Textos da aba Perfil (`#tab-perfil`, L81–L120):
 
 Cabeçalhos de tabela: `#product-table` (L76) Produto, Categoria, Valor unitário, Em estoque, Situação, Ações; `#movement-table` (L79) Data, Produto, Operação, Quantidade, Observação; `#usuarios-tabela` (L114) Usuário, Nome, Perfil, Situação, Ações; `#permissoes-tabela` (L118) Permissão, Administrador, Gestor, Operador.
 
-Textos preenchidos por JS: o alerta "Produto não encontrado; ..." e os erros por campo do produto, de `validarProduto` (`regras.js` L834): "Informe o nome do produto.", "O nome do produto pode ter no máximo 70 caracteres.", "Informe o SKU.", "O SKU pode ter no máximo 20 caracteres.", "SKU <SKU> já cadastrado.", "Escolha uma categoria da lista.", "Informe uma quantidade inteira maior ou igual a zero." e, no preço, "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais." (de `validarPreco`, `regras.js` L113); o aviso de `#sku-alert` (6.3b); a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita." e o botão "Excluir mesmo assim" do diálogo de exclusão (6.4); a prévia "Saldo atual: X un. · Após a saída: Y un." (6.2); os textos de `#storage-alert` (6.3a) e de `#login-aviso` (6.5); e os toasts de cada ação (`notify`, `app.js` L492, que escreve em `#toast` e liga a classe `visible` por 3,5 s).
+Textos preenchidos por JS: o alerta "Produto não encontrado; ..." e os erros por campo do produto, de `validarProduto` (`regras.js` L834): "Informe o nome do produto.", "O nome do produto pode ter no máximo 70 caracteres.", "Informe o SKU.", "O SKU pode ter no máximo 20 caracteres.", "SKU já cadastrado.", "Escolha uma categoria da lista.", "Informe uma quantidade inteira maior ou igual a zero." e, no preço, "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais." (de `validarPreco`, `regras.js` L113); o aviso de `#sku-alert` (6.3b); a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita." e o botão "Excluir mesmo assim" do diálogo de exclusão (6.4); a prévia "Saldo atual: X un. · Após a saída: Y un." (6.2); os textos de `#storage-alert` (6.3a) e de `#login-aviso` (6.5); e os avisos de cada ação (`notify(mensagem, tipo)` em `app.js`, que acrescenta um item `.toast-item` à fila `#toast` e liga a classe `visible` enquanto houver itens: `sucesso` some em 3,5 s, `aviso` em 7 s e `erro` fica até o usuário clicar em "Fechar"). Com um `<dialog>` modal aberto, a fila é movida para dentro do último diálogo aberto (o backdrop e a inércia da página escondem o `#toast` de `<main>`) e volta para `<main>` quando ele fecha; a mudança é feita por `posicionarFilaAvisos`, chamada por `notify` e por um `MutationObserver` no atributo `open`. A fila guarda no máximo 5 itens (sai o mais antigo que some sozinho; só com erros, o erro mais antigo). Ao fechar um erro com o foco nele, o foco vai ao próximo "Fechar", ao elemento que tinha o foco quando o erro apareceu ou, se ele sumiu, a `#page-title`. Textos em [guia-de-textos.md](../guia-de-textos.md).
 
 O texto "Dados neste navegador" corresponde ao armazenamento em `localStorage` (`KEY` em `app.js` L72 e, para os usuários, `KEY_ACESSO` em `app.js` L100); ver [modelo-de-dados.md](modelo-de-dados.md).
 
@@ -823,7 +823,7 @@ Presentes no HTML:
 - `lang="pt-BR"` (L2) e `aria-label="Menu principal"` em `nav` (L47).
 - `aria-label` no campo de busca ("Buscar produto ou código") e no filtro de categoria ("Filtrar categoria") (L75).
 - `aria-label="Fechar"` nos botões "✕" dos quatro diálogos (L129, L171, L194, L210).
-- `role="status"` e `aria-live="polite"` no `#toast` (L62); `notify` escreve o texto nele. `role="status"` também em `#login-aviso` (L17), e `aria-live="polite"` em `#move-balance` (L181).
+- `#toast` (L62) é o contêiner da fila de avisos e tem `aria-live="polite"` desde o carregamento (região viva fixa). Cada item que `notify` cria leva a sua semântica: erro com `role="alert"` e botão "Fechar" (`aria-label="Fechar aviso de erro"`); sucesso e aviso com `role="status"`, lidos pela região polida do contêiner (sem `aria-live` repetido no item, para não anunciar duas vezes). `role="status"` também em `#login-aviso` (L17), e `aria-live="polite"` em `#move-balance` (L181).
 - `role="alert"` nos avisos e erros: `#storage-alert` (L59), `#login-erro` (L24), `#pa-erro` (L36), `#perfil-nome-erro` (L88), `#perfil-senha-erro` (L97), `#novo-usuario-erro` (L111), `#redef-erro` (L218), `#sku-alert` (L60), `#product-form-alert` (L131), os cinco erros por campo do produto (`#input-name-error` L137, `#input-sku-error` L142, `#input-category-error` L147, `#input-price-error` L152 e `#input-stock-error` L157), `#move-quantity-error` (L179), `#remove-alert` (L198) e o parágrafo do `noscript` (L13). Os erros começam `hidden` e `mostrarErro` limpa o texto antes de escrever, para o leitor de tela anunciar de novo.
 - `aria-describedby` nos campos: `#pa-senha` (L34), `#perfil-nome` (L87), `#senha-nova` (L94), `#novo-usuario` (L105), `#redef-senha` (L215), os cinco campos do produto (`#input-name` L136, `#input-sku` L141, `#input-category` L146, `#input-price` L151 e `#input-stock` L156) e `#move-quantity` (L178). `aria-labelledby` nas seções `#login-painel` (L18) e `#primeiro-acesso` (L28) e nos diálogos `#remove-dialog` (L190) e `#senha-usuario-dialog` (L206).
 - `aria-invalid="true"` nos campos com erro, posto por `marcarInvalido` (`app.js` L989) e removido por `limparErros` (`app.js` L982); o foco vai para o campo com erro.

@@ -306,14 +306,14 @@ Valores com os dados de demonstração (`initialData`, `app.js` L133): 8 produto
 
 1. A pessoa digita no campo de busca; o evento `input` de `search-input` (`app.js` L1333) chama `comProtecao(renderProducts)`.
 2. `renderProducts` (`app.js` L615) chama `filtered` (`app.js` L616), que lê o texto de `search-input` (`app.js` L611) e a categoria de `category-filter` (`app.js` L612).
-3. `filtered` (`app.js` L609) delega a `filtrarProdutos` (`app.js` L610): categoria igual (se escolhida) E texto, sem espaços nas pontas, contido no nome ou no SKU (`regras.js` L436).
+3. `filtered` (`app.js` L609) delega a `filtrarProdutos` (`app.js` L610): categoria igual (se escolhida) E texto contido no nome, no SKU ou na categoria, sem diferenciar maiúsculas, acentos nem espaços nas pontas (`normalizarTexto`, cartão 23).
 4. O sistema atualiza `#table-summary` com "Exibindo X de Y produto(s)" (`table-summary`, `app.js` L617).
 5. O sistema reescreve `#product-table` (`product-table`, `app.js` L619) com nome, SKU, categoria, preço, estoque, selo de situação (`situacaoDoEstoque`, `app.js` L622) e, conforme a permissão, os botões "Editar" (`pode('produto_editar')`, `app.js` L624) e "Excluir" (`pode('produto_excluir')`, `app.js` L627).
 6. Ao trocar a categoria, o evento `change` repete os passos 2 a 5 (`category-filter`, `app.js` L1336).
 
 **Fluxos alternativos / de exceção**
 
-- A1. Nenhum resultado: linha única "Nenhum produto encontrado." com `colspan="6"` (`app.js` L635).
+- A1. Nenhum resultado: linha única com `colspan="6"`: "Nenhum produto encontrado para '<termo>'." (termo escapado) quando há busca, ou "Nenhum produto encontrado." quando só o select de categoria filtra (`app.js` L635).
 - A2. Texto vazio ou só espaços: não filtra por texto (`busca`, `regras.js` L439).
 - A3. Sem permissão de edição ou de exclusão: a coluna Ações mostra "—" no lugar dos botões (`muted-cell`, `app.js` L632).
 - A4. Sessão encerrada em outra aba: como no UC-01.
@@ -325,7 +325,7 @@ Valores com os dados de demonstração (`initialData`, `app.js` L133): 8 produto
 **Rastreabilidade:** `filtered` (`app.js` L609), `renderProducts` (`app.js` L615), `situacaoDoEstoque` (`regras.js` L397), `filtrarProdutos` (`regras.js` L436); listeners de `search-input` (`app.js` L1333) e `category-filter` (`app.js` L1336); HTML em `search-input` (`index.html` L75).
 
 > [!NOTE]
-> **Comportamento atual — D9: busca sensível a maiúsculas e acentos.** `filtrarProdutos` usa `includes` sem normalização (`includes`, `regras.js` L444): buscar "notebook" não encontra "Notebook Slim 14" e "inf-101" não encontra o SKU "INF-101". Sem cartão no plano.
+> **Corrigido no cartão 23 (issue #25) — D9.** `filtrarProdutos` normaliza o termo e os campos com `normalizarTexto`: "notebook" encontra "Notebook Slim 14" e "inf-101" encontra o SKU "INF-101". Histórico: a busca usava `includes` sem normalização.
 
 > [!NOTE]
 > **Comportamento atual — D14: foco da busca sem indicador.** O campo de busca não mostra anel de foco (ver [css.md](css.md)).
@@ -577,7 +577,7 @@ Nota sobre dados de exemplo: as movimentações da demonstração têm data sem 
 > **D12 corrigido (cartão 24).** O preço e o valor total saem em formato pt-BR (`formatarDecimalBR`), por exemplo `2899,90`.
 
 > [!NOTE]
-> **Comportamento atual — D9.** O recorte exportado usa a mesma busca sensível a maiúsculas e acentos do UC-03.
+> **Corrigido no cartão 23 (issue #25) — D9.** O recorte exportado usa a mesma busca do UC-03 (sem diferenciar maiúsculas e acentos, também na categoria).
 
 ### UC-10 — Restaurar dados da demonstração
 
@@ -1072,7 +1072,7 @@ Notas:
 |---|---|---|---|---|---|---|
 | UC-01 Consultar painel | `iniciarPainel`, `desenharPainel`, `comProtecao`, `linhaMovimentoPainel` | `iniciarPainel` (`app.js` L1395), `desenharPainel` (`app.js` L570), `comProtecao` (`app.js` L595), `linhaMovimentoPainel` (`app.js` L543) | só sessão válida | R02, R03, R09, R20, R21, R22, R23, R28 | D3 (corrigido), D7 (parcial), D13 | #2, #23, #29 |
 | UC-02 Navegar entre seções | `tab`, `renderPerfil` | `tab` (`app.js` L526), `TITULOS_ABAS` (`app.js` L499), `renderPerfil` (`app.js` L935) | só sessão válida | R25 | D11 (corrigido) | #29 |
-| UC-03 Buscar e filtrar produtos | `filtered`, `renderProducts`, `filtrarProdutos` | `filtered` (`app.js` L609), `renderProducts` (`app.js` L615) | só sessão válida | R20, R24, R25, R28 | D9, D14 | - |
+| UC-03 Buscar e filtrar produtos | `filtered`, `renderProducts`, `filtrarProdutos` | `filtered` (`app.js` L609), `renderProducts` (`app.js` L615) | só sessão válida | R20, R24, R25, R28 | D9 (corrigido), D14 | - |
 | UC-04 Cadastrar produto | `openProduct`, `saveProduct` | `openProduct` (`app.js` L698), `saveProduct` (`app.js` L719) | `produto_editar` | R05, R06, R07, R08, R09, R10, R34 | D8 e D10 (corrigidos) | #5, #23 (cartão 21) |
 | UC-05 Editar produto | `openProduct`, `saveProduct` | `openProduct` (`app.js` L698), `saveProduct` (`app.js` L719) | `produto_editar` | R05, R06, R07, R08, R09, R11, R18, R34 | D2, D6 e D8 (corrigidos) | #3, #23 (cartão 21) |
 | UC-06 Excluir produto | `removeProduct`, `confirmRemoveProduct`, `restoreRemoveFocus` | `removeProduct` (`app.js` L793), `confirmRemoveProduct` (`app.js` L821), `restoreRemoveFocus` (`app.js` L843) | `produto_excluir` | R12, R18, R34 | D4 e D5 (corrigidos) | #4, #5 |

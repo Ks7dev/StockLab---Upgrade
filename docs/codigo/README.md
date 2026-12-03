@@ -136,7 +136,7 @@ Na prática a ordem entre `syncFromStorage` e a validação varia: `saveProduct`
 
 ## Resumo de defeitos conhecidos
 
-Situação dos 14 defeitos catalogados na develop. Lista completa D1 a D14 em [regras-de-negocio.md](regras-de-negocio.md). Corrigidos: D1 a D6, D8 (cartão 21), D10 e D11; parcial: D7; abertos: D9, D12, D13 e D14.
+Situação dos 14 defeitos catalogados na develop. Lista completa D1 a D14 em [regras-de-negocio.md](regras-de-negocio.md). Corrigidos: D1 a D6, D8 (cartão 21), D9 (cartão 23), D10 e D11; parcial: D7; abertos: D12, D13 e D14.
 
 | ID | Título | Situação na develop | Linha atual |
 |---|---|---|---|
@@ -148,7 +148,7 @@ Situação dos 14 defeitos catalogados na develop. Lista completa D1 a D14 em [r
 | D6 | "Produto atualizado." mesmo se o id não for encontrado | Corrigido (issue #3) | `saveProduct` (`app.js` L719) |
 | D7 | Rótulos divergentes entre painel e histórico | Parcial (issue #29): o tipo inválido não entra mais, mas movimentação sem `type` ainda diverge | `linhaMovimentoPainel` (`app.js` L543, linha L545), `linhaMovimentoTabela` (`app.js` L552, linha L557) |
 | D8 | SKU duplicado permitido | Corrigido (cartão 21, issue #23) | `validarProduto` (`regras.js` L834), `saveProduct` (`app.js` L719) |
-| D9 | Busca sensível a maiúsculas e acentos | Aberto | `filtrarProdutos` (`regras.js` L436) |
+| D9 | Busca sensível a maiúsculas e acentos | Corrigido (cartão 23, issue #25) | `normalizarTexto`, `filtrarProdutos` (`regras.js`) |
 | D10 | IDs por `max+1` podem ser reutilizados | Corrigido (issue #5, junto com D5) | `saveProduct` (`app.js` L719), `validarDadosV15` (`regras.js` L306) |
 | D11 | `tab()` com nome inexistente lança `TypeError` | Corrigido (issue #29) | `tab` (`app.js` L526, guarda na L517) |
 | D12 | CSV exporta preço bruto com ponto decimal | Corrigido (cartão 24) | `montarCsvProdutos` (`regras.js` L453), `exportCsv` (`app.js` L920) |

@@ -37,14 +37,14 @@ formato `app.js` Lnnn, `regras.js` Lnnn e `index.html` Lnnn, sempre do código d
 
 | Status | Quantidade | Regras |
 |---|---|---|
-| Correto | 32 | R01, R04, R05, R06, R07, R08, R09, R10, R11, R12, R13, R14, R15, R16, R17, R18, R19, R20, R21, R22, R23, R25, R26, R27, R28, R29, R30, R31, R32, R34, R35, R36 |
+| Correto | 33 | R01, R04, R05, R06, R07, R08, R09, R10, R11, R12, R13, R14, R15, R16, R17, R18, R19, R20, R21, R22, R23, R24, R25, R26, R27, R28, R29, R30, R31, R32, R34, R35, R36 |
 | Defeituoso | 0 | — |
-| Limitação | 4 | R02, R03, R24, R33 |
+| Limitação | 3 | R02, R03, R33 |
 | Ausente | 0 | — |
 | **Total** | **36** | |
 
 Observações de classificação: R26 carrega ressalva ("correto / limitação por D12") e foi contada como Correto.
-Na v1.5 (issue #1), R15 passou a efetiva e R17 passou de Defeituoso a Correto (D1 corrigido). Na v1.5 (issue #2), R22 passou de Defeituoso a Correto (D3 corrigido). Na v1.5 (issue #3), R06 passou de Limitação a Correto e R11 passou de Defeituoso a Correto (D2 e D6 corrigidos). Na v1.5 (issue #4), R12 passou de Defeituoso a Limitação (D4 corrigido; D5 continuava pendente). Na v1.5 (issue #5), R10, R12 e R18 passaram a Correto (D5 e D10 corrigidos); R01, R02 e R03 continuam com o status anterior, com o texto atualizado. Na refatoração (issue #29), R19 passou de Limitação a Correto (o tipo é validado em `aplicarMovimentacao` e na carga). R30 a R36 são novas (issue #30). Com o cartão 21 (issue #23), R08 passou de Limitação a Correto e R09 de Ausente a Correto (D8 corrigido); R09 carrega a ressalva de que a carga só avisa sobre SKU repetido de dados antigos, e foi contada como Correto.
+Na v1.5 (issue #1), R15 passou a efetiva e R17 passou de Defeituoso a Correto (D1 corrigido). Na v1.5 (issue #2), R22 passou de Defeituoso a Correto (D3 corrigido). Na v1.5 (issue #3), R06 passou de Limitação a Correto e R11 passou de Defeituoso a Correto (D2 e D6 corrigidos). Na v1.5 (issue #4), R12 passou de Defeituoso a Limitação (D4 corrigido; D5 continuava pendente). Na v1.5 (issue #5), R10, R12 e R18 passaram a Correto (D5 e D10 corrigidos); R01, R02 e R03 continuam com o status anterior, com o texto atualizado. Na refatoração (issue #29), R19 passou de Limitação a Correto (o tipo é validado em `aplicarMovimentacao` e na carga). R30 a R36 são novas (issue #30). Com o cartão 21 (issue #23), R08 passou de Limitação a Correto e R09 de Ausente a Correto (D8 corrigido); R09 carrega a ressalva de que a carga só avisa sobre SKU repetido de dados antigos, e foi contada como Correto. Com o cartão 23 (issue #25), R24 passou de Limitação a Correto (D9 corrigido).
 
 Defeitos com cartão no plano v1.5 (ver [plano-v1.5.md](../plano-v1.5.md)):
 
@@ -567,18 +567,23 @@ return n === undefined ? todas : todas.slice(0, n);
 
 ### R24 — Busca por texto e categoria
 
-**Regra implementada:** a busca é substring (`includes`) em nome OU SKU, combinada (E) com a categoria escolhida. O texto da busca passa por `trim()`, mas a comparação é sensível a maiúsculas e a acentos.
+**Regra implementada (cartão 23):** a busca é substring em nome OU SKU OU categoria, combinada (E) com a categoria escolhida no select, que continua sendo comparação exata. O termo e os três campos passam por `normalizarTexto` (`regras.js`): sem acentos (`normalize('NFD')` e remoção das marcas combinantes U+0300 a U+036F), em minúsculas e sem espaços nas pontas. Assim `mouse`, `MOUSE` e ` Mouse ` encontram "Mouse sem fio Pro", `escritorio` encontra a categoria Escritório, `compácto` encontra "Teclado compacto" e `ace-202` encontra o SKU `ACE-202`. Um termo só de espaços vale como sem busca. A mesma função roda na tela, em `GET /api/produtos` e no CSV (o servidor chama `filtrarProdutos`), então a tabela e o CSV trazem os mesmos itens (R25). Sem resultado e com busca, a tabela mostra `Nenhum produto encontrado para '<termo>'.`, com o termo escapado (R28).
 
-**Código:** `filtrarProdutos` (`regras.js` L436), chamada por `filtered` (`app.js` L609).
+**Código:** `normalizarTexto` e `filtrarProdutos` (`regras.js`), chamada por `filtered` (`app.js`); mensagem vazia em `renderProducts` (`app.js`).
 
 ```js
 (!categoria || p.category === categoria) &&
-(!busca || p.name.includes(busca) || p.sku.includes(busca))
+(!busca ||
+  normalizarTexto(p.name).includes(busca) ||
+  normalizarTexto(p.sku).includes(busca) ||
+  normalizarTexto(p.category).includes(busca))
 ```
 
 **Histórico (v1.4):** `app.js` L46 (v1.4): `return data.products.filter(p=>(!cat||p.category===cat)&&(!query||p.name.includes(query)||p.sku.includes(query)));`.
 
-**Status:** Limitação. **Defeito relacionado:** D9. **UC afetado:** UC-03, UC-09.
+**Testes:** `test/unit/regras.test.js` (RP7, RP7b, RP7c); `test/api/produtos.test.js` (busca e CSV); `test/e2e/busca.e2e.test.js` (EB1 a EB7).
+
+**Status:** Correto (era Limitação até o cartão 23). **Defeito relacionado:** D9. **UC afetado:** UC-03, UC-09.
 
 ### R25 — Filtros afetam só a tabela e o CSV
 
@@ -990,7 +995,13 @@ m.type==='entrada'?'Entrada':'Saída'      // L48 (histórico)
 - **Cenário de reprodução:** cadastre "Teste" com SKU `INF-101`, já usado pelo Notebook Slim 14: o cadastro era aceito. A busca por `INF-101` (R24) mostrava os dois.
 - **Efeito:** código deixa de identificar o item de forma única.
 
-### D9 — Busca sensível a maiúsculas e acentos
+### D9 — Busca sensível a maiúsculas e acentos (corrigido no cartão 23, issue #25)
+
+> [!NOTE]
+> **Corrigido no cartão 23 (issue #25).** `normalizarTexto` (`regras.js`) tira acentos, converte para minúsculas e remove espaços nas pontas do termo e de nome, SKU e categoria; `filtrarProdutos` usa a função (ver R24). Tela, API e CSV compartilham a regra.
+> **Testes:** `test/unit/regras.test.js` (RP7, RP7b, RP7c); `test/api/produtos.test.js`; `test/e2e/busca.e2e.test.js` (EB1 a EB7).
+
+**Histórico (v1.4):**
 
 - **Onde:** `filtrarProdutos` (`regras.js` L436); na v1.4, `app.js` L46 (v1.4). **Gravidade:** Baixa. **Plano v1.5:** fora do escopo.
 - **Código:**

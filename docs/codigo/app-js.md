@@ -551,7 +551,7 @@ O resumo de cada função está na seção 4.11 e as mensagens de sucesso na se�
 | `produtosEmAlerta` | `regras.js` L405 | função | Produtos abaixo do limite, do menor para o maior saldo | `desenharPainel` |
 | `totaisDoPainel` | `regras.js` L413 | função | Quantidade de produtos e soma dos saldos | `desenharPainel` |
 | `ultimasMovimentacoes` | `regras.js` L425 | função | Movimentações da mais recente para a mais antiga; `n` opcional limita a quantidade | `desenharPainel`, `renderMovements` |
-| `filtrarProdutos` | `regras.js` L436 | função | Filtro por categoria exata e busca no nome ou no SKU | `filtered` |
+| `filtrarProdutos` | `regras.js` L436 | função | Filtro por categoria exata e busca (sem maiúsculas, acentos e espaços) no nome, no SKU ou na categoria | `filtered` |
 | `montarCsvProdutos` | `regras.js` L453 | função | Texto do CSV dos produtos (sem BOM) | `exportCsv` |
 | `validarCamposProduto` | `regras.js` L480 | função | Nome, SKU e estoque do formulário de produto. **Obsoleta** desde o cartão 21 (issue #23): mantida na API sem mudança de comportamento (U20, RP9) | nenhum uso (o formulário usa `validarProduto`) |
 | `PERFIS` | `regras.js` L493 | constante | `['administrador', 'gestor', 'operador']` | `renderPerfil` (opções do perfil) |

@@ -77,7 +77,7 @@ GET /api/categorias
 
 ### GET /api/produtos
 
-Filtros opcionais: `busca` (nome ou SKU) e `categoria` (nome exato), com a mesma regra da aba Produtos (`filtrarProdutos`).
+Filtros opcionais: `busca` (nome, SKU ou categoria) e `categoria` (nome exato), com a mesma regra da aba Produtos (`filtrarProdutos`). A `busca` ignora maiúsculas, acentos e espaços nas pontas (`normalizarTexto`): `busca=MOUSE`, `busca=%20Mouse%20` e `busca=escritorio` funcionam. Desde o cartão 23 ela também procura na categoria; antes diferenciava maiúsculas e acentos e só olhava nome e SKU.
 
 ```
 GET /api/produtos?busca=Mouse

@@ -121,6 +121,13 @@ Produto sumiu em outra aba (alerta no diálogo): `Produto não encontrado; ele p
 
 `Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo.`; a mesma sem "e foram guardados à parte"; `Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo.`; `Os dados da versão 1.4 foram atualizados para a versão 1.5.`; `Não foi possível exibir todos os dados na tela. Recarregue a página.`; `Há produtos com o mesmo SKU: INF-101 (2). Edite um deles para corrigir.`
 
+### 3.9 Lista vazia (tabela de produtos)
+
+| Situação | Mensagem |
+|---|---|
+| Busca sem resultado | `Nenhum produto encontrado para '<termo>'.` (o termo digitado, sem espaços nas pontas, escapado) |
+| Sem busca (só o filtro de categoria, ou nenhum produto) | `Nenhum produto encontrado.` |
+
 ## 4. Ao criar uma mensagem nova
 
 1. Escolha o tipo pela tabela da seção 1.

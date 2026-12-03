@@ -37,7 +37,6 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A
 ### Pendências conhecidas
 
 - O preço continua recusando valores com mais de 2 casas decimais, sem arredondar (decisão da v1.5). O critério "99,999 é salvo como 100,00" da issue foi superado por essa decisão. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23), [#3](https://github.com/Ks7dev/StockLab---Upgrade/issues/3))
-- A busca ainda diferencia maiúsculas: um SKU gravado em maiúsculas só é encontrado se for digitado em maiúsculas (cartão 23). ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))
 
 ## [1.5] - 2026-12-01
 

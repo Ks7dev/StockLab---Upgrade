@@ -188,8 +188,8 @@ Casos de uso com borda vermelha têm ao menos um defeito **aberto** na develop c
 |---|---|---|
 | D7 | parcialmente corrigido na #29: o tipo inválido não entra mais (R19), mas uma movimentação gravada sem `type` ainda aparece como "Entrada" no painel e como "Saída" no histórico | UC-01, UC-08 |
 | D8 | corrigido no cartão 21 (issue #23): `validarProduto` recusa SKU repetido no cadastro e na edição | UC-04, UC-05 |
-| D9 | aberto | UC-03, UC-09 |
-| D12 | aberto | UC-09 |
+| D9 | corrigido no cartão 23 (issue #25): a busca ignora maiúsculas, acentos e espaços e inclui a categoria | UC-03, UC-09 |
+| D12 | corrigido no cartão 24 (issue #26): CSV pt-BR com vírgula decimal e proteção contra fórmula | UC-09 |
 | D13 | aberto, informativo | UC-01 |
 | D14 | aberto | UC-03 |
 | D11 | corrigido na #29 | UC-02 |
@@ -199,13 +199,13 @@ Casos de uso com borda vermelha têm ao menos um defeito **aberto** na develop c
 flowchart LR
   UC01(("UC-01 Painel: D7 parcial, D13"))
   UC02(("UC-02 Navegar: D11 corrigido"))
-  UC03(("UC-03 Buscar: D9, D14"))
+  UC03(("UC-03 Buscar: D9 corrigido, D14"))
   UC04(("UC-04 Cadastrar: D8 corrigido"))
   UC05(("UC-05 Editar: D8 corrigido"))
   UC06(("UC-06 Excluir: D4, D5 corrigidos"))
   UC07(("UC-07 Movimentar: D1, D5 corrigidos"))
   UC08(("UC-08 Histórico: D7 parcial"))
-  UC09(("UC-09 Exportar: D9, D12"))
+  UC09(("UC-09 Exportar: D9 e D12 corrigidos"))
   classDef defeito stroke:#c14440,stroke-width:3px
   class UC01,UC03,UC08,UC09 defeito
 ```
@@ -1078,7 +1078,7 @@ Notas:
 | UC-06 Excluir produto | `removeProduct`, `confirmRemoveProduct`, `restoreRemoveFocus` | `removeProduct` (`app.js` L793), `confirmRemoveProduct` (`app.js` L821), `restoreRemoveFocus` (`app.js` L843) | `produto_excluir` | R12, R18, R34 | D4 e D5 (corrigidos) | #4, #5 |
 | UC-07 Registrar movimentação | `openMovement`, `saveMovement`, `updateMovementBalance` | `openMovement` (`app.js` L853), `saveMovement` (`app.js` L890), `updateMovementBalance` (`app.js` L873) | `movimentar` | R10, R13, R14, R15, R16, R17, R18, R19, R34 | D1 e D5 (corrigidos), D7 (parcial) | #1, #5, #29 |
 | UC-08 Consultar histórico | `renderMovements`, `linhaMovimentoTabela`, `produtoDaMovimentacao` | `renderMovements` (`app.js` L638), `linhaMovimentoTabela` (`app.js` L552) | só sessão válida | R18, R19, R28 | D5 (corrigido), D7 (parcial) | #5, #29 |
-| UC-09 Exportar CSV | `exportCsv`, `filtered`, `montarCsvProdutos` | `exportCsv` (`app.js` L920), `filtered` (`app.js` L609) | `exportar` | R25, R26, R34 | D9, D12 | - |
+| UC-09 Exportar CSV | `exportCsv`, `filtered`, `montarCsvProdutos` | `exportCsv` (`app.js` L920), `filtered` (`app.js` L609) | `exportar` | R25, R26, R34 | D9 e D12 (corrigidos) | - |
 | UC-10 Restaurar dados | listener de `reset-btn`, `initialData` | `reset-btn` (`app.js` L1360), `initialData` (`app.js` L133) | `restaurar` | R01, R27, R34 | - | #30 |
 | UC-11 Cancelar ou fechar diálogo | listener de `data-close`, `restoreRemoveFocus` | `dataset.close` (`app.js` L1316), `restoreRemoveFocus` (`app.js` L843) | só sessão válida | - | - | - |
 | UC-12 Persistir dados | `persist`, `carregar`, `aplicarCarga` | `persist` (`app.js` L304), `carregar` (`app.js` L267), `aplicarCarga` (`app.js` L1380) | incluído nos demais | R01, R02, R03, R04 | D5 (corrigido) | #5 |

@@ -60,7 +60,7 @@ Defeitos com cartão no plano v1.5 (ver [plano-v1.5.md](../plano-v1.5.md)):
 | D10 | IDs por `max+1` podem ser reutilizados | #5 (**corrigido na v1.5**, junto com D5) |
 | D11 | `tab()` com nome inexistente lança `TypeError` | #29 (**corrigido na v1.5**) |
 
-D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D10 não tinha cartão próprio; a issue #5 o corrigiu junto com D5, porque o vínculo por id exige que os ids não sejam reaproveitados. D7 foi corrigido em parte e D11 por inteiro na refatoração (issue #29, que não era um cartão de defeito). D8 tem o cartão 21 (PR #43, em revisão). D9, D12, D13 e D14 não têm cartão (o plano os deixa fora do escopo ou não os menciona).
+D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D10 não tinha cartão próprio; a issue #5 o corrigiu junto com D5, porque o vínculo por id exige que os ids não sejam reaproveitados. D7 foi corrigido em parte e D11 por inteiro na refatoração (issue #29, que não era um cartão de defeito). D8 tem o cartão 21 (PR #43, em revisão). D9 tem o cartão 23 (issue #25) e D12 o cartão 24 (issue #26); D13 e D14 não têm cartão (o plano os deixa fora do escopo ou não os menciona).
 
 ## 3. Regras por domínio
 

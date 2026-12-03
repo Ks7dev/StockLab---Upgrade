@@ -136,7 +136,7 @@ Na prática a ordem entre `syncFromStorage` e a validação varia: `saveProduct`
 
 ## Resumo de defeitos conhecidos
 
-Situação dos 14 defeitos catalogados na develop. Lista completa D1 a D14 em [regras-de-negocio.md](regras-de-negocio.md). Corrigidos: D1 a D6, D8 (cartão 21), D9 (cartão 23), D10 e D11; parcial: D7; abertos: D12, D13 e D14.
+Situação dos 14 defeitos catalogados na develop. Lista completa D1 a D14 em [regras-de-negocio.md](regras-de-negocio.md). Corrigidos: D1 a D6, D8 (cartão 21), D9 (cartão 23), D10, D11 e D12 (cartão 24); parcial: D7; abertos: D13 e D14.
 
 | ID | Título | Situação na develop | Linha atual |
 |---|---|---|---|

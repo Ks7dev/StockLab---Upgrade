@@ -684,19 +684,37 @@
   }
 
   /**
-   * Filtro da aba Produtos: categoria exata e busca (com trim) contida no nome
-   * ou no SKU, diferenciando maiúsculas e acentos (cartão 23 muda isso).
+   * Texto comparável para a busca (cartão 23): sem acentos (NFD e remoção das
+   * marcas combinantes), em minúsculas e sem espaços nas pontas. Quem não é
+   * texto vira ''. Usada por filtrarProdutos, logo na tela e na API.
+   */
+  function normalizarTexto(s) {
+    if (typeof s !== 'string') return '';
+    return s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  /**
+   * Filtro da aba Produtos: categoria exata (select) e busca textual contida no
+   * nome, no SKU ou na categoria, ignorando maiúsculas, acentos e espaços nas
+   * pontas (normalizarTexto, cartão 23).
    * @param {{busca?: string, categoria?: string}} filtro
    */
   function filtrarProdutos(produtos, filtro) {
     if (!Array.isArray(produtos)) return [];
     const f = ehObjeto(filtro) ? filtro : {};
-    const busca = typeof f.busca === 'string' ? f.busca.trim() : '';
+    const busca = normalizarTexto(f.busca);
     const categoria = typeof f.categoria === 'string' ? f.categoria : '';
     return produtos.filter(
       (p) =>
         (!categoria || p.category === categoria) &&
-        (!busca || p.name.includes(busca) || p.sku.includes(busca)),
+        (!busca ||
+          normalizarTexto(p.name).includes(busca) ||
+          normalizarTexto(p.sku).includes(busca) ||
+          normalizarTexto(p.category).includes(busca)),
     );
   }
 
@@ -1375,6 +1393,7 @@
     produtosEmAlerta,
     totaisDoPainel,
     ultimasMovimentacoes,
+    normalizarTexto,
     filtrarProdutos,
     montarCsvProdutos,
     validarCamposProduto,

@@ -25,6 +25,7 @@
     'obterSituacao',
     'totaisDoPainel',
     'ultimasMovimentacoes',
+    'normalizarTexto',
     'filtrarProdutos',
     'montarCsvProdutos',
     'nomeArquivoCsv',
@@ -63,6 +64,7 @@
     obterSituacao,
     totaisDoPainel,
     ultimasMovimentacoes,
+    normalizarTexto,
     filtrarProdutos,
     montarCsvProdutos,
     nomeArquivoCsv,
@@ -727,9 +729,11 @@
   function render() {
     comProtecao(desenharPainel);
   }
+  // Texto digitado na busca, sem espaços nas pontas ('' se não há busca).
+  const termoDeBusca = () => $('search-input').value.trim();
   function filtered() {
     return filtrarProdutos(data.products, {
-      busca: $('search-input').value,
+      busca: termoDeBusca(),
       categoria: $('category-filter').value,
     });
   }
@@ -771,7 +775,11 @@
           : '<span class="muted-cell" aria-label="Sem ações disponíveis">—</span>';
         return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="state-badge ${c}">${s}</span>${textoEstoqueMinimo(minimo)}</td><td>${acoes}</td></tr>`;
       },
-      '<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>',
+      `<tr><td colspan="6" style="text-align:center;padding:35px">${
+        termoDeBusca()
+          ? `Nenhum produto encontrado para '${escape(termoDeBusca())}'.`
+          : 'Nenhum produto encontrado.'
+      }</td></tr>`,
     );
   }
   function renderMovements() {

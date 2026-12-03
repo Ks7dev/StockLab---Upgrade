@@ -52,6 +52,36 @@ test('GET /api/produtos filtra por busca e categoria', async (t) => {
   assert.deepEqual(r.corpo, []);
 });
 
+test('GET /api/produtos?busca= ignora maiúsculas, acentos e espaços; busca na categoria (cartão 23)', async (t) => {
+  const s = await comServidor(t);
+  const ids = async (busca) =>
+    (await s.get(`/api/produtos?busca=${encodeURIComponent(busca)}`)).corpo.map(
+      (p) => p.id,
+    );
+  assert.deepEqual(await ids('MOUSE'), [2]);
+  assert.deepEqual(await ids(' Mouse '), [2]);
+  assert.deepEqual(await ids('ace-202'), [2]);
+  assert.deepEqual(await ids('compácto'), [3]);
+  assert.deepEqual(await ids('escritorio'), [4, 6]);
+  assert.deepEqual(await ids('ESCRITÓRIO'), [4, 6]);
+});
+
+test('exportar.csv?busca= traz os mesmos itens da lista (cartão 23, R25)', async (t) => {
+  const s = await comServidor(t);
+  for (const busca of ['MOUSE', 'escritorio', ' compácto ', 'ace-20']) {
+    const q = encodeURIComponent(busca);
+    const lista = (await s.get(`/api/produtos?busca=${q}`)).corpo;
+    const csv = await s.get(`/api/produtos/exportar.csv?busca=${q}`);
+    const linhas = csv.texto.split('\r\n').slice(1);
+    assert.equal(linhas.length, lista.length, busca);
+    assert.deepEqual(
+      linhas.map((l) => l.split(';')[0]),
+      lista.map((p) => `"${p.sku}"`),
+      busca,
+    );
+  }
+});
+
 test('GET /api/produtos/:id: 200, 404 e 400', async (t) => {
   const s = await comServidor(t);
   let r = await s.get('/api/produtos/1');

@@ -115,8 +115,14 @@ test('MS4 o mesmo erro repetido aparece uma só vez', () =>
 test('MS5 acessibilidade: erro é role="alert" com botão Fechar; os demais, aria-live="polite"', () =>
   comApp(async ({ page }) => {
     await entrada(page);
-    const sucesso = page.locator('#toast .toast-sucesso');
-    assert.equal(await sucesso.getAttribute('aria-live'), 'polite');
+    // O contêiner é aria-live="polite" desde o carregamento; os itens de
+    // sucesso e aviso (role="status") ficam dentro dele.
+    assert.equal(
+      await page.locator('#toast').getAttribute('aria-live'),
+      'polite',
+    );
+    const sucesso = page.locator('#toast[aria-live="polite"] .toast-sucesso');
+    assert.equal(await sucesso.count(), 1);
     assert.equal(await sucesso.getAttribute('role'), 'status');
     assert.equal(await sucesso.locator('button').count(), 0);
 
@@ -131,7 +137,12 @@ test('MS5 acessibilidade: erro é role="alert" com botão Fechar; os demais, ari
     await page.fill('#input-price', '10');
     await page.fill('#input-sku', '');
     await page.click('#product-save-btn');
-    assert.equal(await aviso.getAttribute('aria-live'), 'polite');
+    assert.equal(await aviso.getAttribute('role'), 'status');
+    assert.equal(await aviso.count(), 1);
+    assert.equal(
+      await aviso.evaluate((el) => el.closest('[aria-live="polite"]')?.id),
+      'toast',
+    );
 
     await page.keyboard.press('Escape');
     await falharGravacao(page);
@@ -185,4 +196,130 @@ test('MS6 erro de movimentação aparece sob o campo, com foco, e sem aviso de s
     );
     assert.equal(await page.locator('#move-quantity-error').isHidden(), true);
     assert.deepEqual(await h.avisos(page), []);
+  }));
+
+const idFocado = (page) => page.evaluate(() => document.activeElement.id);
+const falharReset = async (page) => {
+  await falharGravacao(page);
+  page.once('dialog', (d) => d.accept());
+  await page.click('#reset-btn');
+  await page.waitForSelector('#toast .toast-erro');
+};
+
+const fecharComEnter = async (page) => {
+  await page.focus('#toast .toast-fechar');
+  await page.keyboard.press('Enter');
+};
+
+test('MS7 fechar o erro devolve o foco ao elemento anterior ou ao título', () =>
+  comApp(async ({ page }) => {
+    await falharReset(page);
+    await fecharComEnter(page);
+    assert.equal(await idFocado(page), 'reset-btn');
+
+    // O elemento anterior sumiu da tela: o foco vai para o título da página.
+    await falharReset(page);
+    await page.evaluate(() => {
+      document.getElementById('reset-btn').hidden = true;
+    });
+    await fecharComEnter(page);
+    assert.equal(await idFocado(page), 'page-title');
+  }));
+
+test('MS8 a fila nunca passa de 5 itens: com só erros, sai o mais antigo', () =>
+  comApp(async ({ page }) => {
+    // Cinco erros de textos diferentes já na fila (nenhum some sozinho).
+    await page.evaluate(() => {
+      const fila = document.getElementById('toast');
+      for (let i = 1; i <= 5; i++) {
+        const d = document.createElement('div');
+        d.className = 'toast-item toast-erro';
+        d.innerHTML = `<span class="toast-texto">Erro antigo ${i}</span>`;
+        fila.appendChild(d);
+      }
+    });
+    await falharReset(page);
+    const lista = await h.avisos(page);
+    assert.equal(lista.length, 5);
+    assert.equal(lista.includes('Erro antigo 1'), false);
+    assert.equal(lista[4], FALHA_GRAVAR);
+  }));
+
+test('MS9 erro com diálogo modal aberto fica visível dentro do diálogo', () =>
+  comApp(async ({ page }) => {
+    const SENHA = 'Operador-teste-1';
+    await page.click('.nav-link[data-tab="perfil"]');
+    await page.fill('#novo-usuario', 'oper1');
+    await page.fill('#novo-nome', 'oper1');
+    await page.fill('#novo-senha', SENHA);
+    await page.fill('#novo-confirmacao', SENHA);
+    await page.click('#novo-usuario-criar');
+    await h.esperarToast(page, 'Usuário oper1 criado.');
+    await h.limparToasts(page);
+
+    await page
+      .locator('#usuarios-tabela tr', { hasText: 'oper1' })
+      .locator('[data-redefinir-senha]')
+      .click();
+    await page.waitForSelector('#senha-usuario-dialog[open]');
+    await page.fill('#redef-senha', 'Redefinida-123');
+    await page.fill('#redef-confirmacao', 'Redefinida-123');
+    await falharGravacao(page);
+    await page.click('#redef-salvar');
+    await page.waitForSelector('#toast .toast-erro');
+
+    const erro = page.locator('#toast .toast-erro');
+    assert.equal(await erro.isVisible(), true);
+    assert.equal(
+      await page.evaluate(
+        () => document.getElementById('toast').parentElement.id,
+      ),
+      'senha-usuario-dialog',
+    );
+    // O erro está acima do backdrop: o clique no centro dele chega nele.
+    assert.equal(
+      await erro.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const topo = document.elementFromPoint(
+          r.left + r.width / 2,
+          r.top + r.height / 2,
+        );
+        return el.contains(topo);
+      }),
+      true,
+    );
+    assert.deepEqual(await h.avisos(page), [
+      'O navegador não conseguiu salvar os dados de acesso.',
+    ]);
+    assert.equal(await page.locator('#toast .toast-sucesso').count(), 0);
+    assert.equal(
+      await page.locator('#senha-usuario-dialog').getAttribute('open'),
+      '',
+    );
+    // Fechar o diálogo devolve a fila ao lugar de origem; o erro continua.
+    await page.click('#senha-usuario-dialog [data-close]:not(.close-btn)');
+    await page.waitForSelector('#senha-usuario-dialog:not([open])', {
+      state: 'attached',
+    });
+    await page.waitForFunction(
+      () => document.getElementById('toast').parentElement.tagName === 'MAIN',
+    );
+    assert.equal(await erro.isVisible(), true);
+  }));
+
+test('MS10 aviso do cadastro de produto aparece dentro do diálogo aberto', () =>
+  comApp(async ({ page }) => {
+    await page.click('#add-btn');
+    await page.fill('#input-name', '');
+    await page.fill('#input-sku', '');
+    await page.fill('#input-price', '10');
+    await page.fill('#input-stock', '1');
+    await page.click('#product-save-btn');
+    const aviso = page.locator('#toast .toast-aviso');
+    await aviso.waitFor();
+    assert.equal(await aviso.isVisible(), true);
+    assert.equal(
+      await aviso.evaluate((el) => el.closest('dialog')?.id),
+      'product-dialog',
+    );
   }));

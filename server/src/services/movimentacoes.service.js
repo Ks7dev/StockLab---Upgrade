@@ -117,7 +117,7 @@ function criarMovimentacoesService({ repositorio, agora = () => new Date() }) {
         type: tipo,
         quantity: quantidade,
         note: observacao,
-        date: new Date().toISOString(),
+        date: agora().toISOString(),
       };
       estado.proximoIdMovimentacao += 1;
       estado.movements.push(movimento);
@@ -153,7 +153,7 @@ function criarMovimentacoesService({ repositorio, agora = () => new Date() }) {
         saldoAnterior: r.saldoAnterior,
         diferenca: r.diferenca,
         note: r.motivo,
-        date: new Date().toISOString(),
+        date: agora().toISOString(),
       };
       estado.proximoIdMovimentacao += 1;
       estado.movements.push(movimento);

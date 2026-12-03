@@ -8,7 +8,6 @@ const h = require('./helpers');
 
 const KEY = 'stocklab.demo.v15';
 const KEY_V14 = 'stocklab.demo.v14';
-const KEY_CORROMPIDO = 'stocklab.demo.v15.corrompido';
 const MOUSE = 'Mouse sem fio Pro';
 
 const PERFIS = [
@@ -47,7 +46,7 @@ async function comApp(fn, opts) {
 const irPara = (page, aba) => page.click(`.nav-link[data-tab="${aba}"]`);
 const bruto = (page, k) =>
   page.evaluate((chave) => localStorage.getItem(chave), k);
-const gravado = async (page) => JSON.parse(await bruto(page, KEY));
+const gravado = async () => h.estado();
 const semear = (page, k, texto) =>
   page.evaluate(([chave, v]) => localStorage.setItem(chave, v), [k, texto]);
 // toLocaleString usa NBSP entre "R$" e o número: normaliza para espaço comum.
@@ -136,9 +135,9 @@ async function cadastrar(page, { nome, sku, preco = '10', qtd = '5' }) {
 const linhaDoProduto = (page, nome) =>
   page.locator('#product-table tr', { hasText: nome }).first();
 const aviso = (page) =>
-  page.locator('#storage-alert').evaluate((el) => ({
+  page.locator('#migracao-alert').evaluate((el) => ({
     visivel: !el.hidden && el.getClientRects().length > 0,
-    texto: el.textContent,
+    texto: el.querySelector('#migracao-texto').textContent,
   }));
 
 for (const [perfil, opts] of PERFIS) {
@@ -250,7 +249,7 @@ for (const [perfil, opts] of PERFIS) {
       await esperaToast(page, 'Produto atualizado.');
       await dialogoFechado(page, 'product-dialog');
       assert.equal(await precoNaTabela(page, MOUSE), 'R$ 99,90');
-      await page.reload();
+      await h.recarregar(page);
       assert.equal(await precoNaTabela(page, MOUSE), 'R$ 99,90');
 
       // T3.2 card de valor: 25.072,00 + 3 × 10,00
@@ -287,7 +286,7 @@ for (const [perfil, opts] of PERFIS) {
           true,
           `diálogo aberto com ${preco}`,
         );
-        const mouse = (await gravado(page)).products.find((p) => p.id === 2);
+        const mouse = (await gravado()).products.find((p) => p.id === 2);
         assert.equal(mouse.price, 99.9, `gravado com ${preco}`);
         await page.click('#product-cancel-btn');
         await dialogoFechado(page, 'product-dialog');
@@ -311,6 +310,10 @@ for (const [perfil, opts] of PERFIS) {
       await h.excluirProduto(abaB, 2);
       await esperaToast(abaB, 'Produto excluído.');
 
+      // Sem sincronização ao vivo: A relê o servidor quando a aba volta a ficar visível.
+      await abaA.evaluate(() =>
+        document.dispatchEvent(new Event('visibilitychange')),
+      );
       await abaA.waitForFunction(
         () => !document.querySelector('#product-table [data-edit="2"]'),
       );
@@ -322,7 +325,7 @@ for (const [perfil, opts] of PERFIS) {
       );
       const toastA = await h.toast(abaA);
       assert.notEqual(toastA, 'Produto atualizado.');
-      const dados = await gravado(abaA);
+      const dados = await gravado();
       assert.equal(
         dados.products.some((p) => p.id === 2 || p.name === MOUSE),
         false,
@@ -369,7 +372,7 @@ for (const [perfil, opts] of PERFIS) {
         'Webcam excluída',
       );
 
-      await page.reload();
+      await h.recarregar(page);
       assert.equal(await exportarCsv(page), csv, 'CSV igual após recarregar');
     }, opts));
 
@@ -393,7 +396,7 @@ for (const [perfil, opts] of PERFIS) {
         await h.texto(page, '#remove-confirm-btn'),
         'Excluir produto',
       );
-      assert.equal((await gravado(page))?.products.length ?? 8, 8);
+      assert.equal((await gravado())?.products.length ?? 8, 8);
 
       // T4.2 cancelar
       await page.click('#remove-cancel-btn');
@@ -404,7 +407,7 @@ for (const [perfil, opts] of PERFIS) {
       await h.excluirProduto(page, 8);
       await esperaToast(page, 'Produto excluído.');
       assert.equal(await linhaDoProduto(page, 'Webcam Full HD').count(), 0);
-      const dados = await gravado(page);
+      const dados = await gravado();
       assert.equal(
         dados.products.some((p) => p.id === 8),
         false,
@@ -440,7 +443,7 @@ for (const [perfil, opts] of PERFIS) {
       await dialogoFechado(page, 'remove-dialog');
       assert.equal(await linhaDoProduto(page, MOUSE).count(), 1);
       assert.equal(
-        (await gravado(page)).products.some((p) => p.id === 2),
+        (await gravado()).products.some((p) => p.id === 2),
         true,
         'Mouse continua gravado',
       );
@@ -480,13 +483,13 @@ for (const [perfil, opts] of PERFIS) {
     await comApp(async ({ page }) => {
       await cadastrar(page, { nome: 'Cabo Igual', sku: 'CAB-001' });
       await cadastrar(page, { nome: 'Cabo Igual', sku: 'CAB-002' });
-      const antes = await gravado(page);
+      const antes = await gravado();
       const [primeiro, segundo] = antes.products.filter(
         (p) => p.name === 'Cabo Igual',
       );
       assert.notEqual(primeiro.id, segundo.id);
       await mover(page, segundo.id, 'entrada', 4);
-      const depois = await gravado(page);
+      const depois = await gravado();
       assert.equal(depois.movements.at(-1).produtoId, segundo.id);
       const p1 = depois.products.find((p) => p.id === primeiro.id);
       const p2 = depois.products.find((p) => p.id === segundo.id);
@@ -538,20 +541,24 @@ for (const [perfil, opts] of PERFIS) {
       const app = await h.abrirApp(browser, opts);
       try {
         await semear(app.page, KEY_V14, v14);
-        await app.page.reload();
+        await h.recarregar(app.page);
         const a = await aviso(app.page);
         assert.equal(a.visivel, true);
         assert.ok(
           a.texto.startsWith(
-            'Os dados da versão 1.4 foram atualizados para a versão 1.5.',
+            'Há dados salvos só neste navegador (versão 1.4): 2 produtos e 1 movimentação.',
           ),
           a.texto,
         );
-        const dados = await gravado(app.page);
+        await app.page.click('#migracao-importar-btn');
+        await app.page.click('#importar-confirm-btn');
+        await h.esperarEnvio(app.page);
+        const dados = await gravado();
         assert.equal(dados.movements.length, 1);
         assert.equal(dados.movements[0].produtoId, 2);
         assert.equal(dados.products.length, 2);
-        assert.equal(await bruto(app.page, KEY_V14), v14, 'v14 intacta');
+        assert.equal(await bruto(app.page, KEY_V14), null);
+        assert.equal(await bruto(app.page, `${KEY_V14}.importado`), v14);
         assert.equal(app.erros.length, 0, `pageerror: ${app.erros.join('; ')}`);
       } finally {
         await app.context.close();
@@ -563,14 +570,14 @@ for (const [perfil, opts] of PERFIS) {
       const app = await h.abrirApp(browser, opts);
       try {
         await semear(app.page, KEY, '{x');
-        await app.page.reload();
+        await h.recarregar(app.page);
         const a = await aviso(app.page);
         assert.deepStrictEqual(a, {
           visivel: true,
           texto:
-            'Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo.',
+            'Há dados salvos só neste navegador (versão 1.5), mas não puderam ser lidos e não podem ser importados.',
         });
-        assert.equal(await bruto(app.page, KEY_CORROMPIDO), '{x');
+        assert.equal(await bruto(app.page, KEY), '{x');
         assert.equal(await h.texto(app.page, '#metric-products'), '8');
         assert.equal(app.erros.length, 0, `pageerror: ${app.erros.join('; ')}`);
       } finally {

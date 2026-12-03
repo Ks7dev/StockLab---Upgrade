@@ -2,7 +2,7 @@
 
 API JSON do servidor Node.js (`server/`). Cartões 13 e 14. Os dados ficam em `server/data/dados.js` ([decisão 001](decisoes/001-dados-em-arquivo.md)). Todas as regras de negócio vêm de `regras.js`, as mesmas do navegador.
 
-> **A tela do navegador ainda não usa esta API.** Ela continua gravando no `localStorage` até o cartão 15.
+> **A tela do navegador usa esta API** (cartão 15, `api.js`): produtos e movimentações não ficam mais no `localStorage`. O login e os perfis da tela continuam locais, **a API não tem autenticação** (escuta só em `127.0.0.1`; não a exponha na rede). Abrir o `index.html` por `file://` mostra "Servidor indisponível": use `npm start` e <http://127.0.0.1:3000>.
 
 ## Como subir
 
@@ -17,7 +17,13 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | `PORT` | `3000` | Porta do servidor. |
 | `HOST` | `127.0.0.1` | Endereço de escuta. Só este computador consegue acessar. |
 | `STOCKLAB_DADOS_DIR` | `server/data` | Pasta do `dados.js` (e de `backup/`). |
-| `STOCKLAB_DEMO` | (ligado) | Com `0`, `POST /api/dados/restaurar` responde 403. |
+| `STOCKLAB_DEMO` | (ligado) | Com `0`, `POST /api/dados/restaurar` responde 403. **Não** desliga a importação. |
+| `STOCKLAB_IMPORTACAO` | (ligado) | Com `0`, `POST /api/dados/importar` responde 403. Independente de `STOCKLAB_DEMO`. |
+| `STOCKLAB_HOSTS_PERMITIDOS` | (vazio) | Nomes de host extras aceitos no cabeçalho `Host` (separados por vírgula). |
+
+**Segurança (sem autenticação).** Esta API **não tem login**: quem alcança a porta lê e altera tudo, inclusive substitui todos os dados (`POST /api/dados/importar` e `POST /api/dados/restaurar`). Duas defesas existem, nenhuma é autenticação: (1) escuta só em `127.0.0.1` por padrão; (2) **proteção contra DNS rebinding**: para **todas** as rotas, uma requisição cujo `Host` tenha um nome que não seja IP literal (v4 ou v6) nem `localhost`, e que não esteja em `STOCKLAB_HOSTS_PERMITIDOS`, recebe **403** (`Endereço de acesso não permitido...`). Não exponha o servidor na rede.
+
+**Backups.** Antes de cada gravação o `dados.js` atual é copiado para `server/data/backup/`, e só os **10 mais recentes** ficam (`MAXIMO_BACKUPS`): depois de várias gravações ou importações, as cópias antigas são descartadas, inclusive a de antes de uma importação.
 
 ## Convenções
 
@@ -42,10 +48,10 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | Status | Quando |
 |---|---|
 | 400 | Dado inválido, id malformado, JSON malformado, corpo que não é objeto. |
-| 403 | `restaurar` desativado (`STOCKLAB_DEMO=0`). |
+| 403 | `restaurar` desativado (`STOCKLAB_DEMO=0`); `importar` desativado (`STOCKLAB_IMPORTACAO=0`); `Host` não permitido (qualquer rota). |
 | 404 | Produto não existe; rota desconhecida. |
 | 409 | SKU repetido; exclusão de produto com movimentações sem `confirmar=true`. |
-| 413 | Corpo maior que 100 kb. |
+| 413 | Corpo maior que 100 kb (5 MB em `POST /api/dados/importar`). |
 | 422 | Movimentação válida no formato, mas que não cabe no saldo. |
 | 500 | Erro inesperado. |
 
@@ -67,6 +73,7 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | `POST /api/produtos/:id/ajustes` | 201 + `Location` | 400, 404 | Ajuste de inventário: define o saldo contado e registra a movimentação `ajuste`. |
 | `GET /api/resumo` | 200 | | Números da Visão geral. |
 | `POST /api/dados/restaurar` | 200 | 403 | Volta aos dados de exemplo. |
+| `POST /api/dados/importar` | 200 | 400, 413 | Substitui os dados do servidor pelos que estavam só no navegador (v1.5 ou v1.4). |
 
 ### GET /api/categorias
 
@@ -274,10 +281,35 @@ Volta aos dados de exemplo (8 produtos e 3 movimentações), **apagando** os pro
 
 Ligado por padrão (é um sistema de demonstração). Com `STOCKLAB_DEMO=0` no ambiente do servidor, responde **403** e não altera nada.
 
+### POST /api/dados/importar
+
+Migração do cartão 15: quem usou o StockLab antes da API tem produtos e movimentações só no `localStorage` do navegador. O front lê esses dados e os envia aqui, depois da confirmação da pessoa. **Substitui todos os dados do servidor** (produtos, movimentações e contadores de id); o `dados.js` atual vai antes para `server/data/backup/`. Não depende de `STOCKLAB_DEMO`: `STOCKLAB_DEMO=0` **não** a desliga; para isso use `STOCKLAB_IMPORTACAO=0` (responde **403** e não altera nada). Como a API não tem autenticação, quem alcançar a porta pode usá-la.
+
+O corpo é um dos dois formatos do navegador:
+
+- **v1.5** (`stocklab.demo.v15`): `{ "products": [...], "movements": [...], "proximoIdProduto": 9, "proximoIdMovimentacao": 4 }`.
+- **v1.4** (`stocklab.demo.v14`): movimentações com o nome do produto em texto (`product`) em vez de `produtoId`. O servidor converte com `migrarV14paraV15` (as movimentações cujo nome não identifica um produto único viram "Produto removido" ou "Produto não identificado").
+
+A validação é feita **antes** de qualquer gravação; dado inválido responde 400 `Dados para importar inválidos: ... Nada foi alterado.` e nada muda (nem backup é criado). Cada produto passa pelas mesmas regras do cadastro (`validarProduto`: nome e SKU obrigatórios e com limite de tamanho, preço maior que zero, estoque inteiro maior ou igual a zero, categoria da lista e SKU único) e cada movimentação precisa ter tipo, quantidade e data válidos e um vínculo de produto válido (`produtoId` inteiro maior que zero). **A movimentação de um produto já excluído é aceita** (o produto não precisa estar na lista): ela continua no histórico como "Produto removido", o mesmo que `DELETE /api/produtos/:id?confirmar=true` faz, que mantém as movimentações. A resposta lista os problemas (no máximo 10 no texto e em `erros`, com "e mais N problemas"); depois vem a validação do formato (`validarDadosV15`). Os contadores de id são normalizados: nunca ficam abaixo do maior id existente + 1.
+
+```
+POST /api/dados/importar
+{ "products": [ { "id": 7, "name": "Produto só do navegador", "sku": "NAV-1", "category": "Acessórios", "price": 10, "stock": 4 } ],
+  "movements": [], "proximoIdProduto": 20, "proximoIdMovimentacao": 30 }
+
+200
+{ "mensagem": "Dados importados.", "formato": "v15", "produtos": 1, "movimentacoes": 0 }
+
+400
+{ "erro": { "mensagem": "Dados para importar inválidos: Lista de produtos inválida. Nada foi alterado.", "campo": null } }
+```
+
+Na resposta de uma importação v1.4 vem também `relatorio` (`produtos`, `movimentacoes`, `vinculadas`, `nomeInexistente`, `nomeRepetido`). **Limite do corpo desta rota: 5 MB** (as demais seguem em 100 kb); acima disso, 413.
+
 ## Limitações
 
 - **Sem autenticação.** O login do StockLab ainda existe só no navegador; a API não sabe quem está chamando e não confere permissões (perfis Administrador, Gestor e Operador). Por isso o servidor escuta em `127.0.0.1` por padrão: só quem usa o próprio computador acessa. **Não exponha a API na rede** (`HOST=0.0.0.0`, túnel, nuvem) enquanto o login e as permissões do lado do servidor não existirem (cartão futuro). Qualquer um que alcance a porta consegue ler, alterar e apagar todos os dados.
-- Só os arquivos `index.html`, `app.js`, `regras.js` e `styles.css` são servidos pela web. `server/data` (dados reais), `.git` e `package.json` não são acessíveis.
+- Só os arquivos `index.html`, `api.js`, `app.js`, `regras.js` e `styles.css` são servidos pela web. `server/data` (dados reais), `.git` e `package.json` não são acessíveis.
 - O arquivo `dados.js` só recebe dados serializados como JSON e é lido sem executar código. Os riscos do formato em arquivo (um processo, sem transações, arquivo que cresce) estão na [decisão 001](decisoes/001-dados-em-arquivo.md).
 - Sem limite de requisições por minuto e sem HTTPS.
 - A data das movimentações novas é a hora do servidor em UTC (ISO 8601 com `Z`); os dados de exemplo usam datas sem fuso.

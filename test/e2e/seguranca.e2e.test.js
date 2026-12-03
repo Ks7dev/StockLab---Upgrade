@@ -4,7 +4,6 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const h = require('./helpers');
 
-const KEY = 'stocklab.demo.v15';
 const SUCESSO = 'Movimentação registrada com sucesso.';
 let browser;
 
@@ -22,10 +21,10 @@ async function preparaSaida(page, quantidade) {
   await page.fill('#move-quantity', String(quantidade));
 }
 
-const gravado = (page) =>
-  page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+// O estoque mora no servidor: estes testes conferem o que ele guardou.
+const gravado = async () => h.estado();
 
-test('S1 duas abas: a segunda saída (saldo já consumido pela outra aba) é recusada', async () => {
+test('S1 dois navegadores: a segunda saída (saldo já consumido pelo outro) é recusada pela API', async () => {
   const { context, page: abaA, erros } = await h.abrirApp(browser);
   try {
     const abaB = await context.newPage();
@@ -38,9 +37,12 @@ test('S1 duas abas: a segunda saída (saldo já consumido pela outra aba) é rec
     await preparaSaida(abaB, 3);
 
     await abaA.click('#movement-form button[type="submit"]');
+    await h.esperarEnvio(abaA);
     assert.equal(await h.toast(abaA), SUCESSO);
 
+    // B ainda mostra saldo 3: a conferência local passa e quem recusa é a API (422).
     await abaB.click('#movement-form button[type="submit"]');
+    await abaB.locator('#move-quantity-error').waitFor({ state: 'visible' });
     const erro = await h.texto(abaB, '#move-quantity-error');
     assert.equal(
       erro,
@@ -57,30 +59,26 @@ test('S1 duas abas: a segunda saída (saldo já consumido pela outra aba) é rec
   }
 });
 
-test('S2 estado defasado na própria aba: relê o armazenamento antes de decidir', async () => {
+test('S2 lista defasada na própria aba: a API decide com o saldo gravado', async () => {
   const { context, page, erros } = await h.abrirApp(browser);
   try {
     await preparaSaida(page, 3);
-    // Outro contexto zerou o saldo depois que esta aba carregou os dados.
-    await page.evaluate((k) => {
-      localStorage.setItem(
-        k,
-        JSON.stringify({
-          products: [
-            {
-              id: 2,
-              name: 'Mouse sem fio Pro',
-              sku: 'ACE-202',
-              category: 'Acessórios',
-              price: 89.9,
-              stock: 0,
-            },
-          ],
-          movements: [],
-        }),
-      );
-    }, KEY);
+    // Outro navegador zerou o saldo depois que esta aba carregou os dados.
+    await h.semear({
+      products: [
+        {
+          id: 2,
+          name: 'Mouse sem fio Pro',
+          sku: 'ACE-202',
+          category: 'Acessórios',
+          price: 89.9,
+          stock: 0,
+        },
+      ],
+      movements: [],
+    });
     await page.click('#movement-form button[type="submit"]');
+    await page.locator('#move-quantity-error').waitFor({ state: 'visible' });
     assert.match(
       await h.texto(page, '#move-quantity-error'),
       /maior que o saldo atual \(0 un\.\)/,
@@ -108,7 +106,7 @@ test('S3 entrada que estoura o maior inteiro seguro é recusada e nada é gravad
       /^Entrada de 9007199254740991 un\. ultrapassa o saldo máximo permitido/,
     );
     assert.equal(await h.dialogoAberto(page), true);
-    assert.equal(await gravado(page), null); // nada foi persistido
+    assert.deepStrictEqual(await gravado(page), h.exemplo()); // nada foi gravado no servidor
     assert.equal(erros.length, 0);
   } finally {
     await context.close();
@@ -124,10 +122,31 @@ test('S4 regras.js não carregou: mostra aviso claro em vez de quebrar em silên
     const erros = [];
     page.on('pageerror', (e) => erros.push(e));
     await page.route('**/regras.js', (rota) => rota.abort());
+    await h.servidorDeTeste();
     await page.goto(h.URL_APP);
     const aviso = page.locator('.load-error[role="alert"]');
     await aviso.waitFor({ state: 'visible' });
     assert.match(await aviso.textContent(), /regras\.js/);
+    assert.equal(erros.length, 0, `pageerror: ${erros.join('; ')}`);
+  } finally {
+    await context.close();
+  }
+});
+
+test('S5 api.js não carregou: mostra aviso claro em vez de quebrar em silêncio', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+  });
+  try {
+    const page = await context.newPage();
+    const erros = [];
+    page.on('pageerror', (e) => erros.push(e));
+    await page.route('**/api.js', (rota) => rota.abort());
+    await h.servidorDeTeste();
+    await page.goto(h.URL_APP);
+    const aviso = page.locator('.load-error[role="alert"]');
+    await aviso.waitFor({ state: 'visible' });
+    assert.match(await aviso.textContent(), /api\.js/);
     assert.equal(erros.length, 0, `pageerror: ${erros.join('; ')}`);
   } finally {
     await context.close();

@@ -21,7 +21,7 @@ const AVISO_ACESSO_CORROMPIDO =
 const ADMIN_JA_CRIADO =
   'O administrador já foi criado em outra aba. Entre com usuário e senha.';
 const ERRO_SEM_CRIPTO =
-  'Este navegador não oferece a criptografia necessária para o login. Abra o index.html no Google Chrome ou no Microsoft Edge, direto do arquivo ou por http://localhost.';
+  'Este navegador não oferece a criptografia necessária para o login. Abra o StockLab (http://127.0.0.1:3000) no Google Chrome ou no Microsoft Edge.';
 
 let browser;
 
@@ -306,14 +306,17 @@ test('AC8: primeiro acesso concorrente não sobrescreve o administrador', async 
 
 test('AC9: chave de acesso corrompida volta ao primeiro acesso, sem tocar no estoque', async () => {
   // JSON ilegível.
-  await comApp(async ({ page }) => {
+  await comApp(async ({ page, servidor }) => {
     await h.registrarMovimentacao(page, {
       produtoId: 2,
       tipo: 'entrada',
       quantidade: 1,
     });
-    const estoque = await local(page, KEY);
-    assert.ok(estoque);
+    // O estoque mora no servidor: a chave de acesso corrompida não o toca.
+    const estoqueNoServidor = () =>
+      JSON.stringify(servidor.repositorio.obterEstado());
+    const estoque = estoqueNoServidor();
+    assert.equal(servidor.repositorio.obterEstado().movements.length, 4);
     await page.evaluate(
       ([k, s]) => {
         localStorage.setItem(k, '{x');
@@ -326,11 +329,11 @@ test('AC9: chave de acesso corrompida volta ao primeiro acesso, sem tocar no est
     assert.equal(await visivel(page, '#primeiro-acesso'), true);
     assert.equal(await visivel(page, '#layout'), false);
     assert.equal(await local(page, KEY_CORROMPIDO), '{x');
-    assert.equal(await local(page, KEY), estoque);
+    assert.equal(estoqueNoServidor(), estoque);
   });
   // JSON válido, mas sem administrador ativo.
-  await comApp(async ({ page }) => {
-    const estoque = await local(page, KEY);
+  await comApp(async ({ page, servidor }) => {
+    const estoque = JSON.stringify(servidor.repositorio.obterEstado());
     const acesso = JSON.parse(await local(page, KEY_ACESSO));
     acesso.usuarios[0].ativo = false;
     const texto = JSON.stringify(acesso);
@@ -345,7 +348,7 @@ test('AC9: chave de acesso corrompida volta ao primeiro acesso, sem tocar no est
     assert.equal(await h.texto(page, '#login-aviso'), AVISO_ACESSO_CORROMPIDO);
     assert.equal(await visivel(page, '#primeiro-acesso'), true);
     assert.equal(await local(page, KEY_CORROMPIDO), texto);
-    assert.equal(await local(page, KEY), estoque);
+    assert.equal(JSON.stringify(servidor.repositorio.obterEstado()), estoque);
   });
 });
 
@@ -409,7 +412,7 @@ test('AC11: Restaurar dados não apaga o acesso', () =>
     });
     page.once('dialog', (d) => d.accept());
     await page.click('#reset-btn');
-    assert.equal(await h.toast(page), 'Dados da demonstração restaurados.');
+    await h.esperarToast(page, 'Dados da demonstração restaurados.');
     assert.equal(await local(page, KEY_ACESSO), antes);
     assert.equal(await visivel(page, '#layout'), true);
     assert.equal(await h.texto(page, '#user-name'), 'Administrador');
@@ -428,6 +431,7 @@ test('AC12: sem crypto.subtle o login avisa e não dá erro', async () => {
     );
     const page = await context.newPage();
     page.on('pageerror', (e) => erros.push(e));
+    await h.servidorDeTeste();
     await page.goto(h.URL_APP);
     assert.equal(await h.texto(page, '#login-aviso'), ERRO_SEM_CRIPTO);
     const botao = (await visivel(page, '#pa-enviar'))
@@ -625,7 +629,7 @@ test('AC15: o operador não tem botões e as ações são recusadas mesmo força
     });
     await esperarToast(o, 'Movimentação registrada com sucesso.');
     const produtos = async () =>
-      JSON.parse(await local(o, KEY)).products.length;
+      (await app.servidor.api('GET', '/api/produtos')).corpo.length;
     assert.equal(await produtos(), 8);
 
     // (a) exportar

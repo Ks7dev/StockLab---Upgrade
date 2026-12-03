@@ -6,6 +6,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A
 
 ## [Não lançado]
 
+### Alterado
+
+- Integração do front com a API (cartão 15, [#17](https://github.com/Ks7dev/StockLab---Upgrade/issues/17)): a tela deixa de gravar produtos e movimentações no `localStorage` e passa a usar a API por um cliente novo, `api.js` (`fetch`, `ErroApi`). Cada alteração chama a API e depois relê o servidor e redesenha; o sucesso só aparece depois de uma resposta OK. Erros da API com `campo` aparecem sob o campo e o diálogo continua aberto (SKU duplicado, por exemplo); os demais viram aviso de erro. Durante a leitura inicial e cada envio a tela mostra "Carregando..." e o botão de salvar fica desabilitado (sem envio duplo). Com o servidor fora do ar, ou aberta por `file://`, aparece a faixa "Servidor indisponível" com a orientação de rodar `npm start` e abrir <http://127.0.0.1:3000>. A sincronização entre abas por evento `storage` virou uma releitura do servidor quando a aba volta a ficar visível. **Quem abria o `index.html` direto agora precisa do servidor.** O login e os perfis continuam locais; a API continua sem autenticação.
+- Na edição de produto o campo de estoque fica somente leitura e não é enviado (a API recusa `estoque` diferente do atual); ajustar o saldo depende do diálogo de ajuste de inventário (pendência abaixo).
+- Os testes e2e passam a subir o servidor real por arquivo, com repositório temporário e porta livre; os dados de cada teste são semeados pela API ou pelo repositório, nunca pelo `localStorage`.
+
+### Pendências (fora do cartão 15)
+
+- Esconder "Restaurar dados" na tela quando o servidor estiver com `STOCKLAB_DEMO=0` (exige um endpoint de configuração); hoje o botão aparece e a API responde 403.
+- Checagem de SKU duplicado por texto em `produtos.service.js` (a regra de unicidade ainda compara textos no serviço, fora de `validarProduto`).
+- Os documentos `docs/codigo/modelo-de-dados.md`, `casos-de-uso.md`, `README.md` (da pasta) e `regras-de-negocio.md` ainda descrevem o `localStorage`, `persist` e `syncFromStorage` da v1.5; só `app-js.md` e `interface-html.md` foram reescritos no cartão 15.
+- Dividir o `app.js` em `ui.js` e `main.js`.
+- Diálogo de ajuste de inventário no navegador (aguarda o Figma, pergunta 9); hoje o estoque só muda por movimentação.
+- Autenticação da API (o login da tela é só local).
+
 ### Corrigido
 
 - Busca de produtos (cartão 23, [#25](https://github.com/Ks7dev/StockLab---Upgrade/issues/25)): ignora maiúsculas, acentos e espaços nas pontas e passa a procurar também na categoria. `mouse`, `MOUSE` e ` Mouse ` encontram "Mouse sem fio Pro", `escritorio` encontra a categoria Escritório, `compácto` encontra "Teclado compacto" e `ace-202` encontra o SKU `ACE-202`. Nova regra `normalizarTexto` em `regras.js`, usada por `filtrarProdutos`; como o servidor reaproveita essa função, `GET /api/produtos?busca=` e o CSV `GET /api/produtos/exportar.csv?busca=` seguem a mesma regra e trazem os mesmos itens da tabela. O select de categoria continua exato. Sem resultado, a tabela mostra "Nenhum produto encontrado para '<termo>'." (termo escapado); sem busca, "Nenhum produto encontrado.". ([D9](docs/codigo/regras-de-negocio.md#d9--busca-sensível-a-maiúsculas-e-acentos-corrigido-no-cartão-23-issue-25))
@@ -17,6 +32,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A
 - A quantidade do produto precisa ser um número inteiro maior ou igual a zero, dentro do limite que o navegador calcula com exatidão. ([#23](https://github.com/Ks7dev/StockLab---Upgrade/issues/23))
 
 ### Adicionado
+
+- Segurança da importação (revisão do cartão 15): `STOCKLAB_IMPORTACAO=0` desliga `POST /api/dados/importar` (403; `STOCKLAB_DEMO=0` não a desliga); proteção contra DNS rebinding em todas as rotas (`Host` que não seja IP literal ou `localhost` recebe 403, salvo nomes em `STOCKLAB_HOSTS_PERMITIDOS`); a importação valida cada produto com `validarProduto` e cada movimentação (tipo, quantidade, data e `produtoId` inteiro; movimentação de produto já excluído é aceita e aparece como "Produto removido", como no `DELETE` com `confirmar=true`), com lista limitada de problemas; a rotação de 10 backups pode descartar cópias antigas. A API continua sem autenticação.
+- `POST /api/dados/importar`: substitui os dados do servidor pelos que estavam só no navegador (formato v1.5 ou v1.4, convertido por `migrarV14paraV15`), valida tudo antes de gravar (400 com "Nada foi alterado.") e mantém o backup. Limite de corpo de 5 MB nessa rota (413 com mensagem em português).
+- Migração pela tela: se houver dados antigos no navegador (`stocklab.demo.v15` ou `stocklab.demo.v14`), uma faixa oferece "Importar para o servidor" (com confirmação de que substitui os dados do servidor) ou "Descartar". A chave nunca é apagada: vira `<chave>.importado` ou `<chave>.descartado`. É o único uso do `localStorage` com dados de estoque, isolado em um bloco do `app.js` e vigiado por `test/unit/sem-armazenamento-local.test.js`.
 
 - `README.md` técnico na raiz: requisitos (Node 22+), instalação, `npm start` e `npm run dev`, variáveis de ambiente, estrutura de pastas, onde ficam os dados e como fazer backup e restaurar, resumo da API, testes e limitações. Novo `.nvmrc` com a versão `22` do Node. (cartão 16)
 - CSV de produtos com as colunas `SKU`, `Nome`, `Categoria`, `Preço unitário (R$)`, `Estoque`, `Valor total (R$)` e `Situação`, e CSV do histórico (`GET /api/movimentacoes/exportar.csv?produtoId=&tipo=`, arquivo `stocklab-movimentacoes-AAAA-MM-DD.csv`). Novas regras puras em `regras.js`: `gerarCsv`, `formatarDecimalBR`, `nomeArquivoCsv` e `montarCsvMovimentacoes`. O BOM UTF-8 continua sendo acrescentado por quem entrega o arquivo (navegador e servidor), não por `gerarCsv`. (cartão 24)

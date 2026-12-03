@@ -5,8 +5,6 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const h = require('./helpers');
 
-const KEY = 'stocklab.demo.v15';
-
 let browser;
 before(async () => {
   browser = await h.iniciarNavegador();
@@ -69,14 +67,11 @@ const dados = () => ({
 });
 
 test('EA1: histórico e painel mostram o ajuste com rótulo, diferença com sinal e motivo', async () => {
-  const { context, page, erros } = await h.abrirApp(browser);
+  // Os dados com ajuste vêm do servidor (semeados pelo repositório).
+  const { context, page, erros, servidor } = await h.abrirApp(browser, {
+    dados: dados(),
+  });
   try {
-    await page.evaluate(
-      ([k, v]) => localStorage.setItem(k, v),
-      [KEY, JSON.stringify(dados())],
-    );
-    await page.reload();
-
     const painel = page.locator('#recent-movements');
     await painel.waitFor();
     const textoPainel = await painel.textContent();
@@ -110,11 +105,9 @@ test('EA1: histórico e painel mostram o ajuste com rótulo, diferença com sina
       'Entrada',
     );
 
-    // os dados com ajuste foram aceitos na carga (não caíram nos dados de exemplo)
-    const gravado = JSON.parse(
-      await page.evaluate((k) => localStorage.getItem(k), KEY),
-    );
-    assert.equal(gravado.movements.length, 3);
+    // os dados com ajuste foram aceitos (não caíram nos dados de exemplo)
+    const { corpo } = await servidor.api('GET', '/api/movimentacoes');
+    assert.equal(corpo.length, 3);
     assert.equal(erros.length, 0, `pageerror: ${erros.join('; ')}`);
   } finally {
     await context.close();

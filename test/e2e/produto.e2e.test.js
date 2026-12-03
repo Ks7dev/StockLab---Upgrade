@@ -4,7 +4,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const h = require('./helpers');
 
-const KEY = 'stocklab.demo.v15';
 let browser;
 
 before(async () => {
@@ -43,15 +42,19 @@ const precoDe = async (page, nome) =>
     .trim();
 const valor = async (page) =>
   (await h.texto(page, '#metric-value')).replace(/\s/g, ' ');
-const gravado = (page) =>
-  page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
-const nadaGravado = async (page) =>
-  assert.equal(
-    await page.evaluate((k) => localStorage.getItem(k), KEY),
-    null,
-    'nada deve ter sido gravado',
+// O estoque mora no servidor: os testes conferem o que ele guardou.
+const gravado = async () => h.estado();
+const nadaGravado = async () =>
+  assert.deepStrictEqual(
+    h.estado(),
+    h.exemplo(),
+    'nada deve ter sido gravado no servidor',
   );
-const salvar = (page) => page.click('#product-save-btn');
+// Clica em salvar e espera a resposta da API (ou a recusa local, que não envia nada).
+const salvar = async (page) => {
+  await page.click('#product-save-btn');
+  await h.esperarEnvio(page);
+};
 const toast = (page) => h.toast(page);
 const aberto = (page) =>
   page.$eval('#product-dialog', (el) => el.hasAttribute('open'));
@@ -125,13 +128,10 @@ async function preencher(page, { nome, sku, preco, qtd }) {
   if (preco !== undefined) await page.fill('#input-price', preco);
   if (qtd !== undefined) await page.fill('#input-stock', qtd);
 }
-const semear = (page, dados) =>
-  page.evaluate(
-    ([k, d]) => localStorage.setItem(k, JSON.stringify(d)),
-    [KEY, dados],
-  );
+// Outro navegador alterou o servidor (esta aba só vê depois de recarregar).
+const semear = (_page, dados) => h.semear(dados);
 
-test('EP1 editar o preço grava e persiste (T3.1)', () =>
+test('EP1 editar o preço grava no servidor e persiste (T3.1)', () =>
   comApp(async ({ page }) => {
     await editarMouse(page, '99.9');
     assert.equal(await toast(page), 'Produto atualizado.');
@@ -142,7 +142,7 @@ test('EP1 editar o preço grava e persiste (T3.1)', () =>
     assert.equal(mouse.stock, 3);
     assert.equal(mouse.sku, 'ACE-202');
     assert.equal(mouse.category, 'Acessórios');
-    await page.reload();
+    await h.recarregar(page);
     await irParaProdutos(page);
     assert.equal(await precoDe(page, 'Mouse sem fio Pro'), 'R$ 99,90');
     await abrirEdicao(page, 2);
@@ -154,7 +154,7 @@ test('EP2 valor em estoque reflete o novo preço (T3.2)', () =>
     await editarMouse(page, '99.9');
     await page.click('.nav-link[data-tab="inicio"]');
     assert.equal(await valor(page), 'R$ 25.102,00');
-    await page.reload();
+    await h.recarregar(page);
     assert.equal(await valor(page), 'R$ 25.102,00');
   }));
 
@@ -243,7 +243,7 @@ test('EP7 limites aceitos: 1000000', () =>
     assert.equal(await precoDe(page, 'Mouse sem fio Pro'), 'R$ 1.000.000,00');
   }));
 
-test('EP8 duas abas: produto excluído em outra aba (T3.5)', async () => {
+test('EP8 dois navegadores: produto excluído pelo outro (T3.5)', async () => {
   const { context, page: abaA, erros } = await h.abrirApp(browser);
   try {
     const abaB = await context.newPage();
@@ -258,9 +258,7 @@ test('EP8 duas abas: produto excluído em outra aba (T3.5)', async () => {
     await h.excluirProduto(abaA, 2);
     assert.equal(await h.toast(abaA), 'Produto excluído.');
 
-    await abaB.waitForFunction(
-      () => !document.querySelector('#product-table [data-edit="2"]'),
-    );
+    // Sem sincronização ao vivo: B ainda mostra o produto; a API responde 404 ao salvar.
     await salvar(abaB);
 
     assert.equal(await abaB.locator('#product-form-alert').isVisible(), true);
@@ -295,16 +293,17 @@ test('EP8 duas abas: produto excluído em outra aba (T3.5)', async () => {
   }
 });
 
-// Estado defasado: grava no storage sem disparar o evento "storage" na própria aba.
+// Lista defasada: o servidor mudou e esta aba ainda não releu.
 const soNotebook = { products: [NOTEBOOK], movements: [] };
-async function gravaSoNotebook(page) {
-  await page.evaluate(
-    ([k, d]) => localStorage.setItem(k, JSON.stringify(d)),
-    [KEY, soNotebook],
-  );
-}
+// Como o servidor guarda soNotebook (contadores de id normalizados).
+const soNotebookNoServidor = {
+  ...soNotebook,
+  proximoIdProduto: 2,
+  proximoIdMovimentacao: 1,
+};
+const gravaSoNotebook = (page) => semear(page, soNotebook);
 
-test('EP9 estado defasado sem evento storage', () =>
+test('EP9 lista defasada: o servidor já não tem o produto', () =>
   comApp(async ({ page }) => {
     await abrirEdicao(page, 2);
     await page.fill('#input-price', '99.9');
@@ -315,7 +314,7 @@ test('EP9 estado defasado sem evento storage', () =>
       NAO_ENCONTRADO,
     );
     assert.equal(await page.locator('#product-form-alert').isVisible(), true);
-    assert.deepStrictEqual(await gravado(page), soNotebook);
+    assert.deepStrictEqual(await gravado(page), soNotebookNoServidor);
     assert.equal(
       await page.locator('#product-table [data-edit="2"]').count(),
       0,
@@ -361,28 +360,22 @@ test('EP11a cadastro com preço zero é recusado', () =>
     await nadaGravado(page);
   }));
 
-test('EP11b cadastro sincroniza com o que está gravado', () =>
+test('EP11b o cadastro usa o contador de ids do servidor, mesmo com a lista defasada', () =>
   comApp(async ({ page }) => {
-    await page.evaluate(
-      ([k, d]) => localStorage.setItem(k, JSON.stringify(d)),
-      [
-        KEY,
+    await semear(page, {
+      products: [
+        NOTEBOOK,
         {
-          products: [
-            NOTEBOOK,
-            {
-              id: 9,
-              name: 'Da outra aba',
-              sku: 'OUT-009',
-              category: 'Escritório',
-              price: 5,
-              stock: 1,
-            },
-          ],
-          movements: [],
+          id: 9,
+          name: 'Da outra aba',
+          sku: 'OUT-009',
+          category: 'Escritório',
+          price: 5,
+          stock: 1,
         },
       ],
-    );
+      movements: [],
+    });
     await irParaProdutos(page);
     await preencherCadastro(page, '10');
     assert.equal(await toast(page), 'Produto cadastrado.');
@@ -414,29 +407,42 @@ test('EP12 nome inválido e preço inválido juntos', () =>
     await nadaGravado(page);
   }));
 
-test('EP13 quantidade vazia não vira 0', () =>
+test('EP13 quantidade vazia não vira 0 (cadastro; na edição o saldo é só leitura)', () =>
   comApp(async ({ page }) => {
-    await abrirEdicao(page, 2);
-    await page.fill('#input-stock', '');
-    await page.fill('#input-price', '99.9');
+    await abrirCadastro(page);
+    await preencher(page, {
+      nome: 'Teste',
+      sku: 'TST-013',
+      preco: '99.9',
+      qtd: '',
+    });
     await salvar(page);
     assert.equal(await toast(page), 'Revise os campos do produto.');
+    assert.deepEqual(await erroDe(page, 'input-stock'), comErro(ERRO_ESTOQUE));
     assert.equal(await aberto(page), true);
     await nadaGravado(page);
   }));
 
-test('EP14 falha ao gravar não mostra sucesso', () =>
+test('EP14 a API falha (500): não mostra sucesso e o diálogo continua aberto', () =>
   comApp(async ({ page }) => {
-    await page.evaluate(() => {
-      Storage.prototype.setItem = () => {
-        throw new DOMException('cheio', 'QuotaExceededError');
-      };
-    });
-    await editarMouse(page, '99.9');
-    assert.equal(
-      await toast(page),
-      'O navegador não conseguiu salvar os dados localmente.',
+    await page.route('**/api/produtos/2', (rota) =>
+      rota.request().method() === 'PUT'
+        ? rota.fulfill({
+            status: 500,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              erro: { mensagem: 'Erro interno do servidor.', campo: null },
+            }),
+          })
+        : rota.continue(),
     );
+    await editarMouse(page, '99.9');
+    await h.esperarToast(page, 'Erro interno do servidor.');
+    assert.deepEqual(await h.avisos(page), ['Erro interno do servidor.']);
+    assert.equal(await aberto(page), true);
+    assert.equal(await page.locator('#product-save-btn').isDisabled(), false);
+    assert.equal(await precoDe(page, 'Mouse sem fio Pro'), 'R$ 89,90');
+    await nadaGravado(page);
   }));
 
 test('EP15 Cancelar não grava', () =>
@@ -594,7 +600,7 @@ test('EP21 edição trocando para o SKU de outro produto é recusada', () =>
     assert.match(await linhaDe(page, 'Mouse').textContent(), /ACE-202/);
   }));
 
-test('EP22 SKU cadastrado em outra aba, sem evento storage, é recusado (relê antes de validar)', () =>
+test('EP22 SKU cadastrado por outro navegador é recusado pela API, sob o campo SKU, e o diálogo continua aberto', () =>
   comApp(async ({ page }) => {
     await abrirCadastro(page);
     await preencher(page, {
@@ -617,10 +623,19 @@ test('EP22 SKU cadastrado em outra aba, sem evento storage, é recusado (relê a
       ],
       movements: [],
     };
+    // A lista desta aba ainda não tem OUT-009: a validação local passa e a API recusa (409).
     await semear(page, outra);
+    assert.equal(await linhaDe(page, 'Da outra aba').count(), 0);
     await salvar(page);
     assert.deepEqual(await erroDe(page, 'input-sku'), comErro(skuRepetido()));
-    assert.deepEqual(await gravado(page), outra);
+    assert.equal(await foco(page), 'input-sku');
+    assert.equal(await aberto(page), true);
+    assert.equal(await page.locator('#product-save-btn').isDisabled(), false);
+    assert.deepEqual(
+      (await gravado(page)).products.map((p) => p.id),
+      [1, 9],
+    );
+    // A tela relê o servidor e passa a mostrar o produto que causou o conflito.
     assert.equal(await linhaDe(page, 'Da outra aba').count(), 1);
   }));
 
@@ -678,11 +693,16 @@ test('EP23 erros por campo: todos juntos, aria, foco no primeiro e limpeza ao di
     assert.equal(await toast(page), 'Produto cadastrado.');
   }));
 
-test('EP24 quantidade decimal ou negativa é recusada', () =>
+test('EP24 quantidade decimal ou negativa é recusada (cadastro)', () =>
   comApp(async ({ page }) => {
     for (const q of ['2.5', '-1']) {
-      await abrirEdicao(page, 2);
-      await page.fill('#input-stock', q);
+      await abrirCadastro(page);
+      await preencher(page, {
+        nome: 'Teste',
+        sku: 'TST-024',
+        preco: '5',
+        qtd: q,
+      });
       await salvar(page);
       assert.deepEqual(
         await erroDe(page, 'input-stock'),
@@ -734,7 +754,7 @@ test('EP26 produto antigo com categoria fora da lista abre sem categoria e exige
       movements: [],
     };
     await semear(page, antigo);
-    await page.reload();
+    await h.recarregar(page);
     await abrirEdicao(page, 9);
     assert.deepEqual(
       await page.$eval('#input-category', (s) => [s.value, s.selectedIndex]),
@@ -745,7 +765,11 @@ test('EP26 produto antigo com categoria fora da lista abre sem categoria e exige
       await erroDe(page, 'input-category'),
       comErro(ERRO_CATEGORIA),
     );
-    assert.deepEqual(await gravado(page), antigo);
+    assert.deepEqual(await gravado(page), {
+      ...antigo,
+      proximoIdProduto: 10,
+      proximoIdMovimentacao: 1,
+    });
     await page.selectOption('#input-category', 'Escritório');
     await salvar(page);
     assert.equal(await toast(page), 'Produto atualizado.');
@@ -814,7 +838,7 @@ test('EP28 SKU repetido nos dados salvos: aviso sem perder dados, e some quando 
       movements: [],
     };
     await semear(page, dup);
-    await page.reload();
+    await h.recarregar(page);
     assert.equal(await page.locator('#sku-alert').isVisible(), true);
     assert.equal(await page.getAttribute('#sku-alert', 'role'), 'alert');
     assert.equal(
@@ -822,7 +846,11 @@ test('EP28 SKU repetido nos dados salvos: aviso sem perder dados, e some quando 
       'Há produtos com o mesmo SKU: INF-101 (2), ACE-202 (2). Edite um deles para corrigir.',
     );
     assert.equal(await page.locator('#storage-alert').isVisible(), false);
-    assert.deepEqual(await gravado(page), dup);
+    assert.deepEqual(await gravado(page), {
+      ...dup,
+      proximoIdProduto: 12,
+      proximoIdMovimentacao: 1,
+    });
     assert.equal(await h.texto(page, '#metric-products'), '4');
     await abrirEdicao(page, 9);
     await salvar(page);

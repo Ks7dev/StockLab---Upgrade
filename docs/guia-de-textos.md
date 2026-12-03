@@ -17,7 +17,7 @@ O glossário de botões e textos por aba é o cartão 26 (issue #28) e fica fora
 Regras da fila (`notify(mensagem, tipo)` em `app.js`):
 
 1. Aviso novo entra no fim da fila; nenhum substitui outro. Erro seguido de sucesso: os dois ficam visíveis.
-2. Sucesso só depois de `persist()` devolver `true`. Se a gravação falha, só o erro aparece e a tela volta ao que está gravado.
+2. Sucesso só depois de a API responder OK (e a tela reler o servidor). Se a gravação falha, só o erro aparece e nada foi salvo.
 3. Erro igual a um já visível não se repete.
 4. A fila guarda até 5 avisos. Se encher, sai o mais antigo que some sozinho. Se só houver erros, sai o **erro mais antigo** (escolha: a fila nunca cresce sem limite e o erro mais recente é o que o usuário precisa ver; o mesmo texto não se repete, então é raro chegar a 5 erros diferentes).
 5. Com um diálogo modal aberto, a fila é exibida dentro dele (o resto da página fica inerte e coberto), e volta ao lugar de origem quando o diálogo fecha. Assim, erro e aviso emitidos com o diálogo aberto ficam visíveis e são anunciados.
@@ -98,7 +98,9 @@ Produto sumiu em outra aba (alerta no diálogo): `Produto não encontrado; ele p
 
 | Situação | Mensagem |
 |---|---|
-| Falha ao gravar os dados | `O navegador não conseguiu salvar os dados localmente.` |
+| Servidor fora do ar ao salvar | `Servidor indisponível. Nada foi salvo.` |
+| Erro da API sem campo do formulário | A mensagem da própria API (por exemplo `Erro interno do servidor.`) |
+| Falha ao gravar os dados (só o acesso local) | `O navegador não conseguiu salvar os dados localmente.` |
 | Falha ao gravar o acesso | `O navegador não conseguiu salvar os dados de acesso.` |
 | Sem permissão | `Seu perfil não tem permissão para <ação>.` (ações: registrar movimentações; cadastrar ou editar produtos; excluir produtos; exportar CSV; restaurar os dados; gerenciar usuários e permissões) |
 | Redefinir a própria senha | `Para trocar a sua senha, use Meu perfil.` |
@@ -121,6 +123,14 @@ Produto sumiu em outra aba (alerta no diálogo): `Produto não encontrado; ele p
 
 `Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo.`; a mesma sem "e foram guardados à parte"; `Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo.`; `Os dados da versão 1.4 foram atualizados para a versão 1.5.`; `Não foi possível exibir todos os dados na tela. Recarregue a página.`; `Há produtos com o mesmo SKU: INF-101 (2). Edite um deles para corrigir.`
 
+Cartão 15 (dados no servidor):
+
+- Faixa persistente `#server-alert`, título `Servidor indisponível` e orientação `Não foi possível falar com o servidor do StockLab. Rode "npm start" na pasta do projeto e abra http://127.0.0.1:3000 no navegador.`, com o botão "Tentar novamente". Outra falha de leitura usa o título `Não foi possível carregar os dados` e a mensagem da API.
+- Indicador `Carregando...` na leitura inicial e em cada envio (o botão de salvar fica desabilitado).
+- Faixa `Há dados salvos só neste navegador (versão 1.5|1.4): N produtos e M movimentações. Eles não estão no servidor.` (botões "Importar para o servidor" e "Descartar") ou, quando ilegíveis, `Há dados salvos só neste navegador (versão X), mas não puderam ser lidos e não podem ser importados.`
+- Confirmação da importação: `Isto substitui os dados do servidor (N produtos e M movimentações agora).` com o botão `Substituir dados do servidor`.
+- Sucesso: `Dados do navegador importados para o servidor: N produtos e M movimentações.`; aviso: `Dados do navegador descartados. Uma cópia ficou guardada neste navegador (<chave>.descartado).` e `Os dados salvos neste navegador já foram importados ou descartados em outra aba.`
+
 ### 3.9 Lista vazia (tabela de produtos)
 
 | Situação | Mensagem |
@@ -132,5 +142,5 @@ Produto sumiu em outra aba (alerta no diálogo): `Produto não encontrado; ele p
 
 1. Escolha o tipo pela tabela da seção 1.
 2. Se é de validação, escreva em `regras.js` (reaproveitada pela API), devolva o `campo` e atualize o teste unitário.
-3. Se é toast, chame `notify(texto, 'sucesso' | 'aviso' | 'erro')`; sucesso só depois de `persist()` devolver `true`.
+3. Se é toast, chame `notify(texto, 'sucesso' | 'aviso' | 'erro')`; sucesso só depois de a API responder OK (e a tela reler os dados do servidor).
 4. Acrescente a mensagem a este guia.

@@ -69,3 +69,10 @@
 .toast-fechar{flex:0 0 auto;border:1px solid #ffffff99;border-radius:7px;background:transparent;color:#fff;padding:6px 10px;font:inherit;font-weight:700;cursor:pointer}
 .toast-fechar:hover{background:#ffffff26}
 .toast-fechar:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* Issue #17 - dados vindos da API: "Carregando...", faixa de servidor indisponível e aviso de migração */
+.loading{margin:0 0 16px;font-size:13px;font-weight:600;color:var(--muted)}
+.dialog .loading{margin:12px 0 0}
+.server-alert{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.server-alert>div:first-child{flex:1 1 320px;min-width:0;overflow-wrap:anywhere}
+.migracao-acoes{display:flex;gap:10px;flex-wrap:wrap}
+.form-hint[hidden]{display:none}

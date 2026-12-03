@@ -25,7 +25,8 @@ async function comApp(fn, opts) {
   }
 }
 
-const semear = (page, k, texto) =>
+// Dados que sobraram só no navegador (versões antigas): a tela oferece migrá-los.
+const semearNoNavegador = (page, k, texto) =>
   page.evaluate(([chave, v]) => localStorage.setItem(chave, v), [k, texto]);
 
 const SEMENTE = {
@@ -76,12 +77,11 @@ const SEMENTE = {
   proximoIdMovimentacao: 7,
 };
 
-// Semeia depois do login e recarrega: a sessão (sessionStorage) volta ao painel.
+// Semeia o servidor depois do login e recarrega: a sessão (sessionStorage) volta ao painel.
 async function comSemente(fn) {
   return comApp(async (app) => {
-    await semear(app.page, KEY, JSON.stringify(SEMENTE));
-    await app.page.reload();
-    await app.page.locator('#layout').waitFor();
+    await h.semear(SEMENTE);
+    await h.recarregar(app.page);
     await fn(app);
   });
 }
@@ -242,10 +242,8 @@ test('RF7 falha ao redesenhar pela busca também é tratada', () =>
     assert.equal(await h.texto(page, '#storage-alert'), AVISO_FALHA);
   }));
 
-const AVISO_V15_ILEGIVEL =
-  'Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo.';
-const AVISO_V14_ILEGIVEL =
-  'Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo.';
+const AVISO_ILEGIVEL = (versao) =>
+  `Há dados salvos só neste navegador (versão ${versao}), mas não puderam ser lidos e não podem ser importados.`;
 const PRODUTO_A = {
   id: 1,
   name: 'A',
@@ -254,8 +252,11 @@ const PRODUTO_A = {
   price: 10,
   stock: 1,
 };
+const ler = (page, k) => page.evaluate((c) => localStorage.getItem(c), k);
 
-test('RF9 v1.5 com movimentação de tipo inválido abre a demonstração, guarda a cópia e avisa', () =>
+// Antes (cartão 29) dados ilegíveis no navegador abriam a demonstração; agora os dados
+// moram no servidor e o navegador só oferece migrar o que sobrou nele.
+test('RF9 v1.5 com movimentação de tipo inválido: não pode ser importada, só descartada; o servidor não muda', () =>
   comApp(async ({ page }) => {
     const BRUTO = JSON.stringify({
       products: [PRODUTO_A],
@@ -270,18 +271,29 @@ test('RF9 v1.5 com movimentação de tipo inválido abre a demonstração, guard
         },
       ],
     });
-    await semear(page, KEY, BRUTO);
-    await page.reload();
-    assert.equal(await page.locator('#storage-alert').isVisible(), true);
-    assert.equal(await h.texto(page, '#storage-alert'), AVISO_V15_ILEGIVEL);
+    await semearNoNavegador(page, KEY, BRUTO);
+    await h.recarregar(page);
+    assert.equal(await page.locator('#migracao-alert').isVisible(), true);
+    assert.match(
+      await h.texto(page, '#migracao-texto'),
+      new RegExp(`^${AVISO_ILEGIVEL('1.5').replace(/[()]/g, '\\$&')}$`),
+    );
     assert.equal(
-      await page.evaluate((k) => localStorage.getItem(k), `${KEY}.corrompido`),
-      BRUTO,
+      await page.locator('#migracao-importar-btn').isVisible(),
+      false,
     );
     assert.equal(await h.texto(page, '#metric-products'), '8');
+    assert.deepStrictEqual(h.estado(), h.exemplo());
+    // Descartar renomeia a chave e guarda a cópia (nunca apaga).
+    await page.click('#migracao-descartar-btn');
+    assert.equal(await page.locator('#migracao-alert').isVisible(), false);
+    assert.equal(await ler(page, KEY), null);
+    assert.equal(await ler(page, `${KEY}.descartado`), BRUTO);
+    await h.recarregar(page);
+    assert.equal(await page.locator('#migracao-alert').isVisible(), false);
   }));
 
-test('RF10 v1.4 com movimentação adulterada não migra e fica intacta', () =>
+test('RF10 v1.4 com movimentação adulterada: não pode ser importada, só descartada', () =>
   comApp(async ({ page }) => {
     const V14 = JSON.stringify({
       products: [PRODUTO_A],
@@ -296,15 +308,21 @@ test('RF10 v1.4 com movimentação adulterada não migra e fica intacta', () =>
         },
       ],
     });
-    await page.evaluate(() => localStorage.removeItem('stocklab.demo.v15'));
-    await semear(page, 'stocklab.demo.v14', V14);
-    await page.reload();
-    assert.equal(await page.locator('#storage-alert').isVisible(), true);
-    assert.equal(await h.texto(page, '#storage-alert'), AVISO_V14_ILEGIVEL);
-    const ler = (k) => page.evaluate((c) => localStorage.getItem(c), k);
-    assert.equal(await ler('stocklab.demo.v14'), V14);
-    assert.equal(await ler(KEY), null);
+    await semearNoNavegador(page, 'stocklab.demo.v14', V14);
+    await h.recarregar(page);
+    assert.equal(await page.locator('#migracao-alert').isVisible(), true);
+    assert.equal(await h.texto(page, '#migracao-texto'), AVISO_ILEGIVEL('1.4'));
+    assert.equal(
+      await page.locator('#migracao-importar-btn').isVisible(),
+      false,
+    );
+    assert.equal(await ler(page, 'stocklab.demo.v14'), V14);
+    assert.equal(await ler(page, KEY), null);
     assert.equal(await h.texto(page, '#metric-products'), '8');
+    assert.deepStrictEqual(h.estado(), h.exemplo());
+    await page.click('#migracao-descartar-btn');
+    assert.equal(await ler(page, 'stocklab.demo.v14'), null);
+    assert.equal(await ler(page, 'stocklab.demo.v14.descartado'), V14);
   }));
 
 // Ação recusada por falta de permissão fecha o diálogo forçado (exigirOuFechar).
@@ -325,7 +343,8 @@ test('RF8 diálogo aberto à força é fechado quando o perfil não tem permiss�
     o.on('pageerror', (e) => erros.push(e));
     await o.goto(h.URL_APP);
     await h.entrar(o, 'oper1', 'Operador-teste-1');
-    const gravado = () => o.evaluate((k) => localStorage.getItem(k), KEY);
+    // O estoque está no servidor: nada pode ter mudado lá.
+    const gravado = async () => JSON.stringify(h.estado());
     const antes = await gravado();
     const aberto = (id) => o.$eval(`#${id}`, (el) => el.hasAttribute('open'));
 

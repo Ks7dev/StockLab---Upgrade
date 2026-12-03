@@ -7,6 +7,7 @@
   <title>StockLab | Painel de estoque</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="regras.js"></script>
+  <script defer src="api.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -37,7 +38,7 @@
           <button id="pa-enviar" class="button primary full" type="submit">Criar administrador e entrar</button>
         </form>
       </section>
-      <p class="login-nota">Os usuários e as senhas ficam só neste navegador. Sem servidor, isto é um controle de uso, não uma proteção forte.</p>
+      <p class="login-nota">Os usuários e as senhas ficam só neste navegador. A API do servidor ainda não tem login, então isto é um controle de uso, não uma proteção forte.</p>
     </div>
   </main>
   <div class="layout" id="layout" hidden>
@@ -51,14 +52,27 @@
         <button class="nav-link" data-tab="sobre"><span>ⓘ</span> Sobre o sistema</button>
         <button class="nav-link" data-tab="perfil"><span>◉</span> Perfil e acesso</button>
       </nav>
-      <div class="sidebar-bottom"><div class="mini-pulse"></div><div><strong>Ambiente local</strong><small>Dados neste navegador</small></div></div>
+      <div class="sidebar-bottom"><div class="mini-pulse"></div><div><strong>Servidor local</strong><small>Dados no servidor</small></div></div>
     </aside>
     <div class="page">
       <header class="topbar"><div class="breadcrumbs">Workspace <span>/</span> <strong id="crumb">Visão geral</strong></div><div class="top-right"><span class="pill demo">● Demonstração</span><div class="user-chip"><span class="avatar" id="user-avatar" role="img" aria-label="" title="">SL</span><span class="user-info"><strong id="user-name"></strong><small id="user-role"></small></span></div><button type="button" class="button ghost compact" id="logout-btn">Sair</button></div></header>
       <main class="main">
+        <div id="server-alert" class="form-warning server-alert" role="alert" hidden>
+          <div><strong id="server-alert-titulo">Servidor indisponível</strong> <span id="server-alert-detalhe"></span></div>
+          <button type="button" id="server-retry-btn" class="button ghost compact">Tentar novamente</button>
+        </div>
+        <div id="migracao-alert" class="form-warning server-alert" role="alert" hidden>
+          <div><strong>Há dados salvos só neste navegador.</strong> <span id="migracao-texto"></span></div>
+          <div class="migracao-acoes">
+            <button type="button" id="migracao-importar-btn" class="button primary compact">Importar para o servidor</button>
+            <button type="button" id="migracao-descartar-btn" class="button ghost compact">Descartar</button>
+          </div>
+        </div>
         <p id="storage-alert" class="form-warning" role="alert" hidden></p>
         <p id="sku-alert" class="form-warning" role="alert" hidden></p>
         <section class="hero"><div><div class="eyebrow">SISTEMA DE GESTÃO · VERSÃO 1.5</div><h1 id="page-title" tabindex="-1">Visão geral do estoque</h1><p id="page-description">Acompanhe os produtos, o saldo disponível e as últimas movimentações.</p></div><div class="hero-actions"><button class="button ghost" id="reset-btn" title="Voltar aos dados iniciais">↻ Restaurar dados</button><button class="button primary" id="add-btn">＋ Novo produto</button></div></section>
+        <p id="carregando" class="loading" role="status" hidden>Carregando...</p>
+        <p id="restaurar-carregando" class="loading" role="status" hidden>Carregando...</p>
         <div id="toast" class="toast" aria-live="polite"></div>
         <section class="tab-content" id="tab-inicio">
           <div class="stat-grid">
@@ -74,10 +88,10 @@
           <div class="panel"><div class="panel-head spaced"><div><h2>Catálogo de produtos</h2><p>Gerencie os itens disponíveis.</p></div><button class="button ghost compact" id="export-btn">⇩ Exportar CSV (filtro atual)</button></div>
           <div class="filters"><label class="searchbox"><span>⌕</span><input id="search-input" type="search" placeholder="Buscar produto ou código" aria-label="Buscar produto ou código"></label><select id="category-filter" aria-label="Filtrar categoria"><option value="">Todas as categorias</option></select></div>
           <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Valor unitário</th><th>Em estoque</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="product-table"></tbody></table></div>
-          <div class="table-footer"><span id="table-summary"></span><span>StockLab • catálogo local</span></div></div>
+          <div class="table-footer"><span id="table-summary"></span><span>StockLab • dados no servidor</span></div></div>
         </section>
         <section class="tab-content hidden" id="tab-movimentacoes"><div class="panel"><div class="panel-head"><div><h2>Histórico de movimentações</h2><p>Entradas e saídas registradas na aplicação.</p></div><button class="button primary compact" id="move-btn">＋ Registrar movimentação</button></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Operação</th><th>Quantidade</th><th>Observação</th></tr></thead><tbody id="movement-table"></tbody></table></div></div></section>
-        <section class="tab-content hidden" id="tab-sobre"><div class="panel info-panel"><div class="label-overline">SOBRE O STOCKLAB</div><h2>Uma solução simples para pequenos estoques</h2><p>O StockLab é um sistema fictício de controle de produtos para um comércio de bairro. Esta versão foi disponibilizada à equipe que assumirá a continuidade do projeto.</p><div class="info-grid"><div><b>Versão</b><span>1.5 (demonstração)</span></div><div><b>Armazenamento</b><span>Local neste navegador</span></div><div><b>Público</b><span>Operadores e gestores</span></div><div><b>Manutenção</b><span>Nova equipe de projeto</span></div></div><h3>Solicitação da empresa</h3><p>A empresa deseja melhorar a confiabilidade das informações, reduzir dificuldades operacionais e planejar a próxima versão. A equipe precisa conhecer o produto antes de propor alterações.</p><div class="note">Esta aplicação é um cenário de aprendizagem. Nenhum dado é enviado para servidores externos.</div></div></section>
+        <section class="tab-content hidden" id="tab-sobre"><div class="panel info-panel"><div class="label-overline">SOBRE O STOCKLAB</div><h2>Uma solução simples para pequenos estoques</h2><p>O StockLab é um sistema fictício de controle de produtos para um comércio de bairro. Esta versão foi disponibilizada à equipe que assumirá a continuidade do projeto.</p><div class="info-grid"><div><b>Versão</b><span>1.5 (demonstração)</span></div><div><b>Armazenamento</b><span>Arquivo no servidor</span></div><div><b>Público</b><span>Operadores e gestores</span></div><div><b>Manutenção</b><span>Nova equipe de projeto</span></div></div><h3>Solicitação da empresa</h3><p>A empresa deseja melhorar a confiabilidade das informações, reduzir dificuldades operacionais e planejar a próxima versão. A equipe precisa conhecer o produto antes de propor alterações.</p><div class="note">Esta aplicação é um cenário de aprendizagem. Nenhum dado é enviado para servidores externos.</div></div></section>
         <section class="tab-content hidden" id="tab-perfil">
           <div class="panel" id="painel-meu-perfil">
             <div class="panel-head"><div><h2>Meu perfil</h2><p>Usuário <strong id="perfil-usuario"></strong> · Perfil <strong id="perfil-perfil"></strong></p></div></div>
@@ -153,10 +167,12 @@
         </div>
         <div class="field">
           <label for="input-stock">Quantidade</label>
-          <input id="input-stock" type="number" step="1" min="0" required aria-describedby="input-stock-error">
+          <input id="input-stock" type="number" step="1" min="0" required aria-describedby="input-stock-hint input-stock-error">
+          <p id="input-stock-hint" class="form-hint" hidden>O saldo não muda aqui. Para entradas e saídas, use Movimentações.</p>
           <p id="input-stock-error" class="field-error" role="alert" hidden></p>
         </div>
       </div>
+      <p id="product-carregando" class="loading" role="status" hidden>Carregando...</p>
       <div class="dialog-actions">
         <button type="button" id="product-cancel-btn" class="button ghost" data-close="product-dialog">Cancelar</button>
         <button type="submit" id="product-save-btn" class="button primary">Salvar produto</button>
@@ -189,9 +205,10 @@
         <p id="move-balance" class="full form-hint" aria-live="polite"></p>
         <label class="full">Observação<input id="move-note" maxlength="80" placeholder="Ex.: Reposição do fornecedor"></label>
       </div>
+      <p id="movement-carregando" class="loading" role="status" hidden>Carregando...</p>
       <div class="dialog-actions">
         <button type="button" class="button ghost" data-close="movement-dialog">Cancelar</button>
-        <button type="submit" class="button primary">Registrar movimentação</button>
+        <button type="submit" id="movement-save-btn" class="button primary">Registrar movimentação</button>
       </div>
     </form>
   </dialog>
@@ -204,10 +221,26 @@
       <p id="remove-dialog-desc" class="dialog-text"></p>
       <p id="remove-warning" class="form-warning" hidden></p>
       <p id="remove-alert" class="form-alert" role="alert" hidden></p>
+      <p id="remove-carregando" class="loading" role="status" hidden>Carregando...</p>
       <div class="dialog-actions">
         <button type="button" id="remove-cancel-btn" class="button ghost" data-close="remove-dialog">Cancelar</button>
         <button type="button" id="remove-confirm-btn" class="button danger">Excluir produto</button>
         <button type="button" id="remove-close-btn" class="button primary hidden" data-close="remove-dialog">Fechar</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="importar-dialog" class="dialog" role="alertdialog" aria-labelledby="importar-titulo" aria-describedby="importar-desc importar-warning">
+    <div class="dialog-inner">
+      <div class="dialog-top">
+        <div><span class="label-overline">MIGRAÇÃO</span><h2 id="importar-titulo">Importar os dados deste navegador?</h2></div>
+        <button type="button" class="close-btn" data-close="importar-dialog" aria-label="Fechar">✕</button>
+      </div>
+      <p id="importar-desc" class="dialog-text"></p>
+      <p id="importar-warning" class="form-warning"></p>
+      <p id="importar-carregando" class="loading" role="status" hidden>Carregando...</p>
+      <div class="dialog-actions">
+        <button type="button" id="importar-cancel-btn" class="button ghost" data-close="importar-dialog">Cancelar</button>
+        <button type="button" id="importar-confirm-btn" class="button danger">Substituir dados do servidor</button>
       </div>
     </div>
   </dialog>

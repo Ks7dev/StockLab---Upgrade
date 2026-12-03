@@ -1,7 +1,7 @@
 # StockLab v1.5 — Roteiro de testes de regressão (1ª entrega)
 
 **Objetivo:** confirmar que as 5 demandas da v1.5 funcionam e que o resto do sistema continua igual.
-**Como executar:** abrir `index.html` no Chrome e no Firefox; usar "Restaurar dados" antes de cada bloco. Executar em largura de desktop e em largura de celular (DevTools, 390 px).
+**Como executar:** subir o servidor (`npm start`) e abrir <http://127.0.0.1:3000> no Chrome e no Firefox (a tela não funciona mais por `file://`, cartão 15); usar "Restaurar dados" antes de cada bloco. Executar em largura de desktop e em largura de celular (DevTools, 390 px).
 **Execução automatizada:** `npm test` (unitários + e2e em Chromium headless do Playwright); o roteiro inteiro está em `test/e2e/roteiro.e2e.test.js` (RT1–RT8), em desktop 1280×800 e celular emulado 390×844. A emulação não substitui o celular real.
 **Campo de preço:** é `type="number"`; o separador decimal aceito depende do navegador e do idioma. Digitar `99,90` ou `99.90` conforme o que o campo aceitar. Os testes automatizados digitam com ponto.
 **Dados de partida (restaurados):** 8 produtos, 61 unidades, 4 produtos em alerta, 3 movimentações.
@@ -83,8 +83,8 @@ Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultado
 | T5.1 | Renomear o Mouse para "Mouse Gamer" | Histórico mostra "Mouse Gamer" nas movimentações antigas |
 | T5.2 | Excluir um produto com movimentações | Histórico mostra o chip "Produto removido" e o detalhe "id N" (N = id do produto excluído; o Mouse tem id 2) |
 | T5.3 | Cadastrar dois produtos com o mesmo nome e movimentar um | A movimentação aparece só no produto certo |
-| T5.4 | **Migração:** colocar no `localStorage` a chave `stocklab.demo.v14` com dados antigos e abrir o sistema | Aviso "Os dados da versão 1.4 foram atualizados para a versão 1.5."; quando houver movimentações sem produto correspondente, o aviso acrescenta " Movimentações sem produto correspondente: N. Elas aparecem no histórico como "Produto removido" ou "Produto não identificado"."; dados migrados para `stocklab.demo.v15`; movimentações apontam para o id correto; nenhum produto ou movimentação se perde; a chave `stocklab.demo.v14` continua intacta |
-| T5.5 | Dados corrompidos na chave nova | O sistema abre com os dados de exemplo (8 produtos), sem tela em branco, e mostra "Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo."; o conteúdo original fica copiado em `stocklab.demo.v15.corrompido`, que "Restaurar dados" não apaga |
+| T5.4 | **Migração (cartão 15):** colocar no `localStorage` a chave `stocklab.demo.v14` com dados antigos e abrir o sistema pelo servidor | Faixa "Há dados salvos só neste navegador (versão 1.4): N produtos e M movimentações. Eles não estão no servidor."; "Importar para o servidor" pede confirmação ("Isto substitui os dados do servidor"); depois de confirmar, os dados migrados aparecem na tela e no servidor, as movimentações apontam para o id correto, nenhum produto ou movimentação se perde e a chave vira `stocklab.demo.v14.importado` (a original deixa de existir, a cópia é mantida) |
+| T5.5 | Dados corrompidos na chave nova | O sistema abre com os dados do servidor (8 produtos de exemplo), sem tela em branco, e a faixa diz "Há dados salvos só neste navegador (versão 1.5), mas não puderam ser lidos e não podem ser importados.", só com o botão "Descartar"; o conteúdo original continua na chave, que "Restaurar dados" não altera |
 
 ## Regressão (o que não pode mudar)
 

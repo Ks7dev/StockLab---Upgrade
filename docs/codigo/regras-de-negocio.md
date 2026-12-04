@@ -660,7 +660,7 @@ clearTimeout(notificationTimer); notificationTimer=setTimeout(()=>el.classList.r
 
 ### 3.7 Acesso (issue #30)
 
-As regras R30 a R36 valem desde a issue #30 (login local, perfis e permissões). O detalhe de cada fluxo, com diagramas, está em [acesso-e-perfis.md](acesso-e-perfis.md). Sem servidor, tudo é conferido no navegador (ver R33).
+As regras R30 a R36 valem desde a issue #30 (login local, perfis e permissões). O detalhe de cada fluxo, com diagramas, está em [acesso-e-perfis.md](acesso-e-perfis.md). A API não tem login nem confere perfil: sessão e permissões são conferidas só no navegador (ver R33 e [docs/api.md](../api.md), Limitações).
 
 ### R30 — Login com mensagem única e custo igual
 
@@ -722,7 +722,7 @@ const usuario = {
 
 **Regra implementada:** a sessão é `{usuarioId, geracao}` no `sessionStorage` da aba (`KEY_SESSAO`). `sessaoValida` relê a sessão **e** o acesso: vale se o usuário existe, está ativo e a `geracao` é igual. `exigir` relê a sessão a cada ação. Trocar ou redefinir a senha sobe a `geracao` do usuário e derruba as outras abas dele; desativar o usuário também derruba; mudar o perfil não derruba (a aba é atualizada). Sair remove a sessão e recarrega a página.
 
-**Limitação:** sem servidor, quem usa as ferramentas do navegador pode forjar a sessão ou editar o acesso gravado (ver [acesso-e-perfis.md](acesso-e-perfis.md), seção 12). Por isso a regra é uma Limitação.
+**Limitação:** a API não tem login nem confere perfil; sessão e permissões são conferidas só no navegador, então quem usa as ferramentas do navegador pode forjar a sessão ou editar o acesso gravado, e quem alcança o servidor lê e altera os dados (ver [docs/api.md](../api.md), Limitações, e [acesso-e-perfis.md](acesso-e-perfis.md), seção 12). Por isso a regra é uma Limitação.
 
 **Código:** `sessaoValida`, `exigir`, `encerrarSessao`.
 

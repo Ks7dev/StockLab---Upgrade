@@ -745,7 +745,7 @@ Observação: o texto do `confirm` fala nos dados "do servidor", pois o que se p
 
 **Rastreabilidade:** `entrarComSenha`, `mostrarEntrada`, `senhaConfere`, `lerTentativas`, `gravarSessao`, `iniciarPainel`, `atrasoLogin`; HTML em `login-form`. Detalhes em [acesso-e-perfis.md](acesso-e-perfis.md), seção 5.
 
-**Defeitos:** nenhum conhecido. A limitação de segurança (sem servidor) está descrita em R33.
+**Defeitos:** nenhum conhecido. A limitação de segurança (a API não tem login nem confere perfil; sessão e permissões só no navegador, ver [docs/api.md](../api.md), Limitações) está descrita em R33.
 
 ### UC-14 — Primeiro acesso: criar o administrador
 

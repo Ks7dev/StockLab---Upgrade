@@ -27,9 +27,6 @@ const {
   validarPermissoes,
   validarDadosAcesso,
   atrasoLogin,
-  LIMITE_ESTOQUE_BAIXO,
-  situacaoDoEstoque,
-  produtosEmAlerta,
   totaisDoPainel,
   ultimasMovimentacoes,
   normalizarTexto,
@@ -43,6 +40,9 @@ const {
   CATEGORIAS,
   validarProduto,
   skusDuplicados,
+  obterSituacao,
+  produtosEmAlertaComMinimo,
+  ESTOQUE_MINIMO_PADRAO,
 } = regras;
 
 const mouse = (stock) => ({
@@ -252,8 +252,6 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'atrasoLogin',
   ];
   const painel = [
-    'situacaoDoEstoque',
-    'produtosEmAlerta',
     'totaisDoPainel',
     'ultimasMovimentacoes',
     'normalizarTexto',
@@ -311,7 +309,6 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'ROTULOS_PERMISSAO',
     'PERMISSOES_PADRAO',
     ...funcoesNovas,
-    'LIMITE_ESTOQUE_BAIXO',
     ...painel,
     'CATEGORIAS',
     ...produto,
@@ -343,9 +340,10 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
   ]) {
     assert.ok(Array.isArray(regras[nome]), nome);
   }
-  assert.equal(nomes.length, 63);
+  assert.equal(nomes.length, 60);
   assert.deepStrictEqual(Object.keys(regras), nomes);
-  assert.equal(regras.LIMITE_ESTOQUE_BAIXO, 5);
+  assert.equal(regras.ESTOQUE_MINIMO_PADRAO, 5);
+  assert.equal(regras.LIMITE_ESTOQUE_BAIXO, undefined);
   assert.ok(Object.isFrozen(regras));
 });
 
@@ -2193,7 +2191,7 @@ test('AU26: as funções puras não alteram entradas congeladas', () => {
 
 // ---------- Issue #29: regras do painel (movidas do app.js) ----------
 
-test('RP1: situacaoDoEstoque, com a fronteira 4/5', () => {
+test('RP1: obterSituacao sem mínimo calculado usa o padrão, com a fronteira 4/5', () => {
   const casos = [
     [0, 'Sem estoque', 'zero'],
     [1, 'Estoque baixo', 'low'],
@@ -2202,31 +2200,33 @@ test('RP1: situacaoDoEstoque, com a fronteira 4/5', () => {
     [6, 'Disponível', 'good'],
     [28, 'Disponível', 'good'],
   ];
-  for (const [estoque, rotulo, classe] of casos) {
-    assert.deepStrictEqual(situacaoDoEstoque(estoque), { rotulo, classe });
+  for (const [stock, rotulo, classe] of casos) {
+    assert.deepStrictEqual(obterSituacao({ stock }), { rotulo, classe });
   }
-  assert.deepStrictEqual(Object.keys(situacaoDoEstoque(0)), [
+  assert.deepStrictEqual(Object.keys(obterSituacao({ stock: 0 })), [
     'rotulo',
     'classe',
   ]);
-  assert.notStrictEqual(situacaoDoEstoque(0), situacaoDoEstoque(0));
+  assert.notStrictEqual(
+    obterSituacao({ stock: 0 }),
+    obterSituacao({ stock: 0 }),
+  );
 });
 
-test('RP2: situacaoDoEstoque mantém o comportamento herdado, sem coerção nova', () => {
-  // herdado; mudar é decisão do cartão 11
-  assert.equal(situacaoDoEstoque(-1).classe, 'low');
-  assert.equal(situacaoDoEstoque('0').classe, 'low'); // não é === 0
-  assert.equal(situacaoDoEstoque('3').classe, 'low');
-  assert.equal(situacaoDoEstoque(NaN).classe, 'good');
-  assert.equal(situacaoDoEstoque(undefined).classe, 'good');
+test('RP2: obterSituacao sem mínimo mantém o comportamento herdado, sem coerção nova', () => {
+  assert.equal(obterSituacao({ stock: -1 }).classe, 'low');
+  assert.equal(obterSituacao({ stock: '0' }).classe, 'low'); // não é === 0
+  assert.equal(obterSituacao({ stock: '3' }).classe, 'low');
+  assert.equal(obterSituacao({ stock: NaN }).classe, 'good');
+  assert.equal(obterSituacao({}).classe, 'good');
 });
 
-test('RP3: LIMITE_ESTOQUE_BAIXO', () => {
-  assert.equal(LIMITE_ESTOQUE_BAIXO, 5);
+test('RP3: o padrão único é ESTOQUE_MINIMO_PADRAO', () => {
+  assert.equal(ESTOQUE_MINIMO_PADRAO, 5);
 });
 
-test('RP4: produtosEmAlerta', () => {
-  const r = produtosEmAlerta(PRODUTOS_EXEMPLO);
+test('RP4: produtosEmAlertaComMinimo sem histórico segue o padrão 5', () => {
+  const r = produtosEmAlertaComMinimo(PRODUTOS_EXEMPLO, [], new Date());
   assert.deepStrictEqual(
     r.map((p) => p.id),
     [8, 5, 2, 4],
@@ -2236,20 +2236,13 @@ test('RP4: produtosEmAlerta', () => {
     false,
     'Hub (saldo 5) fica fora',
   );
-  assert.deepStrictEqual(
-    produtosEmAlerta([
-      { id: 1, stock: 2 },
-      { id: 2, stock: 2 },
-    ]).map((p) => p.id),
-    [1, 2],
-  );
   const entrada = congelarFundo(structuredClone(PRODUTOS_EXEMPLO));
   const copia = structuredClone(PRODUTOS_EXEMPLO);
-  const saida = produtosEmAlerta(entrada);
+  const saida = produtosEmAlertaComMinimo(entrada, [], new Date());
   assert.deepStrictEqual(entrada, copia);
   assert.notStrictEqual(saida, entrada);
   for (const x of [null, 'x', {}]) {
-    assert.deepStrictEqual(produtosEmAlerta(x), []);
+    assert.deepStrictEqual(produtosEmAlertaComMinimo(x, [], new Date()), []);
   }
 });
 
@@ -2484,8 +2477,8 @@ test('RP10: as funções do painel não alteram a entrada', () => {
   const filtro = congelarFundo({ busca: 'ACE', categoria: 'Acessórios' });
   const copias = structuredClone([produtos, movs, campos, filtro]);
   assert.doesNotThrow(() => {
-    situacaoDoEstoque(3);
-    produtosEmAlerta(produtos);
+    obterSituacao({ stock: 3 });
+    produtosEmAlertaComMinimo(produtos, [], new Date());
     totaisDoPainel(produtos);
     ultimasMovimentacoes(movs, 2);
     filtrarProdutos(produtos, filtro);
@@ -3246,9 +3239,12 @@ test('EM9: obterSituacao, estoque 0 e a regra <= (calculado/manual) contra < (pa
   assert.equal(s(5, pad).classe, 'good'); // v1.5: 5 continua Disponível
   assert.equal(s(0, { estoqueMinimo: 0, origem: 'manual' }).classe, 'zero');
   assert.equal(s(1, { estoqueMinimo: 0, origem: 'manual' }).classe, 'good');
-  // sem resultado: igual a situacaoDoEstoque
+  // sem resultado: usa o mínimo padrão (5)
   for (const stock of [0, 4, 5, 6]) {
-    assert.deepStrictEqual(s(stock), situacaoDoEstoque(stock));
+    assert.equal(
+      s(stock).classe,
+      stock === 0 ? 'zero' : stock < 5 ? 'low' : 'good',
+    );
   }
   assert.notStrictEqual(s(0, calc), s(0, calc));
 });

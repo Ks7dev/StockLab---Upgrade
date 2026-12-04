@@ -410,29 +410,6 @@
 
   // ---- Issue #29: regras do painel (movidas do app.js, comportamento idêntico) ----
 
-  /** Estoque abaixo deste número conta como "Estoque baixo" (cartão 11 pode mudar). */
-  const LIMITE_ESTOQUE_BAIXO = 5;
-
-  /**
-   * Situação exibida para um saldo. Mesma expressão da v1.5: igualdade estrita
-   * com 0 e comparação < com o limite (sem coerção nova).
-   * @returns {{rotulo: string, classe: 'zero'|'low'|'good'}} Objeto novo.
-   */
-  function situacaoDoEstoque(estoque) {
-    if (estoque === 0) return { rotulo: 'Sem estoque', classe: 'zero' };
-    if (estoque < LIMITE_ESTOQUE_BAIXO)
-      return { rotulo: 'Estoque baixo', classe: 'low' };
-    return { rotulo: 'Disponível', classe: 'good' };
-  }
-
-  /** Produtos abaixo do limite, do menor para o maior saldo (sort estável). Array novo. */
-  function produtosEmAlerta(produtos) {
-    if (!Array.isArray(produtos)) return [];
-    return produtos
-      .filter((p) => ehObjeto(p) && p.stock < LIMITE_ESTOQUE_BAIXO)
-      .sort((a, b) => a.stock - b.stock);
-  }
-
   // ---- Cartão 11: estoque mínimo por consumo médio e prazo de reposição ----
 
   /** Mínimo usado quando o produto não tem histórico suficiente nem mínimo manual. */
@@ -628,20 +605,20 @@
    * (low); com o mínimo padrão (sem histórico nem mínimo manual) vale a regra
    * da v1.5, stock < 5, para não mudar a situação dos dados existentes; senão
    * 'Disponível' (good) - o cartão chama de "Normal", o rótulo foi mantido.
-   * Sem `resultadoMinimo` válido, equivale a situacaoDoEstoque.
+   * Sem `resultadoMinimo` válido, usa o mínimo padrão (ESTOQUE_MINIMO_PADRAO).
    * @param {{stock: number}} produto
    * @param {{estoqueMinimo: number, origem: string}} [resultadoMinimo] De calcularEstoqueMinimo.
    * @returns {{rotulo: string, classe: 'zero'|'low'|'good'}} Objeto novo.
    */
   function obterSituacao(produto, resultadoMinimo) {
     const estoque = ehObjeto(produto) ? produto.stock : undefined;
-    if (
-      !ehObjeto(resultadoMinimo) ||
-      typeof resultadoMinimo.estoqueMinimo !== 'number'
-    )
-      return situacaoDoEstoque(estoque);
+    const valido =
+      ehObjeto(resultadoMinimo) &&
+      typeof resultadoMinimo.estoqueMinimo === 'number';
     if (estoque === 0) return { rotulo: 'Sem estoque', classe: 'zero' };
-    const { estoqueMinimo, origem } = resultadoMinimo;
+    const { estoqueMinimo, origem } = valido
+      ? resultadoMinimo
+      : { estoqueMinimo: ESTOQUE_MINIMO_PADRAO, origem: 'padrao' };
     const baixo =
       origem === 'padrao' ? estoque < estoqueMinimo : estoque <= estoqueMinimo;
     if (baixo) return { rotulo: 'Estoque baixo', classe: 'low' };
@@ -649,7 +626,7 @@
   }
 
   /**
-   * Como produtosEmAlerta, mas pelo estoque mínimo de cada produto (obterSituacao):
+   * Produtos em alerta pelo estoque mínimo de cada produto (obterSituacao):
    * inclui os sem estoque, do menor para o maior saldo (sort estável). Array novo.
    */
   function produtosEmAlertaComMinimo(produtos, movimentacoes, hoje) {
@@ -773,7 +750,7 @@
    * @param {Array<{sku: string, name: string, category: string, price: number, stock: number}>} produtos
    * @param {{movimentacoes?: Array<object>, hoje?: Date}} [opcoes] Com as
    *   movimentações e a data de hoje, a coluna Situação usa o estoque mínimo do
-   *   cartão 11 (a mesma regra da tela e da API); sem elas, usa situacaoDoEstoque.
+   *   cartão 11 (a mesma regra da tela e da API); sem elas, usa o mínimo padrão.
    */
   function montarCsvProdutos(produtos, opcoes = {}) {
     const { movimentacoes, hoje } = opcoes || {};
@@ -784,7 +761,7 @@
     const situacao = (p) =>
       comMinimo
         ? obterSituacao(p, calcularEstoqueMinimo(p, movimentacoes, { hoje }))
-        : situacaoDoEstoque(p.stock);
+        : obterSituacao(p);
     const cabecalho = [
       'SKU',
       'Nome',
@@ -1730,9 +1707,6 @@
     validarPermissoes,
     validarDadosAcesso,
     atrasoLogin,
-    LIMITE_ESTOQUE_BAIXO,
-    situacaoDoEstoque,
-    produtosEmAlerta,
     totaisDoPainel,
     ultimasMovimentacoes,
     normalizarTexto,

@@ -87,7 +87,7 @@ Cada produto é um objeto com seis campos armazenados (dados de exemplo em `dado
 
 Os campos são validados **duas vezes**: na tela por `validarProduto` (resposta imediata, sem ir ao servidor) e na API pela mesma função, em `criarProduto` e `atualizarProduto`; quem decide é a API (um SKU cadastrado em outro navegador, por exemplo, só ela enxerga). O SKU é gravado em maiúsculas e sem espaços nas pontas a cada cadastro ou edição (cartão 21); produtos gravados antes ficam como estão até serem editados.
 
-Campo derivado (não armazenado): a **situação** do produto, calculada por `obterSituacao` com o estoque mínimo do produto (`calcularEstoqueMinimo`, cartão 11); sem histórico de saídas vale a regra simples de `situacaoDoEstoque`, abaixo. A API a devolve em `situacao` e a tela a calcula com os mesmos dados; na v1.4 era `status(p)` (`app.js` L34 (v1.4)):
+Campo derivado (não armazenado): a **situação** do produto, calculada por `obterSituacao` com o estoque mínimo do produto (`calcularEstoqueMinimo`, cartão 11); sem histórico de saídas vale o padrão `ESTOQUE_MINIMO_PADRAO` (5), abaixo. A API a devolve em `situacao` e a tela a calcula com os mesmos dados; na v1.4 era `status(p)` (`app.js` L34 (v1.4)):
 
 | Condição | Rótulo | Classe |
 |---|---|---|
@@ -95,7 +95,7 @@ Campo derivado (não armazenado): a **situação** do produto, calculada por `ob
 | `stock < 5` | Estoque baixo | `low` |
 | demais casos (`stock >= 5`) | Disponível | `good` |
 
-O limite `5` é a constante `LIMITE_ESTOQUE_BAIXO` (`ESTOQUE_MINIMO_PADRAO`, no cálculo do mínimo), usada também por `produtosEmAlerta`; na v1.4 era um literal repetido em L34, L39 e L40 (v1.4). A tabela de produtos mostra o mínimo ao lado do rótulo (`textoEstoqueMinimo`: "mín. N (calculado, manual ou padrão)").
+O limite `5` é a constante `ESTOQUE_MINIMO_PADRAO`, o padrão único (a antiga `LIMITE_ESTOQUE_BAIXO` foi removida); na v1.4 era um literal repetido em L34, L39 e L40 (v1.4). A tabela de produtos mostra o mínimo ao lado do rótulo (`textoEstoqueMinimo`: "mín. N (calculado, manual ou padrão)").
 
 **Campos opcionais do estoque mínimo (cartão 11):** o produto pode ter `prazoReposicaoDias` (inteiro de 1 a 365, padrão 7), `estoqueSeguranca` (inteiro >= 0, padrão `ceil(consumo médio diário × 3)`) e `estoqueMinimoManual` (inteiro >= 0, usado quando não há saídas nos últimos 30 dias ou o histórico do produto tem menos de 7 dias; sem ele, o padrão é 5). Ausentes não são gravados. `validarProduto` e `validarDadosV15` os validam. A situação passa a ser calculada por `obterSituacao` (saldo <= mínimo calculado ou manual; com o mínimo padrão continua `stock < 5`); a tela ainda não tem campos para editá-los.
 
@@ -340,7 +340,7 @@ Valores derivados exibidos pelo painel (`desenharPainel`):
 | Produtos | `totaisDoPainel`: `produtos` | 8 |
 | Unidades | `totaisDoPainel`: `unidades`, a soma de `stock` | 61 |
 | Valor em estoque | Σ `price × stock` em centavos, por `calcularValorEmEstoque`; v1.4: soma de `price` (`app.js` L38 (v1.4)) | R$ 25.072,00 (v1.4: R$ 4.382,10) |
-| Alertas | `produtosEmAlertaComMinimo` (cartão 11): produtos sem estoque ou com estoque baixo em relação ao mínimo de cada um; sem consumo recente o mínimo é `LIMITE_ESTOQUE_BAIXO`, que vale 5 (`produtosEmAlerta`) | 4 (Webcam 0, Monitor 2, Mouse 3, Caderno 4), ou 3 entre 25/11 e 17/12/2026 (ver abaixo) |
+| Alertas | `produtosEmAlertaComMinimo` (cartão 11): produtos sem estoque ou com estoque baixo em relação ao mínimo de cada um; sem consumo recente o mínimo é `ESTOQUE_MINIMO_PADRAO`, que vale 5 | 4 (Webcam 0, Monitor 2, Mouse 3, Caderno 4), ou 3 entre 25/11 e 17/12/2026 (ver abaixo) |
 
 Os valores foram conferidos por comando sobre `dadosExemplo` (ver "Conferência dos números"). **O número de alertas depende da data:** a saída de 2 do Mouse sem fio Pro (18/11) e a de 1 do Monitor LED 24 (19/11) entram no consumo médio dos últimos 30 dias, e o histórico do Mouse tem 7 dias ou mais a partir de 25/11; então o mínimo do Mouse passa a ser o calculado (2), seu saldo 3 deixa de ser "Estoque baixo" e o painel mostra 3 alertas até 17/12/2026. Antes de 25/11 e a partir de 18/12/2026 o mínimo do Mouse é o padrão 5 e os alertas são 4. Composição do valor da demonstração (preço × estoque, R$ 25.072,00): 20.299,30 + 269,70 + 1.918,80 + 110,00 + 1.658,00 + 221,20 + 595,00 + 0,00.
 
@@ -356,7 +356,7 @@ Os valores foram conferidos por comando sobre `dadosExemplo` (ver "Conferência 
 
 ### 8.1 Situação de um produto
 
-A situação é derivada de `stock` por `situacaoDoEstoque`, com o limite `LIMITE_ESTOQUE_BAIXO` (valor 5); com histórico de saídas, `obterSituacao` usa o mínimo calculado do produto no lugar do 5 (§3). As transições abaixo ocorrem quando `stock` muda no cadastro (estoque inicial), por movimentação, de entrada ou de saída (`registrarMovimentacao`, a pedido de `saveMovement`), ou por ajuste de inventário (`registrarAjuste`, só pela API). **A edição de produto não muda o saldo** (`atualizarProduto` recusa `estoque` diferente do atual). Na v1.4 a função era `status` (v1.4).
+A situação é derivada de `stock` por `obterSituacao`, que usa o mínimo calculado do produto e, sem histórico de saídas nem mínimo manual, o padrão `ESTOQUE_MINIMO_PADRAO` (5) (§3). As transições abaixo ocorrem quando `stock` muda no cadastro (estoque inicial), por movimentação, de entrada ou de saída (`registrarMovimentacao`, a pedido de `saveMovement`), ou por ajuste de inventário (`registrarAjuste`, só pela API). **A edição de produto não muda o saldo** (`atualizarProduto` recusa `estoque` diferente do atual). Na v1.4 a função era `status` (v1.4).
 
 ```mermaid
 stateDiagram-v2
@@ -459,5 +459,5 @@ Comandos usados para os números e valores citados neste arquivo (na pasta do re
 ```bash
 wc -l app.js api.js regras.js index.html styles.css                    # 2070, 125, 1421, 268 e 78 linhas
 # valores da demonstração: dadosExemplo (server/src/dados-exemplo.js) e regras.js
-node -e "const d=require('./server/src/dados-exemplo.js').dadosExemplo();const r=require('./regras.js');console.log(d.products.length, r.totaisDoPainel(d.products), r.calcularValorEmEstoque(d.products), r.produtosEmAlerta(d.products).length)"   # 8, 61, 25072 e 4 (regra simples de produtosEmAlerta; o painel usa o mínimo, ver §7)
+node -e "const d=require('./server/src/dados-exemplo.js').dadosExemplo();const r=require('./regras.js');console.log(d.products.length, r.totaisDoPainel(d.products), r.calcularValorEmEstoque(d.products), r.produtosEmAlertaComMinimo(d.products, [], new Date()).length)"   # 8, 61, 25072 e 4 (sem histórico, mínimo padrão 5; o painel usa o mínimo de cada produto, ver §7)
 ```

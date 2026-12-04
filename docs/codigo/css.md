@@ -179,11 +179,11 @@ A maior parte das cores está escrita como literal hexadecimal dentro das regras
 
 > **Atualizado na v1.5 (issue #5).** Além das três variantes de situação, existe a variante **neutra** `.state-badge.neutral` (`styles.css` L26; texto `#4a5468` sobre `#eef0f5`, 6,68:1), usada no histórico e no painel para "Produto removido" e "Produto não identificado", e também para o chip "Inativo" da tabela de usuários. É cinza para não competir com os chips verde ("Entrada") e âmbar ("Saída") da coluna Operação.
 
-Três variantes de `.state-badge` representam a situação do produto. A classe vem de `situacaoDoEstoque` (`regras.js` L397) e é aplicada por `renderProducts` (`app.js` L615).
+Três variantes de `.state-badge` representam a situação do produto. A classe vem de `obterSituacao` (`regras.js`) e é aplicada por `renderProducts` (`app.js` L615).
 
-| Situação | Classe | Condição em `situacaoDoEstoque` | Texto | Fundo / texto |
+| Situação | Classe | Condição em `obterSituacao` | Texto | Fundo / texto |
 |---|---|---|---|---|
-| Disponível | `good` (verde) | estoque maior ou igual a `LIMITE_ESTOQUE_BAIXO` (5) | "Disponível" | `#eaf9f1` / `#147a54` (`.state-badge.good`, `styles.css` L1) |
+| Disponível | `good` (verde) | estoque acima do estoque mínimo do produto (padrão 5, `ESTOQUE_MINIMO_PADRAO`) | "Disponível" | `#eaf9f1` / `#147a54` (`.state-badge.good`, `styles.css` L1) |
 | Estoque baixo | `low` (âmbar) | estoque de 1 a 4 | "Estoque baixo" | `#fff3e1` / `#bd7c25` (`.state-badge.low`, `styles.css` L1) |
 | Sem estoque | `zero` (vermelho) | estoque igual a 0 | "Sem estoque" | `#fff0ee` / `#c14440` (`.state-badge.zero`, `styles.css` L1) |
 

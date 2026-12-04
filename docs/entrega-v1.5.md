@@ -200,12 +200,14 @@ Mudança implementada no arquivo correto • testes automatizados passando (`npm
 | 6 | O que significa "nível recomendado" exibido no sistema? | Substituir por "Estoque mínimo" | cartões 11, 26 |
 | 7 | SKU deve ser único? Nome também? | SKU único; nome pode repetir | cartão 21 |
 | 8 | Produto com movimentações pode ser excluído ou só inativado? | Excluir com confirmação e aviso | #4 |
-| 9 | Editar a quantidade direto no produto é permitido ou só via movimentação/ajuste? | O estoque só muda por movimentação ou ajuste; a edição do produto não altera a quantidade (decisão do dono do projeto em 04/12/2026; na API, `PUT /api/produtos/:id` com `estoque` diferente do atual é 400) | cartão 22 |
+| 9 | Editar a quantidade direto no produto é permitido ou só via movimentação/ajuste? | **Sem premissa — bloqueia o cartão 22** | cartão 22 |
 | 10 | Novas categorias podem ser cadastradas além de Informática/Escritório/Acessórios? | Não (lista fixa única) | cartão 21 |
 | 11 | O CSV deve respeitar os filtros da tela? Separador `;` e vírgula decimal (Excel pt-BR)? | Sim, sim | cartão 24 |
 | 12 | Quantas pessoas usam ao mesmo tempo? Precisa de login/perfis (operador × gestor)? | Respondida pelo cliente na Aula 4: login, admin e perfis implementados na v1.5 (cartão 28); sem servidor, é controle de uso | cartões 12, 28 |
 | 13 | O servidor Node.js rodará numa máquina da loja ou em hospedagem? Precisa de backup? | Máquina da loja, backup local | cartões 12, 16 |
 | 14 | Qual fuso horário usar nas datas? | `America/Sao_Paulo` | cartão 26 |
+
+**Atualização (04/12/2026):** pergunta 9, premissa adotada pelo dono do projeto: o estoque só muda por movimentação ou ajuste; a edição do produto não altera a quantidade (`PUT /api/produtos/:id` recusa estoque diferente).
 
 **Situação:** ainda não enviadas ao cliente; acompanhamento na issue #10 (cartão 08).
 

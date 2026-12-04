@@ -793,7 +793,7 @@ No HTML (L57) o avatar traz "SL", `aria-label=""` e `title=""`, e `#user-name` e
 | "Nenhum usuário foi cadastrado neste navegador. Crie a senha do administrador para começar. O usuário é admin." | `.login-sub` do primeiro acesso | L30 |
 | "Os usuários e as senhas ficam só neste navegador. A API do servidor ainda não tem login nem confere perfil (autenticação planejada), então isto é um controle de uso, não uma proteção forte." | `.login-nota`, a nota de segurança (nas duas telas de entrada) | L40 |
 | "Versão: 1.5 (demonstração)" | `.info-grid`, aba Sobre | L80 |
-| "Armazenamento: Arquivo no servidor" | `.info-grid` | L80 |
+| "Armazenamento: Arquivo no servidor" | `.info-grid` | L94 |
 | "Público: Operadores e gestores" | `.info-grid` (base dos atores Operador e Gestor) | L80 |
 | "Manutenção: Nova equipe de projeto" | `.info-grid` | L80 |
 | "Solicitação da empresa" (melhorar confiabilidade, reduzir dificuldades operacionais, planejar a próxima versão) | `h3` e `p` da aba Sobre | L80 |

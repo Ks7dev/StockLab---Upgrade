@@ -119,7 +119,7 @@ cp server/data/dados.js dados-meu-backup.js
 ### Restaurar um backup
 
 1. Pare o servidor (`Ctrl+C`).
-2. Veja os backups com `ls server/data/backup/`. Cada nome é `dados-AAAAMMDD-HHMMSS.js` (data e hora da cópia; o mais novo é o de maior número). Escolha um deles.
+2. Veja os backups com `ls server/data/backup/`. Cada nome é `dados-AAAAMMDD-HHMMSS.js` (data e hora da cópia; o mais novo é o de data mais recente). Escolha um deles.
 3. Copie-o por cima do arquivo de dados, trocando `dados-AAAAMMDD-HHMMSS.js` pelo nome escolhido na listagem:
    ```
    cp server/data/backup/dados-AAAAMMDD-HHMMSS.js server/data/dados.js
@@ -167,7 +167,7 @@ Os testes unitários e os da API não precisam de navegador e usam pastas tempor
 
 ### Verificação em máquina limpa (04/12/2026)
 
-Feita com uma cópia limpa do `HEAD` da branch `docs/32-revisao-pos-integracao` (cartão 32), extraída com `git archive HEAD | tar -x -C <pasta temporária>`, sem `node_modules` nem `server/data`. Node `v22.23.5`, npm `10.9.9`, Linux.
+Feita com uma cópia limpa do `HEAD` da branch `docs/32-revisao-pos-integracao` (cartão 32), commit `9564461`, extraída com `git archive HEAD | tar -x -C <pasta temporária>`, sem `node_modules` nem `server/data`. Node `v22.23.5`, npm `10.9.9`, Linux.
 
 | Passo | Comando | Resultado |
 |---|---|---|

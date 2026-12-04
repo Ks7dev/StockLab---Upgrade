@@ -242,12 +242,12 @@ DADOS DANIFICADOS
   o sistema abre com os dados do servidor e a faixa so oferece
   "Descartar"; o conteudo ilegivel e mantido na chave.
 - Se os dados de acesso (usuarios) estiverem danificados, eles sao guardados
-em stocklab.acesso.v15.corrompido e o sistema volta ao primeiro acesso.
+  em stocklab.acesso.v15.corrompido e o sistema volta ao primeiro acesso.
 
 SERVIDOR NODE.JS (em construcao, v2.0)
 Instalacao, variaveis, dados, backup e testes em detalhe: veja README.md.
-Exige Node 22+ e "npm install" (instala o Express). O servidor e opcional:
-a tela do sistema depende dele (os dados ficam no servidor).
+Exige Node 22+ e "npm install" (instala o Express). O servidor e obrigatorio:
+a tela le e grava os dados por ele (os dados ficam no servidor).
 Comandos:
 npm start     - sobe o servidor em http://127.0.0.1:3000 (so este computador)
 npm run dev   - igual, reinicia ao salvar arquivos de server/ e liga o modo

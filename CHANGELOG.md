@@ -122,7 +122,7 @@ Lançada em 2026-12-01, com a integração da `develop` em `master`. Quem já us
   - O último administrador ativo não pode ser desativado nem rebaixado.
   - Outra aba que desativa o usuário ou redefine a senha encerra as sessões dele.
 - Nome e usuário são exibidos sempre como texto, nunca como HTML. ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
-- **Limitação:** sem back-end, quem tem acesso ao navegador pode alterar o `localStorage` ou forjar a sessão da aba. Isto é controle de uso, não proteção forte. (Texto da v1.5; na v2.0 em construção a API do servidor ainda não tem login nem confere perfil, com autenticação planejada no cartão 34.) ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
+- **Limitação:** sem back-end, quem tem acesso ao navegador pode alterar o `localStorage` ou forjar a sessão da aba. Isto é controle de uso, não proteção forte; a proteção real vem com o back-end Node.js (v2.0, cartões 13 e 14). ([#30](https://github.com/Ks7dev/StockLab---Upgrade/issues/30))
 
 ### Atenção ao atualizar
 

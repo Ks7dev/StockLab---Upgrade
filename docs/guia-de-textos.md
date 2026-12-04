@@ -82,6 +82,7 @@ Cada erro aparece sob o seu campo: o do saldo sob "Contagem (saldo novo)" e os d
 | Prévia ao vivo | `3 → 10 (+7)`, `10 → 8 (−2)` |
 | Nota | `O ajuste não entra no consumo médio usado no estoque mínimo.` |
 | Botão de envio | `Registrar ajuste` |
+| Confirmação (caixa do navegador) ao abrir o ajuste com alterações não salvas no formulário do produto | `Descartar as alterações do produto e abrir o ajuste de estoque?` |
 | Dica na edição do produto | `O saldo não muda aqui. Para entradas e saídas, use Movimentações. Para corrigir o saldo, use Ajuste de inventário.` |
 
 ### 3.4 Sucesso (toast `sucesso`, só depois de gravar)

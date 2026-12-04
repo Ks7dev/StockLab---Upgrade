@@ -458,3 +458,50 @@ test('EA12: em 390 px o diálogo cabe na tela, sem rolagem horizontal', () =>
     },
     { viewport: { width: 390, height: 844 } },
   ));
+
+test('EA13: com alterações não salvas no produto, o link pergunta; Cancelar mantém o formulário', () =>
+  comApp(async ({ page }) => {
+    await irParaProdutos(page);
+    await page.click(`[data-edit="${MOUSE}"]`);
+    await page.fill('#input-price', '99.9');
+    const perguntas = [];
+    page.on('dialog', (d) => {
+      perguntas.push(d.message());
+      d.dismiss();
+    });
+    await page.click('#product-ajustar-btn');
+    assert.deepStrictEqual(perguntas, [
+      'Descartar as alterações do produto e abrir o ajuste de estoque?',
+    ]);
+    assert.equal(await aberto(page), false);
+    assert.equal(await h.dialogoDeProdutoAberto(page), true);
+    assert.equal(await page.inputValue('#input-price'), '99.9');
+    nadaGravado();
+  }));
+
+test('EA14: confirmar descarta as alterações; sem alterações não pergunta', () =>
+  comApp(async ({ page }) => {
+    await irParaProdutos(page);
+    let perguntas = 0;
+    page.on('dialog', (d) => {
+      perguntas += 1;
+      d.accept();
+    });
+    // sem alterações: abre direto
+    await page.click(`[data-edit="${MOUSE}"]`);
+    await page.click('#product-ajustar-btn');
+    await page.waitForSelector('#ajuste-dialog[open]');
+    assert.equal(perguntas, 0);
+    await page.keyboard.press('Escape');
+    // com alterações: pergunta e, aceitando, descarta
+    await page.click(`[data-edit="${MOUSE}"]`);
+    await page.fill('#input-name', 'Outro nome');
+    await page.click('#product-ajustar-btn');
+    await page.waitForSelector('#ajuste-dialog[open]');
+    assert.equal(perguntas, 1);
+    assert.equal(await h.dialogoDeProdutoAberto(page), false);
+    nadaGravado();
+    await page.keyboard.press('Escape');
+    await page.click(`[data-edit="${MOUSE}"]`);
+    assert.equal(await page.inputValue('#input-name'), 'Mouse sem fio Pro');
+  }));

@@ -1233,6 +1233,18 @@
     $('ajuste-close-btn').classList.add('hidden');
     limparErrosAjuste();
   }
+  const CONFIRMA_DESCARTAR_PRODUTO =
+    'Descartar as alterações do produto e abrir o ajuste de estoque?';
+  // O formulário de edição difere do produto gravado (nome, SKU, categoria ou preço)?
+  function produtoAlterado(p) {
+    const preco = $('input-price').value;
+    return (
+      $('input-name').value !== p.name ||
+      $('input-sku').value !== p.sku ||
+      $('input-category').value !== p.category ||
+      (preco !== String(p.price) && Number(preco) !== p.price)
+    );
+  }
   function abrirAjuste(id, de) {
     if (!exigir('produto_editar')) return;
     const p = data.products.find((x) => x.id === id);
@@ -1242,7 +1254,11 @@
       return;
     }
     // Aberto a partir da edição: fecha o diálogo do produto (nada é salvo aqui).
-    if ($('product-dialog').open) $('product-dialog').close();
+    // Com alterações não salvas, pergunta antes; Cancelar mantém tudo como está.
+    if ($('product-dialog').open) {
+      if (produtoAlterado(p) && !confirm(CONFIRMA_DESCARTAR_PRODUTO)) return;
+      $('product-dialog').close();
+    }
     ajusteOrigem = { id, de };
     $('ajuste-form').reset();
     resetAjusteDialog();
@@ -1938,6 +1954,10 @@
     );
     $('ajuste-form').addEventListener('submit', saveAjuste);
     $('ajuste-dialog').addEventListener('close', restoreAjusteFocus);
+    // Com o envio em andamento o diálogo não fecha (nem por Esc).
+    $('ajuste-dialog').addEventListener('cancel', (e) => {
+      if (emTrabalho.ajuste) e.preventDefault();
+    });
     $('ajuste-saldo').addEventListener('input', onAjusteFieldChange);
     $('ajuste-motivo').addEventListener('input', onAjusteFieldChange);
     $('remove-confirm-btn').addEventListener('click', confirmRemoveProduct);

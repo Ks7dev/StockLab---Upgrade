@@ -143,7 +143,7 @@ Cada linha mostra onde o caso é verificado por código. Unitário = `test/unit/
 | R4 | — | regressao › R4 | RT7 | Firefox, celular real |
 | R5 | — | regressao › R5 | RT7 | Firefox, celular real |
 | R6 | — | regressao › R6 (parcial); exclusao › EX16; historico › EH13; produto › EP17a, EP17b; valor › EV12 | RT8 | Celular real (barras do navegador, toque, teclado virtual); Firefox 390 px; aparência |
-| R7 | AJ1–AJ3, AJ7 | ajuste › EA2–EA12 | — | Firefox, celular real |
+| R7 | AJ1–AJ3, AJ8 | ajuste › EA1–EA14 | — | Firefox, celular real |
 
 Todos os 35 casos (T1.1 a T3.8, T4.1 a T5.5 e R1 a R7) têm cobertura automatizada; o R7 (cartão 22) é coberto por `test/e2e/ajuste.e2e.test.js` e os demais também pelo roteiro automatizado. Só T3.8 não tem teste detalhado nem unitário: é coberto apenas por RT4. Nenhum caso fica sem cobertura automática em Chromium; o que fica sem automação é a execução em Firefox, em celular real e com leitor de tela.
 

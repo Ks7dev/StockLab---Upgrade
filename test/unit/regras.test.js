@@ -3002,7 +3002,7 @@ test('AJ3: aplicarAjuste exige motivo de 3 a 200 caracteres (depois do trim)', (
   assert.equal(regras.MOTIVO_AJUSTE_MAXIMO, 200);
 });
 
-test('AJ7: previaAjuste mostra "antes → depois (diferença)" com sinal e devolve vazio para valor inválido', () => {
+test('AJ8: previaAjuste mostra "antes → depois (diferença)" com sinal e devolve vazio para valor inválido', () => {
   assert.equal(regras.previaAjuste(3, 10), '3 → 10 (+7)');
   assert.equal(regras.previaAjuste(10, 8), '10 → 8 (−2)');
   assert.equal(regras.previaAjuste(4, 0), '4 → 0 (−4)');

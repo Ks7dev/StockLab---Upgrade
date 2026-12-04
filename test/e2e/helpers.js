@@ -10,7 +10,8 @@ const {
 } = require('../../server/src/repositories/dados.repository.js');
 const { dadosExemplo } = require('../../server/src/dados-exemplo.js');
 
-// Playwright não é dependência do projeto: usa o local, se houver, ou o global.
+// Playwright é devDependency do projeto (`npm install`); se não houver cópia
+// local, tenta uma instalação global como alternativa.
 function carregarPlaywright() {
   try {
     return require('playwright');
@@ -20,7 +21,7 @@ function carregarPlaywright() {
     return require(path.join(raizGlobal, 'playwright'));
   } catch {}
   throw new Error(
-    'Playwright não encontrado. Instale com: npm i -g playwright && npx playwright install chromium',
+    'Playwright não encontrado. Rode `npm install` e depois `npm run setup:navegador` (baixa o Chromium usado pelos testes de navegador).',
   );
 }
 

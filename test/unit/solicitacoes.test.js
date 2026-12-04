@@ -377,6 +377,22 @@ test('SO10: decidirSolicitacao ajusta só retirando permissões', () => {
   );
 });
 
+test('SO10b: decidirSolicitacao não ajusta para zero permissões', () => {
+  const c = { admin, gestor: gestora, usuarios, permissoes: config };
+  assert.deepStrictEqual(
+    decidirSolicitacao(
+      pedidoPendente(),
+      { acao: 'ajustar', permissoes: [] },
+      c,
+    ),
+    {
+      ok: false,
+      campo: 'permissoes',
+      erro: 'Marque pelo menos uma permissão.',
+    },
+  );
+});
+
 test('SO11: decidirSolicitacao recusa com motivo e protege os casos-limite', () => {
   const c = { admin, gestor: gestora, usuarios, permissoes: config };
   assert.deepStrictEqual(

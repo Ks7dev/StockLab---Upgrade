@@ -1686,6 +1686,12 @@
         erro: 'No ajuste só é possível retirar permissões do pedido.',
       };
     const ajustadas = somenteConfiguraveis(d.permissoes);
+    if (ajustadas.length === 0)
+      return {
+        ok: false,
+        campo: 'permissoes',
+        erro: 'Marque pelo menos uma permissão.',
+      };
     if (ajustadas.length === teto.length)
       return {
         ok: false,

@@ -16,14 +16,17 @@ const {
  */
 async function iniciarServidor({
   agora = () => new Date('2026-11-20T12:00:00'),
+  demo = true,
 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stocklab-api-'));
   const repositorio = criarRepositorio({ dir });
   repositorio.carregar();
   const servidor = await new Promise((resolve) => {
-    const s = criarApp({ repositorio, agora }).listen(0, '127.0.0.1', () =>
-      resolve(s),
-    );
+    const s = criarApp({
+      repositorio,
+      agora,
+      demo: demo === null ? undefined : demo,
+    }).listen(0, '127.0.0.1', () => resolve(s));
   });
   const url = `http://127.0.0.1:${servidor.address().port}`;
 

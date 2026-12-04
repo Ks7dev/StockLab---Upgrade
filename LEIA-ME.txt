@@ -27,8 +27,11 @@ COMO USAR
    saida de um produto cadastrado.
 6) "Restaurar dados" volta aos dados de exemplo (8 produtos e
    3 movimentacoes) depois de uma confirmacao. Atencao: isso apaga os
-   produtos e movimentacoes cadastrados neste navegador. Os usuarios e as
-   permissoes nao sao apagados.
+   produtos e movimentacoes DO SERVIDOR, para todas as pessoas que usam o
+   sistema, e so funciona no modo demonstracao (servidor iniciado com
+   "npm run dev" ou com STOCKLAB_DEMO=1). Num servidor normal ("npm start")
+   o botao mostra um erro e nada muda. Os usuarios e as permissoes (que
+   ficam no navegador) nao sao apagados.
 7) Produtos e movimentacoes ficam no SERVIDOR (arquivo server/data/dados.js),
    nao no navegador: outro navegador ve os mesmos dados depois de recarregar.
    Nao ha atualizacao em tempo real: duas abas abertas so se atualizam ao
@@ -152,7 +155,7 @@ automaticamente: a tela mostra a faixa "Ha dados salvos so neste navegador".
 guarda um backup antes; so os 10 mais recentes ficam) e valida produto por
 produto; "Descartar" ignora os dados antigos. A copia antiga nunca e apagada:
 fica como stocklab.demo.v15.importado / .descartado (ou o equivalente da
-v14). A API NAO tem autenticacao e STOCKLAB_DEMO=0 NAO desliga a
+v14). A API NAO tem autenticacao e STOCKLAB_DEMO NAO controla a
 importacao: use STOCKLAB_IMPORTACAO=0 (README.md, variaveis de ambiente).
 
 ATENCAO AO ATUALIZAR DA VERSAO 1.4 (historico, v1.5)
@@ -174,7 +177,9 @@ ATENCAO AO ATUALIZAR DA VERSAO 1.4 (historico, v1.5)
    pelo botao "Editar" do produto, campo "Quantidade". A edicao muda o
    saldo sem criar uma movimentacao.
    Se os dados eram so de teste, "Restaurar dados" volta aos dados de
-   exemplo (apaga o que foi cadastrado neste navegador; a copia v14 fica).
+   exemplo: restaura os dados DO SERVIDOR (apaga o que foi cadastrado, para
+   todos) e so funciona no modo demonstracao ("npm run dev" ou
+   STOCKLAB_DEMO=1); a copia v14 do navegador fica.
 4) Os numeros da Visao geral podem mudar: "Valor em estoque" agora
    multiplica o preco pela quantidade de cada produto.
 5) Na migracao, a movimentacao so e ligada a um produto quando o nome
@@ -205,10 +210,11 @@ Exige Node 22+ e "npm install" (instala o Express). O servidor e opcional:
 a tela do sistema depende dele (os dados ficam no servidor).
 Comandos:
 npm start     - sobe o servidor em http://127.0.0.1:3000 (so este computador)
-npm run dev   - igual, reinicia ao salvar arquivos de server/
+npm run dev   - igual, reinicia ao salvar arquivos de server/ e liga o modo
+               demonstracao ("Restaurar dados" funciona)
 Variaveis: PORT (padrao 3000), HOST (padrao 127.0.0.1), STOCKLAB_DADOS_DIR
-(pasta dos dados), STOCKLAB_DEMO=0 (desliga "restaurar dados" na API, mas NAO a
-importacao), STOCKLAB_IMPORTACAO=0 (desliga a importacao dos dados do
+(pasta dos dados), STOCKLAB_DEMO=1 (liga o modo demonstracao: "restaurar dados" na API;
+vem DESLIGADO; nao afeta a importacao), STOCKLAB_IMPORTACAO=0 (desliga a importacao dos dados do
 navegador), STOCKLAB_HOSTS_PERMITIDOS (nomes de host extras, separados por
 virgula; sem ele so IP e localhost sao aceitos).
 - Onde ficam os dados: server/data/dados.js, criado com os dados de exemplo

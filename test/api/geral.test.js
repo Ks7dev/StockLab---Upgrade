@@ -140,21 +140,43 @@ test('POST /api/dados/restaurar volta aos dados de exemplo', async (t) => {
   assert.equal(arquivo.proximoIdMovimentacao, 4);
 });
 
-test('POST /api/dados/restaurar é 403 com STOCKLAB_DEMO=0 e não muda nada', async (t) => {
-  const s = await comServidor(t);
+// `demo: null` deixa valer o ambiente (STOCKLAB_DEMO), como no servidor real.
+async function restaurarComAmbiente(t, valor) {
   const anterior = process.env.STOCKLAB_DEMO;
-  process.env.STOCKLAB_DEMO = '0';
+  if (valor === undefined) delete process.env.STOCKLAB_DEMO;
+  else process.env.STOCKLAB_DEMO = valor;
   t.after(() => {
     if (anterior === undefined) delete process.env.STOCKLAB_DEMO;
     else process.env.STOCKLAB_DEMO = anterior;
   });
+  const s = await iniciarServidor({ demo: null });
+  t.after(() => s.fechar());
   await s.delete('/api/produtos/8');
   const antes = s.textoDoArquivo();
   const r = await s.post('/api/dados/restaurar');
-  assert.equal(r.status, 403);
-  assert.match(r.corpo.erro.mensagem, /STOCKLAB_DEMO/);
-  assert.equal(s.textoDoArquivo(), antes);
-  assert.equal((await s.get('/api/produtos')).corpo.length, 7);
+  return { s, r, antes };
+}
+
+for (const [rotulo, valor] of [
+  ['sem STOCKLAB_DEMO', undefined],
+  ['com STOCKLAB_DEMO=0', '0'],
+  ['com STOCKLAB_DEMO=true (só "1" liga)', 'true'],
+  ['com STOCKLAB_DEMO vazio', ''],
+]) {
+  test(`POST /api/dados/restaurar é 403 ${rotulo} e não muda nada`, async (t) => {
+    const { s, r, antes } = await restaurarComAmbiente(t, valor);
+    assert.equal(r.status, 403);
+    assert.match(r.corpo.erro.mensagem, /desativado neste servidor/);
+    assert.match(r.corpo.erro.mensagem, /STOCKLAB_DEMO=1/);
+    assert.equal(s.textoDoArquivo(), antes);
+    assert.equal((await s.get('/api/produtos')).corpo.length, 7);
+  });
+}
+
+test('POST /api/dados/restaurar com STOCKLAB_DEMO=1 restaura (200)', async (t) => {
+  const { s, r } = await restaurarComAmbiente(t, '1');
+  assert.equal(r.status, 200);
+  assert.equal((await s.get('/api/produtos')).corpo.length, 8);
 });
 
 test('os dados persistem: um servidor novo na mesma pasta enxerga as alterações', async (t) => {
@@ -167,4 +189,19 @@ test('os dados persistem: um servidor novo na mesma pasta enxerga as alteraçõe
   outro.carregar();
   assert.equal(outro.obterEstado().products.length, 9);
   assert.equal(fs.existsSync(path.join(s.dir, 'dados.js.tmp')), false);
+});
+
+test('criarApp só aceita demo boolean, função ou undefined', () => {
+  const { criarApp } = require('../../server/app.js');
+  const repositorio = { obterEstado: () => ({}) };
+  for (const ok of [undefined, true, false, () => true]) {
+    assert.doesNotThrow(() => criarApp({ repositorio, demo: ok }));
+  }
+  for (const ruim of [null, 'true', '1', 1, 0, {}, []]) {
+    assert.throws(
+      () => criarApp({ repositorio, demo: ruim }),
+      /"demo" deve ser boolean, função ou undefined/,
+      `demo=${JSON.stringify(ruim)}`,
+    );
+  }
 });

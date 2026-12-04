@@ -69,10 +69,11 @@ function hostPermitido(req) {
 
 /**
  * Monta o aplicativo Express (sem ligar a porta, para os testes).
- * @param {{repositorio: object, agora?: () => Date}} opcoes Repositório já carregado;
- *   `agora` devolve a data de hoje (os testes fixam; o padrão é o relógio).
+ * @param {{repositorio: object, agora?: () => Date, demo?: boolean | (() => boolean)}} opcoes Repositório
+ *   já carregado; `agora` devolve a data de hoje (os testes fixam; o padrão é o relógio);
+ *   `demo` liga/desliga "restaurar dados" (se omitido, vale STOCKLAB_DEMO=1 no ambiente).
  */
-function criarApp({ repositorio, agora }) {
+function criarApp({ repositorio, agora, demo }) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -118,7 +119,7 @@ function criarApp({ repositorio, agora }) {
     criarRotasProdutos({ produtosService }),
     criarRotasMovimentacoes({ movimentacoesService }),
     criarRotasResumo({ estoqueService }),
-    criarRotasDados({ estoqueService }),
+    criarRotasDados({ estoqueService, demo }),
   );
 
   app.use(naoEncontrado);

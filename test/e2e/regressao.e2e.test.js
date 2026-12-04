@@ -108,6 +108,29 @@ test('R5 restaurar dados da demonstração', () =>
     assert.equal(await h.toast(page), 'Dados da demonstração restaurados.');
   }));
 
+test('R5b com o modo demonstração desligado, "Restaurar dados" mostra o erro da API e nada muda', () =>
+  comApp(
+    async ({ page }) => {
+      await h.registrarMovimentacao(page, {
+        produtoId: 2,
+        tipo: 'saida',
+        quantidade: 2,
+      });
+      const antes = JSON.stringify(h.estado());
+      page.once('dialog', (d) => d.accept());
+      await page.click('#reset-btn');
+      await h.esperarEnvio(page);
+      assert.match(
+        await h.toast(page),
+        /Restaurar os dados de exemplo está desativado neste servidor\. Para demonstração, inicie com STOCKLAB_DEMO=1\./,
+      );
+      assert.equal(JSON.stringify(h.estado()), antes);
+      assert.equal(await h.saldoDe(page, 'Mouse sem fio Pro'), '1');
+      assert.equal(await h.linhasHistorico(page), 4);
+    },
+    { demo: false },
+  ));
+
 test('R6 (parcial) diálogo de movimentação cabe em 390x844', () =>
   comApp(
     async ({ page }) => {

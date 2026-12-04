@@ -1,7 +1,7 @@
 # StockLab v1.5 — Roteiro de testes de regressão (1ª entrega)
 
 **Objetivo:** confirmar que as 5 demandas da v1.5 funcionam e que o resto do sistema continua igual.
-**Como executar:** subir o servidor (`npm start`) e abrir <http://127.0.0.1:3000> no Chrome e no Firefox (a tela não funciona mais por `file://`, cartão 15); usar "Restaurar dados" antes de cada bloco. Executar em largura de desktop e em largura de celular (DevTools, 390 px).
+**Como executar:** subir o servidor em modo demonstração (`npm run dev`, ou `STOCKLAB_DEMO=1 npm start`; com `npm start` puro "Restaurar dados" responde 403, pois vem desligado por padrão) e abrir <http://127.0.0.1:3000> no Chrome e no Firefox (a tela não funciona mais por `file://`, cartão 15); usar "Restaurar dados" antes de cada bloco. Executar em largura de desktop e em largura de celular (DevTools, 390 px).
 **Execução automatizada:** `npm test` (unitários + e2e em Chromium headless do Playwright); o roteiro inteiro está em `test/e2e/roteiro.e2e.test.js` (RT1–RT8), em desktop 1280×800 e celular emulado 390×844. A emulação não substitui o celular real.
 **Campo de preço:** é `type="number"`; o separador decimal aceito depende do navegador e do idioma. Digitar `99,90` ou `99.90` conforme o que o campo aceitar. Os testes automatizados digitam com ponto.
 **Dados de partida (restaurados):** 8 produtos, 61 unidades, 4 produtos em alerta, 3 movimentações.
@@ -94,7 +94,7 @@ Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultado
 | R2 | Cadastrar produto novo válido | Aviso "Produto cadastrado."; aparece na lista; contadores sobem |
 | R3 | Buscar por "ACE" e filtrar por categoria | Lista filtrada |
 | R4 | Exportar CSV com filtro ativo | Arquivo com só os itens filtrados |
-| R5 | "Restaurar dados" (confirmar a pergunta do navegador) | Aviso "Dados da demonstração restaurados."; volta aos 8 produtos e 3 movimentações |
+| R5 | "Restaurar dados" (confirmar a pergunta do navegador; exige o modo demonstração: `npm run dev` ou `STOCKLAB_DEMO=1`) | Aviso "Dados da demonstração restaurados."; volta aos 8 produtos e 3 movimentações |
 | R6 | Largura de celular (390 px) | O menu vira barra horizontal (que rola se não couber); as tabelas de Produtos e Movimentações rolam dentro do painel; a página não rola na horizontal em nenhuma das 4 abas; os diálogos de movimentação, de produto e de exclusão cabem na largura da tela (a automação confere a largura, não a altura) |
 
 **Fora do roteiro (anotado):** na execução do cartão 09 a tela ainda mostrava "VERSÃO 1.4" no cabeçalho (`index.html`, linha 29) e "1.4 (demonstração)" no campo Versão da aba Sobre (linha 48); o cartão 17 (issue #19) trocou os dois textos para 1.5. Não é falha de R1.

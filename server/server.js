@@ -4,6 +4,10 @@ const path = require('node:path');
 const { criarApp } = require('./app.js');
 const { criarRepositorio } = require('./src/repositories/dados.repository.js');
 
+// Modo demonstração (habilita "restaurar dados"): `--demo` equivale a STOCKLAB_DEMO=1.
+// Um argumento funciona igual no Windows e no Linux, sem cross-env.
+if (process.argv.includes('--demo')) process.env.STOCKLAB_DEMO = '1';
+
 const HOST = process.env.HOST || '127.0.0.1';
 const PORT = process.env.PORT === undefined ? 3000 : Number(process.env.PORT);
 const DIR_DADOS =
@@ -26,6 +30,11 @@ const servidor = criarApp({ repositorio }).listen(PORT, HOST, () => {
   const { port } = servidor.address();
   console.log(`StockLab no ar: http://${HOST}:${port}`);
   console.log(`Dados: ${repositorio.arquivo}`);
+  if (process.env.STOCKLAB_DEMO === '1') {
+    console.log(
+      'Modo demonstração LIGADO: "Restaurar dados" apaga os dados do servidor.',
+    );
+  }
   if (HOST !== '127.0.0.1' && HOST !== 'localhost') {
     console.warn(
       'ATENÇÃO: a API ainda não tem login. Não exponha este servidor na rede.',

@@ -206,7 +206,7 @@ Objetivo: ainda no navegador (`localStorage`), refatorar o `app.js`, validar o c
 4. cartão 23 — issue #25 — 23 - Front - Busca de produtos: ignorar maiúsculas e acentos
 5. cartão 25 — issue #27 — 25 - UX - Mensagens de erro: específicas por campo e sem sobrescrever o aviso
 6. cartão 24 — issue #26 — 24 - Back - Exportação CSV: formato pt-BR, respeitar filtros e evitar injeção de fórmula
-7. cartão 22 — issue #24 — 22 - Back - Ajuste de quantidade: editar o estoque gera movimentação de ajuste *(bloqueado: pergunta 9)*
+7. cartão 22 — issue #24 — 22 - Back - Ajuste de quantidade: editar o estoque gera movimentação de ajuste *(estava bloqueado pela pergunta 9; premissa adotada em 04/12/2026: o estoque só muda por movimentação ou ajuste)*
 8. cartão 26 — issue #28 — 26 - UX - Glossário: padronizar textos e botões por aba *(bloqueado: perguntas 6 e 14)*
 9. cartão 18 — issue #20 — 18 - UI - Estrutura do CSS: organizar seções, tokens e nomenclatura
 10. cartão 19 — issue #21 — 19 - UI - Acessibilidade do CSS: contraste, foco visível e status além da cor

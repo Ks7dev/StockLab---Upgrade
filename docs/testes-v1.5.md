@@ -4,6 +4,9 @@
 **Como executar:** subir o servidor em modo demonstração (`npm run dev`, ou `STOCKLAB_DEMO=1 npm start`; com `npm start` puro "Restaurar dados" responde 403, pois vem desligado por padrão) e abrir <http://127.0.0.1:3000> no Chrome e no Firefox (a tela não funciona mais por `file://`, cartão 15); usar "Restaurar dados" antes de cada bloco. Executar em largura de desktop e em largura de celular (DevTools, 390 px).
 **Execução automatizada:** `npm test` (unitários + e2e em Chromium headless do Playwright); o roteiro inteiro está em `test/e2e/roteiro.e2e.test.js` (RT1–RT8), em desktop 1280×800 e celular emulado 390×844. A emulação não substitui o celular real.
 **Campo de preço:** é `type="number"`; o separador decimal aceito depende do navegador e do idioma. Digitar `99,90` ou `99.90` conforme o que o campo aceitar. Os testes automatizados digitam com ponto.
+**CSV:** o arquivo de produtos tem BOM UTF-8, separador `;`, quebra de linha CRLF, todas as células entre aspas e vírgula decimal; as colunas são `SKU`, `Nome`, `Categoria`, `Preço unitário (R$)`, `Estoque`, `Valor total (R$)` e `Situação`, e o nome é `stocklab-produtos-AAAA-MM-DD.csv` (data local). Os resultados esperados de T3.3 e T3.8 abaixo são esses.
+**Edição do produto:** o campo "Quantidade" fica somente leitura na edição; o saldo só muda por movimentação ou ajuste (premissa de 04/12/2026). Os casos T3.x só mudam o preço.
+**Casos T5.4 e T5.5:** pressupõem dados antigos no `localStorage` (chaves `stocklab.demo.v14` e `stocklab.demo.v15`); colocá-los pelo console do navegador (F12) em <http://127.0.0.1:3000> e recarregar. Não há mais leitura por `file://`.
 **Dados de partida (restaurados):** 8 produtos, 61 unidades, 4 produtos em alerta, 3 movimentações.
 
 | Produto | SKU | Preço | Estoque |
@@ -24,7 +27,7 @@ Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultado
 - Cabeçalho: acrescentadas a linha "Execução automatizada" e a nota sobre o separador decimal do campo de preço.
 - T1.3: agora com o ponto final da mensagem. T1.5: agora com o texto da mensagem.
 - T2.1: acrescentada a legenda do card.
-- T3.1: toast "Produto atualizado.". T3.2: valor esperado explícito (R$ 25.102,00). T3.3: formato exato da linha do CSV (preço com ponto, sem R$).
+- T3.1: toast "Produto atualizado.". T3.2: valor esperado explícito (R$ 25.102,00). T3.3: formato exato da linha do CSV (na versão atual: preço com vírgula decimal, colunas de valor total e situação; ver T3.3 e T3.8).
 - T3.4: era "Informe um preço maior que zero" (sem ponto final); agora o texto completo.
 - T3.5: era só "Produto não encontrado"; agora o texto completo da mensagem.
 - T3.6, T3.7 e T3.8: casos novos (teto de preço, 2 casas decimais, CSV após alterações). Nenhum caso foi renumerado.
@@ -59,12 +62,12 @@ Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultado
 |---|---|---|
 | T3.1 | Editar o Mouse: preço 89,90 → 99,90 e salvar | Aviso "Produto atualizado."; tabela mostra R$ 99,90; **continua** após recarregar a página |
 | T3.2 | Conferir o card de valor após T3.1 | Valor reflete o novo preço (3 un. × R$ 10,00 a mais: R$ 25.102,00) |
-| T3.3 | Exportar CSV após T3.1 | Linha do Mouse com o preço novo, preço com ponto e sem R$: `"ACE-202";"Mouse sem fio Pro";"Acessórios";"99.9";"3"` |
+| T3.3 | Exportar CSV após T3.1 | Cabeçalho `"SKU";"Nome";"Categoria";"Preço unitário (R$)";"Estoque";"Valor total (R$)";"Situação"` e linha do Mouse com o preço novo, vírgula decimal e sem R$: `"ACE-202";"Mouse sem fio Pro";"Acessórios";"99,90";"3";"299,70";"Estoque baixo"`; a linha antiga (`"89,90"`) não aparece mais |
 | T3.4 | Editar com preço 0 ou negativo | Erro no campo: "Informe um preço maior que zero."; o diálogo continua aberto e não salva |
 | T3.5 | Abrir a edição em duas abas, excluir o produto numa e salvar na outra | Mensagem "Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva."; não mostra "Produto atualizado." e o Mouse não volta a existir |
 | T3.6 | Editar com preço 1000000,01 | Erro no campo: "Informe um preço de até R$ 1.000.000,00."; não salva |
 | T3.7 | Editar com preço 89,955 | Erro no campo: "Informe o preço com no máximo 2 casas decimais."; não salva |
-| T3.8 | CSV após alterações: saída de 2 do Mouse, entrada de 12 da Caneta, preço do Mouse 99,90, excluir a Webcam; exportar o CSV (sem filtro) | Card "Valor em estoque" = **R$ 24.997,00**; CSV com cabeçalho + 7 produtos, Mouse `"99.9";"1"`, Caneta `"7.9";"40"` e sem INF-108; o mesmo CSV depois de recarregar a página |
+| T3.8 | CSV após alterações: saída de 2 do Mouse, entrada de 12 da Caneta, preço do Mouse 99,90, excluir a Webcam; exportar o CSV (sem filtro) | Card "Valor em estoque" = **R$ 24.997,00**; CSV com cabeçalho + 7 produtos (linhas separadas por CRLF), Mouse `"ACE-202";"Mouse sem fio Pro";"Acessórios";"99,90";"1";"99,90";"Estoque baixo"`, Caneta `"ESC-106";"Caneta gel azul";"Escritório";"7,90";"40";"316,00";"Disponível"` e sem INF-108; o mesmo CSV depois de recarregar a página |
 
 ## Demanda 4 — Exclusão com confirmação
 

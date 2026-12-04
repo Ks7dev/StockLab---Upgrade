@@ -1,5 +1,7 @@
 # Relatório de evolução: Aula 4 (login e perfis)
 
+> **Documento histórico (01/12/2026, v1.5).** Descreve o estado da entrega daquela data. Na `develop` (v2.0 em construção) a API do servidor ainda **não tem login nem confere perfil**; o controle de acesso continua só na tela e a autenticação da API está planejada (cartão 34). As frases abaixo que dizem que a segurança viria "com o back-end" eram a expectativa da época e não valem hoje.
+
 ## 1. Identificação
 
 - Projeto: StockLab, upgrade da v1.4 para a v1.5
@@ -19,7 +21,7 @@
 
 Identificar quem usa o sistema, limitar o que cada perfil pode fazer e não guardar senha em texto. Tudo isso dentro do possível sem servidor: os dados ficam no navegador, então o login organiza o uso entre as pessoas do comércio, mas não impede quem tem acesso ao navegador de mexer no armazenamento.
 
-Explicação em até 2 minutos: antes, o painel abria para qualquer pessoa. Agora o sistema pede o login (no primeiro acesso, cria a senha do admin; não existe senha padrão). A senha vira um hash PBKDF2 com salt e nunca é guardada em texto. Cada pessoa tem um perfil (Administrador, Gestor ou Operador), e o administrador escolhe o que o Gestor e o Operador podem fazer. Os botões sem permissão somem, e a ação também é recusada no código. A limitação é dita com clareza: sem back-end, isto é controle de uso, e a proteção real vem na v2.0.
+Explicação em até 2 minutos: antes, o painel abria para qualquer pessoa. Agora o sistema pede o login (no primeiro acesso, cria a senha do admin; não existe senha padrão). A senha vira um hash PBKDF2 com salt e nunca é guardada em texto. Cada pessoa tem um perfil (Administrador, Gestor ou Operador), e o administrador escolhe o que o Gestor e o Operador podem fazer. Os botões sem permissão somem, e a ação também é recusada no código. A limitação é dita com clareza: sem back-end, isto é controle de uso (na v2.0 a API ainda não tem login; ver a nota no topo).
 
 ## 4. Alterações
 
@@ -129,7 +131,7 @@ Revisão de segurança (01/12/2026, commit `c8c2b27`): 18 ataques do plano, com 
 
 Riscos aceitos: sessão forjada com o id e a geração corretos do admin, e edição manual do `localStorage`. Ver a limitação abaixo.
 
-> **Limitação de segurança (leia antes de usar):** sem back-end, quem tem acesso ao navegador pode alterar o `localStorage`, apagar os usuários ou forjar a sessão da aba. Isto é **controle de uso, não proteção forte**. A proteção real vem com o back-end Node.js (v2.0, cartões 13 e 14), com a sessão no servidor.
+> **Limitação de segurança (leia antes de usar):** sem back-end, quem tem acesso ao navegador pode alterar o `localStorage`, apagar os usuários ou forjar a sessão da aba. Isto é **controle de uso, não proteção forte**. (Texto de 01/12/2026; hoje a API do servidor ainda não tem login nem confere perfil, autenticação planejada no cartão 34.)
 
 ## 7. Próxima ação
 

@@ -24,7 +24,7 @@ Onde está no código:
 | Estrutura da tela de entrada e da aba Perfil  | `index.html` (ver [interface-html.md](interface-html.md))                                                                                                                                                                      |
 
 > [!WARNING]
-> **Limitação de segurança.** Sem servidor, isto é um controle de uso, não uma proteção forte. O próprio `index.html` diz isso na nota da tela de entrada (`Sem servidor, isto é um controle de uso, não uma proteção forte.` em `index.html` L40). Quem usa as ferramentas do navegador pode editar o acesso gravado ou forjar a sessão. Ver a seção 12.
+> **Limitação de segurança.** O login, os perfis e as permissões existem só na tela, no navegador; **a API do servidor ainda não tem login nem confere perfil** (autenticação planejada, cartão 34). Isto é um controle de uso, não uma proteção forte. O próprio `index.html` diz isso na nota da tela de entrada (`Sem servidor, isto é um controle de uso, não uma proteção forte.` em `index.html` L40). Quem usa as ferramentas do navegador pode editar o acesso gravado ou forjar a sessão. Ver a seção 12.
 
 ## 2. Chaves de armazenamento
 
@@ -42,7 +42,7 @@ Onde está no código:
 O formato campo a campo do acesso está em [modelo-de-dados.md](modelo-de-dados.md) §9.1; ele não se repete aqui. O conteúdo é validado por `validarDadosAcesso` (`regras.js` L748) em toda leitura (`lerAcesso`, `app.js` L370) e em toda gravação (`gravarAcesso`, `app.js` L385).
 
 > [!NOTE]
-> "Restaurar dados" grava só `stocklab.demo.v15`: não apaga usuários nem permissões.
+> "Restaurar dados" (`POST /api/dados/restaurar`) restaura os dados **do servidor**, para todos, e só funciona no modo demonstração (`npm run dev` ou `STOCKLAB_DEMO=1`; com `npm start` puro a API responde 403). Não apaga usuários nem permissões, que ficam no `localStorage` (`stocklab.acesso.v15`).
 
 ## 3. Tela de entrada
 
@@ -295,13 +295,13 @@ A ordem de `validarNovoUsuario` (`regras.js` L579) é usuário (formato, depois 
 
 ## 12. Limitações de segurança
 
-- **Sem servidor.** Tudo é conferido no navegador. As senhas ficam só como hash PBKDF2, mas o acesso e a sessão ficam em armazenamentos que o usuário do navegador controla.
+- **A API não tem autenticação nem confere perfil.** O login, os perfis e as permissões são conferidos só no navegador; quem chamar a API diretamente (por exemplo com `curl`) lê, altera e apaga os dados sem usuário nem senha, mesmo que a tela esconda o botão. Autenticação na API está planejada (cartão 34) e ainda não existe; até lá o servidor escuta só em `127.0.0.1` e não deve ser exposto na rede. As senhas ficam só como hash PBKDF2, mas o acesso e a sessão ficam em armazenamentos que o usuário do navegador controla.
 - **Sessão forjável.** Quem tem as ferramentas do navegador pode gravar uma sessão `{usuarioId, geracao}` válida na aba.
 - **Dados editáveis.** Quem tem as ferramentas do navegador pode alterar ou apagar usuários e permissões em `stocklab.acesso.v15`. Alterações inválidas são recusadas pela leitura (`validarDadosAcesso`), mas alterações válidas valem.
 - **Recuperação da senha do único administrador.** O LEIA-ME (seção ESQUECI A SENHA) manda apagar a chave `stocklab.acesso.v15` nas ferramentas do desenvolvedor: o sistema volta ao primeiro acesso, os produtos e as movimentações são mantidos e os usuários são perdidos.
-- **Web Crypto.** O login depende dela (Chrome ou Edge, abrindo o arquivo ou por `http://localhost`); sem ela os formulários ficam desabilitados.
+- **Web Crypto.** O login depende dela (Chrome ou Edge, pelo endereço do servidor, `http://127.0.0.1:3000` ou `http://localhost:3000`; abrir o `index.html` por `file://` mostra "Servidor indisponível"); sem ela os formulários ficam desabilitados.
 
-O LEIA-ME (seção SEGURANCA) registra a mesma limitação e diz que a proteção real depende de a API passar a ter login e conferir perfil (hoje ela não tem; ver [docs/api.md](../api.md), Limitações).
+O LEIA-ME (seção SEGURANCA) registra a mesma limitação e diz que a API ainda não tem login nem confere perfil, com autenticação planejada no cartão 34 (ver [docs/api.md](../api.md), Limitações).
 
 ## 13. Referências
 

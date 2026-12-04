@@ -119,10 +119,10 @@ cp server/data/dados.js dados-meu-backup.js
 ### Restaurar um backup
 
 1. Pare o servidor (`Ctrl+C`).
-2. Escolha o backup em `server/data/backup/` (o nome tem a data e a hora; o mais novo é o de maior número).
-3. Copie-o por cima do arquivo de dados:
+2. Veja os backups com `ls server/data/backup/`. Cada nome é `dados-AAAAMMDD-HHMMSS.js` (data e hora da cópia; o mais novo é o de maior número). Escolha um deles.
+3. Copie-o por cima do arquivo de dados, trocando `dados-AAAAMMDD-HHMMSS.js` pelo nome escolhido na listagem:
    ```
-   cp server/data/backup/dados-20261202-130803.js server/data/dados.js
+   cp server/data/backup/dados-AAAAMMDD-HHMMSS.js server/data/dados.js
    ```
 4. Suba de novo com `npm start`. Se o arquivo copiado for inválido, o servidor avisa e não inicia.
 

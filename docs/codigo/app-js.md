@@ -745,7 +745,7 @@ flowchart LR
   X -->|"sim"| C["filtered: produtos do recorte atual"]
   C --> D["montarCsvProdutos: ponto e vírgula, CRLF, aspas em todas as células"]
   D --> E["Blob com BOM e URL temporária"]
-  E --> F["link download stocklab-produtos.csv e click"]
+  E --> F["link download stocklab-produtos-AAAA-MM-DD.csv e click"]
   F --> G["revokeObjectURL após 500 ms"]
   F --> H["notify Exportação concluída."]
 ```
@@ -835,7 +835,7 @@ A tabela completa de ids, atributos `data-*` e elementos esperados pelo JS está
 | Limite de estoque baixo (`5`) | `LIMITE_ESTOQUE_BAIXO` em `regras.js` L390 (uma só ocorrência; `situacaoDoEstoque` e `produtosEmAlerta` o usam) |
 | Duração dos avisos (sucesso 3500 ms, aviso 7000 ms; erro até fechar) | `AVISOS` (perto de `notify`) |
 | Revogação da URL do CSV (500 ms) | `revokeObjectURL` (L929) |
-| Nome do arquivo CSV | `stocklab-produtos.csv` (L927) |
+| Nome do arquivo CSV | `stocklab-produtos-AAAA-MM-DD.csv`, gerado por `nomeArquivoCsv('stocklab-produtos', new Date())` em `exportCsv` (data local) |
 | Colunas, separador (`;`), quebra de linha e aspas do CSV | `montarCsvProdutos` em `regras.js` L453 (`cabecalho`, `regras.js` L454); o BOM é acrescentado em `exportCsv` (`new Blob`, L923) |
 | Quantidade de movimentações no painel (4) | `RECENTES_NO_PAINEL` (L99) |
 | Categoria padrão do cadastro | `CATEGORIAS[0]` (L711), em `openProduct`; o valor `'Informática'` vem de `regras.js` L808 |

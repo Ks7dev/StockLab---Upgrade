@@ -24,7 +24,7 @@ Onde está no código:
 | Estrutura da tela de entrada e da aba Perfil  | `index.html` (ver [interface-html.md](interface-html.md))                                                                                                                                                                      |
 
 > [!WARNING]
-> **Limitação de segurança.** O login, os perfis e as permissões existem só na tela, no navegador; **a API do servidor ainda não tem login nem confere perfil** (autenticação planejada, cartão 34). Isto é um controle de uso, não uma proteção forte. O próprio `index.html` diz isso na nota da tela de entrada (`Sem servidor, isto é um controle de uso, não uma proteção forte.` em `index.html` L40). Quem usa as ferramentas do navegador pode editar o acesso gravado ou forjar a sessão. Ver a seção 12.
+> **Limitação de segurança.** O login, os perfis e as permissões existem só na tela, no navegador; **a API do servidor ainda não tem login nem confere perfil** (autenticação planejada, cartão 34). Isto é um controle de uso, não uma proteção forte. O próprio `index.html` diz isso na nota da tela de entrada (`A API do servidor ainda não tem login nem confere perfil (autenticação planejada), então isto é um controle de uso, não uma proteção forte.` em `index.html` L41). Quem usa as ferramentas do navegador pode editar o acesso gravado ou forjar a sessão. Ver a seção 12.
 
 ## 2. Chaves de armazenamento
 

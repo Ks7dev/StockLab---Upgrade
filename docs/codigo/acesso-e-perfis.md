@@ -301,7 +301,7 @@ A ordem de `validarNovoUsuario` (`regras.js` L579) é usuário (formato, depois 
 - **Recuperação da senha do único administrador.** O LEIA-ME (seção ESQUECI A SENHA) manda apagar a chave `stocklab.acesso.v15` nas ferramentas do desenvolvedor: o sistema volta ao primeiro acesso, os produtos e as movimentações são mantidos e os usuários são perdidos.
 - **Web Crypto.** O login depende dela (Chrome ou Edge, abrindo o arquivo ou por `http://localhost`); sem ela os formulários ficam desabilitados.
 
-O LEIA-ME (seção SEGURANCA) registra a mesma limitação e diz que a proteção real vem com o back-end da versão 2.0.
+O LEIA-ME (seção SEGURANCA) registra a mesma limitação e diz que a proteção real depende de a API passar a ter login e conferir perfil (hoje ela não tem; ver [docs/api.md](../api.md), Limitações).
 
 ## 13. Referências
 

@@ -30,6 +30,8 @@
     'validarProduto',
     'skusDuplicados',
     'rotuloTipoMovimentacao',
+    'aplicarAjuste',
+    'previaAjuste',
   ];
   const regras = window.StockLabRegras;
   const clienteApi = window.StockLabApi;
@@ -59,6 +61,7 @@
     apiExcluirProduto,
     apiListarMovimentacoes,
     apiRegistrarMovimentacao,
+    apiRegistrarAjuste,
     apiRestaurarDados,
     apiImportarDados,
   } = clienteApi;
@@ -90,6 +93,8 @@
     validarProduto,
     skusDuplicados,
     rotuloTipoMovimentacao,
+    aplicarAjuste,
+    previaAjuste,
     PERMISSOES_PADRAO,
     PERMISSOES_CONFIGURAVEIS,
     ROTULOS_PERMISSAO,
@@ -348,6 +353,7 @@
     for (const [dialogo, permissao] of [
       ['product-dialog', 'produto_editar'],
       ['movement-dialog', 'movimentar'],
+      ['ajuste-dialog', 'produto_editar'],
       ['remove-dialog', 'produto_excluir'],
       ['importar-dialog', 'restaurar'],
       ['senha-usuario-dialog', 'gerenciar_usuarios'],
@@ -464,6 +470,7 @@
   const emTrabalho = {
     produto: false,
     movimentacao: false,
+    ajuste: false,
     remocao: false,
     restaurar: false,
     importar: false,
@@ -546,6 +553,10 @@
       atualizarBotoesDeDados();
       render();
       if ($('movement-dialog').open) updateMovementBalance();
+      if ($('ajuste-dialog').open && produtoDoAjuste()) {
+        $('ajuste-atual').value = number(produtoDoAjuste().stock);
+        atualizarPreviaAjuste();
+      }
     } catch {
     } finally {
       atualizando = false;
@@ -635,7 +646,7 @@
   // propósito (lista × tabela, dia × dia e hora, rótulo de tipo); não unificar
   // sem decidir o novo HTML.
   // Cartão 22: o ajuste de inventário mostra a diferença com sinal (+3 / −2).
-  // O app ainda não registra ajustes; eles chegam por dados do servidor ou importados.
+  // O diálogo "Ajuste de inventário" grava o ajuste pela API; o histórico e o painel o exibem.
   const diferencaComSinal = (d) =>
     d > 0 ? `+${number(d)}` : d < 0 ? `−${number(-d)}` : '0';
   function linhaMovimentoPainel(m) {
@@ -762,7 +773,7 @@
         const { rotulo: s, classe: c } = obterSituacao(p, minimo);
         const botoes =
           (pode('produto_editar')
-            ? `<button type="button" data-edit="${p.id}">Editar</button>`
+            ? `<button type="button" data-edit="${p.id}">Editar</button><button type="button" data-ajustar="${p.id}">Ajustar estoque</button>`
             : '') +
           (pode('produto_excluir')
             ? `<button type="button" class="danger" data-remove="${p.id}">Excluir</button>`
@@ -862,6 +873,8 @@
     // O saldo só muda por movimentação (a API recusa mudar o estoque na edição).
     $('input-stock').readOnly = Boolean(p);
     $('input-stock-hint').hidden = !p;
+    $('product-ajustar-btn').hidden = !p;
+    $('product-ajustar-btn').dataset.id = p?.id ?? '';
     $('product-dialog').showModal();
   }
   // Corpo de POST/PUT /api/produtos. O estoque só vai no cadastro (estoque inicial).
@@ -1192,6 +1205,143 @@
     if (!r.ok) return;
     $('movement-dialog').close();
     notify('Movimentação registrada com sucesso.', 'sucesso');
+  }
+  // ---- Cartão 22: ajuste de inventário ----
+  let ajusteOrigem = null; // { id, de: 'linha' | 'edicao' }: de onde o diálogo foi aberto
+  const CAMPOS_AJUSTE = { quantidade: 'ajuste-saldo', motivo: 'ajuste-motivo' };
+  const ERROS_AJUSTE = Object.values(CAMPOS_AJUSTE).map((id) => `${id}-error`);
+  const limparErrosAjuste = () =>
+    limparErros(ERROS_AJUSTE, Object.values(CAMPOS_AJUSTE));
+  const produtoDoAjuste = () =>
+    data.products.find((x) => x.id === Number($('ajuste-id').value));
+  // Contagem digitada: vazio ou ilegível vira NaN (aplicarAjuste recusa).
+  const contagemDigitada = () =>
+    $('ajuste-saldo').value.trim() === ''
+      ? NaN
+      : Number($('ajuste-saldo').value);
+  function atualizarPreviaAjuste() {
+    const p = produtoDoAjuste();
+    $('ajuste-previa').textContent = p
+      ? previaAjuste(p.stock, contagemDigitada())
+      : '';
+  }
+  function resetAjusteDialog() {
+    $('ajuste-alert').textContent = '';
+    $('ajuste-alert').hidden = true;
+    for (const el of ['ajuste-fields', 'ajuste-cancel-btn', 'ajuste-save-btn'])
+      $(el).classList.remove('hidden');
+    $('ajuste-close-btn').classList.add('hidden');
+    limparErrosAjuste();
+  }
+  function abrirAjuste(id, de) {
+    if (!exigir('produto_editar')) return;
+    const p = data.products.find((x) => x.id === id);
+    if (!p) {
+      render();
+      notify(PRODUTO_NAO_ENCONTRADO, 'erro');
+      return;
+    }
+    // Aberto a partir da edição: fecha o diálogo do produto (nada é salvo aqui).
+    if ($('product-dialog').open) $('product-dialog').close();
+    ajusteOrigem = { id, de };
+    $('ajuste-form').reset();
+    resetAjusteDialog();
+    $('ajuste-id').value = p.id;
+    $('ajuste-produto').value = `${p.name} · ${p.sku}`;
+    $('ajuste-atual').value = number(p.stock);
+    atualizarPreviaAjuste();
+    $('ajuste-dialog').showModal();
+    $('ajuste-saldo').focus();
+  }
+  // Ao fechar (Cancelar, ✕, Esc, Fechar ou depois de registrar): o foco volta ao
+  // botão que abriu; a lista é redesenhada, então o botão é procurado de novo.
+  function restoreAjusteFocus() {
+    if (!ajusteOrigem) return;
+    const { id, de } = ajusteOrigem;
+    ajusteOrigem = null;
+    const botao = $('product-table').querySelector(
+      de === 'edicao' ? `[data-edit="${id}"]` : `[data-ajustar="${id}"]`,
+    );
+    ($('product-table').contains(botao) ? botao : $('search-input')).focus();
+  }
+  // Cada erro de aplicarAjuste aparece sob o seu campo, com foco nele.
+  function mostrarErroAjuste({ campo, erro }) {
+    const campoId = CAMPOS_AJUSTE[campo] ?? CAMPOS_AJUSTE.quantidade;
+    limparErrosAjuste();
+    marcarInvalido(`${campoId}-error`, erro, campoId);
+  }
+  function onAjusteFieldChange() {
+    limparErrosAjuste();
+    atualizarPreviaAjuste();
+  }
+  // Campo da API (POST /api/produtos/:id/ajustes) → campo do diálogo.
+  const CAMPO_API_AJUSTE = { novoSaldo: 'quantidade', motivo: 'motivo' };
+  async function falhaDeAjuste(erro) {
+    if (erro.indisponivel) {
+      notify(NADA_SALVO, 'erro');
+      return;
+    }
+    if (erro.status === 404) {
+      await releituraAposAlteracao(false);
+      mostrarProdutoNaoEncontrado(
+        'ajuste-alert',
+        ['ajuste-fields', 'ajuste-cancel-btn', 'ajuste-save-btn'],
+        'ajuste-close-btn',
+      );
+      return;
+    }
+    const campo = CAMPO_API_AJUSTE[erro.campo];
+    if (!campo) {
+      notify(erro.mensagem, 'erro');
+      return;
+    }
+    // Saldo mudou em outro navegador: a prévia passa a mostrar o saldo real.
+    await releituraAposAlteracao(false);
+    const p = produtoDoAjuste();
+    if (p) $('ajuste-atual').value = number(p.stock);
+    atualizarPreviaAjuste();
+    mostrarErroAjuste({ campo, erro: erro.mensagem });
+  }
+  async function saveAjuste(event) {
+    event.preventDefault();
+    if (emTrabalho.ajuste) return;
+    if (!exigirOuFechar('produto_editar', 'ajuste-dialog')) return;
+    const p = produtoDoAjuste();
+    if (!p) {
+      render();
+      mostrarProdutoNaoEncontrado(
+        'ajuste-alert',
+        ['ajuste-fields', 'ajuste-cancel-btn', 'ajuste-save-btn'],
+        'ajuste-close-btn',
+      );
+      return;
+    }
+    // Conferência local (resposta imediata); a API confere de novo com o saldo gravado.
+    const r0 = aplicarAjuste(p, contagemDigitada(), $('ajuste-motivo').value);
+    if (!r0.ok) {
+      mostrarErroAjuste(r0);
+      return;
+    }
+    const r = await enviar(
+      {
+        chave: 'ajuste',
+        botaoId: 'ajuste-save-btn',
+        carregandoId: 'ajuste-carregando',
+        aoFalhar: falhaDeAjuste,
+      },
+      async () => {
+        await chamarApi(() =>
+          apiRegistrarAjuste(p.id, {
+            novoSaldo: r0.estoque,
+            motivo: r0.motivo,
+          }),
+        );
+        await releituraAposAlteracao();
+      },
+    );
+    if (!r.ok) return;
+    $('ajuste-dialog').close();
+    notify('Ajuste registrado.', 'sucesso');
   }
   function exportCsv() {
     if (!exigir('exportar')) return;
@@ -1779,8 +1929,17 @@
       const edit = e.target.closest('[data-edit]'),
         remove = e.target.closest('[data-remove]');
       if (edit) openProduct(Number(edit.dataset.edit));
+      const ajustar = e.target.closest('[data-ajustar]');
       if (remove) removeProduct(Number(remove.dataset.remove));
+      if (ajustar) abrirAjuste(Number(ajustar.dataset.ajustar), 'linha');
     });
+    $('product-ajustar-btn').addEventListener('click', (e) =>
+      abrirAjuste(Number(e.currentTarget.dataset.id), 'edicao'),
+    );
+    $('ajuste-form').addEventListener('submit', saveAjuste);
+    $('ajuste-dialog').addEventListener('close', restoreAjusteFocus);
+    $('ajuste-saldo').addEventListener('input', onAjusteFieldChange);
+    $('ajuste-motivo').addEventListener('input', onAjusteFieldChange);
     $('remove-confirm-btn').addEventListener('click', confirmRemoveProduct);
     $('remove-dialog').addEventListener('close', restoreRemoveFocus);
     $('search-input').addEventListener('input', () =>

@@ -168,7 +168,8 @@
         <div class="field">
           <label for="input-stock">Quantidade</label>
           <input id="input-stock" type="number" step="1" min="0" required aria-describedby="input-stock-hint input-stock-error">
-          <p id="input-stock-hint" class="form-hint" hidden>O saldo não muda aqui. Para entradas e saídas, use Movimentações.</p>
+          <p id="input-stock-hint" class="form-hint" hidden>O saldo não muda aqui. Para entradas e saídas, use Movimentações. Para corrigir o saldo, use Ajuste de inventário.</p>
+          <button type="button" id="product-ajustar-btn" class="link-btn" hidden>Ajustar estoque</button>
           <p id="input-stock-error" class="field-error" role="alert" hidden></p>
         </div>
       </div>
@@ -209,6 +210,45 @@
       <div class="dialog-actions">
         <button type="button" class="button ghost" data-close="movement-dialog">Cancelar</button>
         <button type="submit" id="movement-save-btn" class="button primary">Registrar movimentação</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="ajuste-dialog" class="dialog" aria-labelledby="ajuste-titulo">
+    <form id="ajuste-form" method="dialog" class="dialog-inner" novalidate>
+      <div class="dialog-top">
+        <div><span class="label-overline">ESTOQUE</span><h2 id="ajuste-titulo">Ajuste de inventário</h2></div>
+        <button type="button" class="close-btn" data-close="ajuste-dialog" aria-label="Fechar">✕</button>
+      </div>
+      <p id="ajuste-alert" class="form-alert" role="alert" hidden></p>
+      <input type="hidden" id="ajuste-id">
+      <div id="ajuste-fields" class="form-grid">
+        <div class="field full">
+          <label for="ajuste-produto">Produto</label>
+          <input id="ajuste-produto" readonly>
+        </div>
+        <div class="field">
+          <label for="ajuste-atual">Saldo atual</label>
+          <input id="ajuste-atual" readonly>
+        </div>
+        <div class="field">
+          <label for="ajuste-saldo">Contagem (saldo novo)</label>
+          <input id="ajuste-saldo" type="number" min="0" step="1" required inputmode="numeric" aria-describedby="ajuste-previa ajuste-saldo-error">
+          <p id="ajuste-saldo-error" class="field-error" role="alert" hidden></p>
+        </div>
+        <p id="ajuste-previa" class="full form-hint ajuste-previa" aria-live="polite"></p>
+        <div class="field full">
+          <label for="ajuste-motivo">Motivo</label>
+          <input id="ajuste-motivo" required autocomplete="off" placeholder="Ex.: Contagem mensal" aria-describedby="ajuste-motivo-hint ajuste-motivo-error">
+          <p id="ajuste-motivo-hint" class="form-hint">Obrigatório, de 3 a 200 caracteres.</p>
+          <p id="ajuste-motivo-error" class="field-error" role="alert" hidden></p>
+        </div>
+        <p class="full form-hint">O ajuste não entra no consumo médio usado no estoque mínimo.</p>
+      </div>
+      <p id="ajuste-carregando" class="loading" role="status" hidden>Carregando...</p>
+      <div class="dialog-actions">
+        <button type="button" id="ajuste-cancel-btn" class="button ghost" data-close="ajuste-dialog">Cancelar</button>
+        <button type="submit" id="ajuste-save-btn" class="button primary">Registrar ajuste</button>
+        <button type="button" id="ajuste-close-btn" class="button primary hidden" data-close="ajuste-dialog">Fechar</button>
       </div>
     </form>
   </dialog>

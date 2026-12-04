@@ -108,6 +108,13 @@
       // `dados`: { produtoId, tipo, quantidade, observacao }.
       apiRegistrarMovimentacao: (dados) =>
         pedir('POST', '/api/movimentacoes', dados),
+      // Ajuste de inventário (cartão 22). `dados`: { novoSaldo, motivo }. Devolve { movimentacao, produto }.
+      apiRegistrarAjuste: (produtoId, dados) =>
+        pedir(
+          'POST',
+          `/api/produtos/${encodeURIComponent(produtoId)}/ajustes`,
+          dados,
+        ),
       apiObterResumo: () => pedir('GET', '/api/resumo'),
       apiRestaurarDados: () => pedir('POST', '/api/dados/restaurar'),
       // Migração: estado do navegador (v1.5 ou v1.4). Substitui os dados do servidor.

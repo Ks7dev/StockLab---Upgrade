@@ -8,13 +8,18 @@ Regra do projeto: toda tela nova precisa estar no Figma antes de ser implementad
 
 ## Situação de cada tela
 
-| #   | Tela                           | Quem usa      | Figma                                                                            | Situação                                           |
-| --- | ------------------------------ | ------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- |
-| 1   | Login refatorado               | Todos         | Seção "Aula 5 · Login refatorado" (entrada; senha errada com atraso progressivo) | Pronta                                             |
-| 2   | Configuração do próprio perfil | Todos         | Seção "Aula 5 · Configuração do próprio perfil"                                  | Montada. Faltam 3 ajustes visuais (ver Pendências) |
-| 3   | Permissões por integrante      | Administrador | Não criada                                                                       | Pendente                                           |
-| 4   | Liberação de acesso            | Administrador | Não criada                                                                       | Pendente                                           |
-| 5   | Solicitação de acesso          | Gestor        | Não criada                                                                       | Pendente                                           |
+| #   | Tela                           | Quem usa      | Figma                                                                                                                                                                                                   | Situação                                        |
+| --- | ------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 1   | Login refatorado               | Todos         | Seção "Aula 5 · Login refatorado"                                                                                                                                                                       | Pronta                                          |
+| 2   | Configuração do próprio perfil | Todos         | [Seção "Aula 5 · Configuração do próprio perfil"](https://www.figma.com/design/BjoS4TYbN8XDma920m1Z2W/?node-id=81-78)                                                                                   | Pronta (3 ajustes visuais feitos em 04/12/2026) |
+| 3   | Permissões por integrante      | Administrador | [Seção "Aula 5 · Permissões por integrante"](https://www.figma.com/design/BjoS4TYbN8XDma920m1Z2W/?node-id=92-1231): usuário com permissão personalizada, administrador selecionado, busca sem resultado | Pronta                                          |
+| 4   | Liberação de acesso            | Administrador | [Seção "Aula 5 · Liberação de acesso"](https://www.figma.com/design/BjoS4TYbN8XDma920m1Z2W/?node-id=91-387): fila com Aprovar, Ajustar e aprovar, Recusar com motivo, fila vazia                        | Pronta                                          |
+| 5   | Solicitação de acesso          | Gestor        | [Seção "Aula 5 · Solicitação de acesso"](https://www.figma.com/design/BjoS4TYbN8XDma920m1Z2W/?node-id=88-157): preenchendo, erro de validação, enviado, Minhas solicitações                             | Pronta                                          |
+
+Telas de outros cartões montadas na mesma página (04/12/2026):
+
+- **Cartão 11:** [Seção "Cartão 11 · Formulário de produto com estoque mínimo"](https://www.figma.com/design/BjoS4TYbN8XDma920m1Z2W/?node-id=97-841): campos Prazo de reposição, Estoque de segurança e Estoque mínimo manual; Quantidade somente leitura com o link "Ajustar estoque"; erro de validação.
+- **Cartão 22:** [Seção "Cartão 22 · Ajuste de inventário"](https://www.figma.com/design/BjoS4TYbN8XDma920m1Z2W/?node-id=98-992): diálogo com contagem, motivo e prévia "3 → 10 (+7)"; erros; sucesso com a linha "Ajuste" no histórico.
 
 Componentes novos ficam na seção "Aula 5 · Componentes de acesso": `Sidebar`, `Topbar` (propriedades Tela, Iniciais, Nome e Perfil), `Caixa de seleção` (Marcado, Desmarcado, Bloqueado e Indisponível) e `Aba` (Ativa, Rótulo e Contador). As telas também usam os componentes que já existiam: `Botão`, `Campo de formulário` e `Badge de situação`. As cores e os raios vêm da coleção de variáveis "StockLab tokens".
 
@@ -75,7 +80,7 @@ O gestor pede acesso para uma pessoa da equipe. O pedido vai para o administrado
 
 ## Regras já prontas (`regras.js`)
 
-As regras das telas 3, 4 e 5 já estão em `regras.js`, com testes em `test/unit/solicitacoes.test.js`. Falta só a tela, que depende do Figma.
+As regras das telas 3, 4 e 5 já estão em `regras.js`, com testes em `test/unit/solicitacoes.test.js`. Falta só a tela (o Figma está pronto).
 
 | Regra                                                                                              | Função                                                                         |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -95,10 +100,6 @@ Decisões tomadas nas regras:
 
 ## Pendências e riscos
 
-- **Telas 3, 4 e 5 não estão no Figma.** A cota de chamadas do Figma MCP (plano Starter) acabou durante a montagem e continuava esgotada na nova tentativa de 03/12/2026. Elas devem ser montadas, com os mesmos componentes, assim que a cota voltar ou num plano com mais chamadas. Uma nova tentativa em 02/12/2026 às 9h30 (horário de Brasília) ainda encontrou o limite ativo, e nada foi alterado no arquivo. Combinado com o time: montar uma tela por vez, na ordem correção do perfil → solicitação do gestor → liberação do admin → permissões do admin. Pela regra do projeto, elas não podem ser implementadas antes disso.
-- **Ajustes pendentes na tela 2:**
-  - a coluna da direita (Preferências e Minhas permissões) ficou com altura fixa e precisa passar para "Hug";
-  - as descrições dos cartões precisam de largura "Fill";
-  - o rodapé "Ambiente local" do componente `Sidebar` precisa de um fundo escuro (`color/text`).
+- **Figma concluído em 04/12/2026.** As telas 3, 4 e 5 e os 3 ajustes da tela 2 foram montados com os componentes e variáveis existentes, uma tela por vez, sem atingir o limite do plano Starter. Antes disso, a cota tinha acabado em 01/12 e nas tentativas de 02/12 e 03/12 (histórico no cartão 30). As telas já podem ser implementadas.
 - **Sem servidor, as solicitações e as permissões individuais ficam no `localStorage`.** Continua sendo um controle de uso, não uma proteção forte.
 - **O modelo de dados vai mudar.** As regras já tratam `permissoesIndividuais` no usuário e o formato do pedido. Falta a gravação: a validação de `stocklab.acesso.v15` (`validarDadosAcesso`) ainda aceita só a versão 1, e a lista `solicitacoes` e a migração entram junto com as telas.

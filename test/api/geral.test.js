@@ -190,3 +190,18 @@ test('os dados persistem: um servidor novo na mesma pasta enxerga as alteraçõe
   assert.equal(outro.obterEstado().products.length, 9);
   assert.equal(fs.existsSync(path.join(s.dir, 'dados.js.tmp')), false);
 });
+
+test('criarApp só aceita demo boolean, função ou undefined', () => {
+  const { criarApp } = require('../../server/app.js');
+  const repositorio = { obterEstado: () => ({}) };
+  for (const ok of [undefined, true, false, () => true]) {
+    assert.doesNotThrow(() => criarApp({ repositorio, demo: ok }));
+  }
+  for (const ruim of [null, 'true', '1', 1, 0, {}, []]) {
+    assert.throws(
+      () => criarApp({ repositorio, demo: ruim }),
+      /"demo" deve ser boolean, função ou undefined/,
+      `demo=${JSON.stringify(ruim)}`,
+    );
+  }
+});

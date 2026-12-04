@@ -177,7 +177,9 @@ ATENCAO AO ATUALIZAR DA VERSAO 1.4 (historico, v1.5)
    pelo botao "Editar" do produto, campo "Quantidade". A edicao muda o
    saldo sem criar uma movimentacao.
    Se os dados eram so de teste, "Restaurar dados" volta aos dados de
-   exemplo (apaga o que foi cadastrado neste navegador; a copia v14 fica).
+   exemplo: restaura os dados DO SERVIDOR (apaga o que foi cadastrado, para
+   todos) e so funciona no modo demonstracao ("npm run dev" ou
+   STOCKLAB_DEMO=1); a copia v14 do navegador fica.
 4) Os numeros da Visao geral podem mudar: "Valor em estoque" agora
    multiplica o preco pela quantidade de cada produto.
 5) Na migracao, a movimentacao so e ligada a um produto quando o nome

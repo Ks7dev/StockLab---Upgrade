@@ -31,7 +31,7 @@ const servidor = criarApp({ repositorio }).listen(PORT, HOST, () => {
   console.log(`StockLab no ar: http://${HOST}:${port}`);
   console.log(`Dados: ${repositorio.arquivo}`);
   if (process.env.STOCKLAB_DEMO === '1') {
-    console.warn(
+    console.log(
       'Modo demonstração LIGADO: "Restaurar dados" apaga os dados do servidor.',
     );
   }

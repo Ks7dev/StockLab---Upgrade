@@ -8,17 +8,31 @@ const { exigirObjeto } = require('../utils/validacao.js');
  * Modo demonstração: DESLIGADO por padrão. Só liga com STOCKLAB_DEMO=1 (qualquer
  * outro valor, ou a variável ausente, deixa desligado). `demo` (true/false), vindo
  * de criarApp (ou uma função que o devolve), tem prioridade sobre o ambiente; os
- * testes usam isso.
+ * testes usam isso. Só `undefined` (usa o ambiente), boolean ou função são aceitos:
+ * outro tipo é erro de programação e falha na criação, em vez de cair no ambiente.
  */
+function validarDemo(demo) {
+  if (demo === undefined || typeof demo === 'boolean') return;
+  if (typeof demo === 'function') return;
+  throw new TypeError(
+    `criarApp: "demo" deve ser boolean, função ou undefined (recebeu ${demo === null ? 'null' : typeof demo}).`,
+  );
+}
+
 const demoHabilitado = (demo) => {
   const valor = typeof demo === 'function' ? demo() : demo;
-  return typeof valor === 'boolean' ? valor : process.env.STOCKLAB_DEMO === '1';
+  if (valor === undefined) return process.env.STOCKLAB_DEMO === '1';
+  if (typeof valor !== 'boolean') {
+    throw new TypeError('criarApp: a função "demo" deve devolver boolean.');
+  }
+  return valor;
 };
 
 /** Importação dos dados do navegador: ligada, a menos que STOCKLAB_IMPORTACAO seja "0". */
 const importacaoHabilitada = () => process.env.STOCKLAB_IMPORTACAO !== '0';
 
 function criarRotasDados({ estoqueService, demo }) {
+  validarDemo(demo);
   const router = express.Router();
 
   router.post('/dados/restaurar', async (req, res) => {

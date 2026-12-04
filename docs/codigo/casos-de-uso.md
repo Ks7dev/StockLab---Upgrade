@@ -628,7 +628,7 @@ Nota sobre dados de exemplo: as movimentações da demonstração têm data sem 
 **Fluxos alternativos / de exceção**
 
 - A1. A pessoa cancela o `confirm`: nada acontece (sem toast, sem alteração).
-- A2. **Servidor indisponível** ou erro da API: toast de erro ("Servidor indisponível. Nada foi salvo." ou a mensagem da API); nada muda e não aparece "Dados da demonstração restaurados." (`restaurarDados`). Com o servidor iniciado com `STOCKLAB_DEMO=0`, a API recusa com 403 ("Restaurar os dados de exemplo está desativado neste servidor (STOCKLAB_DEMO=0)."); o botão continua aparecendo e o toast mostra essa mensagem.
+- A2. **Servidor indisponível** ou erro da API: toast de erro ("Servidor indisponível. Nada foi salvo." ou a mensagem da API); nada muda e não aparece "Dados da demonstração restaurados." (`restaurarDados`). Com o servidor sem `STOCKLAB_DEMO=1` (o padrão de `npm start`), a API recusa com 403 ("Restaurar os dados de exemplo está desativado neste servidor. Para demonstração, inicie com STOCKLAB_DEMO=1."); o botão continua aparecendo e o toast mostra essa mensagem.
 - A3. Sem permissão: o botão "↻ Restaurar dados" não aparece (`reset-btn`). Se o evento for disparado mesmo assim, o toast é `Seu perfil não tem permissão para restaurar os dados.` (`semPermissao`).
 - A4. Sessão encerrada em outra aba: a página recarrega para o login (`sessaoOuEncerrar`).
 

@@ -47,6 +47,8 @@ const DIA_DOS_TESTES = '2026-11-20T12:00:00';
 // os dados ao exemplo (ou semeia os do teste), então os testes não vazam estado.
 // Semear = escrever pelo repositório (nunca pelo localStorage).
 let servidor = null;
+// Modo demonstração do servidor de teste: ligado, salvo { demo: false } no abrirApp.
+let demoLigado = true;
 
 async function subirServidor() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stocklab-e2e-'));
@@ -56,6 +58,7 @@ async function subirServidor() {
     const s = criarApp({
       repositorio,
       agora: () => new Date(DIA_DOS_TESTES),
+      demo: () => demoLigado, // os testes restauram os dados de exemplo
     }).listen(0, '127.0.0.1', () => resolve(s));
   });
   const url = `http://127.0.0.1:${http.address().port}`;
@@ -125,9 +128,17 @@ const SENHA_ADMIN = 'Senha-de-teste-1';
 
 // Contexto novo = localStorage e sessionStorage limpos = primeiro acesso.
 // Por padrão cria a senha do admin e entra; { semLogin: true } para na tela de entrada.
-// Opções: { semLogin, dados (estado a semear no servidor), mantemDados (não mexe nos dados) }.
+// Opções: { semLogin, dados (estado a semear no servidor), mantemDados (não mexe nos dados),
+// demo (padrão true; false desliga "restaurar dados" no servidor, como sem STOCKLAB_DEMO=1) }.
 async function abrirApp(browser, opts = {}) {
-  const { semLogin = false, dados, mantemDados = false, ...contexto } = opts;
+  const {
+    semLogin = false,
+    dados,
+    mantemDados = false,
+    demo = true,
+    ...contexto
+  } = opts;
+  demoLigado = demo;
   const srv = await servidorDeTeste();
   if (dados) await srv.semear(dados);
   else if (!mantemDados) await srv.restaurarExemplo();

@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A
 
 ## [Não lançado]
 
+### Segurança
+
+- "Restaurar dados" vem **desligado por padrão** (cartão 33, [#58](https://github.com/Ks7dev/StockLab---Upgrade/issues/58)): `POST /api/dados/restaurar` apaga os dados do servidor para todos e a API não tem autenticação. Sem `STOCKLAB_DEMO=1` (ou com qualquer outro valor) responde 403 com "Restaurar os dados de exemplo está desativado neste servidor. Para demonstração, inicie com STOCKLAB_DEMO=1." e não altera nada; antes só `STOCKLAB_DEMO=0` desligava. `npm run dev` liga o modo demonstração pelo argumento `--demo` (portátil, sem `cross-env`); `npm start` não liga. **Quem dependia do padrão antigo deve usar `npm run dev` ou `STOCKLAB_DEMO=1`.** `criarApp` aceita `demo` para os testes.
+
 ### Alterado
 
 - Integração do front com a API (cartão 15, [#17](https://github.com/Ks7dev/StockLab---Upgrade/issues/17)): a tela deixa de gravar produtos e movimentações no `localStorage` e passa a usar a API por um cliente novo, `api.js` (`fetch`, `ErroApi`). Cada alteração chama a API e depois relê o servidor e redesenha; o sucesso só aparece depois de uma resposta OK. Erros da API com `campo` aparecem sob o campo e o diálogo continua aberto (SKU duplicado, por exemplo); os demais viram aviso de erro. Durante a leitura inicial e cada envio a tela mostra "Carregando..." e o botão de salvar fica desabilitado (sem envio duplo). Com o servidor fora do ar, ou aberta por `file://`, aparece a faixa "Servidor indisponível" com a orientação de rodar `npm start` e abrir <http://127.0.0.1:3000>. A sincronização entre abas por evento `storage` virou uma releitura do servidor quando a aba volta a ficar visível. **Quem abria o `index.html` direto agora precisa do servidor.** O login e os perfis continuam locais; a API continua sem autenticação.
@@ -15,7 +19,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A
 
 ### Pendências (fora do cartão 15)
 
-- Esconder "Restaurar dados" na tela quando o servidor estiver com `STOCKLAB_DEMO=0` (exige um endpoint de configuração); hoje o botão aparece e a API responde 403.
+- Esconder "Restaurar dados" na tela quando o modo demonstração estiver desligado (exige um endpoint de configuração); hoje o botão aparece e a API responde 403.
 - Checagem de SKU duplicado por texto em `produtos.service.js` (a regra de unicidade ainda compara textos no serviço, fora de `validarProduto`).
 - Dividir o `app.js` em `ui.js` e `main.js`.
 - Diálogo de ajuste de inventário no navegador (aguarda o Figma, pergunta 9); hoje o estoque só muda por movimentação.

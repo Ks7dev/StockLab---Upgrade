@@ -34,7 +34,7 @@ npm run setup:navegador
 
 ```
 npm start      # sobe o servidor
-npm run dev    # igual, mas reinicia ao salvar arquivos de server/src ou server/app.js
+npm run dev    # igual, mas reinicia ao salvar arquivos de server/src ou server/app.js, e liga o modo demonstração (--demo)
 ```
 
 O servidor escreve no terminal `StockLab no ar: http://127.0.0.1:3000` e o caminho do arquivo de dados. Pare com `Ctrl+C`. Para conferir que está no ar:
@@ -61,11 +61,11 @@ Variáveis de ambiente (todas opcionais):
 | `PORT` | `3000` | Porta do servidor (inteiro de 0 a 65535; senão ele não inicia). |
 | `HOST` | `127.0.0.1` | Endereço de escuta. O padrão só aceita conexões deste computador. |
 | `STOCKLAB_DADOS_DIR` | `server/data` | Pasta onde ficam o `dados.js` e a pasta `backup/`. |
-| `STOCKLAB_DEMO` | ligado | Com `0`, `POST /api/dados/restaurar` responde 403. **Não** desliga a importação. |
+| `STOCKLAB_DEMO` | desligado | Só com `1` o modo demonstração fica ligado e `POST /api/dados/restaurar` funciona; sem a variável, ou com qualquer outro valor, responde 403. `npm run dev` liga (argumento `--demo`, igual a `STOCKLAB_DEMO=1`); `npm start` não. **Não** afeta a importação. |
 | `STOCKLAB_IMPORTACAO` | ligado | Com `0`, `POST /api/dados/importar` responde 403. Deixe ligado para a migração dos dados do navegador; desligue depois de migrar. Independente de `STOCKLAB_DEMO`. |
 | `STOCKLAB_HOSTS_PERMITIDOS` | (vazio) | Nomes de host extras aceitos no cabeçalho `Host`, separados por vírgula (ex.: `estoque.local,loja.casa`). Sem isso, só IP literal (v4/v6) e `localhost` são aceitos; qualquer outro nome recebe 403 (proteção contra DNS rebinding). |
 
-**Segurança.** A API **não tem autenticação**: quem alcança a porta lê e altera tudo, inclusive substituir todos os dados por `POST /api/dados/importar` ou `POST /api/dados/restaurar`. Por isso o padrão é escutar só em `127.0.0.1` e recusar `Host` com nome de domínio (uma página qualquer na internet poderia apontar um nome dela para `127.0.0.1` e falar com a API pelo seu navegador). Não exponha o servidor na rede. `STOCKLAB_DEMO=0` não protege a importação: use `STOCKLAB_IMPORTACAO=0` para isso.
+**Segurança.** A API **não tem autenticação**: quem alcança a porta lê e altera tudo, inclusive substituir todos os dados por `POST /api/dados/importar` ou `POST /api/dados/restaurar`. Por isso o padrão é escutar só em `127.0.0.1` e recusar `Host` com nome de domínio (uma página qualquer na internet poderia apontar um nome dela para `127.0.0.1` e falar com a API pelo seu navegador). Não exponha o servidor na rede. `STOCKLAB_DEMO` não controla a importação: use `STOCKLAB_IMPORTACAO=0` para isso.
 
 Exemplo (Linux e macOS), em outra porta e com os dados em outra pasta:
 
@@ -134,7 +134,7 @@ Se o `dados.js` não puder ser lido ou não passar na validação, o servidor **
 
 ### Voltar aos dados de exemplo
 
-Com o servidor no ar: `curl -X POST http://127.0.0.1:3000/api/dados/restaurar`. Isso **apaga** os produtos e as movimentações atuais (o arquivo anterior vai para `backup/`). Para desligar essa rota, suba com `STOCKLAB_DEMO=0`.
+Com o servidor no ar: `curl -X POST http://127.0.0.1:3000/api/dados/restaurar`. Isso **apaga** os produtos e as movimentações atuais **do servidor, para todos que o usam** (o arquivo anterior vai para `backup/`). Por isso a rota vem **desligada**: sem `STOCKLAB_DEMO=1` ela responde 403 e não altera nada (o botão "Restaurar dados" da tela mostra esse erro). Para demonstração, use `npm run dev` ou suba com `STOCKLAB_DEMO=1` (Linux/macOS: `STOCKLAB_DEMO=1 npm start`; PowerShell: `$env:STOCKLAB_DEMO = 1; npm start`).
 
 ## API
 
@@ -150,7 +150,7 @@ Todas as rotas começam com `/api`. A documentação completa (campos, exemplos,
 | `GET /api/movimentacoes`, `POST /api/movimentacoes` | Histórico e entrada/saída |
 | `GET /api/produtos/exportar.csv`, `GET /api/movimentacoes/exportar.csv` | Exportação em CSV |
 | `GET /api/resumo` | Números da Visão geral |
-| `POST /api/dados/restaurar` | Volta aos dados de exemplo |
+| `POST /api/dados/restaurar` | Volta aos dados de exemplo (só com `STOCKLAB_DEMO=1`; senão 403) |
 
 ## Testes
 

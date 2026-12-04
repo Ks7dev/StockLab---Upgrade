@@ -459,7 +459,7 @@ Todas as ações abaixo começam por `exigir` ou `exigirOuFechar` e, quando grav
 
 #### `restaurarDados` (botão `reset-btn`)
 
-- `restaurarDados` (L1586): `exigir('restaurar')`; `confirm('Restaurar os dados iniciais da demonstração? Todos os produtos e movimentações do servidor serão substituídos pelos dados de exemplo.')`; `enviar` com `apiRestaurarDados` (403 se o servidor estiver com `STOCKLAB_DEMO=0`) e releitura; limpa busca e filtro, `render` e `Dados da demonstração restaurados.`
+- `restaurarDados` (L1586): `exigir('restaurar')`; `confirm('Restaurar os dados iniciais da demonstração? Todos os produtos e movimentações do servidor serão substituídos pelos dados de exemplo.')`; `enviar` com `apiRestaurarDados` (403 se o servidor não estiver com `STOCKLAB_DEMO=1`) e releitura; limpa busca e filtro, `render` e `Dados da demonstração restaurados.`
 - **Não apaga** usuários e permissões (ficam no navegador) nem as chaves antigas do estoque no navegador: a faixa de migração continua se houver dados antigos.
 
 ### 5.5 Mensagens de `notify` e do alerta
@@ -752,7 +752,7 @@ flowchart LR
 
 ### 8.6 Restaurar dados da demonstração
 
-Exige a permissão `restaurar` e pede confirmação. Os dados do **servidor** voltam ao exemplo (a API responde 403 com `STOCKLAB_DEMO=0`), os filtros são limpos; a aba atual, os usuários e as chaves antigas do navegador não mudam.
+Exige a permissão `restaurar` e pede confirmação. Os dados do **servidor** voltam ao exemplo (a API responde 403 sem `STOCKLAB_DEMO=1`), os filtros são limpos; a aba atual, os usuários e as chaves antigas do navegador não mudam.
 
 ```mermaid
 flowchart TD

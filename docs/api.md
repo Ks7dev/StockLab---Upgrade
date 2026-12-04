@@ -9,7 +9,7 @@ API JSON do servidor Node.js (`server/`). Cartões 13 e 14. Os dados ficam em `s
 ```
 npm install
 npm start          # http://127.0.0.1:3000
-npm run dev        # reinicia ao salvar arquivos de server/
+npm run dev        # reinicia ao salvar arquivos de server/ e liga o modo demonstração (--demo)
 ```
 
 | Variável | Padrão | Para que serve |
@@ -17,7 +17,7 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | `PORT` | `3000` | Porta do servidor. |
 | `HOST` | `127.0.0.1` | Endereço de escuta. Só este computador consegue acessar. |
 | `STOCKLAB_DADOS_DIR` | `server/data` | Pasta do `dados.js` (e de `backup/`). |
-| `STOCKLAB_DEMO` | (ligado) | Com `0`, `POST /api/dados/restaurar` responde 403. **Não** desliga a importação. |
+| `STOCKLAB_DEMO` | (desligado) | Só com `1` (ou o argumento `--demo`, usado por `npm run dev`) `POST /api/dados/restaurar` funciona; senão responde 403. **Não** afeta a importação. |
 | `STOCKLAB_IMPORTACAO` | (ligado) | Com `0`, `POST /api/dados/importar` responde 403. Independente de `STOCKLAB_DEMO`. |
 | `STOCKLAB_HOSTS_PERMITIDOS` | (vazio) | Nomes de host extras aceitos no cabeçalho `Host` (separados por vírgula). |
 
@@ -48,7 +48,7 @@ npm run dev        # reinicia ao salvar arquivos de server/
 | Status | Quando |
 |---|---|
 | 400 | Dado inválido, id malformado, JSON malformado, corpo que não é objeto. |
-| 403 | `restaurar` desativado (`STOCKLAB_DEMO=0`); `importar` desativado (`STOCKLAB_IMPORTACAO=0`); `Host` não permitido (qualquer rota). |
+| 403 | `restaurar` desativado (sem `STOCKLAB_DEMO=1`); `importar` desativado (`STOCKLAB_IMPORTACAO=0`); `Host` não permitido (qualquer rota). |
 | 404 | Produto não existe; rota desconhecida. |
 | 409 | SKU repetido; exclusão de produto com movimentações sem `confirmar=true`. |
 | 413 | Corpo maior que 100 kb (5 MB em `POST /api/dados/importar`). |
@@ -279,11 +279,11 @@ POST /api/produtos/2/ajustes
 
 Volta aos dados de exemplo (8 produtos e 3 movimentações), **apagando** os produtos e movimentações atuais (o arquivo antigo vai para `server/data/backup/`). Sem corpo. Responde 200 `{ "mensagem": "Dados de exemplo restaurados." }`.
 
-Ligado por padrão (é um sistema de demonstração). Com `STOCKLAB_DEMO=0` no ambiente do servidor, responde **403** e não altera nada.
+**Desligado por padrão**, porque apaga os dados do servidor para todos e a API não tem autenticação. Só com `STOCKLAB_DEMO=1` no ambiente (ou `npm run dev`) funciona; sem a variável, ou com qualquer outro valor, responde **403** (`Restaurar os dados de exemplo está desativado neste servidor. Para demonstração, inicie com STOCKLAB_DEMO=1.`) e não altera nada.
 
 ### POST /api/dados/importar
 
-Migração do cartão 15: quem usou o StockLab antes da API tem produtos e movimentações só no `localStorage` do navegador. O front lê esses dados e os envia aqui, depois da confirmação da pessoa. **Substitui todos os dados do servidor** (produtos, movimentações e contadores de id); o `dados.js` atual vai antes para `server/data/backup/`. Não depende de `STOCKLAB_DEMO`: `STOCKLAB_DEMO=0` **não** a desliga; para isso use `STOCKLAB_IMPORTACAO=0` (responde **403** e não altera nada). Como a API não tem autenticação, quem alcançar a porta pode usá-la.
+Migração do cartão 15: quem usou o StockLab antes da API tem produtos e movimentações só no `localStorage` do navegador. O front lê esses dados e os envia aqui, depois da confirmação da pessoa. **Substitui todos os dados do servidor** (produtos, movimentações e contadores de id); o `dados.js` atual vai antes para `server/data/backup/`. Não depende de `STOCKLAB_DEMO`: ele **não** a liga nem a desliga; para isso use `STOCKLAB_IMPORTACAO=0` (responde **403** e não altera nada). Como a API não tem autenticação, quem alcançar a porta pode usá-la.
 
 O corpo é um dos dois formatos do navegador:
 

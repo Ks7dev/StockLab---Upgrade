@@ -4,20 +4,28 @@ const express = require('express');
 const { ErroDeNegocio } = require('../utils/erros.js');
 const { exigirObjeto } = require('../utils/validacao.js');
 
-/** Modo demonstração: ligado, a menos que STOCKLAB_DEMO seja "0". */
-const demoHabilitado = () => process.env.STOCKLAB_DEMO !== '0';
+/**
+ * Modo demonstração: DESLIGADO por padrão. Só liga com STOCKLAB_DEMO=1 (qualquer
+ * outro valor, ou a variável ausente, deixa desligado). `demo` (true/false), vindo
+ * de criarApp (ou uma função que o devolve), tem prioridade sobre o ambiente; os
+ * testes usam isso.
+ */
+const demoHabilitado = (demo) => {
+  const valor = typeof demo === 'function' ? demo() : demo;
+  return typeof valor === 'boolean' ? valor : process.env.STOCKLAB_DEMO === '1';
+};
 
 /** Importação dos dados do navegador: ligada, a menos que STOCKLAB_IMPORTACAO seja "0". */
 const importacaoHabilitada = () => process.env.STOCKLAB_IMPORTACAO !== '0';
 
-function criarRotasDados({ estoqueService }) {
+function criarRotasDados({ estoqueService, demo }) {
   const router = express.Router();
 
   router.post('/dados/restaurar', async (req, res) => {
-    if (!demoHabilitado()) {
+    if (!demoHabilitado(demo)) {
       throw new ErroDeNegocio(
         403,
-        'Restaurar os dados de exemplo está desativado neste servidor (STOCKLAB_DEMO=0).',
+        'Restaurar os dados de exemplo está desativado neste servidor. Para demonstração, inicie com STOCKLAB_DEMO=1.',
       );
     }
     await estoqueService.restaurarDados();

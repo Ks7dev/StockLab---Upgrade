@@ -2,7 +2,7 @@
   "name": "stocklab",
   "version": "1.5.0",
   "private": true,
-  "description": "StockLab - painel de estoque (front estático em HTML/CSS/JS, que abre via file://, e back-end Node.js em construção)",
+  "description": "StockLab - painel de estoque (front em HTML/CSS/JS servido pelo back-end Node.js (Express) com API REST; não abre por file://)",
   "engines": {
     "node": ">=22"
   },

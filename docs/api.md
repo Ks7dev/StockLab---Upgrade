@@ -308,7 +308,7 @@ Na resposta de uma importação v1.4 vem também `relatorio` (`produtos`, `movim
 
 ## Limitações
 
-- **Sem autenticação.** O login do StockLab ainda existe só no navegador; a API não sabe quem está chamando e não confere permissões (perfis Administrador, Gestor e Operador). Por isso o servidor escuta em `127.0.0.1` por padrão: só quem usa o próprio computador acessa. **Não exponha a API na rede** (`HOST=0.0.0.0`, túnel, nuvem) enquanto o login e as permissões do lado do servidor não existirem (cartão futuro). Qualquer um que alcance a porta consegue ler, alterar e apagar todos os dados.
+- **Sem autenticação.** O login do StockLab ainda existe só no navegador; a API não sabe quem está chamando e não confere permissões (perfis Administrador, Gestor e Operador). Por isso o servidor escuta em `127.0.0.1` por padrão: só quem usa o próprio computador acessa. **Não exponha a API na rede** (`HOST=0.0.0.0`, túnel, nuvem) enquanto o login e as permissões do lado do servidor não existirem (autenticação planejada no cartão 34). Qualquer um que alcance a porta consegue ler, alterar e apagar todos os dados.
 - Só os arquivos `index.html`, `api.js`, `app.js`, `regras.js` e `styles.css` são servidos pela web. `server/data` (dados reais), `.git` e `package.json` não são acessíveis.
 - O arquivo `dados.js` só recebe dados serializados como JSON e é lido sem executar código. Os riscos do formato em arquivo (um processo, sem transações, arquivo que cresce) estão na [decisão 001](decisoes/001-dados-em-arquivo.md).
 - Sem limite de requisições por minuto e sem HTTPS.

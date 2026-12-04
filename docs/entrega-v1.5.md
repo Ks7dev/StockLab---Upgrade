@@ -207,6 +207,8 @@ Mudança implementada no arquivo correto • testes automatizados passando (`npm
 | 13 | O servidor Node.js rodará numa máquina da loja ou em hospedagem? Precisa de backup? | Máquina da loja, backup local | cartões 12, 16 |
 | 14 | Qual fuso horário usar nas datas? | `America/Sao_Paulo` | cartão 26 |
 
+**Atualização (04/12/2026):** pergunta 9, premissa adotada pelo dono do projeto: o estoque só muda por movimentação ou ajuste; a edição do produto não altera a quantidade (`PUT /api/produtos/:id` recusa estoque diferente).
+
 **Situação:** ainda não enviadas ao cliente; acompanhamento na issue #10 (cartão 08).
 
 ---

@@ -1,5 +1,7 @@
 # Relatório de evolução: Aula 4 (login e perfis)
 
+> **Documento histórico (01/12/2026, v1.5).** O corpo abaixo descreve o estado daquela data e foi mantido como estava. **Atualização (04/12/2026):** na `develop` (v2.0 em construção) a API do servidor ainda não tem login nem confere perfil; o controle de acesso continua só na tela e a autenticação da API está planejada (cartão 34). As frases abaixo que dizem que a segurança viria "com o back-end" eram a expectativa da época.
+
 ## 1. Identificação
 
 - Projeto: StockLab, upgrade da v1.4 para a v1.5

@@ -1,9 +1,12 @@
-STOCKLAB - VERSAO 1.5 | SISTEMA FICTICIO PARA ANALISE DE PROJETO
+STOCKLAB - VERSAO 1.5 LANCADA (2.0 EM CONSTRUCAO) | SISTEMA FICTICIO PARA ANALISE DE PROJETO
 
 A versao 1.5 foi lancada em 01/12/2026 (branch master). A lista do que
-mudou em relacao a versao 1.4 esta no arquivo CHANGELOG.md. Este
-repositorio ja traz a evolucao para a versao 2.0 (em construcao): servidor
-Node.js e tela ligada a ele; o que mudou esta em [Nao lancado] do CHANGELOG.
+mudou em relacao a versao 1.4 esta no arquivo CHANGELOG.md. Esta copia
+(branch develop) ja traz a evolucao para a versao 2.0, ainda em construcao
+e nao lancada: servidor Node.js e tela ligada a ele; o que mudou esta em
+[Nao lancado] do CHANGELOG. O numero que a tela, o package.json e o
+CHANGELOG mostram continua 1.5 ate a 2.0 ser lancada. Os trechos marcados
+como "historico" abaixo descrevem a v1.4 ou a v1.5 e nao o estado atual.
 
 PARA QUEM E
 Operadores e gestores de um pequeno comercio de bairro que controlam
@@ -22,7 +25,9 @@ COMO USAR
    e Sobre o sistema.
 4) Em Produtos: "Novo produto" cadastra; "Editar" e "Excluir" ficam em cada
    linha; a busca e o filtro de categoria limitam a lista; "Exportar CSV"
-   baixa a lista filtrada.
+   baixa a lista filtrada. A edicao muda nome, SKU, categoria e preco; o
+   saldo (campo "Quantidade") aparece so para leitura: ele muda por
+   movimentacao ou por ajuste de inventario (veja REGRAS DE ESTOQUE).
 5) Em Movimentacoes: "Registrar movimentacao" lanca uma entrada ou uma
    saida de um produto cadastrado.
 6) "Restaurar dados" volta aos dados de exemplo (8 produtos e
@@ -38,7 +43,9 @@ COMO USAR
    voltar o foco para a aba, ao recarregar ou depois de uma acao propria.
    Apenas os usuarios e as permissoes (login) continuam so no navegador.
 
-LOGIN E PERFIS (v1.5)
+LOGIN E PERFIS (v1.5; continua valendo so na tela)
+- O login e os perfis existem so no navegador (localStorage). A API do
+  servidor ainda nao tem login e nao confere perfil: veja SEGURANCA.
 - Primeiro acesso: quando nenhum usuario foi cadastrado neste navegador,
   o sistema pede para criar a senha do usuario admin (minimo de 8
   caracteres). Nao existe senha padrao.
@@ -58,8 +65,9 @@ LOGIN E PERFIS (v1.5)
     desativado nem rebaixado.
   Permissoes por perfil (so administrador) - marca o que o Gestor e o
     Operador podem fazer.
-- Botoes sem permissao ficam escondidos, e a acao tambem e recusada
-  ("Seu perfil nao tem permissao para ...").
+- Botoes sem permissao ficam escondidos, e a acao tambem e recusada na
+  tela ("Seu perfil nao tem permissao para ..."). Quem chamar a API
+  diretamente nao passa por essa conferencia.
 - Se o usuario for desativado, tiver a senha redefinida ou o perfil
   alterado, as abas abertas dele sao encerradas ou atualizadas na hora.
 
@@ -69,10 +77,12 @@ Registrar movimentacao             sim (fixo)     sim      sim
 Cadastrar e editar produtos        sim (fixo)     sim      nao
 Excluir produtos                   sim (fixo)     sim      nao
 Exportar CSV                       sim (fixo)     sim      nao
-Restaurar dados                    sim (fixo)     nao      nao
+Restaurar dados (**)               sim (fixo)     nao      nao
 Gerenciar usuarios e permissoes    sim (fixo)     nao (*)  nao (*)
 Gestor e Operador: valores padrao, que o administrador pode mudar.
 (*) Nao configuravel: exclusivo do administrador.
+(**) Alem do perfil, so funciona no modo demonstracao do servidor.
+As permissoes acima sao conferidas so na tela (a API nao as conhece).
 
 ESQUECI A SENHA
 - Outro administrador redefine a senha em "Perfil e acesso" > Usuarios.
@@ -82,20 +92,24 @@ ESQUECI A SENHA
   produtos e as movimentacoes sao mantidos; os usuarios sao perdidos.
 
 SEGURANCA (LIMITACAO)
+- A API do servidor AINDA NAO TEM LOGIN e nao confere perfil: quem alcanca
+  a porta do servidor le, altera e apaga todos os dados, sem usuario nem
+  senha. Por isso o servidor escuta so neste computador (127.0.0.1); nao
+  o exponha na rede, em tunel ou na nuvem. O controle de acesso (login,
+  perfis e permissoes) existe so na tela, no navegador. Autenticacao na
+  API esta planejada (cartao 34) e ainda nao existe.
 - As senhas sao guardadas so como hash PBKDF2-SHA-256 (600.000
   iteracoes) com salt aleatorio por usuario, nunca em texto.
-- Sem servidor, quem tem acesso a este navegador (ferramentas do
-  desenvolvedor) pode alterar ou apagar os usuarios e as permissoes
-  guardados no localStorage, ou forjar a sessao da aba. O login e um
-  controle de uso entre as pessoas do comercio, nao uma protecao forte.
-  A protecao real vem com o back-end Node.js (versao 2.0, cartoes 13
-  e 14).
-- O login usa a criptografia do navegador (Web Crypto). Funciona ao
-  abrir o index.html direto do arquivo no Chrome ou no Edge, ou por
-  http://localhost. Por um endereco http de rede (ex.: http://192.168...)
-  o navegador bloqueia a criptografia e o sistema mostra um aviso.
+- Quem tem acesso a este navegador (ferramentas do desenvolvedor) pode
+  alterar ou apagar os usuarios e as permissoes guardados no localStorage,
+  ou forjar a sessao da aba. O login da tela e um controle de uso entre
+  as pessoas do comercio, nao uma protecao forte.
+- O login usa a criptografia do navegador (Web Crypto). Funciona pelo
+  endereco do servidor, http://127.0.0.1:3000 ou http://localhost:3000.
+  Por um endereco http de rede (ex.: http://192.168...) o navegador
+  bloqueia a criptografia e o sistema mostra um aviso.
 
-REGRAS DE ESTOQUE (v1.5)
+REGRAS DE ESTOQUE (valem na versao atual)
 - Entrada soma ao saldo do produto. Saida subtrai do saldo.
 - O saldo nunca fica negativo: uma saida maior que o saldo e bloqueada com
   a mensagem "Saida de X un. maior que o saldo atual (Y un.) de <produto>."
@@ -105,19 +119,36 @@ REGRAS DE ESTOQUE (v1.5)
   mostra o limite).
 - Ao registrar uma movimentacao, o formulario mostra o saldo atual e o
   saldo depois da operacao.
-- No cadastro e na edicao de produto, a quantidade e um numero inteiro
+- No cadastro de produto, a quantidade e um numero inteiro
   maior ou igual a zero, e o preco precisa ser maior que zero, de ate
   R$ 1.000.000,00 e com no maximo 2 casas decimais (valores com mais casas
-  sao recusados, nao arredondados). A edicao grava todos os campos,
-  inclusive o preco.
+  sao recusados, nao arredondados). A quantidade so e informada no
+  cadastro (saldo inicial). Na edicao, o produto grava nome, SKU, categoria
+  e preco; o saldo NAO muda por ali (a API recusa um "estoque" diferente do
+  atual). O saldo so muda por movimentacao (entrada ou saida) ou por ajuste
+  de inventario.
+- Ajuste de inventario: define o saldo contado e registra uma movimentacao
+  "Ajuste" com o motivo (3 a 200 caracteres) e a diferenca com sinal. Hoje
+  ele existe so na API (POST /api/produtos/:id/ajustes, veja docs/api.md);
+  a tela ainda nao tem o dialogo de ajuste, mas mostra os ajustes ja
+  registrados no historico.
 - "Valor em estoque" (Visao geral) e a soma de preco unitario x quantidade
   em estoque de todos os produtos.
-- Situacao de cada produto, pelo saldo: 0 = "Sem estoque"; de 1 a 4 =
-  "Estoque baixo"; 5 ou mais = "Disponivel". O limite de 5 unidades e fixo
-  nesta versao. Produtos com saldo abaixo de 5 (inclusive 0) entram em
-  "Produtos com alerta" e na lista "Estoque em atencao". Um estoque minimo
-  configuravel esta planejado para a versao 1.6 (cartao 11); ainda nao
-  existe.
+- Estoque minimo (existe; cartao 11): cada produto tem um minimo, mostrado
+  em letra pequena abaixo da situacao na tabela de Produtos ("min. 20
+  (calculado)", "(manual)" ou "(padrao)"). Calculado = arredondamento para
+  cima de (consumo medio diario das saidas dos ultimos 30 dias x prazo de
+  reposicao de 7 dias + estoque de seguranca de 3 dias de consumo). Sem
+  saidas na janela, ou com historico menor que 7 dias, vale o minimo
+  manual do produto e, se nao houver, o padrao 5. Os campos de prazo,
+  seguranca e minimo manual ainda nao tem tela; a API aceita (docs/api.md)
+  e GET /api/produtos/:id/estoque-minimo mostra o calculo.
+- Situacao de cada produto: 0 = "Sem estoque"; saldo abaixo do minimo =
+  "Estoque baixo"; senao "Disponivel". Com o minimo padrao (5) vale a regra
+  de antes: de 1 a 4 e "Estoque baixo", 5 ou mais e "Disponivel"; com
+  minimo calculado ou manual, saldo igual ao minimo ja e "Estoque baixo".
+  Produtos com situacao "Estoque baixo" ou "Sem estoque" entram em
+  "Produtos com alerta" e na lista "Estoque em atencao".
 - "Excluir" pede confirmacao. Se o produto tem movimentacoes, o aviso
   mostra quantas sao e o botao passa a "Excluir mesmo assim". As
   movimentacoes continuam no historico, que passa a mostrar
@@ -126,21 +157,26 @@ REGRAS DE ESTOQUE (v1.5)
   pelo nome: renomear o produto atualiza o nome no historico, e dois
   produtos com o mesmo nome nao se confundem. Os ids de produtos e de
   movimentacoes nao sao reaproveitados.
-- Com duas abas abertas, o sistema le de novo os dados salvos antes de
-  registrar uma movimentacao, editar ou excluir. Se o produto foi excluido
+- Com duas abas (ou navegadores) abertas, a tela le de novo os dados do
+  servidor e a API decide em cada alteracao. Se o produto foi excluido
   em outra aba, aparece "Produto nao encontrado; ele pode ter sido excluido
   em outra aba. Nenhuma alteracao foi salva."
 
 GLOSSARIO
 Em estoque - quantidade de unidades de um produto (o saldo). E o nome da
   coluna de quantidade na tabela de Produtos.
-Disponivel - situacao do produto com 5 unidades ou mais.
-Estoque baixo - situacao do produto com 1 a 4 unidades.
+Disponivel - situacao do produto com saldo igual ou acima do estoque
+  minimo (com o minimo padrao, 5 unidades ou mais).
+Estoque baixo - situacao do produto com saldo abaixo do estoque minimo
+  (com o minimo padrao, de 1 a 4 unidades).
 Sem estoque - situacao do produto com 0 unidade.
+Estoque minimo - saldo abaixo do qual o produto entra em alerta; calculado
+  pelo consumo, manual ou padrao (5).
+Ajuste - movimentacao que corrige o saldo para a quantidade contada.
 Valor em estoque - soma de preco unitario x quantidade em estoque de todos
   os produtos (card da Visao geral).
 Unidades em estoque - soma das quantidades de todos os produtos.
-Produtos com alerta - quantos produtos tem menos de 5 unidades.
+Produtos com alerta - quantos produtos estao com "Estoque baixo" ou "Sem estoque".
 Entrada / Saida - movimentacao que soma ou subtrai unidades do saldo.
 Produto removido - aparece no historico quando o produto da movimentacao
   foi excluido (ou, em dados migrados da v1.4, quando o nome registrado
@@ -158,7 +194,9 @@ fica como stocklab.demo.v15.importado / .descartado (ou o equivalente da
 v14). A API NAO tem autenticacao e STOCKLAB_DEMO NAO controla a
 importacao: use STOCKLAB_IMPORTACAO=0 (README.md, variaveis de ambiente).
 
-ATENCAO AO ATUALIZAR DA VERSAO 1.4 (historico, v1.5)
+ATENCAO AO ATUALIZAR DA VERSAO 1.4 (HISTORICO, v1.5: os passos abaixo
+descrevem a v1.5, que guardava tudo no navegador; na versao atual os dados
+antigos do navegador sao importados para o servidor, secao acima)
 1) Feche todas as abas da versao anterior antes de abrir a versao nova.
    Uma aba antiga ainda aberta continua gravando na chave v14, e o que for
    feito nela depois da migracao nao aparece na versao nova.
@@ -173,9 +211,10 @@ ATENCAO AO ATUALIZAR DA VERSAO 1.4 (historico, v1.5)
    copia os saldos como estavam, sem recalcular. Por isso o saldo de um
    produto que teve saidas registradas na v1.4 pode estar acima do real.
    O sistema nao mostra aviso sobre isso. Compare cada saldo com a
-   contagem fisica (as saidas antigas aparecem em Movimentacoes) e corrija
-   pelo botao "Editar" do produto, campo "Quantidade". A edicao muda o
-   saldo sem criar uma movimentacao.
+   contagem fisica (as saidas antigas aparecem em Movimentacoes). Na v1.5
+   a correcao era pelo botao "Editar", campo "Quantidade". Na versao atual
+   a edicao NAO muda o saldo: o ajuste de inventario existe so na API
+   (POST /api/produtos/:id/ajustes), sem tela ainda.
    Se os dados eram so de teste, "Restaurar dados" volta aos dados de
    exemplo: restaura os dados DO SERVIDOR (apaga o que foi cadastrado, para
    todos) e so funciona no modo demonstracao ("npm run dev" ou
@@ -196,18 +235,19 @@ ATENCAO AO ATUALIZAR DA VERSAO 1.4 (historico, v1.5)
    mantidos.
 
 DADOS DANIFICADOS
-Se os dados salvos estiverem danificados, o sistema abre com os dados de
-exemplo e mostra um aviso. O conteudo ilegivel e guardado em
-stocklab.demo.v15.corrompido, e "Restaurar dados" nao apaga essa copia.
-Se os dados da v1.4 estiverem ilegiveis, eles sao mantidos como estavam e
-o sistema abre com os dados de exemplo.
-Se os dados de acesso (usuarios) estiverem danificados, eles sao guardados
-em stocklab.acesso.v15.corrompido e o sistema volta ao primeiro acesso.
+- Dados do servidor (server/data/dados.js) danificados: o servidor nao
+  inicia e guarda uma copia ao lado (dados.js.corrompido-...); veja
+  README.md ("Arquivo danificado").
+- Dados antigos do navegador ilegiveis (chave stocklab.demo.v15 ou v14):
+  o sistema abre com os dados do servidor e a faixa so oferece
+  "Descartar"; o conteudo ilegivel e mantido na chave.
+- Se os dados de acesso (usuarios) estiverem danificados, eles sao guardados
+  em stocklab.acesso.v15.corrompido e o sistema volta ao primeiro acesso.
 
 SERVIDOR NODE.JS (em construcao, v2.0)
 Instalacao, variaveis, dados, backup e testes em detalhe: veja README.md.
-Exige Node 22+ e "npm install" (instala o Express). O servidor e opcional:
-a tela do sistema depende dele (os dados ficam no servidor).
+Exige Node 22+ e "npm install" (instala o Express). O servidor e obrigatorio:
+a tela le e grava os dados por ele (os dados ficam no servidor).
 Comandos:
 npm start     - sobe o servidor em http://127.0.0.1:3000 (so este computador)
 npm run dev   - igual, reinicia ao salvar arquivos de server/ e liga o modo
@@ -223,14 +263,17 @@ virgula; sem ele so IP e localhost sao aceitos).
   estiver danificado, o servidor nao inicia e guarda uma copia
   (dados.js.corrompido-...), sem apagar nada.
 - A tela le e grava produtos e movimentacoes pelo servidor (cartao 15);
-  o login e os perfis continuam so no navegador (localStorage).
+  o login e os perfis continuam so no navegador (localStorage). A API
+  ainda nao tem login nem confere perfil; autenticacao planejada (cartao
+  34).
 - ATENCAO, MIGRACAO: se voce usou a versao anterior, seus produtos e
   movimentacoes ficaram so neste navegador. Ao abrir o sistema aparece a
   faixa "Ha dados salvos so neste navegador". "Importar para o servidor"
   SUBSTITUI os dados do servidor (o servidor guarda um backup antes);
   "Descartar" ignora os dados antigos. Em nenhum dos casos a copia e
   apagada: ela so e renomeada (<chave>.importado ou <chave>.descartado).
-- A API (docs/api.md) ainda nao tem login: nao exponha o servidor na rede.
+- A API (docs/api.md) ainda nao tem login nem confere perfil: nao exponha
+  o servidor na rede.
 - Decisao sobre o arquivo de dados: docs/decisoes/001-dados-em-arquivo.md
 
 SOBRE O PROJETO
@@ -241,7 +284,8 @@ O objetivo NAO e desenvolver casos de teste formais nesta atividade.
 ARQUIVOS
 index.html - estrutura da interface
 styles.css - aparencia das telas
-app.js - regras da aplicacao e armazenamento local
+api.js - cliente da API (fetch) usado pela tela
+app.js - logica da tela (os dados vem da API; so o login usa o localStorage)
 regras.js - regras de negocio puras (movimentacao, valor, preco, contagem, migracao,
   usuarios e permissoes)
 server/ - servidor Node.js (Express): API, repositorio de dados e servicos
@@ -270,4 +314,5 @@ npm test            - tudo
 npm run format      - formata o codigo (Prettier local, sem npx)
 
 AVISO
-Software demonstrativo, com login local e sem backend; nao usar para dados reais.
+Software demonstrativo, com login so na tela e API sem autenticacao; nao usar
+para dados reais.

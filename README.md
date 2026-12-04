@@ -119,10 +119,10 @@ cp server/data/dados.js dados-meu-backup.js
 ### Restaurar um backup
 
 1. Pare o servidor (`Ctrl+C`).
-2. Escolha o backup em `server/data/backup/` (o nome tem a data e a hora; o mais novo é o de maior número).
-3. Copie-o por cima do arquivo de dados:
+2. Veja os backups com `ls server/data/backup/`. Cada nome é `dados-AAAAMMDD-HHMMSS.js` (data e hora da cópia; o mais novo é o de data mais recente). Escolha um deles.
+3. Copie-o por cima do arquivo de dados, trocando `dados-AAAAMMDD-HHMMSS.js` pelo nome escolhido na listagem:
    ```
-   cp server/data/backup/dados-20261202-130803.js server/data/dados.js
+   cp server/data/backup/dados-AAAAMMDD-HHMMSS.js server/data/dados.js
    ```
 4. Suba de novo com `npm start`. Se o arquivo copiado for inválido, o servidor avisa e não inicia.
 
@@ -164,6 +164,21 @@ Todas as rotas começam com `/api`. A documentação completa (campos, exemplos,
 | `npm run format:check` | Só confere a formatação (sem alterar) |
 
 Os testes unitários e os da API não precisam de navegador e usam pastas temporárias: não tocam em `server/data`.
+
+### Verificação em máquina limpa (04/12/2026)
+
+Feita com uma cópia limpa do `HEAD` da branch `docs/32-revisao-pos-integracao` (cartão 32), commit `9564461`, extraída com `git archive HEAD | tar -x -C <pasta temporária>`, sem `node_modules` nem `server/data`. Node `v22.23.5`, npm `10.9.9`, Linux.
+
+| Passo | Comando | Resultado |
+|---|---|---|
+| Instalar | `npm ci` | Instalou do `package-lock.json`, 0 vulnerabilidades |
+| Subir | `PORT=3457 npm start` | `StockLab no ar: http://127.0.0.1:3457`; criou `server/data/dados.js` com os dados de exemplo |
+| Tela | `curl http://127.0.0.1:3457/` | 200, devolveu o `index.html` |
+| API | `curl http://127.0.0.1:3457/api/produtos` | 200, JSON com os 8 produtos de exemplo |
+| Restaurar desligado | `curl -X POST http://127.0.0.1:3457/api/dados/restaurar` | **403**, "Restaurar os dados de exemplo está desativado neste servidor. Para demonstração, inicie com STOCKLAB_DEMO=1." |
+| Encerrar | `kill` no processo | Processo encerrado |
+
+Os testes de navegador (`npm run test:e2e`) não fazem parte desta verificação: rodaram na pasta do projeto (veja o registro em [docs/testes-v1.5.md](docs/testes-v1.5.md)).
 
 ## Segurança e limitações
 

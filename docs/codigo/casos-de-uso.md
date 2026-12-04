@@ -245,7 +245,7 @@ Os casos de uso UC-10 a UC-20 não têm defeito aberto. D13 e D14 não pertencem
 4. `render` chama `comProtecao(desenharPainel)`, que executa `desenharPainel`.
 5. Antes das métricas, `desenharPainel` chama `atualizarAvisoSku`, que mostra ou esconde o aviso de SKU repetido (A8). O sistema escreve o total de produtos em `#metric-products` e a soma dos saldos em `#metric-units`, a partir de `totaisDoPainel`.
 6. O sistema escreve a soma de `price × stock` em `#metric-value`, formatada em BRL (`calcularValorEmEstoque`).
-7. O sistema conta os produtos em alerta em `#metric-alerts` (`produtosEmAlerta`) e os lista em `#low-stock-list`, do menor para o maior saldo, com nome, SKU, categoria e "N unidade(s)" (`low-stock-list`).
+7. O sistema conta os produtos em alerta em `#metric-alerts` (`produtosEmAlertaComMinimo`) e os lista em `#low-stock-list`, do menor para o maior saldo, com nome, SKU, categoria e "N unidade(s)" (`low-stock-list`).
 8. O sistema lista em `#recent-movements` as 4 movimentações mais recentes (`ultimasMovimentacoes` com `RECENTES_NO_PAINEL`), cada uma desenhada por `linhaMovimentoPainel`: seta, produto, tipo, dia e quantidade com sinal.
 9. O sistema também redesenha a tabela de produtos (`renderProducts`) e o histórico (`renderMovements`), embora estejam em abas ocultas.
 10. A pessoa clica em "Ver todas →" para abrir a aba de movimentações (`data-open-tab`; listener `data-open-tab`) (ver UC-02).
@@ -270,7 +270,7 @@ Os casos de uso UC-10 a UC-20 não têm defeito aberto. D13 e D14 não pertencem
 
 **Rastreabilidade:** `iniciarPainel`, `carregarInicial`, `carregarDados`, `chamarApi`, `mostrarFalhaDeCarga`, `atualizarEmSegundoPlano`, `atualizarAvisoSku`, `desenharPainel`, `comProtecao`, `linhaMovimentoPainel`, `money`, `number`, `escape`.
 
-Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exemplo.js`): 8 produtos, 61 unidades, "Valor em estoque" R$ 25.072,00 e, pela regra simples (`produtosEmAlerta`), 4 produtos em alerta (Webcam Full HD 0, Monitor LED 24 com 2, Mouse sem fio Pro com 3, Caderno executivo A5 com 4). O painel, porém, usa o estoque mínimo de cada produto (`produtosEmAlertaComMinimo`, cartão 11), que depende da data: com a demonstração são 4 alertas na maior parte do tempo e 3 entre 2026-11-25 e 2026-12-17 (o resultado exato vem de `calcularEstoqueMinimo` com a data de hoje).
+Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exemplo.js`): 8 produtos, 61 unidades, "Valor em estoque" R$ 25.072,00 e, sem consumo recente (mínimo padrão 5), 4 produtos em alerta (Webcam Full HD 0, Monitor LED 24 com 2, Mouse sem fio Pro com 3, Caderno executivo A5 com 4). O painel, porém, usa o estoque mínimo de cada produto (`produtosEmAlertaComMinimo`, cartão 11), que depende da data: com a demonstração são 4 alertas na maior parte do tempo e 3 entre 2026-11-25 e 2026-12-17 (o resultado exato vem de `calcularEstoqueMinimo` com a data de hoje).
 
 > [!NOTE]
 > **Parcialmente corrigido — D7.** O tipo inválido não entra mais (R19), mas uma movimentação gravada sem o campo `type` (aceita na leitura do `dados.js`) aparece aqui como "Entrada" (`m.type === 'saida'`) e no histórico como "Saída" (UC-08). Ver [regras-de-negocio.md](regras-de-negocio.md).
@@ -326,7 +326,7 @@ Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exe
 2. `renderProducts` chama `filtered`, que lê o texto de `search-input` e a categoria de `category-filter`.
 3. `filtered` delega a `filtrarProdutos`: categoria igual (se escolhida) E texto contido no nome, no SKU ou na categoria, sem diferenciar maiúsculas, acentos nem espaços nas pontas (`normalizarTexto`, cartão 23).
 4. O sistema atualiza `#table-summary` com "Exibindo X de Y produto(s)" (`table-summary`).
-5. O sistema reescreve `#product-table` (`product-table`) com nome, SKU, categoria, preço, estoque, selo de situação (`situacaoDoEstoque`) e, conforme a permissão, os botões "Editar" (`pode('produto_editar')`) e "Excluir" (`pode('produto_excluir')`).
+5. O sistema reescreve `#product-table` (`product-table`) com nome, SKU, categoria, preço, estoque, selo de situação (`obterSituacao`) e, conforme a permissão, os botões "Editar" (`pode('produto_editar')`) e "Excluir" (`pode('produto_excluir')`).
 6. Ao trocar a categoria, o evento `change` repete os passos 2 a 5 (`category-filter`).
 
 **Fluxos alternativos / de exceção**
@@ -340,7 +340,7 @@ Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exe
 
 **Regras de negócio:** R20, R24, R25, R28.
 
-**Rastreabilidade:** `filtered`, `renderProducts`, `situacaoDoEstoque`, `filtrarProdutos`; listeners de `search-input` e `category-filter`; HTML em `search-input`.
+**Rastreabilidade:** `filtered`, `renderProducts`, `obterSituacao`, `filtrarProdutos`; listeners de `search-input` e `category-filter`; HTML em `search-input`.
 
 > [!NOTE]
 > **Corrigido no cartão 23 (issue #25) — D9.** `filtrarProdutos` normaliza o termo e os campos com `normalizarTexto`: "notebook" encontra "Notebook Slim 14" e "inf-101" encontra o SKU "INF-101". Histórico: a busca usava `includes` sem normalização.

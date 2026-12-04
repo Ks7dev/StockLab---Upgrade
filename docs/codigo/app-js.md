@@ -117,7 +117,7 @@ Os textos longos de aviso e de erro não são copiados aqui: a coluna "Valor / p
 
 `carga` (o resultado de `carregar`) não é de módulo: é uma constante local de `iniciarPainel`, criada por `carregar` (L1401).
 
-Dos 30 itens (23 funções e 7 constantes) que o app desestrutura de `regras`, `LIMITE_ESTOQUE_BAIXO` é desestruturada (L64) mas não tem nenhum outro uso no `app.js`: o limite vive só em `regras.js` (`situacaoDoEstoque`, `produtosEmAlerta`). `PERMISSOES`, `permissoesDoPerfil`, `validarPreco` (que `validarProduto` chama dentro de `regras.js`) e `validarCamposProduto` (obsoleta) também não são desestruturadas.
+O app desestrutura de `regras` só o que usa; a antiga `LIMITE_ESTOQUE_BAIXO` (sem uso no `app.js`) foi removida junto com `situacaoDoEstoque` e `produtosEmAlerta`, e o padrão vive em `ESTOQUE_MINIMO_PADRAO` (`regras.js`). `PERMISSOES`, `permissoesDoPerfil`, `validarPreco` (que `validarProduto` chama dentro de `regras.js`) e `validarCamposProduto` (obsoleta) também não são desestruturadas.
 
 ### 3.2 Estado (`let`)
 
@@ -307,7 +307,7 @@ Esta seção detalha só o que foi criado ou mudou na carga (issue #5), na exclu
 
 ### 5.1 Refatoração do painel (issue #29)
 
-A refatoração moveu as regras do painel para `regras.js`, com o mesmo comportamento: `totaisDoPainel`, `produtosEmAlerta`, `situacaoDoEstoque`, `ultimasMovimentacoes`, `filtrarProdutos`, `montarCsvProdutos` e `validarCamposProduto` (seção 6). No `app.js` ficaram o desenho, a proteção contra tela pela metade e a troca de aba.
+A refatoração moveu as regras do painel para `regras.js`, com o mesmo comportamento: `totaisDoPainel`, `produtosEmAlertaComMinimo`, `obterSituacao`, `ultimasMovimentacoes`, `filtrarProdutos`, `montarCsvProdutos` e `validarCamposProduto` (seção 6). No `app.js` ficaram o desenho, a proteção contra tela pela metade e a troca de aba.
 
 #### `listaOuVazio`
 
@@ -341,7 +341,7 @@ Painel e histórico desenham a mesma movimentação de formas diferentes **de pr
   - `atualizarAvisoSku()` (L571) é a primeira chamada: escreve em `#sku-alert` o aviso "Há produtos com o mesmo SKU: <SKU> (<quantidade>), .... Edite um deles para corrigir." quando `skusDuplicados(data.products)` devolve itens, e esconde o parágrafo quando não devolve (L560–L568). Só reescreve o texto quando ele muda, para o leitor de tela não repetir o aviso. É só informação: a carga não recusa nem apaga SKU repetido de dados antigos;
   - `#metric-products` (L573) e `#metric-units` (L574) recebem `produtos` e `unidades` de `totaisDoPainel`;
   - `#metric-value` recebe `money(calcularValorEmEstoque(data.products))` (L575–L577);
-  - `#metric-alerts` (L579) recebe a contagem de `produtosEmAlerta` e `#low-stock-list` (L580) recebe uma linha por produto em alerta, com nome, "SKU · categoria" e a tag `qty-tag` "N unidade(s)" (L583); lista vazia: `Nenhum produto em atenção neste momento.` (L584);
+  - `#metric-alerts` (L579) recebe a contagem de `produtosEmAlertaComMinimo` e `#low-stock-list` (L580) recebe uma linha por produto em alerta, com nome, "SKU · categoria" e a tag `qty-tag` "N unidade(s)" (L583); lista vazia: `Nenhum produto em atenção neste momento.` (L584);
   - `#recent-movements` recebe as `RECENTES_NO_PAINEL` movimentações mais recentes, por `ultimasMovimentacoes` e `linhaMovimentoPainel` (L586–L590); lista vazia: `Ainda não há movimentações registradas.` (L589);
   - por fim chama `renderProducts` (L591) e `renderMovements` (L592).
 - **`comProtecao`:** executa `desenhar()` em `try`; no `catch`, `console.error` (L599) e, em outro `try`, escreve `AVISO_FALHA_TELA` em `#storage-alert` e o mostra (L601–L602). `render` é só `comProtecao(desenharPainel)`; os listeners de `search-input` e `category-filter` usam `comProtecao(renderProducts)` (L1334, L1337).
@@ -528,9 +528,9 @@ O resumo de cada função está na seção 4.11 e as mensagens de sucesso na se�
 | `migrarV14paraV15` | `regras.js` L225 | função | Converte os dados da v1.4 (movimentação com nome) para a v1.5 (com `produtoId`) | `carregar` |
 | `validarDadosV15` | `regras.js` L306 | função | Valida a forma da v15 e normaliza os contadores | `interpretar` |
 | `produtoDaMovimentacao` | `regras.js` L361 | função | Diz como exibir o produto de uma movimentação (nome atual ou "Produto removido") | `linhaMovimentoPainel`, `linhaMovimentoTabela` |
-| `LIMITE_ESTOQUE_BAIXO` | `regras.js` L390 | constante | `5`: abaixo disso o estoque é baixo | desestruturada (L64), sem uso direto |
-| `situacaoDoEstoque` | `regras.js` L397 | função | Rótulo e classe da situação de um saldo (`zero`, `low`, `good`) | `renderProducts` |
-| `produtosEmAlerta` | `regras.js` L405 | função | Produtos abaixo do limite, do menor para o maior saldo | `desenharPainel` |
+| `ESTOQUE_MINIMO_PADRAO` | `regras.js` | constante | `5`: mínimo quando não há consumo recente nem mínimo manual | indireto, por `obterSituacao` |
+| `obterSituacao` | `regras.js` | função | Rótulo e classe da situação de um produto (`zero`, `low`, `good`) | `renderProducts` |
+| `produtosEmAlertaComMinimo` | `regras.js` | função | Produtos em alerta pelo estoque mínimo de cada um, do menor para o maior saldo | `desenharPainel` |
 | `totaisDoPainel` | `regras.js` L413 | função | Quantidade de produtos e soma dos saldos | `desenharPainel` |
 | `ultimasMovimentacoes` | `regras.js` L425 | função | Movimentações da mais recente para a mais antiga; `n` opcional limita a quantidade | `desenharPainel`, `renderMovements` |
 | `filtrarProdutos` | `regras.js` L436 | função | Filtro por categoria exata e busca (sem maiúsculas, acentos e espaços) no nome, no SKU ou na categoria | `filtered` |
@@ -832,7 +832,7 @@ A tabela completa de ids, atributos `data-*` e elementos esperados pelo JS está
 
 | Valor fixo | Onde está |
 |---|---|
-| Limite de estoque baixo (`5`) | `LIMITE_ESTOQUE_BAIXO` em `regras.js` L390 (uma só ocorrência; `situacaoDoEstoque` e `produtosEmAlerta` o usam) |
+| Estoque mínimo padrão (`5`) | `ESTOQUE_MINIMO_PADRAO` em `regras.js` (uma só ocorrência; `calcularEstoqueMinimo` e `obterSituacao` o usam) |
 | Duração dos avisos (sucesso 3500 ms, aviso 7000 ms; erro até fechar) | `AVISOS` (perto de `notify`) |
 | Revogação da URL do CSV (500 ms) | `revokeObjectURL` (L929) |
 | Nome do arquivo CSV | `stocklab-produtos-AAAA-MM-DD.csv`, gerado por `nomeArquivoCsv('stocklab-produtos', new Date())` em `exportCsv` (data local) |

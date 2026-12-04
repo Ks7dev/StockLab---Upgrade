@@ -472,28 +472,28 @@ if (tipo !== 'entrada' && tipo !== 'saida') {
 
 ### 3.4 Indicadores e situação
 
-A situação do produto é função do estoque: `situacaoDoEstoque` compara o saldo com `LIMITE_ESTOQUE_BAIXO`.
+A situação do produto é função do estoque: `obterSituacao` compara o saldo com o estoque mínimo (`ESTOQUE_MINIMO_PADRAO` quando não há histórico).
 
 ```mermaid
 flowchart LR
     S["Estoque do produto"] --> Z{"igual a 0"}
     Z -->|"Sim"| ZERO["Sem estoque - classe zero"]
-    Z -->|"Nao"| L{"menor que LIMITE_ESTOQUE_BAIXO (5)"}
+    Z -->|"Nao"| L{"menor que o minimo (padrao 5)"}
     L -->|"Sim"| LOW["Estoque baixo - classe low"]
     L -->|"Nao"| GOOD["Disponivel - classe good"]
 ```
 
 ### R20 — Situação do produto
 
-**Regra implementada:** estoque 0 vira "Sem estoque" (`zero`); estoque menor que 5 vira "Estoque baixo" (`low`); caso contrário "Disponível" (`good`). O limite é uma constante só, `LIMITE_ESTOQUE_BAIXO` (valor 5), usada por `situacaoDoEstoque`, por `produtosEmAlerta` e pela tabela de produtos (`renderProducts`).
+**Regra implementada:** estoque 0 vira "Sem estoque" (`zero`); estoque menor que 5 vira "Estoque baixo" (`low`); caso contrário "Disponível" (`good`). O padrão é uma constante só, `ESTOQUE_MINIMO_PADRAO` (valor 5), usada por `obterSituacao` e, por ela, pela tabela de produtos (`renderProducts`).
 
-**Código:** `situacaoDoEstoque`.
+**Código:** `obterSituacao`.
 
-**Estoque mínimo por produto (cartão 11):** a tela, a API e o painel não usam mais o 5 fixo e sim `obterSituacao`, que compara o saldo com o resultado de `calcularEstoqueMinimo`: `ceil(consumoMedioDiario × prazoReposicaoDias + estoqueSeguranca)`, com consumo médio = saídas dos últimos 30 dias ÷ 30, prazo padrão 7 e segurança padrão `ceil(consumo × 3)`. Sem saídas na janela ou com a 1ª movimentação do produto há menos de 7 dias, vale `estoqueMinimoManual` e, sem ele, `ESTOQUE_MINIMO_PADRAO` (5). Com mínimo calculado ou manual, saldo menor ou igual ao mínimo é "Estoque baixo"; com o mínimo padrão continua `saldo < 5` (sem mudar os dados existentes). O rótulo "Disponível" foi mantido (o cartão diz "Normal"). `situacaoDoEstoque` e `LIMITE_ESTOQUE_BAIXO` continuam exportados, como a regra sem histórico.
+**Estoque mínimo por produto (cartão 11):** a tela, a API e o painel não usam mais o 5 fixo e sim `obterSituacao`, que compara o saldo com o resultado de `calcularEstoqueMinimo`: `ceil(consumoMedioDiario × prazoReposicaoDias + estoqueSeguranca)`, com consumo médio = saídas dos últimos 30 dias ÷ 30, prazo padrão 7 e segurança padrão `ceil(consumo × 3)`. Sem saídas na janela ou com a 1ª movimentação do produto há menos de 7 dias, vale `estoqueMinimoManual` e, sem ele, `ESTOQUE_MINIMO_PADRAO` (5). Com mínimo calculado ou manual, saldo menor ou igual ao mínimo é "Estoque baixo"; com o mínimo padrão continua `saldo < 5` (sem mudar os dados existentes). O rótulo "Disponível" foi mantido (o cartão diz "Normal").
 
 ```js
 if (estoque === 0) return { rotulo: 'Sem estoque', classe: 'zero' };
-if (estoque < LIMITE_ESTOQUE_BAIXO)
+if (estoque < ESTOQUE_MINIMO_PADRAO)
   return { rotulo: 'Estoque baixo', classe: 'low' };
 return { rotulo: 'Disponível', classe: 'good' };
 ```
@@ -504,13 +504,13 @@ return { rotulo: 'Disponível', classe: 'good' };
 
 ### R21 — Alertas de estoque
 
-**Regra implementada:** o indicador de alertas e a lista "Estoque em atenção" contam os produtos com estoque menor que `LIMITE_ESTOQUE_BAIXO`, inclusive os zerados. A lista é ordenada por estoque crescente (sort estável).
+**Regra implementada:** o indicador de alertas e a lista "Estoque em atenção" contam os produtos sem estoque ou abaixo do estoque mínimo de cada um (padrão 5), inclusive os zerados. A lista é ordenada por estoque crescente (sort estável).
 
-**Código:** `produtosEmAlerta`. Desde o cartão 11 o painel usa `produtosEmAlertaComMinimo` (mesma ordenação, mas pelo estoque mínimo de cada produto, em `desenharPainel` e, na API, em `GET /api/resumo`). Como o mínimo depende das saídas dos últimos 30 dias, a contagem varia com a data: com os dados de exemplo, `produtosEmAlerta` dá sempre 4, e o painel mostra 3 entre 2026-11-25 e 2026-12-17 e 4 fora desse período.
+**Código:** `produtosEmAlertaComMinimo` (pelo estoque mínimo de cada produto, em `desenharPainel` e, na API, em `GET /api/resumo`). A antiga `produtosEmAlerta` (5 fixo) foi removida. Como o mínimo depende das saídas dos últimos 30 dias, a contagem varia com a data: com os dados de exemplo, o padrão 5 daria sempre 4, e o painel mostra 3 entre 2026-11-25 e 2026-12-17 e 4 fora desse período.
 
 ```js
 return produtos
-  .filter((p) => ehObjeto(p) && p.stock < LIMITE_ESTOQUE_BAIXO)
+  .filter((p) => /* situação 'zero' ou 'low' por obterSituacao */)
   .sort((a, b) => a.stock - b.stock);
 ```
 
@@ -1118,8 +1118,8 @@ const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 | R17 | D1 | UC-07 | `aplicarMovimentacao`, `saveMovement`, `registrarMovimentacao`; v1.4: `app.js` L53 (v1.4) |
 | R18 | D5 (corrigido) | UC-07, UC-08 | `registrarMovimentacao` e `produtoDaMovimentacao`; v1.4: `app.js` L53 (v1.4) |
 | R19 | D7 (parcial) | UC-07, UC-08, UC-01 | `aplicarMovimentacao`, `camposDaMovimentacaoValidos`; v1.4: `app.js` L53, L43, L48 (v1.4) |
-| R20 | — | UC-01, UC-03 | `situacaoDoEstoque`, `LIMITE_ESTOQUE_BAIXO`; v1.4: `app.js` L34, L39, L40 (v1.4) |
-| R21 | — | UC-01 | `produtosEmAlerta`, `produtosEmAlertaComMinimo`; v1.4: `app.js` L39–L41 (v1.4) |
+| R20 | — | UC-01, UC-03 | `obterSituacao`, `ESTOQUE_MINIMO_PADRAO`; v1.4: `app.js` L34, L39, L40 (v1.4) |
+| R21 | — | UC-01 | `produtosEmAlertaComMinimo`; v1.4: `app.js` L39–L41 (v1.4) |
 | R22 | D3 (corrigido) | UC-01 | `desenharPainel`, `calcularValorEmEstoque` e `gerarResumo` (API); v1.4: `app.js` L38 (v1.4) |
 | R23 | — | UC-01 | `ultimasMovimentacoes`, `RECENTES_NO_PAINEL`, `carregarDados`; v1.4: `app.js` L42–L43 (v1.4) |
 | R24 | D9 | UC-03, UC-09 | `filtrarProdutos`; v1.4: `app.js` L46 (v1.4) |
@@ -1142,7 +1142,7 @@ Defeitos sem regra própria: D11 (corrigido, `tab`, UC-02), D13 (`dadosExemplo`,
 
 | Constante | Valor | Onde | Observação |
 |---|---|---|---|
-| Limite de alerta de estoque | 5 | `LIMITE_ESTOQUE_BAIXO` | Uma ocorrência só; usada por `situacaoDoEstoque` e `produtosEmAlerta`. Na v1.4 eram três literais (`app.js` L34, L39, L40, v1.4). |
+| Estoque mínimo padrão | 5 | `ESTOQUE_MINIMO_PADRAO` | Uma ocorrência só; usada por `calcularEstoqueMinimo` e `obterSituacao`. Na v1.4 eram três literais (`app.js` L34, L39, L40, v1.4). |
 | Categorias | Informática, Escritório, Acessórios | `CATEGORIAS` | Lista única, usada por `preencherCategorias` para `category-filter` e `input-category` e por `validarProduto`. Na develop sem o cartão 21 eram duas listas escritas no HTML. |
 | Categoria padrão | "Informática" | `CATEGORIAS[0]`, em `openProduct` | Usada ao abrir um novo cadastro. |
 | Limites do nome e do SKU | 70 e 20 caracteres | `PRODUTO_NOME_MAXIMO` e `SKU_MAXIMO` | O SKU é medido depois de normalizado (`normalizarSku`); o `maxlength` do HTML repete os valores. |

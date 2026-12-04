@@ -139,8 +139,8 @@ Na prática a validação local não existe em todas: `saveProduct` e `saveMovem
 | SKU | Código do produto, texto de até 20 caracteres (`input-sku`), gravado sem espaços nas pontas e em maiúsculas. Desde o cartão 21 `validarProduto` recusa SKU repetido no cadastro e na edição (D8 corrigido). |
 | Movimentação | Registro de `entrada` ou `saida` com `produtoId`, quantidade, observação e data, a API grava `{id, produtoId, type, quantity, note, date}` em `registrarMovimentacao` (`movimentacoes.service.js`) e a tela a pede por `saveMovement`; o `ajuste` (cartão 22) só vem do servidor. |
 | Entrada / saída | Valores do select `#move-type` (`move-type`). |
-| Alerta | Produto sem estoque ou com estoque baixo em relação ao seu estoque mínimo (`produtosEmAlertaComMinimo`; sem consumo recente vale o padrão 5, `LIMITE_ESTOQUE_BAIXO`), incluindo os zerados; alimenta o card "Produtos com alerta" e a lista "Estoque em atenção". |
-| Situação | Rótulo do produto na tabela: Sem estoque (0), Estoque baixo (menor que o estoque mínimo do produto, padrão 5) ou Disponível, devolvido por `obterSituacao` (a regra sem histórico é `situacaoDoEstoque`). |
+| Alerta | Produto sem estoque ou com estoque baixo em relação ao seu estoque mínimo (`produtosEmAlertaComMinimo`; sem consumo recente vale o padrão 5, `ESTOQUE_MINIMO_PADRAO`), incluindo os zerados; alimenta o card "Produtos com alerta" e a lista "Estoque em atenção". |
+| Situação | Rótulo do produto na tabela: Sem estoque (0), Estoque baixo (menor que o estoque mínimo do produto, padrão 5) ou Disponível, devolvido por `obterSituacao`. |
 | Toast | Aviso flutuante no canto inferior direito (`toast`), exibido por `notify`: sucesso 3500 ms, aviso 7000 ms e erro até o usuário fechar. |
 | Aba | Cada uma das 5 seções: Visão geral, Produtos, Movimentações, Sobre o sistema e Perfil e acesso; alternadas por `tab` a partir de `TITULOS_ABAS`. |
 | Usuário | Conta de acesso com `usuario`, `nome`, `perfil`, `ativo`, `geracao` e a credencial (`salt`, `hash`, `iteracoes`); formato em `USUARIO_FORMATO`. |

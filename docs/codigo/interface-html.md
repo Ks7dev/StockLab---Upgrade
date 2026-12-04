@@ -645,7 +645,7 @@ flowchart LR
 | `metric-products` | `number(totais.produtos)`, de `totaisDoPainel` (`regras.js` L413) | `desenharPainel` (`app.js` L570) |
 | `metric-units` | `number(totais.unidades)`, soma dos saldos | `desenharPainel` (`app.js` L570) |
 | `metric-value` | `money(...)` do resultado de `calcularValorEmEstoque` (`regras.js` L87), a soma de preço × quantidade | `desenharPainel` (`app.js` L570) |
-| `metric-alerts` | `number(produtosEmAlerta(...).length)`, produtos com estoque menor que `LIMITE_ESTOQUE_BAIXO` (5, `regras.js` L390) | `desenharPainel` (`app.js` L570) |
+| `metric-alerts` | `number(produtosEmAlertaComMinimo(...).length)`, produtos sem estoque ou abaixo do estoque mínimo de cada um (padrão 5, `ESTOQUE_MINIMO_PADRAO`) | `desenharPainel` (`app.js` L570) |
 
 Estado vazio: com lista de produtos vazia, as métricas mostram `0` e `R$ 0,00` (`totaisDoPainel([])` devolve zeros e `calcularValorEmEstoque([])` devolve 0), não o `-` inicial do HTML (`.stat-number`, L65–L68). O `-` só aparece antes do primeiro `render`. Na demonstração: 8 produtos, 61 unidades, R$ 25.072,00 e 4 produtos em alerta (ver [modelo-de-dados.md](modelo-de-dados.md)).
 
@@ -654,7 +654,7 @@ Estado vazio: com lista de produtos vazia, as métricas mostram `0` e `R$ 0,00` 
 
 ### 8.2 `#low-stock-list`
 
-`produtosEmAlerta` (`regras.js` L405) devolve os produtos com estoque abaixo do limite, do menor para o maior saldo. Cada item (`desenharPainel`, `app.js` L570):
+`produtosEmAlertaComMinimo` (`regras.js`) devolve os produtos em alerta pelo estoque mínimo, do menor para o maior saldo. Cada item (`desenharPainel`, `app.js` L570):
 
 ```html
 <div class="item-row">
@@ -709,7 +709,7 @@ O nome vem de `produtoDaMovimentacao` (`regras.js` L361), que acha o produto pel
 </tr>
 ```
 
-A situação vem de `situacaoDoEstoque` (`regras.js` L397): estoque 0 -> "Sem estoque" (`zero`); menor que `LIMITE_ESTOQUE_BAIXO` (5) -> "Estoque baixo" (`low`); senão "Disponível" (`good`). **Os botões dependem da permissão:** "Editar" só aparece com `pode('produto_editar')` e "Excluir" com `pode('produto_excluir')` (`pode`, `app.js` L433). Sem nenhuma das duas, a célula de ações mostra `<span class="muted-cell" aria-label="Sem ações disponíveis">—</span>` (classe `.muted-cell`, `styles.css` L45).
+A situação vem de `obterSituacao` (`regras.js`): estoque 0 -> "Sem estoque" (`zero`); no mínimo padrão, menor que 5 (`ESTOQUE_MINIMO_PADRAO`) -> "Estoque baixo" (`low`); senão "Disponível" (`good`). **Os botões dependem da permissão:** "Editar" só aparece com `pode('produto_editar')` e "Excluir" com `pode('produto_excluir')` (`pode`, `app.js` L433). Sem nenhuma das duas, a célula de ações mostra `<span class="muted-cell" aria-label="Sem ações disponíveis">—</span>` (classe `.muted-cell`, `styles.css` L45).
 
 Estado vazio: `<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>` (é o único estilo inline gerado pelo JS). Com busca (termo que não fica vazio depois de `normalizarTexto`), o texto é `Nenhum produto encontrado para '<termo>'.`, com o termo escapado (R28).
 
@@ -801,7 +801,7 @@ No HTML (L57) o avatar traz "SL", `aria-label=""` e `title=""`, e `#user-name` e
 | "StockLab • catálogo local" | `.table-footer` da tabela de produtos | L77 |
 | "StockLab © 2026 · Software fictício para atividade educacional" | `footer` | L121 |
 
-Textos dos cartões de métrica (`.stat-card`, L65–L68): "Produtos cadastrados / Itens no catálogo", "Unidades em estoque / Somatório das quantidades", "Valor em estoque / Soma de preço × quantidade em estoque.", "Produtos com alerta / Itens abaixo do nível recomendado". Painéis da visão geral (`.panel-head`, L70 e L71): "Estoque em atenção" e "Últimas movimentações".
+Textos dos cartões de métrica (`.stat-card`, L65–L68): "Produtos cadastrados / Itens no catálogo", "Unidades em estoque / Somatório das quantidades", "Valor em estoque / Soma de preço × quantidade em estoque.", "Produtos com alerta / Itens abaixo do estoque mínimo". Painéis da visão geral (`.panel-head`, L70 e L71): "Estoque em atenção" e "Últimas movimentações".
 
 Textos da aba Perfil (`#tab-perfil`, L81–L120):
 

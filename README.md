@@ -165,6 +165,21 @@ Todas as rotas começam com `/api`. A documentação completa (campos, exemplos,
 
 Os testes unitários e os da API não precisam de navegador e usam pastas temporárias: não tocam em `server/data`.
 
+### Verificação em máquina limpa (04/12/2026)
+
+Feita com uma cópia limpa do `HEAD` da branch `docs/32-revisao-pos-integracao` (cartão 32), extraída com `git archive HEAD | tar -x -C <pasta temporária>`, sem `node_modules` nem `server/data`. Node `v22.23.5`, npm `10.9.9`, Linux.
+
+| Passo | Comando | Resultado |
+|---|---|---|
+| Instalar | `npm ci` | Instalou do `package-lock.json`, 0 vulnerabilidades |
+| Subir | `PORT=3457 npm start` | `StockLab no ar: http://127.0.0.1:3457`; criou `server/data/dados.js` com os dados de exemplo |
+| Tela | `curl http://127.0.0.1:3457/` | 200, devolveu o `index.html` |
+| API | `curl http://127.0.0.1:3457/api/produtos` | 200, JSON com os 8 produtos de exemplo |
+| Restaurar desligado | `curl -X POST http://127.0.0.1:3457/api/dados/restaurar` | **403**, "Restaurar os dados de exemplo está desativado neste servidor. Para demonstração, inicie com STOCKLAB_DEMO=1." |
+| Encerrar | `kill` no processo | Processo encerrado |
+
+Os testes de navegador (`npm run test:e2e`) não fazem parte desta verificação: rodaram na pasta do projeto (veja o registro em [docs/testes-v1.5.md](docs/testes-v1.5.md)).
+
 ## Segurança e limitações
 
 - **A API não tem login nem permissões.** Quem alcança a porta lê, altera e apaga tudo. Por isso o servidor escuta só em `127.0.0.1`; não use `HOST=0.0.0.0`, túnel ou nuvem. Se `HOST` for outro endereço, o servidor avisa no terminal.

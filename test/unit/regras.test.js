@@ -270,6 +270,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'MOTIVO_AJUSTE_MINIMO',
     'MOTIVO_AJUSTE_MAXIMO',
     'aplicarAjuste',
+    'previaAjuste',
     'rotuloTipoMovimentacao',
   ];
   const estoqueMinimo = [
@@ -326,6 +327,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     ...produto,
     ...csv,
     'aplicarAjuste',
+    'previaAjuste',
     'rotuloTipoMovimentacao',
     ...estoqueMinimo,
     ...solicitacoes,
@@ -340,7 +342,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
   ]) {
     assert.ok(Array.isArray(regras[nome]), nome);
   }
-  assert.equal(nomes.length, 60);
+  assert.equal(nomes.length, 61);
   assert.deepStrictEqual(Object.keys(regras), nomes);
   assert.equal(regras.ESTOQUE_MINIMO_PADRAO, 5);
   assert.equal(regras.LIMITE_ESTOQUE_BAIXO, undefined);
@@ -2998,6 +3000,18 @@ test('AJ3: aplicarAjuste exige motivo de 3 a 200 caracteres (depois do trim)', (
   assert.equal(longo.erro, 'O motivo pode ter no máximo 200 caracteres.');
   assert.equal(regras.MOTIVO_AJUSTE_MINIMO, 3);
   assert.equal(regras.MOTIVO_AJUSTE_MAXIMO, 200);
+});
+
+test('AJ8: previaAjuste mostra "antes → depois (diferença)" com sinal e devolve vazio para valor inválido', () => {
+  assert.equal(regras.previaAjuste(3, 10), '3 → 10 (+7)');
+  assert.equal(regras.previaAjuste(10, 8), '10 → 8 (−2)');
+  assert.equal(regras.previaAjuste(4, 0), '4 → 0 (−4)');
+  assert.equal(regras.previaAjuste(3, 3), '3 → 3 (0)');
+  assert.equal(regras.previaAjuste(1000, 2500), '1.000 → 2.500 (+1.500)');
+  for (const x of [-1, 2.5, NaN, Infinity, '7', null, undefined, 2 ** 53]) {
+    assert.equal(regras.previaAjuste(3, x), '', String(x));
+  }
+  assert.equal(regras.previaAjuste(undefined, 5), '');
 });
 
 test('AJ4: rotuloTipoMovimentacao', () => {

@@ -1331,6 +1331,21 @@
   }
 
   /**
+   * Prévia do ajuste de inventário para a tela: "3 → 10 (+7)" ou "10 → 8 (−2)".
+   * Só calcula (não valida o motivo nem recusa saldo igual: quem recusa é aplicarAjuste).
+   * @param {number} saldoAtual Saldo gravado do produto.
+   * @param {number} novoSaldo Contagem digitada.
+   * @returns {string} '' quando o saldo atual ou a contagem não são inteiros seguros >= 0.
+   */
+  function previaAjuste(saldoAtual, novoSaldo) {
+    if (!saldoValido(saldoAtual) || !saldoValido(novoSaldo)) return '';
+    const n = (x) => x.toLocaleString('pt-BR');
+    const d = novoSaldo - saldoAtual;
+    const sinal = d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : '0';
+    return `${n(saldoAtual)} → ${n(novoSaldo)} (${sinal})`;
+  }
+
+  /**
    * Rótulo do tipo de movimentação para as telas.
    * @param {string} tipo 'entrada' | 'saida' | 'ajuste'
    * @returns {'Entrada'|'Saída'|'Ajuste'} 'Entrada' para qualquer outro valor (como o histórico sempre fez).
@@ -1723,6 +1738,7 @@
     MOTIVO_AJUSTE_MINIMO,
     MOTIVO_AJUSTE_MAXIMO,
     aplicarAjuste,
+    previaAjuste,
     rotuloTipoMovimentacao,
     ESTOQUE_MINIMO_PADRAO,
     JANELA_CONSUMO_DIAS,

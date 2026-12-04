@@ -99,6 +99,7 @@ Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultado
 | R4 | Exportar CSV com filtro ativo | Arquivo com só os itens filtrados |
 | R5 | "Restaurar dados" (confirmar a pergunta do navegador; exige o modo demonstração: `npm run dev` ou `STOCKLAB_DEMO=1`) | Aviso "Dados da demonstração restaurados."; volta aos 8 produtos e 3 movimentações |
 | R6 | Largura de celular (390 px) | O menu vira barra horizontal (que rola se não couber); as tabelas de Produtos e Movimentações rolam dentro do painel; a página não rola na horizontal em nenhuma das 4 abas; os diálogos de movimentação, de produto e de exclusão cabem na largura da tela (a automação confere a largura, não a altura) |
+| R7 | **Ajuste de inventário (cartão 22):** em Produtos, "Ajustar estoque" no Mouse (saldo 3); contagem 10 e motivo "Contagem mensal" | A prévia mostra "3 → 10 (+7)"; aviso "Ajuste registrado."; o saldo do Mouse vira 10; o histórico e a Visão geral mostram "Ajuste" com "+7" e o motivo. Sem motivo, contagem decimal, negativa ou igual ao saldo: erro no próprio campo e nada é gravado. O Operador não vê o botão |
 
 **Fora do roteiro (anotado):** na execução do cartão 09 a tela ainda mostrava "VERSÃO 1.4" no cabeçalho (`index.html`, linha 29) e "1.4 (demonstração)" no campo Versão da aba Sobre (linha 48); o cartão 17 (issue #19) trocou os dois textos para 1.5. Não é falha de R1.
 
@@ -142,8 +143,9 @@ Cada linha mostra onde o caso é verificado por código. Unitário = `test/unit/
 | R4 | — | regressao › R4 | RT7 | Firefox, celular real |
 | R5 | — | regressao › R5 | RT7 | Firefox, celular real |
 | R6 | — | regressao › R6 (parcial); exclusao › EX16; historico › EH13; produto › EP17a, EP17b; valor › EV12 | RT8 | Celular real (barras do navegador, toque, teclado virtual); Firefox 390 px; aparência |
+| R7 | AJ1–AJ3, AJ8 | ajuste › EA1–EA14 | — | Firefox, celular real |
 
-Todos os 34 casos (T1.1 a T3.8, T4.1 a T5.5 e R1 a R6) têm "Coberto por" no roteiro automatizado. Só T3.8 não tem teste detalhado nem unitário: é coberto apenas por RT4. Nenhum caso fica sem cobertura automática em Chromium; o que fica sem automação é a execução em Firefox, em celular real e com leitor de tela.
+Todos os 35 casos (T1.1 a T3.8, T4.1 a T5.5 e R1 a R7) têm cobertura automatizada; o R7 (cartão 22) é coberto por `test/e2e/ajuste.e2e.test.js` e os demais também pelo roteiro automatizado. Só T3.8 não tem teste detalhado nem unitário: é coberto apenas por RT4. Nenhum caso fica sem cobertura automática em Chromium; o que fica sem automação é a execução em Firefox, em celular real e com leitor de tela.
 
 ## Registro da execução automatizada
 

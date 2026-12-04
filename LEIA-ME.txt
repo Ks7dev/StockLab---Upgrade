@@ -23,8 +23,8 @@ COMO USAR
    usuario e senha (veja LOGIN E PERFIS).
 3) Explore as paginas Visao geral, Produtos, Movimentacoes, Perfil e acesso
    e Sobre o sistema.
-4) Em Produtos: "Novo produto" cadastra; "Editar" e "Excluir" ficam em cada
-   linha; a busca e o filtro de categoria limitam a lista; "Exportar CSV"
+4) Em Produtos: "Novo produto" cadastra; "Editar", "Ajustar estoque" e
+   "Excluir" ficam em cada linha; a busca e o filtro de categoria limitam a lista; "Exportar CSV"
    baixa a lista filtrada. A edicao muda nome, SKU, categoria e preco; o
    saldo (campo "Quantidade") aparece so para leitura: ele muda por
    movimentacao ou por ajuste de inventario (veja REGRAS DE ESTOQUE).
@@ -128,10 +128,12 @@ REGRAS DE ESTOQUE (valem na versao atual)
   atual). O saldo so muda por movimentacao (entrada ou saida) ou por ajuste
   de inventario.
 - Ajuste de inventario: define o saldo contado e registra uma movimentacao
-  "Ajuste" com o motivo (3 a 200 caracteres) e a diferenca com sinal. Hoje
-  ele existe so na API (POST /api/produtos/:id/ajustes, veja docs/api.md);
-  a tela ainda nao tem o dialogo de ajuste, mas mostra os ajustes ja
-  registrados no historico.
+  "Ajuste" com o motivo (3 a 200 caracteres) e a diferenca com sinal. Na
+  tela: em Produtos, botao "Ajustar estoque" na linha (ou o link no
+  formulario de edicao); informe a contagem e o motivo, e a previa mostra
+  "3 -> 10 (+7)". So quem pode cadastrar e editar produtos ve o botao. Pela
+  API: POST /api/produtos/:id/ajustes (veja docs/api.md). O ajuste nao
+  entra no consumo medio usado no estoque minimo.
 - "Valor em estoque" (Visao geral) e a soma de preco unitario x quantidade
   em estoque de todos os produtos.
 - Estoque minimo (existe; cartao 11): cada produto tem um minimo, mostrado
@@ -213,8 +215,8 @@ antigos do navegador sao importados para o servidor, secao acima)
    O sistema nao mostra aviso sobre isso. Compare cada saldo com a
    contagem fisica (as saidas antigas aparecem em Movimentacoes). Na v1.5
    a correcao era pelo botao "Editar", campo "Quantidade". Na versao atual
-   a edicao NAO muda o saldo: o ajuste de inventario existe so na API
-   (POST /api/produtos/:id/ajustes), sem tela ainda.
+   a edicao NAO muda o saldo: corrija-o pelo botao "Ajustar estoque"
+   (ajuste de inventario, tambem disponivel na API).
    Se os dados eram so de teste, "Restaurar dados" volta aos dados de
    exemplo: restaura os dados DO SERVIDOR (apaga o que foi cadastrado, para
    todos) e so funciona no modo demonstracao ("npm run dev" ou

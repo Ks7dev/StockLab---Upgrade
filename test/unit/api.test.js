@@ -63,6 +63,11 @@ test('movimentações, resumo, restaurar e importar usam as rotas certas', async
       'POST',
       '/api/movimentacoes',
     ],
+    [
+      (c) => c.apiRegistrarAjuste(7, { novoSaldo: 10, motivo: 'Contagem' }),
+      'POST',
+      '/api/produtos/7/ajustes',
+    ],
     [(c) => c.apiObterResumo(), 'GET', '/api/resumo'],
     [(c) => c.apiRestaurarDados(), 'POST', '/api/dados/restaurar'],
     [

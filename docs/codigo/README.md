@@ -137,7 +137,7 @@ Na prática a validação local não existe em todas: `saveProduct` e `saveMovem
 |---|---|
 | Produto | Item do catálogo com `id`, `name`, `sku`, `category`, `price` e `stock`; os de demonstração estão em `dadosExemplo` (`server/src/dados-exemplo.js`). |
 | SKU | Código do produto, texto de até 20 caracteres (`input-sku`), gravado sem espaços nas pontas e em maiúsculas. Desde o cartão 21 `validarProduto` recusa SKU repetido no cadastro e na edição (D8 corrigido). |
-| Movimentação | Registro de `entrada` ou `saida` com `produtoId`, quantidade, observação e data, a API grava `{id, produtoId, type, quantity, note, date}` em `registrarMovimentacao` (`movimentacoes.service.js`) e a tela a pede por `saveMovement`; o `ajuste` (cartão 22) só vem do servidor. |
+| Movimentação | Registro de `entrada` ou `saida` com `produtoId`, quantidade, observação e data, a API grava `{id, produtoId, type, quantity, note, date}` em `registrarMovimentacao` (`movimentacoes.service.js`) e a tela a pede por `saveMovement`; o `ajuste` (cartão 22) é gravado por `registrarAjuste` e pedido pelo diálogo "Ajustar estoque" (`saveAjuste`). |
 | Entrada / saída | Valores do select `#move-type` (`move-type`). |
 | Alerta | Produto sem estoque ou com estoque baixo em relação ao seu estoque mínimo (`produtosEmAlertaComMinimo`; sem consumo recente vale o padrão 5, `ESTOQUE_MINIMO_PADRAO`), incluindo os zerados; alimenta o card "Produtos com alerta" e a lista "Estoque em atenção". |
 | Situação | Rótulo do produto na tabela: Sem estoque (0), Estoque baixo (menor que o estoque mínimo do produto, padrão 5) ou Disponível, devolvido por `obterSituacao`. |

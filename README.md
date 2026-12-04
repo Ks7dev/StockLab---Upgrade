@@ -146,7 +146,7 @@ Todas as rotas começam com `/api`. A documentação completa (campos, exemplos,
 | `GET /api/produtos`, `GET /api/produtos/:id` | Lista (com busca e categoria) e detalhe |
 | `POST /api/produtos`, `PUT /api/produtos/:id`, `DELETE /api/produtos/:id` | Cadastrar, editar, excluir |
 | `GET /api/produtos/:id/estoque-minimo` | Estoque mínimo calculado e situação |
-| `POST /api/produtos/:id/ajustes` | Ajuste de inventário |
+| `POST /api/produtos/:id/ajustes` | Ajuste de inventário (a tela usa esta rota no botão "Ajustar estoque") |
 | `GET /api/movimentacoes`, `POST /api/movimentacoes` | Histórico e entrada/saída |
 | `GET /api/produtos/exportar.csv`, `GET /api/movimentacoes/exportar.csv` | Exportação em CSV |
 | `GET /api/resumo` | Números da Visão geral |

@@ -524,7 +524,7 @@ Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exe
 - Entrada: o `dados.js` ganha uma movimentação e o estoque do produto aumenta.
 - Saída válida: o `dados.js` ganha uma movimentação e o estoque do produto diminui.
 - A tela é relida do servidor; painel, tabela de produtos e histórico redesenhados; diálogo fechado. Se qualquer passo falha, nada é gravado.
-- A tela **não registra** ajuste de inventário: `ajuste` só existe por `POST /api/produtos/:id/ajustes` (cartão 22) ou por dados importados, e o histórico o exibe (UC-08).
+- O ajuste de inventário **não** é feito neste caso de uso: tem diálogo próprio ("Ajustar estoque", cartão 22, `POST /api/produtos/:id/ajustes`), e o histórico o exibe (UC-08).
 
 **Regras de negócio:** R10, R13, R14, R15, R16, R17, R18, R19, R34.
 

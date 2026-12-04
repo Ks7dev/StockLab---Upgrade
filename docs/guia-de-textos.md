@@ -68,9 +68,21 @@ Produto sumiu em outra aba (alerta no diálogo): `Produto não encontrado; ele p
 | Quantidade (entrada) | `Entrada de X un. ultrapassa o saldo máximo permitido (9007199254740991 un.) de <produto>.` |
 | Quantidade (saída) | `Saída de X un. maior que o saldo atual (Y un.) de <produto>.` |
 
-### 3.3 Ajuste de inventário (`aplicarAjuste`, por enquanto só na API)
+### 3.3 Ajuste de inventário (`aplicarAjuste`, diálogo "Ajuste de inventário")
 
 `Selecione um produto válido.`, `Informe o saldo contado como um número inteiro maior ou igual a zero.`, `Informe o motivo do ajuste.`, `O motivo deve ter pelo menos 3 caracteres.`, `O motivo pode ter no máximo 200 caracteres.`, `O saldo informado é igual ao atual; nada a ajustar.`
+
+Cada erro aparece sob o seu campo: o do saldo sob "Contagem (saldo novo)" e os do motivo sob "Motivo". Textos fixos do diálogo:
+
+| Elemento | Texto |
+|---|---|
+| Botão da linha e link da edição | `Ajustar estoque` |
+| Título | `Ajuste de inventário` |
+| Campos | `Produto`, `Saldo atual`, `Contagem (saldo novo)`, `Motivo` (dica: `Obrigatório, de 3 a 200 caracteres.`) |
+| Prévia ao vivo | `3 → 10 (+7)`, `10 → 8 (−2)` |
+| Nota | `O ajuste não entra no consumo médio usado no estoque mínimo.` |
+| Botão de envio | `Registrar ajuste` |
+| Dica na edição do produto | `O saldo não muda aqui. Para entradas e saídas, use Movimentações. Para corrigir o saldo, use Ajuste de inventário.` |
 
 ### 3.4 Sucesso (toast `sucesso`, só depois de gravar)
 
@@ -78,6 +90,7 @@ Produto sumiu em outra aba (alerta no diálogo): `Produto não encontrado; ele p
 |---|---|
 | Cadastrar produto | `Produto cadastrado.` |
 | Editar produto | `Produto atualizado.` |
+| Ajustar estoque | `Ajuste registrado.` |
 | Excluir produto | `Produto excluído.` |
 | Registrar movimentação | `Movimentação registrada com sucesso.` |
 | Exportar CSV | `Exportação concluída.` |

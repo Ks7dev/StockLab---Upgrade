@@ -1217,7 +1217,9 @@
   // Ao fechar (Cancelar, ✕, Esc, Fechar ou depois de excluir): o foco volta à
   // linha; se ela sumiu, à linha que ocupou o lugar; sem linhas, à busca.
   function restoreRemoveFocus() {
-    if (!removeTarget) return;
+    // O evento close chega depois: se o diálogo já foi reaberto (Esc e Enter
+    // rápidos pelo teclado), ele é de outra exclusão e não pode apagar o alvo.
+    if (!removeTarget || $('remove-dialog').open) return;
     const botoes = botoesExcluir();
     const alvo =
       botoes.find((b) => Number(b.dataset.remove) === removeTarget.id) ??
@@ -1415,7 +1417,8 @@
   // Ao fechar (Cancelar, ✕, Esc, Fechar ou depois de registrar): o foco volta ao
   // botão que abriu; a lista é redesenhada, então o botão é procurado de novo.
   function restoreAjusteFocus() {
-    if (!ajusteOrigem) return;
+    // Mesmo cuidado da exclusão: diálogo reaberto antes do close chegar.
+    if (!ajusteOrigem || $('ajuste-dialog').open) return;
     const { id, de } = ajusteOrigem;
     ajusteOrigem = null;
     const botao = $('product-table').querySelector(
@@ -1637,7 +1640,7 @@
     if (assinatura === assinaturaMatriz) return;
     assinaturaMatriz = assinatura;
     const caixa = (perfil, p) =>
-      `<td><input type="checkbox" id="perm-${perfil}-${p}" data-perfil="${perfil}" data-permissao="${p}" aria-label="${ROTULOS_PERFIL[perfil]}: ${ROTULOS_PERMISSAO[p]}"${acesso.permissoes[perfil].includes(p) ? ' checked' : ''}></td>`;
+      `<td><label class="permissoes__alvo"><input type="checkbox" id="perm-${perfil}-${p}" data-perfil="${perfil}" data-permissao="${p}" aria-label="${ROTULOS_PERFIL[perfil]}: ${ROTULOS_PERMISSAO[p]}"${acesso.permissoes[perfil].includes(p) ? ' checked' : ''}></label></td>`;
     $('permissoes-tabela').innerHTML =
       PERMISSOES_CONFIGURAVEIS.map(
         (p) =>
@@ -3539,14 +3542,23 @@
     if (s) iniciarPainel(s, true);
     else mostrarErro('pa-erro', FALHA_GRAVAR_ACESSO);
   }
-  // Aviso de Caps Lock no campo Senha (só some ao desligar ou sair do campo).
+  // Aviso de Caps Lock no campo Senha (some ao desligar o Caps Lock ou quando o
+  // foco sai do campo para fora dos botões do formulário).
   const avisarCapsLock = (e) => {
     if (typeof e.getModifierState !== 'function') return;
     $('login-caps').hidden = !e.getModifierState('CapsLock');
   };
   $('login-senha').addEventListener('keydown', avisarCapsLock);
   $('login-senha').addEventListener('keyup', avisarCapsLock);
-  $('login-senha').addEventListener('blur', () => {
+  $('login-senha').addEventListener('blur', (e) => {
+    // Indo para um botão do próprio formulário (Entrar, Mostrar senha...), o
+    // aviso fica: escondê-lo no meio do clique sobe o botão e o clique se perde.
+    if (e.relatedTarget?.closest?.('#login-painel button')) return;
+    $('login-caps').hidden = true;
+  });
+  // Saindo do formulário a partir de um desses botões, o aviso some também.
+  $('login-painel').addEventListener('focusout', (e) => {
+    if (e.relatedTarget?.closest?.('#login-painel')) return;
     $('login-caps').hidden = true;
   });
   $('login-senha-ver').addEventListener('click', () => {

@@ -284,7 +284,17 @@ async function capturar(pastaSaida) {
   console.log(`${total} estados capturados em ${pastaSaida}`);
 }
 
-async function capturarCombinacao(browser, servidor, pasta, tema, larg) {
+// `aoEstado(page, { estado, prefixo, n })`, quando passado, substitui a foto:
+// o roteiro de estados é o mesmo, mas cada estado é entregue a quem chamou
+// (usado por scripts/auditar-acessibilidade.js).
+async function capturarCombinacao(
+  browser,
+  servidor,
+  pasta,
+  tema,
+  larg,
+  aoEstado,
+) {
   const prefixo = `${tema}-${larg.nome}`;
   const context = await browser.newContext({
     viewport: { width: larg.largura, height: larg.altura },
@@ -319,6 +329,7 @@ async function capturarCombinacao(browser, servidor, pasta, tema, larg) {
   };
   const foto = async (estado, { pagina = true } = {}) => {
     n++;
+    if (aoEstado) return aoEstado(page, { estado, prefixo, n });
     const base = path.join(
       pasta,
       `${prefixo}-${String(n).padStart(2, '0')}-${estado}`,
@@ -742,7 +753,18 @@ async function main() {
   process.exit(2);
 }
 
-main().catch((erro) => {
-  console.error(erro);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((erro) => {
+    console.error(erro);
+    process.exit(1);
+  });
+}
+
+module.exports = {
+  carregarPlaywright,
+  subirServidor,
+  capturarCombinacao,
+  TEMAS,
+  LARGURAS,
+  ARGS_NAVEGADOR,
+};

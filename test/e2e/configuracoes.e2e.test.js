@@ -846,6 +846,14 @@ test('LG1: o campo Senha avisa quando o Caps Lock está ativado', () =>
       assert.equal(await visivel(page, '#login-caps'), true);
       await page.focus('#login-usuario');
       assert.equal(await visivel(page, '#login-caps'), false);
+      // Indo para um botão do formulário o aviso fica (o clique não se perde);
+      // saindo do formulário a partir dele, some.
+      await page.focus('#login-senha');
+      await teclaNaSenha(page, 'keydown', true);
+      await page.focus('#login-senha-ver');
+      assert.equal(await visivel(page, '#login-caps'), true);
+      await page.evaluate(() => document.activeElement.blur());
+      assert.equal(await visivel(page, '#login-caps'), false);
       // O aviso não impede o login nem fica no usuário.
       await teclaNaSenha(page, 'keydown', true);
       await page.fill('#login-usuario', 'admin');

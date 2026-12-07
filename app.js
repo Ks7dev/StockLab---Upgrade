@@ -95,6 +95,11 @@
     rotuloTipoMovimentacao,
     aplicarAjuste,
     previaAjuste,
+    ESTOQUE_MINIMO_PADRAO,
+    JANELA_CONSUMO_DIAS,
+    PRAZO_REPOSICAO_PADRAO,
+    PRAZO_REPOSICAO_MAXIMO,
+    DIAS_SEGURANCA_PADRAO,
     PERMISSOES_PADRAO,
     PERMISSOES_CONFIGURAVEIS,
     ROTULOS_PERMISSAO,
@@ -121,7 +126,21 @@
     categoria: 'input-category',
     preco: 'input-price',
     estoque: 'input-stock',
+    prazoReposicaoDias: 'input-lead-time',
+    estoqueSeguranca: 'input-safety',
+    estoqueMinimoManual: 'input-min-manual',
   };
+  // Cartão 11: campos opcionais do estoque mínimo (campo da API -> campo do formulário).
+  const CAMPOS_MINIMO = [
+    'prazoReposicaoDias',
+    'estoqueSeguranca',
+    'estoqueMinimoManual',
+  ];
+  // Textos do grupo "Estoque mínimo (opcional)", com as constantes reais das regras.
+  const DICA_GRUPO_MINIMO = `Vazio = calculado pelo consumo dos últimos ${JANELA_CONSUMO_DIAS} dias; sem histórico vale ${ESTOQUE_MINIMO_PADRAO} un.`;
+  const DICA_PRAZO = `Padrão: ${PRAZO_REPOSICAO_PADRAO} dias. De 1 a ${PRAZO_REPOSICAO_MAXIMO}.`;
+  const DICA_SEGURANCA = `Padrão: consumo de ${DIAS_SEGURANCA_PADRAO} dias. Mínimo 0.`;
+  const DICA_MANUAL = `Vale quando não há histórico; sem ele, ${ESTOQUE_MINIMO_PADRAO} un. Mínimo 0.`;
   // Quantas movimentações a Visão geral mostra (apresentação; a ordem é regra).
   const RECENTES_NO_PAINEL = 4;
   const KEY_ACESSO = 'stocklab.acesso.v15';
@@ -870,6 +889,8 @@
         : '';
     $('input-price').value = p?.price ?? '';
     $('input-stock').value = p?.stock ?? '';
+    for (const campo of CAMPOS_MINIMO)
+      $(CAMPOS_PRODUTO[campo]).value = p?.[campo] ?? '';
     // O saldo só muda por movimentação (a API recusa mudar o estoque na edição).
     $('input-stock').readOnly = Boolean(p);
     $('input-stock-hint').hidden = !p;
@@ -878,12 +899,19 @@
     $('product-dialog').showModal();
   }
   // Corpo de POST/PUT /api/produtos. O estoque só vai no cadastro (estoque inicial).
+  // Campos do estoque mínimo: na edição, vazio vai como null (a API apaga o valor;
+  // ausente manteria); no cadastro, vazio fica de fora.
   const corpoDoProduto = (produto, edicao) => ({
     nome: produto.name,
     sku: produto.sku,
     categoria: produto.category,
     preco: produto.price,
     ...(edicao ? {} : { estoque: produto.stock }),
+    ...Object.fromEntries(
+      CAMPOS_MINIMO.filter((c) => edicao || produto[c] !== undefined).map(
+        (c) => [c, produto[c] ?? null],
+      ),
+    ),
   });
   // Erro da API no diálogo de produto: o que tem campo do formulário aparece sob o
   // campo (e o diálogo continua aberto); o resto vira aviso de erro.
@@ -928,6 +956,9 @@
         categoria: $('input-category').value,
         preco: precoBruto === '' ? NaN : Number(precoBruto),
         estoque: $('input-stock').value,
+        ...Object.fromEntries(
+          CAMPOS_MINIMO.map((c) => [c, $(CAMPOS_PRODUTO[c]).value]),
+        ),
       },
       data.products,
       id || null,
@@ -1242,6 +1273,9 @@
       $('input-name').value !== p.name ||
       $('input-sku').value !== p.sku ||
       $('input-category').value !== p.category ||
+      CAMPOS_MINIMO.some(
+        (c) => $(CAMPOS_PRODUTO[c]).value !== String(p[c] ?? ''),
+      ) ||
       (preco !== String(p.price) && Number(preco) !== p.price)
     );
   }
@@ -1936,6 +1970,10 @@
       );
     $('add-btn').addEventListener('click', () => openProduct());
     $('product-form').addEventListener('submit', saveProduct);
+    $('min-group-dica').textContent = DICA_GRUPO_MINIMO;
+    $('input-lead-time-hint').textContent = DICA_PRAZO;
+    $('input-safety-hint').textContent = DICA_SEGURANCA;
+    $('input-min-manual-hint').textContent = DICA_MANUAL;
     for (const campoId of Object.values(CAMPOS_PRODUTO))
       $(campoId).addEventListener(
         campoId === CAMPOS_PRODUTO.categoria ? 'change' : 'input',

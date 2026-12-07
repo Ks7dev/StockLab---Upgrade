@@ -82,3 +82,7 @@
 .link-btn:focus-visible{outline:3px solid var(--violet);outline-offset:2px;border-radius:4px}
 .ajuste-previa{font-size:14px;font-weight:700;color:var(--text);min-height:20px}
 .form-grid input[readonly]{background:#f5f7fb;color:#525e72}
+/* Cartão 11 - grupo "Estoque mínimo (opcional)" no formulário do produto */
+.min-group{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.min-group h3{margin:0;font-size:13px}
+.min-group .form-grid{gap:12px}

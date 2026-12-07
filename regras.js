@@ -1587,6 +1587,51 @@
   }
 
   /**
+   * Aplica as permissões escolhidas a um integrante (tela Permissões por
+   * integrante). Valida com validarPermissoesIndividuais e só grava
+   * `permissoesIndividuais` quando a lista difere do padrão do perfil; igual ao
+   * padrão, o campo é apagado (o usuário volta a acompanhar o perfil). Não altera a entrada.
+   * @param {object} usuario Integrante gravado.
+   * @param {string[]} lista Permissões marcadas.
+   * @param {{gestor?: string[], operador?: string[]}} permissoes Padrões por perfil.
+   * @returns {{ok: true, usuario: object, personalizado: boolean} | {ok: false, campo: 'permissoes', erro: string}}
+   */
+  function aplicarPermissoesIndividuais(usuario, lista, permissoes) {
+    const v = validarPermissoesIndividuais(usuario, lista);
+    if (!v.ok) return v;
+    const padrao = permissoesDoPerfil(usuario.perfil, permissoes);
+    const igual =
+      v.permissoes.length === padrao.length &&
+      v.permissoes.every((p) => padrao.includes(p));
+    const novo = { ...usuario };
+    if (igual) delete novo.permissoesIndividuais;
+    else novo.permissoesIndividuais = v.permissoes;
+    return { ok: true, usuario: novo, personalizado: !igual };
+  }
+
+  /**
+   * Lista de usuários da tela Permissões por integrante: a busca compara nome
+   * e usuário sem acento nem maiúsculas (normalizarTexto) e o filtro é o perfil
+   * exato ('' = todos). Mantém a ordem recebida; não altera a entrada.
+   * @param {Array} usuarios
+   * @param {{busca?: string, perfil?: string}} [filtro]
+   * @returns {object[]}
+   */
+  function filtrarUsuarios(usuarios, filtro) {
+    const f = ehObjeto(filtro) ? filtro : {};
+    const termo = normalizarTexto(f.busca);
+    const perfil = ehTexto(f.perfil) ? f.perfil : '';
+    return (Array.isArray(usuarios) ? usuarios : []).filter(
+      (u) =>
+        ehObjeto(u) &&
+        (perfil === '' || u.perfil === perfil) &&
+        (termo === '' ||
+          normalizarTexto(u.nome).includes(termo) ||
+          normalizarTexto(u.usuario).includes(termo)),
+    );
+  }
+
+  /**
    * Permissões de um nível de pedido, sempre limitadas às do gestor e sem
    * gerenciar_usuarios.
    * @param {string} nivel Um de NIVEIS_SOLICITACAO.
@@ -1961,6 +2006,8 @@
     permissoesDoUsuario,
     permissoesPersonalizadas,
     validarPermissoesIndividuais,
+    aplicarPermissoesIndividuais,
+    filtrarUsuarios,
     permissoesDoNivel,
     validarSolicitacao,
     resumoSolicitacao,

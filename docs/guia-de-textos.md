@@ -51,9 +51,22 @@ Regras da fila (`notify(mensagem, tipo)` em `app.js`):
 | Preço | `Informe um preço de até R$ 1.000.000,00.` |
 | Preço | `Informe o preço com no máximo 2 casas decimais.` |
 | Quantidade | `Informe uma quantidade inteira maior ou igual a zero.` |
-| Prazo de reposição (API) | `Informe o prazo de reposição em dias, um inteiro de 1 a 365.` |
-| Estoque de segurança (API) | `Informe o estoque de segurança como um inteiro maior ou igual a zero.` |
-| Estoque mínimo manual (API) | `Informe o estoque mínimo manual como um inteiro maior ou igual a zero.` |
+| Prazo de reposição (tela e API) | `Informe o prazo de reposição em dias, um inteiro de 1 a 365.` |
+| Estoque de segurança (tela e API) | `Informe o estoque de segurança como um inteiro maior ou igual a zero.` |
+| Estoque mínimo manual (tela e API) | `Informe o estoque mínimo manual como um inteiro maior ou igual a zero.` |
+
+Grupo "Estoque mínimo (opcional)" no formulário do produto (cartão 11, #13):
+
+| Elemento | Texto |
+|---|---|
+| Título do grupo | `Estoque mínimo (opcional)` |
+| Dica do grupo | `Deixe em branco para usar os padrões. O mínimo é calculado pelo consumo dos últimos 30 dias; sem histórico de saídas, vale 5 un.` |
+| Rótulos | `Prazo de reposição (dias)`, `Estoque de segurança (un.)`, `Estoque mínimo manual (un.)` |
+| Dica do prazo | `Padrão: 7 dias. De 1 a 365.` |
+| Dica da segurança | `Padrão: consumo de 3 dias. Mínimo 0.` |
+| Dica do mínimo manual | `Vale quando não há histórico; sem ele, 5 un. Mínimo 0.` |
+
+Os números das dicas vêm das constantes de `regras.js` (`JANELA_CONSUMO_DIAS`, `ESTOQUE_MINIMO_PADRAO`, `PRAZO_REPOSICAO_PADRAO`, `PRAZO_REPOSICAO_MAXIMO`, `DIAS_SEGURANCA_PADRAO`).
 
 Resumo (aviso, some sozinho): `Revise os campos do produto.`, quando há erro em campo que não é o preço.
 Produto sumiu em outra aba (alerta no diálogo): `Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.`

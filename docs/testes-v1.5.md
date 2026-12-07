@@ -100,6 +100,7 @@ Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultado
 | R5 | "Restaurar dados" (confirmar a pergunta do navegador; exige o modo demonstração: `npm run dev` ou `STOCKLAB_DEMO=1`) | Aviso "Dados da demonstração restaurados."; volta aos 8 produtos e 3 movimentações |
 | R6 | Largura de celular (390 px) | O menu vira barra horizontal (que rola se não couber); as tabelas de Produtos e Movimentações rolam dentro do painel; a página não rola na horizontal em nenhuma das 4 abas; os diálogos de movimentação, de produto e de exclusão cabem na largura da tela (a automação confere a largura, não a altura) |
 | R7 | **Ajuste de inventário (cartão 22):** em Produtos, "Ajustar estoque" no Mouse (saldo 3); contagem 10 e motivo "Contagem mensal" | A prévia mostra "3 → 10 (+7)"; aviso "Ajuste registrado."; o saldo do Mouse vira 10; o histórico e a Visão geral mostram "Ajuste" com "+7" e o motivo. Sem motivo, contagem decimal, negativa ou igual ao saldo: erro no próprio campo e nada é gravado. O Operador não vê o botão |
+| R8 | **Campos do estoque mínimo (cartão 11, #13):** cadastrar um produto com "Estoque mínimo manual" 12; depois editar e apagar o valor; editar o Mouse com prazo 0, 366 e 1,5 | Linha mostra "mín. 12 (manual)"; ao apagar o manual volta a "mín. 5 (padrão)"; prazo inválido mostra "Informe o prazo de reposição em dias, um inteiro de 1 a 365." no campo, com o foco nele, e não salva; em 390 px nada passa da largura da tela |
 
 **Fora do roteiro (anotado):** na execução do cartão 09 a tela ainda mostrava "VERSÃO 1.4" no cabeçalho (`index.html`, linha 29) e "1.4 (demonstração)" no campo Versão da aba Sobre (linha 48); o cartão 17 (issue #19) trocou os dois textos para 1.5. Não é falha de R1.
 
@@ -144,8 +145,9 @@ Cada linha mostra onde o caso é verificado por código. Unitário = `test/unit/
 | R5 | — | regressao › R5 | RT7 | Firefox, celular real |
 | R6 | — | regressao › R6 (parcial); exclusao › EX16; historico › EH13; produto › EP17a, EP17b; valor › EV12 | RT8 | Celular real (barras do navegador, toque, teclado virtual); Firefox 390 px; aparência |
 | R7 | AJ1–AJ3, AJ8 | ajuste › EA1–EA14 | — | Firefox, celular real |
+| R8 | — | estoque-minimo-form › EMN1–EMN10 | — | Firefox, celular real |
 
-Todos os 35 casos (T1.1 a T3.8, T4.1 a T5.5 e R1 a R7) têm cobertura automatizada; o R7 (cartão 22) é coberto por `test/e2e/ajuste.e2e.test.js` e os demais também pelo roteiro automatizado. Só T3.8 não tem teste detalhado nem unitário: é coberto apenas por RT4. Nenhum caso fica sem cobertura automática em Chromium; o que fica sem automação é a execução em Firefox, em celular real e com leitor de tela.
+Todos os 36 casos (T1.1 a T3.8, T4.1 a T5.5 e R1 a R8) têm cobertura automatizada; o R8 (cartão 11) é coberto por `test/e2e/estoque-minimo-form.e2e.test.js`; o R7 (cartão 22) é coberto por `test/e2e/ajuste.e2e.test.js` e os demais também pelo roteiro automatizado. Só T3.8 não tem teste detalhado nem unitário: é coberto apenas por RT4. Nenhum caso fica sem cobertura automática em Chromium; o que fica sem automação é a execução em Firefox, em celular real e com leitor de tela.
 
 ## Registro da execução automatizada
 

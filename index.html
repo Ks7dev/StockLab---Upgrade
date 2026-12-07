@@ -172,6 +172,30 @@
           <button type="button" id="product-ajustar-btn" class="link-btn" hidden>Ajustar estoque</button>
           <p id="input-stock-error" class="field-error" role="alert" hidden></p>
         </div>
+        <div class="full min-group" role="group" aria-labelledby="min-group-titulo" aria-describedby="min-group-dica">
+          <h3 id="min-group-titulo">Estoque mínimo (opcional)</h3>
+          <p id="min-group-dica" class="form-hint"></p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="input-lead-time">Prazo de reposição (dias)</label>
+              <input id="input-lead-time" type="number" min="1" max="365" step="1" inputmode="numeric" aria-describedby="input-lead-time-hint input-lead-time-error">
+              <p id="input-lead-time-hint" class="form-hint"></p>
+              <p id="input-lead-time-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <div class="field">
+              <label for="input-safety">Estoque de segurança (un.)</label>
+              <input id="input-safety" type="number" step="1" min="0" inputmode="numeric" aria-describedby="input-safety-hint input-safety-error">
+              <p id="input-safety-hint" class="form-hint"></p>
+              <p id="input-safety-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <div class="field full">
+              <label for="input-min-manual">Estoque mínimo manual (un.)</label>
+              <input id="input-min-manual" type="number" step="1" min="0" inputmode="numeric" aria-describedby="input-min-manual-hint input-min-manual-error">
+              <p id="input-min-manual-hint" class="form-hint"></p>
+              <p id="input-min-manual-error" class="field-error" role="alert" hidden></p>
+            </div>
+          </div>
+        </div>
       </div>
       <p id="product-carregando" class="loading" role="status" hidden>Carregando...</p>
       <div class="dialog-actions">

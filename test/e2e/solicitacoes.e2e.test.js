@@ -624,16 +624,16 @@ test('SL10: tema escuro e claro com contraste AA nas etiquetas e no resumo', () 
         return [s.color, s.backgroundColor];
       });
       assert.ok(contraste(fg, bg) >= 4.5, `${tema} resumo`);
-      const pagina = await g.evaluate(
-        () => getComputedStyle(document.body).backgroundColor,
-      );
       const campo = await g.$eval(
         '#sol-motivo',
         (e) => getComputedStyle(e).backgroundColor,
       );
       if (tema === 'escuro')
-        assert.notEqual(campo, 'rgb(255, 255, 255)', pagina);
-      await g.uncheck('#sol-nivel-igual_ao_meu').catch(() => {});
+        assert.notEqual(
+          campo,
+          'rgb(255, 255, 255)',
+          'no tema escuro o campo Motivo não pode ter fundo branco',
+        );
     }
   }));
 

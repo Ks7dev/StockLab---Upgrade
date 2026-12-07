@@ -1807,7 +1807,7 @@
     if (teto.length === 0 && somenteConfiguraveis(s.permissoes).length > 0)
       return {
         ok: false,
-        campo: 'permissoes',
+        campo: 'gestor',
         erro: 'O gestor não tem mais nenhuma das permissões pedidas; recuse o pedido.',
       };
     if (d.acao === 'aprovar')

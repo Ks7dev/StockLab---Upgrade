@@ -217,7 +217,8 @@
     'Os dados de acesso salvos neste navegador não puderam ser lidos e foram guardados à parte. Crie de novo a senha do administrador.';
   const ADMIN_JA_CRIADO =
     'O administrador já foi criado em outra aba. Entre com usuário e senha.';
-  const ERRO_SO_GESTOR = 'Só um gestor ativo pode solicitar acesso.';
+  const AVISO_TROCAR_SENHA =
+    'Troque a senha inicial em Configurações, Meu perfil, antes de continuar.';
   const FALHA_GRAVAR_ACESSO =
     'O navegador não conseguiu salvar os dados de acesso.';
   const ERRO_SEM_CRIPTO =
@@ -405,6 +406,10 @@
     if (!s) return false;
     atual = s;
     aplicarPermissoes();
+    if (s.usuario.trocarSenha === true) {
+      notify(AVISO_TROCAR_SENHA, 'erro');
+      return false;
+    }
     if (!permitido(s, p)) {
       notify(semPermissao(p), 'erro');
       return false;
@@ -453,6 +458,7 @@
       ['remove-dialog', 'produto_excluir'],
       ['importar-dialog', 'restaurar'],
       ['senha-usuario-dialog', 'gerenciar_usuarios'],
+      ['decisao-dialog', 'gerenciar_usuarios'],
     ])
       if (!pode(permissao) && $(dialogo).open) $(dialogo).close();
     // Aba Perfil visível (tab() alterna a classe hidden das seções).
@@ -727,6 +733,11 @@
   function tab(name) {
     // D11: nome de aba desconhecido é ignorado, sem efeito colateral.
     if (!Object.prototype.hasOwnProperty.call(TITULOS_ABAS, name)) return;
+    // Senha inicial ainda não trocada: só Configurações (Meu perfil) está liberada.
+    if (atual?.usuario.trocarSenha === true && name !== 'perfil') {
+      notify(AVISO_TROCAR_SENHA, 'erro');
+      return;
+    }
     for (const b of document.querySelectorAll('.nav-link'))
       b.classList.toggle('active', b.dataset.tab === name);
     for (const s of document.querySelectorAll('.tab-content'))
@@ -1580,6 +1591,8 @@
       renderSolicitar();
       renderMinhasSolicitacoes();
     }
+    if (usuario.perfil === 'administrador') renderLiberacao();
+    $('perfil-troca-aviso').hidden = usuario.trocarSenha !== true;
     $(`tema-${temaEscolhido()}`).checked = true;
     if (document.activeElement !== $('perfil-nome'))
       $('perfil-nome').value = usuario.nome;
@@ -1711,6 +1724,14 @@
       );
       return;
     }
+    if (s.usuario.trocarSenha === true && nova === senhaAtual) {
+      marcarInvalido(
+        'perfil-senha-erro',
+        'A nova senha precisa ser diferente da senha inicial.',
+        'senha-nova',
+      );
+      return;
+    }
     let cred = null;
     try {
       cred = await novaCredencial(nova);
@@ -1729,6 +1750,7 @@
       return;
     }
     Object.assign(u, cred);
+    delete u.trocarSenha;
     u.geracao += 1;
     if (!salvarAcesso(acesso, 'Senha alterada.', u)) return;
     for (const id of campos) $(id).value = '';
@@ -2060,10 +2082,6 @@
     const s = sessaoOuEncerrar();
     if (!s) return;
     atual = s;
-    if (s.usuario.perfil !== 'gestor') {
-      notify(ERRO_SO_GESTOR, 'erro');
-      return;
-    }
     const acesso = acessoAtual();
     if (!acesso) return;
     const gestor = acesso.usuarios.find((u) => u.id === s.usuario.id);
@@ -2178,6 +2196,355 @@
     }
     renderSolicitar();
   }
+  // ---- Cartão 30, parte 3: Liberação de acesso (administrador) ----
+  const ULTIMAS_DECISOES = 5; // quantas decisões a aba mostra (apresentação)
+  const NOTA_NAO_PEDIDA = 'Indisponível — não foi pedida';
+  const NOTA_GESTOR_SEM_PERMISSAO =
+    'Indisponível — o gestor não tem esta permissão';
+  const NOTA_NUNCA_CONCEDIDA =
+    'Indisponível — nunca pode ser concedida por pedido';
+  const PEDIDO_JA_DECIDIDO = 'Este pedido já foi decidido.';
+  const PERMISSOES_MUDARAM =
+    'As permissões do gestor mudaram. Confira o que será concedido e confirme de novo.';
+  const DECISOES = {
+    aprovar: { titulo: 'Aprovar pedido', botao: 'Aprovar pedido' },
+    ajustar: { titulo: 'Ajustar e aprovar', botao: 'Ajustar e aprovar' },
+    recusar: { titulo: 'Recusar pedido', botao: 'Recusar pedido' },
+  };
+  const ERROS_DECISAO = [
+    'decisao-permissoes-erro',
+    'decisao-senha-erro',
+    'decisao-motivo-erro',
+  ];
+  let decisaoEmCurso = null; // { id, acao, esperadas } do pedido no diálogo
+  let assinaturaLiberacao = null; // evita refazer a fila (e perder o foco) sem mudança
+  const caixasDecisao = () => [
+    ...document.querySelectorAll('input[name="decisao-permissao"]'),
+  ];
+  const quando = (iso) => new Date(iso).toLocaleString('pt-BR');
+  const nomeDoUsuario = (acesso, id) =>
+    acesso.usuarios.find((u) => u.id === id)?.nome ?? 'usuário removido';
+  const mesmaLista = (a, b) =>
+    a.length === b.length && a.every((p) => b.includes(p));
+  // Contexto que decidirSolicitacao pede, sempre montado do acesso recém-lido.
+  function contextoDaDecisao(acesso, pedido) {
+    return {
+      admin: atual.usuario,
+      gestor: acesso.usuarios.find((u) => u.id === pedido.gestorId) ?? null,
+      usuarios: acesso.usuarios,
+      permissoes: acesso.permissoes,
+    };
+  }
+  function itemDaFila(x, acesso) {
+    const item = document.createElement('li');
+    item.className = 'sol-item';
+    item.dataset.solicitacaoId = String(x.id);
+    const topo = document.createElement('div');
+    topo.className = 'sol-topo';
+    const nome = document.createElement('strong');
+    nome.textContent = x.nome;
+    const selo = document.createElement('span');
+    selo.className = 'state-badge sol-pendente';
+    selo.textContent = ROTULOS_SITUACAO.pendente;
+    topo.append(nome, selo);
+    const lista = document.createElement('dl');
+    lista.className = 'sol-detalhes';
+    lista.append(
+      linhaDeSolicitacao('Usuário', x.usuario),
+      linhaDeSolicitacao('Pedido por', nomeDoUsuario(acesso, x.gestorId)),
+      linhaDeSolicitacao('Nível', ROTULOS_NIVEL[x.nivel] ?? x.nivel),
+      linhaDeSolicitacao('Permissões pedidas', listaDePermissoes(x.permissoes)),
+      linhaDeSolicitacao('Motivo', x.motivo),
+      linhaDeSolicitacao('Enviado em', quando(x.criadaEm)),
+    );
+    const acoes = document.createElement('div');
+    acoes.className = 'sol-acoes';
+    for (const [acao, rotulo, classe] of [
+      ['aprovar', 'Aprovar', 'primary'],
+      ['ajustar', 'Ajustar e aprovar', 'ghost'],
+      ['recusar', 'Recusar', 'ghost'],
+    ]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `button ${classe} compact`;
+      b.dataset.liberacaoAcao = acao;
+      b.textContent = rotulo;
+      b.setAttribute('aria-label', `${rotulo} o pedido de ${x.nome}`);
+      acoes.append(b);
+    }
+    item.append(topo, lista, acoes);
+    return item;
+  }
+  function itemDeDecisao(x, acesso) {
+    const item = document.createElement('li');
+    item.className = 'lib-decisao';
+    item.dataset.solicitacaoId = String(x.id);
+    const nome = document.createElement('strong');
+    nome.textContent = x.nome;
+    const selo = document.createElement('span');
+    selo.className = `state-badge sol-${x.situacao}`;
+    selo.dataset.situacao = x.situacao;
+    selo.textContent = ROTULOS_SITUACAO[x.situacao] ?? x.situacao;
+    const info = document.createElement('span');
+    info.className = 'lib-decisao-info';
+    const detalhe =
+      x.situacao === 'recusado'
+        ? `Motivo: ${x.motivoRecusa}`
+        : `Concedidas: ${listaDePermissoes(x.concedidas)}`;
+    info.textContent = `Por ${nomeDoUsuario(acesso, x.decididaPor)} em ${quando(x.decididaEm)}. ${detalhe}.`;
+    item.append(nome, selo, info);
+    return item;
+  }
+  // Fila (mais antigos primeiro) e últimas decisões (mais recentes primeiro).
+  function renderLiberacao() {
+    const { acesso } = atual;
+    const pendentes = acesso.solicitacoes
+      .filter((x) => x.situacao === 'pendente')
+      .sort((a, b) => a.id - b.id);
+    const decididas = acesso.solicitacoes
+      .filter((x) => x.situacao !== 'pendente')
+      .sort((a, b) => b.decididaEm.localeCompare(a.decididaEm) || b.id - a.id)
+      .slice(0, ULTIMAS_DECISOES);
+    const assinatura = JSON.stringify([
+      pendentes,
+      decididas,
+      acesso.usuarios.map((u) => [u.id, u.nome]),
+    ]);
+    if (assinatura === assinaturaLiberacao) return;
+    assinaturaLiberacao = assinatura;
+    $('lib-fila').hidden = pendentes.length === 0;
+    $('lib-vazio').hidden = pendentes.length > 0;
+    $('lib-fila').replaceChildren(
+      ...pendentes.map((x) => itemDaFila(x, acesso)),
+    );
+    $('lib-ultimas-bloco').hidden = decididas.length === 0;
+    $('lib-ultimas').replaceChildren(
+      ...decididas.map((x) => itemDeDecisao(x, acesso)),
+    );
+  }
+  function limparErrosDecisao() {
+    limparErros(ERROS_DECISAO, ['decisao-senha', 'decisao-confirmacao']);
+    $('decisao-motivo').removeAttribute('aria-invalid');
+    for (const c of caixasDecisao()) c.removeAttribute('aria-invalid');
+  }
+  // Lista de permissões do diálogo: só as pedidas que o gestor ainda tem se
+  // marcam; as outras ficam indisponíveis, cada uma com o seu motivo.
+  function desenharPermissoesDecisao(pedido, teto, acao, marcadas) {
+    const pedidas = pedido.permissoes;
+    for (const caixa of caixasDecisao()) {
+      const p = caixa.value;
+      const nota = $(`decisao-perm-${p}-nota`);
+      const item = caixa.closest('li');
+      const livre = teto.includes(p);
+      nota.textContent = livre
+        ? ''
+        : p === 'gerenciar_usuarios'
+          ? NOTA_NUNCA_CONCEDIDA
+          : pedidas.includes(p)
+            ? NOTA_GESTOR_SEM_PERMISSAO
+            : NOTA_NAO_PEDIDA;
+      item.classList.toggle('indisponivel', !livre);
+      caixa.checked = livre && (!marcadas || marcadas.includes(p));
+      caixa.disabled = !livre || acao === 'aprovar';
+    }
+    const perdidas = pedidas.filter((p) => !teto.includes(p));
+    $('decisao-aviso').hidden = perdidas.length === 0;
+    $('decisao-aviso').textContent = perdidas.length
+      ? `O gestor perdeu permissões desde o pedido (${listaDePermissoes(perdidas)}). O pedido ficará como Ajustado, sem elas.`
+      : '';
+    $('decisao-permissoes-dica').textContent =
+      acao === 'aprovar'
+        ? 'Estas serão as permissões da pessoa. Para retirar alguma, use Ajustar e aprovar.'
+        : 'Desmarque o que não quer conceder. Só é possível retirar permissões do pedido.';
+  }
+  function abrirDecisao(id, acao) {
+    if (!exigir('gerenciar_usuarios')) return;
+    const { acesso } = atual;
+    const pedido = acesso.solicitacoes.find((x) => x.id === id);
+    if (!pedido || pedido.situacao !== 'pendente') {
+      notify(PEDIDO_JA_DECIDIDO, 'erro');
+      return;
+    }
+    const previa =
+      acao === 'recusar'
+        ? { ok: true, permissoes: [] }
+        : decidirSolicitacao(
+            pedido,
+            { acao: 'aprovar' },
+            contextoDaDecisao(acesso, pedido),
+          );
+    if (!previa.ok) {
+      notify(previa.erro, 'erro');
+      return;
+    }
+    limparErrosDecisao();
+    $('decisao-form').reset();
+    decisaoEmCurso = { id, acao, esperadas: previa.permissoes };
+    $('decisao-titulo').textContent = DECISOES[acao].titulo;
+    $('decisao-confirmar').textContent = DECISOES[acao].botao;
+    $('decisao-resumo').textContent = resumoSolicitacao(
+      nomeDoUsuario(acesso, pedido.gestorId),
+      pedido,
+    );
+    const concede = acao !== 'recusar';
+    $('decisao-bloco-permissoes').hidden = !concede;
+    $('decisao-bloco-senha').hidden = !concede;
+    $('decisao-bloco-motivo').hidden = concede;
+    $('decisao-aviso').hidden = true;
+    if (concede) desenharPermissoesDecisao(pedido, previa.permissoes, acao);
+    $('decisao-dialog').showModal();
+    if (!concede) $('decisao-motivo').focus();
+    else if (acao === 'aprovar') $('decisao-senha').focus();
+    else
+      (
+        caixasDecisao().find((c) => !c.disabled) ?? $('decisao-permissoes')
+      ).focus();
+  }
+  // Erro de campo fica no campo; o que mudou no acesso fecha o diálogo e avisa.
+  function mostrarErroDecisao({ campo, erro }, pedido, acesso) {
+    if (campo === 'motivo') {
+      marcarInvalido('decisao-motivo-erro', erro, 'decisao-motivo');
+    } else if (campo === 'permissoes') {
+      // Refaz a lista com o que o gestor tem agora, mantendo as marcas possíveis.
+      const previa = decidirSolicitacao(
+        pedido,
+        { acao: 'aprovar' },
+        contextoDaDecisao(acesso, pedido),
+      );
+      if (previa.ok)
+        desenharPermissoesDecisao(
+          pedido,
+          previa.permissoes,
+          decisaoEmCurso.acao,
+          caixasDecisao()
+            .filter((c) => c.checked)
+            .map((c) => c.value),
+        );
+      mostrarErro('decisao-permissoes-erro', erro);
+      const alvo =
+        caixasDecisao().find((c) => !c.disabled) ?? $('decisao-permissoes');
+      alvo.setAttribute('aria-invalid', 'true');
+      alvo.focus();
+    } else {
+      $('decisao-dialog').close();
+      renderPerfil();
+      notify(erro, 'erro');
+    }
+  }
+  async function decidirPedido() {
+    limparErrosDecisao();
+    if (!decisaoEmCurso) return;
+    if (!exigirOuFechar('gerenciar_usuarios', 'decisao-dialog')) return;
+    const { id, acao } = decisaoEmCurso;
+    const decisao =
+      acao === 'recusar'
+        ? { acao, motivo: $('decisao-motivo').value }
+        : {
+            acao,
+            permissoes: caixasDecisao()
+              .filter((c) => c.checked)
+              .map((c) => c.value),
+          };
+    const avaliar = () => {
+      const acesso = acessoAtual();
+      if (!acesso) return null;
+      const pedido = acesso.solicitacoes.find((x) => x.id === id);
+      if (!pedido) {
+        $('decisao-dialog').close();
+        notify(PEDIDO_JA_DECIDIDO, 'erro');
+        return null;
+      }
+      const r = decidirSolicitacao(
+        pedido,
+        decisao,
+        contextoDaDecisao(acesso, pedido),
+      );
+      if (!r.ok) {
+        mostrarErroDecisao(r, pedido, acesso);
+        return null;
+      }
+      return { acesso, pedido, r };
+    };
+    if (!avaliar()) return;
+    let cred = null;
+    if (acao !== 'recusar') {
+      const senha = $('decisao-senha').value;
+      const v = validarSenha(senha, $('decisao-confirmacao').value);
+      if (!v.ok) {
+        marcarInvalido(
+          'decisao-senha-erro',
+          v.erro,
+          v.campo === 'senha' ? 'decisao-senha' : 'decisao-confirmacao',
+        );
+        return;
+      }
+      try {
+        cred = await novaCredencial(senha);
+      } catch {}
+      // Outra aba pode ter mudado o acesso durante o cálculo do hash.
+      if (!exigirOuFechar('gerenciar_usuarios', 'decisao-dialog')) return;
+    }
+    // Reavalia com o acesso relido: pedido ainda pendente, gestor ativo e com as
+    // permissões de agora, usuário ainda inexistente.
+    const dados = avaliar();
+    if (!dados) return;
+    const { acesso, pedido, r } = dados;
+    if (
+      acao === 'aprovar' &&
+      !mesmaLista(r.permissoes, decisaoEmCurso.esperadas)
+    ) {
+      decisaoEmCurso.esperadas = r.permissoes;
+      desenharPermissoesDecisao(pedido, r.permissoes, acao);
+      mostrarErro('decisao-permissoes-erro', PERMISSOES_MUDARAM);
+      $('decisao-permissoes').focus();
+      return;
+    }
+    if (acao !== 'recusar' && !cred) {
+      notify(FALHA_GRAVAR_ACESSO, 'erro');
+      return;
+    }
+    acesso.solicitacoes = acesso.solicitacoes.map((x) =>
+      x.id === id
+        ? solicitacaoDecidida(
+            pedido,
+            r,
+            atual.usuario.id,
+            new Date().toISOString(),
+          )
+        : x,
+    );
+    if (acao !== 'recusar') {
+      const novo = usuarioDaSolicitacao(pedido, r, acesso.permissoes);
+      acesso.usuarios.push({
+        id: acesso.proximoIdUsuario,
+        ...novo,
+        ...cred,
+      });
+      acesso.proximoIdUsuario += 1;
+    }
+    const mensagem =
+      r.situacao === 'recusado'
+        ? `Pedido de ${pedido.nome} recusado.`
+        : `Pedido ${r.situacao === 'ajustado' ? 'ajustado e aprovado' : 'aprovado'}: usuário ${pedido.usuario} criado.`;
+    if (!salvarAcesso(acesso, mensagem)) return;
+    $('decisao-dialog').close();
+  }
+  // Ao fechar (Esc, Cancelar, Fechar ou depois de decidir): limpa e devolve o foco.
+  function aoFecharDecisao() {
+    const d = decisaoEmCurso;
+    decisaoEmCurso = null;
+    $('decisao-form').reset();
+    limparErrosDecisao();
+    if (!d || $('layout').hidden) return;
+    const botao = $('lib-fila').querySelector(
+      `[data-solicitacao-id="${d.id}"] [data-liberacao-acao="${d.acao}"]`,
+    );
+    (
+      botao ??
+      $('lib-fila').querySelector('[data-liberacao-acao]') ??
+      $('lib-titulo')
+    ).focus();
+  }
   function ligarEventosPerfil() {
     $('perfil-nome-form').addEventListener('submit', salvarNome);
     $('perfil-senha-form').addEventListener('submit', (e) => {
@@ -2206,6 +2573,23 @@
     $('sol-form').addEventListener('submit', (e) => {
       e.preventDefault();
       comTrava('sol-enviar', enviarSolicitacao);
+    });
+    $('lib-fila').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-liberacao-acao]');
+      if (b)
+        abrirDecisao(
+          Number(b.closest('[data-solicitacao-id]').dataset.solicitacaoId),
+          b.dataset.liberacaoAcao,
+        );
+    });
+    $('decisao-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      comTrava('decisao-confirmar', decidirPedido);
+    });
+    $('decisao-dialog').addEventListener('close', aoFecharDecisao);
+    // Com a senha sendo preparada o diálogo não fecha (nem por Esc).
+    $('decisao-dialog').addEventListener('cancel', (e) => {
+      if (gestaoOcupada) e.preventDefault();
     });
     $('sol-form').addEventListener('input', aoMudarSolicitacao);
     $('sol-form').addEventListener('change', aoMudarSolicitacao);
@@ -2513,7 +2897,12 @@
     }
     aplicarPermissoes();
     render();
-    if (interativo) $('page-title').focus();
+    // Senha inicial definida pelo administrador: a pessoa a troca antes de tudo.
+    if (s.usuario.trocarSenha === true) {
+      tab('perfil');
+      selecionarAbaConfig('meu-perfil', false);
+      $('senha-atual').focus();
+    } else if (interativo) $('page-title').focus();
   }
   // ---- Tela de entrada (login e primeiro acesso) ----
   let ocupado = false;

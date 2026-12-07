@@ -485,7 +485,7 @@ test('SO12: decidirSolicitacao não aprova quando o gestor perdeu tudo o que foi
       ),
       {
         ok: false,
-        campo: 'permissoes',
+        campo: 'gestor',
         erro: 'O gestor não tem mais nenhuma das permissões pedidas; recuse o pedido.',
       },
       acao,

@@ -70,7 +70,7 @@ flowchart TD
 
 Detalhes:
 
-- **Aparência.** O tema salvo (`stocklab.tema.v15`) é aplicado quando o `app.js` carrega, antes de qualquer tela, e vale também na tela de entrada.
+- **Aparência.** O tema salvo (`stocklab.tema.v15`) é aplicado por um script pequeno no `<head>` do `index.html`, antes do CSS e da primeira pintura (sem flash claro; não há CSP que bloqueie script inline), e vale também na tela de entrada. O `app.js` repete a regra e usa a escolha em memória (`data-tema`) como fonte da verdade da sessão.
 - **Sem Web Crypto** (`temCripto` falso, `app.js` L315): mostra `ERRO_SEM_CRIPTO` (`app.js` L117), exibe o painel de login e desabilita os campos (`desabilitarEntrada`, `app.js` L1414).
 - **`localStorage` bloqueado** (`lerAcesso` devolve 'indisponivel'): mostra `ERRO_ARMAZENAMENTO` (`app.js` L119) e desabilita os campos.
 - **Acesso corrompido:** o texto bruto é copiado para `stocklab.acesso.v15.corrompido` (dentro de um `try`) e a tela volta ao primeiro acesso com `AVISO_ACESSO_CORROMPIDO` (`app.js` L111). O estoque não é tocado.

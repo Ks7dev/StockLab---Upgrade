@@ -54,6 +54,9 @@
     'produtoDaMovimentacao',
     'migrarDadosAcesso',
     'permissoesDoUsuario',
+    'permissoesDoNivel',
+    'validarSolicitacao',
+    'resumoSolicitacao',
     'validarSenha',
     'validarNomeExibicao',
     'normalizarUsuario',
@@ -118,6 +121,9 @@
     validarDadosAcesso,
     migrarDadosAcesso,
     permissoesDoUsuario,
+    permissoesDoNivel,
+    validarSolicitacao,
+    resumoSolicitacao,
     validarSenha,
     validarNomeExibicao,
     normalizarUsuario,
@@ -150,6 +156,7 @@
     PERMISSOES,
     PERFIS,
     ROTULOS_PERFIL,
+    ROTULOS_NIVEL,
     CATEGORIAS,
   } = regras;
   const PRODUTO_NAO_ENCONTRADO =
@@ -204,6 +211,7 @@
     'Os dados de acesso salvos neste navegador não puderam ser lidos e foram guardados à parte. Crie de novo a senha do administrador.';
   const ADMIN_JA_CRIADO =
     'O administrador já foi criado em outra aba. Entre com usuário e senha.';
+  const ERRO_SO_GESTOR = 'Só um gestor ativo pode solicitar acesso.';
   const FALHA_GRAVAR_ACESSO =
     'O navegador não conseguiu salvar os dados de acesso.';
   const ERRO_SEM_CRIPTO =
@@ -1562,6 +1570,10 @@
     $('perfil-usuario').value = usuario.usuario;
     $('perfil-perfil').value = ROTULOS_PERFIL[usuario.perfil] ?? usuario.perfil;
     renderMinhasPermissoes();
+    if (usuario.perfil === 'gestor') {
+      renderSolicitar();
+      renderMinhasSolicitacoes();
+    }
     $(`tema-${temaEscolhido()}`).checked = true;
     if (document.activeElement !== $('perfil-nome'))
       $('perfil-nome').value = usuario.nome;
@@ -1894,6 +1906,272 @@
     acesso.permissoes = v.permissoes;
     if (salvarAcesso(acesso, 'Permissões salvas.')) render();
   }
+  // ---- Cartão 30, parte 2: Solicitar acesso e Minhas solicitações (gestor) ----
+  const CAMPOS_SOLICITACAO = {
+    nome: 'sol-nome',
+    usuario: 'sol-usuario',
+    motivo: 'sol-motivo',
+  };
+  const ERROS_SOLICITACAO = [
+    'sol-nome-erro',
+    'sol-usuario-erro',
+    'sol-motivo-erro',
+    'sol-nivel-erro',
+    'sol-permissoes-erro',
+  ];
+  const NOTA_SEM_PERMISSAO = 'Indisponível — você não tem esta permissão';
+  const NOTA_NUNCA_PEDIDA = 'Indisponível — nunca pode ser pedida';
+  const DICA_PERMISSOES = {
+    '': 'Escolha o nível de acesso para ver as permissões.',
+    igual_ao_meu: 'Todas as suas permissões. Esta lista é só para conferir.',
+    gestor_personalizado: 'Marque as suas permissões que a pessoa vai receber.',
+    funcionario:
+      'O padrão do Operador, limitado às suas permissões. Esta lista é só para conferir.',
+  };
+  const ROTULOS_SITUACAO = {
+    pendente: 'Pendente',
+    aprovado: 'Aprovado',
+    ajustado: 'Ajustado',
+    recusado: 'Recusado',
+  };
+  // Marcas do nível "Gestor personalizado", guardadas ao trocar de nível.
+  let marcasPersonalizadas = new Set();
+  const nivelEscolhido = () =>
+    document.querySelector('input[name="sol-nivel"]:checked')?.value ?? '';
+  const caixasSolicitacao = () => [
+    ...document.querySelectorAll('input[name="sol-permissao"]'),
+  ];
+  const rotuloEmMinusculas = (p) => {
+    const r = ROTULOS_PERMISSAO[p];
+    return r.charAt(0).toLowerCase() + r.slice(1);
+  };
+  const listaDePermissoes = (lista) =>
+    lista.length ? lista.map(rotuloEmMinusculas).join(', ') : 'só consulta';
+  // Permissões que o gestor pode pedir (as dele, sem gerenciar_usuarios).
+  const permissoesPedidaveis = ({ usuario, acesso }) =>
+    permissoesDoUsuario(usuario, acesso.permissoes).filter(
+      (p) => p !== 'gerenciar_usuarios',
+    );
+  // Mostra a lista de permissões conforme o nível; só o personalizado é marcável.
+  function renderPermissoesSolicitacao() {
+    const nivel = nivelEscolhido();
+    const doGestor = permissoesPedidaveis(atual);
+    marcasPersonalizadas = new Set(
+      [...marcasPersonalizadas].filter((p) => doGestor.includes(p)),
+    );
+    const fixas = nivel
+      ? permissoesDoNivel(nivel, atual.usuario, {
+          permissoes: atual.acesso.permissoes,
+          escolhidas: [...marcasPersonalizadas],
+        })
+      : { ok: false };
+    $('sol-permissoes-dica').textContent = DICA_PERMISSOES[nivel] ?? '';
+    for (const caixa of caixasSolicitacao()) {
+      const p = caixa.value;
+      const item = caixa.closest('li');
+      const nunca = p === 'gerenciar_usuarios';
+      const tem = !nunca && doGestor.includes(p);
+      const nota = $(`sol-perm-${p}-nota`);
+      item.classList.toggle('indisponivel', !tem);
+      nota.textContent = nunca
+        ? NOTA_NUNCA_PEDIDA
+        : tem
+          ? ''
+          : NOTA_SEM_PERMISSAO;
+      if (!tem) {
+        caixa.checked = false;
+        caixa.disabled = true;
+      } else if (nivel === 'gestor_personalizado') {
+        caixa.disabled = false;
+        caixa.checked = marcasPersonalizadas.has(p);
+      } else {
+        caixa.disabled = true;
+        caixa.checked =
+          nivel !== '' && fixas.ok && fixas.permissoes.includes(p);
+      }
+    }
+  }
+  // Resumo ao vivo da frase que o administrador vai ler.
+  function renderResumoSolicitacao() {
+    const nivel = nivelEscolhido();
+    let texto = 'Escolha o nível de acesso para ver o resumo do pedido.';
+    if (nivel) {
+      const marcadas =
+        nivel === 'gestor_personalizado'
+          ? caixasSolicitacao()
+              .filter((c) => c.checked && !c.disabled)
+              .map((c) => c.value)
+          : undefined;
+      const n = permissoesDoNivel(nivel, atual.usuario, {
+        permissoes: atual.acesso.permissoes,
+        escolhidas: marcadas,
+      });
+      texto = n.ok
+        ? resumoSolicitacao(atual.usuario.nome, {
+            nome: $('sol-nome').value.trim() || 'a pessoa',
+            nivel,
+            permissoes: n.permissoes,
+          })
+        : 'Marque pelo menos uma permissão para ver o resumo do pedido.';
+    }
+    if ($('sol-resumo').textContent !== texto)
+      $('sol-resumo').textContent = texto;
+  }
+  function renderSolicitar() {
+    renderPermissoesSolicitacao();
+    renderResumoSolicitacao();
+  }
+  function limparErrosSolicitacao() {
+    limparErros(ERROS_SOLICITACAO, Object.values(CAMPOS_SOLICITACAO));
+    $('sol-niveis').removeAttribute('aria-invalid');
+    for (const c of caixasSolicitacao()) c.removeAttribute('aria-invalid');
+  }
+  // Erro da regra no próprio campo, com foco nele.
+  function mostrarErroSolicitacao({ campo, erro }) {
+    if (CAMPOS_SOLICITACAO[campo]) {
+      marcarInvalido(
+        `${CAMPOS_SOLICITACAO[campo]}-erro`,
+        erro,
+        CAMPOS_SOLICITACAO[campo],
+      );
+    } else if (campo === 'nivel') {
+      mostrarErro('sol-nivel-erro', erro);
+      $('sol-niveis').setAttribute('aria-invalid', 'true');
+      $('sol-nivel-igual_ao_meu').focus();
+    } else if (campo === 'permissoes') {
+      mostrarErro('sol-permissoes-erro', erro);
+      const alvo =
+        caixasSolicitacao().find((c) => !c.disabled) ?? $('sol-permissoes');
+      alvo.setAttribute('aria-invalid', 'true');
+      alvo.focus();
+    } else {
+      notify(erro, 'erro');
+    }
+  }
+  // Confere o gestor na hora do envio, com o acesso relido do armazenamento.
+  function enviarSolicitacao() {
+    limparErrosSolicitacao();
+    const s = sessaoOuEncerrar();
+    if (!s) return;
+    atual = s;
+    if (s.usuario.perfil !== 'gestor') {
+      notify(ERRO_SO_GESTOR, 'erro');
+      return;
+    }
+    const acesso = acessoAtual();
+    if (!acesso) return;
+    const gestor = acesso.usuarios.find((u) => u.id === s.usuario.id);
+    const nivel = nivelEscolhido();
+    const v = validarSolicitacao(
+      {
+        nome: $('sol-nome').value,
+        usuario: $('sol-usuario').value,
+        motivo: $('sol-motivo').value,
+        nivel,
+        // Lê as caixas marcadas no DOM: a regra recusa o que o gestor não tem.
+        permissoes:
+          nivel === 'gestor_personalizado'
+            ? caixasSolicitacao()
+                .filter((c) => c.checked)
+                .map((c) => c.value)
+            : undefined,
+      },
+      {
+        gestor,
+        usuarios: acesso.usuarios,
+        solicitacoes: acesso.solicitacoes,
+        permissoes: acesso.permissoes,
+      },
+    );
+    if (!v.ok) {
+      mostrarErroSolicitacao(v);
+      return;
+    }
+    const id = acesso.proximoIdSolicitacao;
+    acesso.solicitacoes.push({
+      id,
+      ...v.solicitacao,
+      criadaEm: new Date().toISOString(),
+    });
+    acesso.proximoIdSolicitacao = id + 1;
+    if (!salvarAcesso(acesso, 'Pedido enviado ao administrador.')) return;
+    $('sol-form').reset();
+    marcasPersonalizadas = new Set();
+    if (atual) renderPerfil();
+    $('sol-nome').focus();
+  }
+  function linhaDeSolicitacao(rotulo, valor) {
+    const linha = document.createElement('div');
+    const dt = document.createElement('dt');
+    dt.textContent = rotulo;
+    const dd = document.createElement('dd');
+    dd.textContent = valor;
+    linha.append(dt, dd);
+    return linha;
+  }
+  function itemDeSolicitacao(x) {
+    const item = document.createElement('li');
+    item.className = 'sol-item';
+    item.dataset.solicitacaoId = String(x.id);
+    const topo = document.createElement('div');
+    topo.className = 'sol-topo';
+    const nome = document.createElement('strong');
+    nome.textContent = x.nome;
+    const selo = document.createElement('span');
+    selo.className = `state-badge sol-${x.situacao}`;
+    selo.dataset.situacao = x.situacao;
+    selo.textContent = ROTULOS_SITUACAO[x.situacao] ?? x.situacao;
+    topo.append(nome, selo);
+    const lista = document.createElement('dl');
+    lista.className = 'sol-detalhes';
+    lista.append(
+      linhaDeSolicitacao('Usuário', x.usuario),
+      linhaDeSolicitacao('Nível', ROTULOS_NIVEL[x.nivel] ?? x.nivel),
+      linhaDeSolicitacao('Permissões pedidas', listaDePermissoes(x.permissoes)),
+      linhaDeSolicitacao('Motivo', x.motivo),
+      linhaDeSolicitacao(
+        'Enviado em',
+        new Date(x.criadaEm).toLocaleString('pt-BR'),
+      ),
+    );
+    if (x.situacao === 'aprovado' || x.situacao === 'ajustado')
+      lista.append(
+        linhaDeSolicitacao(
+          'Permissões concedidas',
+          listaDePermissoes(x.concedidas),
+        ),
+      );
+    if (x.situacao === 'recusado')
+      lista.append(linhaDeSolicitacao('Motivo da recusa', x.motivoRecusa));
+    item.append(topo, lista);
+    return item;
+  }
+  // Pedidos do próprio gestor, do mais recente ao mais antigo (nada de innerHTML).
+  function renderMinhasSolicitacoes() {
+    const { usuario, acesso } = atual;
+    const meus = acesso.solicitacoes
+      .filter((x) => x.gestorId === usuario.id)
+      .sort((a, b) => b.id - a.id);
+    $('minhas-solicitacoes').hidden = meus.length === 0;
+    $('minhas-solicitacoes-vazio').hidden = meus.length > 0;
+    $('minhas-solicitacoes').replaceChildren(...meus.map(itemDeSolicitacao));
+  }
+  function aoMudarSolicitacao(e) {
+    const alvo = e.target;
+    if (alvo.name === 'sol-nivel') {
+      $('sol-nivel-erro').hidden = true;
+      $('sol-niveis').removeAttribute('aria-invalid');
+    } else if (alvo.name === 'sol-permissao') {
+      if (alvo.checked) marcasPersonalizadas.add(alvo.value);
+      else marcasPersonalizadas.delete(alvo.value);
+      $('sol-permissoes-erro').hidden = true;
+      for (const c of caixasSolicitacao()) c.removeAttribute('aria-invalid');
+    } else if (Object.values(CAMPOS_SOLICITACAO).includes(alvo.id)) {
+      $(`${alvo.id}-erro`).hidden = true;
+      alvo.removeAttribute('aria-invalid');
+    }
+    renderSolicitar();
+  }
   function ligarEventosPerfil() {
     $('perfil-nome-form').addEventListener('submit', salvarNome);
     $('perfil-senha-form').addEventListener('submit', (e) => {
@@ -1919,6 +2197,12 @@
       if (redef) abrirRedefinirSenha(Number(redef.dataset.redefinirSenha));
     });
     $('permissoes-salvar').addEventListener('click', salvarPermissoes);
+    $('sol-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      comTrava('sol-enviar', enviarSolicitacao);
+    });
+    $('sol-form').addEventListener('input', aoMudarSolicitacao);
+    $('sol-form').addEventListener('change', aoMudarSolicitacao);
     $('config-abas').addEventListener('click', (e) => {
       const aba = e.target.closest('[data-config-aba]');
       if (aba) selecionarAbaConfig(aba.dataset.configAba, false);

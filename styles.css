@@ -161,3 +161,44 @@
 .login-links .link-btn{padding:6px 0}
 .login-caps{font-weight:700;color:var(--amber)}
 .login-form .button:disabled{cursor:not-allowed}
+/* Cartão 30, parte 2 - Solicitar acesso (níveis em cartões, permissões, resumo) e Minhas solicitações. Etiqueta Ajustado em violeta, com variáveis nos dois temas (contraste AA). */
+:root{--ajustado-fg:#4b3fb5;--ajustado-bg:#ece9ff;--sol-pend-fg:#8a5a12;--sol-pend-bg:#fff6e5;--sol-ok-fg:#147a54;--sol-ok-bg:#eaf9f1;--sol-recusa-fg:#a63e37;--sol-recusa-bg:#fff0ee;--sol-card-ativo:#f3f1ff;--sol-card-borda:#dfe4ec}
+:root[data-tema-ativo="escuro"]{--ajustado-fg:#cfcbff;--ajustado-bg:#2f2a66;--sol-pend-fg:#f2c46b;--sol-pend-bg:#352a10;--sol-ok-fg:#7ee0b4;--sol-ok-bg:#12372b;--sol-recusa-fg:#ff9d95;--sol-recusa-bg:#431f1d;--sol-card-ativo:#232a55;--sol-card-borda:#3a4766}
+.sol-grid{padding:0 24px 24px}
+.sol-grid textarea{border-radius:8px;border:1px solid #dfe4ec;background:#fff;padding:10px 12px;outline-color:#8275dd;font:inherit;font-size:13px;resize:vertical;min-height:84px;width:100%}
+.sol-grid textarea[aria-invalid="true"]{border-color:var(--red);outline-color:var(--red)}
+.sol-grupo{min-width:0;margin:0;padding:0;border:0}
+.sol-grupo legend{padding:0;margin-bottom:10px;color:#525e72;font-size:12px;font-weight:700}
+.sol-niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.form-grid .sol-nivel{display:flex;flex-direction:row;align-items:flex-start;gap:10px;font-weight:400;padding:14px;border:1px solid var(--sol-card-borda);border-radius:10px;cursor:pointer;min-width:0}
+.sol-nivel input{width:18px;height:18px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--violet)}
+.sol-nivel-texto{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:var(--muted);line-height:1.5}
+.sol-nivel-texto strong{font-size:13px;color:var(--text)}
+.sol-nivel:has(input:checked){border-color:var(--violet);background:var(--sol-card-ativo)}
+.sol-nivel:has(input:focus-visible){outline:3px solid var(--violet);outline-offset:2px}
+.sol-permissoes-lista{display:flex;flex-direction:column;margin:8px 0 0;padding:0;list-style:none}
+.sol-permissao{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.sol-permissao:first-child{border-top:0}
+.form-grid .sol-permissao label{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer}
+.sol-permissao input{width:18px;height:18px;margin:0;accent-color:var(--violet)}
+.sol-permissao input:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.sol-permissao.indisponivel label,.sol-permissao input:disabled+.sol-perm-nome{color:var(--muted);cursor:default}
+.sol-permissao .sol-perm-nota:empty{display:none}
+.sol-resumo{margin:0;padding:12px 14px;border-radius:8px;background:var(--sol-card-ativo);color:var(--text);font-size:13px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.sol-lista{display:flex;flex-direction:column;margin:0;padding:0 24px 24px;list-style:none;gap:14px}
+.sol-item{padding:16px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.sol-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.sol-topo strong{font-size:14px;overflow-wrap:anywhere;min-width:0}
+.sol-detalhes{display:flex;flex-direction:column;gap:6px;margin:0;font-size:12px}
+.sol-detalhes div{display:grid;grid-template-columns:150px 1fr;gap:10px}
+.sol-detalhes dt{color:var(--muted);font-weight:700}
+.sol-detalhes dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.sol-vazio{margin:0;padding:0 24px 28px;color:var(--muted);font-size:13px;line-height:1.6}
+.state-badge.sol-pendente{color:var(--sol-pend-fg);background:var(--sol-pend-bg)}
+.state-badge.sol-aprovado{color:var(--sol-ok-fg);background:var(--sol-ok-bg)}
+.state-badge.sol-ajustado{color:var(--ajustado-fg);background:var(--ajustado-bg)}
+.state-badge.sol-recusado{color:var(--sol-recusa-fg);background:var(--sol-recusa-bg)}
+[data-tema-ativo="escuro"] .sol-grid textarea{background:#0e1424;color:var(--text);border-color:#3a4766;outline-color:#a9a3ff}
+[data-tema-ativo="escuro"] .sol-grupo legend{color:#c9d2e6}
+@media(max-width:1050px){.sol-niveis{grid-template-columns:1fr}}
+@media(max-width:700px){.sol-grid,.sol-lista{padding:0 16px 16px}.sol-vazio{padding:0 16px 20px}.sol-detalhes div{grid-template-columns:1fr;gap:2px}.sol-topo{align-items:flex-start}}

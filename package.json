@@ -14,8 +14,8 @@
     "test:unit": "node --test \"test/unit/*.test.js\"",
     "test:api": "node --test \"test/api/*.test.js\"",
     "test:e2e": "node --test --test-concurrency=1 \"test/e2e/*.test.js\"",
-    "format": "prettier --write --no-error-on-unmatched-pattern app.js api.js regras.js styles.css \"server/**/*.js\" \"test/**/*.js\"",
-    "format:check": "prettier --check --no-error-on-unmatched-pattern app.js api.js regras.js styles.css \"server/**/*.js\" \"test/**/*.js\""
+    "format": "prettier --write --no-error-on-unmatched-pattern app.js api.js regras.js styles.css \"scripts/**/*.js\" \"server/**/*.js\" \"test/**/*.js\"",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern app.js api.js regras.js styles.css \"scripts/**/*.js\" \"server/**/*.js\" \"test/**/*.js\""
   },
   "devDependencies": {
     "playwright": "1.63.0",

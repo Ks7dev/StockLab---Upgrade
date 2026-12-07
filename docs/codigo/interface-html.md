@@ -827,7 +827,7 @@ A lista só é refeita quando a assinatura (selecionado, usuário logado e os da
 `renderPerfil` (`app.js` L935) desenha a matriz de permissões, um `tr` por permissão configurável (`PERMISSOES_CONFIGURAVEIS`, rótulos em `ROTULOS_PERMISSAO`) e um último `tr` para `gerenciar_usuarios`. A tabela tem a classe `tabela-permissoes` (L118) e as colunas Permissão, Administrador, Gestor e Operador:
 
 - Coluna Administrador: caixa marcada e `disabled`, com `aria-label="Administrador: <permissão> (fixo)"`.
-- Colunas Gestor e Operador: `input[type=checkbox]` com `id="perm-<perfil>-<permissão>"`, `data-perfil`, `data-permissao`, `aria-label="<Perfil>: <permissão>"` e `checked` conforme a configuração gravada.
+- Colunas Gestor e Operador: `input[type=checkbox]` com `id="perm-<perfil>-<permissão>"`, `data-perfil`, `data-permissao`, `aria-label="<Perfil>: <permissão>"` e `checked` conforme a configuração gravada, dentro de um `<label class="permissoes__alvo">` que dá à caixa uma área de toque de 44 x 44 px (cartão 19).
 - Linha `gerenciar_usuarios`: Gestor e Operador mostram `<span aria-label="Não disponível">—</span>`, sem caixa.
 
 A matriz só é redesenhada quando as permissões gravadas mudam (`assinaturaMatriz`, `app.js` L933), o que preserva marcas ainda não salvas. `salvarPermissoes` (`app.js` L1254) lê as caixas marcadas e grava com `validarPermissoes`; o botão é `#permissoes-salvar` (L117). Ver UC-19.

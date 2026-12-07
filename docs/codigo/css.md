@@ -83,111 +83,112 @@ A coluna "Onde é usado" mostra até três seletores; os demais aparecem como "e
 
 ### Cores
 
-| Token                          | Claro                   | Escuro                 | Onde é usado                                                                                                       |
-| ------------------------------ | ----------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `--cor-primaria`               | `#6459db`               | igual                  | `.botao.botao--primario`, `.botao.botao--primario:disabled:hover`, `.tabela-permissoes input[type='checkbox']` e mais 9                 |
-| `--cor-primaria-forte`         | `#5145c6`               | igual                  | `.botao.botao--primario:hover`, `.contador`                                                                               |
-| `--cor-foco`                   | `var(--cor-primaria)`   | `#a9a3ff`              | `.botao-link:focus-visible`, `.dialogo .botao:focus-visible`, `[data-tema-ativo='escuro'] .formulario input` e mais 2 |
-| `--cor-link-botao`             | `var(--cor-primaria)`   | `#b6b0ff`              | `.botao-link`                                                                                                        |
-| `--cor-selecao-borda`          | `var(--cor-primaria)`   | `#8b83f0`              | `.subabas__aba[aria-selected='true']`, `.tema__opcao:has(input:checked)`                                                  |
-| `--cor-marca-fundo`            | `#7567ff`               | igual                  | `.marca__icone`                                                                                                      |
-| `--cor-marca-ponto`            | `#b1aafa`               | igual                  | `.marca__ponto`                                                                                                       |
-| `--cor-sidebar-fundo`          | `#0d1730`               | igual                  | `.barra-lateral`                                                                                                         |
-| `--cor-menu-hover-fundo`       | `#142240`               | igual                  | `.navegacao__link:hover`                                                                                                  |
-| `--cor-sidebar-texto`          | `#dfe8ff`               | igual                  | `.barra-lateral`                                                                                                         |
-| `--cor-sidebar-texto-suave`    | `#94a4c3`               | igual                  | `.marca small`                                                                                                     |
-| `--cor-sidebar-legenda`        | `#7587a9`               | igual                  | `.barra-lateral__legenda`                                                                                                     |
-| `--cor-sidebar-link`           | `#a9b8d2`               | igual                  | `.navegacao__link`                                                                                                        |
-| `--cor-sidebar-rodape-fundo`   | `#13213d`               | igual                  | `.barra-lateral__rodape`                                                                                                  |
-| `--cor-sidebar-rodape-borda`   | `#243453`               | igual                  | `.barra-lateral__rodape`                                                                                                  |
-| `--cor-sidebar-rodape-titulo`  | `#dce7fc`               | igual                  | `.barra-lateral__rodape strong`                                                                                           |
-| `--cor-pulso`                  | `#37cc9a`               | igual                  | `.barra-lateral__pulso`                                                                                                      |
-| `--cor-texto`                  | `#17223b`               | `#e8edf9`              | `body`, `.caixa-busca input`, `.dialogo` e mais 17                                                                    |
-| `--cor-texto-suave`            | `#5d677e`               | `#a9b3ca`              | `th`, `.barra-topo__trilha`, `.usuario__info small` e mais 14                                                                 |
-| `--cor-texto-discreto`         | `#9aa3b3`               | `#a9b3ca`              | `.cartao-resumo__legenda`, `.estado-vazio`                                                                                          |
-| `--cor-texto-auxiliar`         | `#667085`               | `#a9b3ca`              | `td small`, `footer`                                                                                               |
-| `--cor-texto-inverso`          | `#fff`                  | igual                  | `.marca__icone`, `.marca strong`, `.navegacao__link:hover` e mais 7                                                         |
-| `--cor-fundo`                  | `#f5f7fb`               | `#0e1424`              | `body`                                                                                                             |
-| `--cor-superficie`             | `#fff`                  | `#151d33`              | `.barra-topo`, `.botao.botao--fantasma`, `.cartao-resumo` e mais 2                                                                  |
-| `--cor-borda`                  | `#e7eaf1`               | `#2d3957`              | `.barra-topo`, `.cartao-resumo`, `.item-lista` e mais 17                                                                     |
-| `--cor-breadcrumb-separador`   | `#6b7690`               | `#8c98b2`              | `.barra-topo__trilha span`                                                                                                |
-| `--cor-breadcrumb-atual`       | `#424e65`               | `#a9b3ca`              | `.barra-topo__trilha strong`                                                                                              |
-| `--cor-avatar-fundo`           | `#eae8fd`               | `#2a2f63`              | `.avatar`                                                                                                          |
-| `--cor-avatar-texto`           | `#6758ca`               | `#d4d0ff`              | `.avatar`                                                                                                          |
-| `--cor-demo-fundo`             | `#e9f6f0`               | `#12372b`              | `.pilula--demonstracao`                                                                                                            |
-| `--cor-demo-texto`             | `#12704b`               | `#7ee0b4`              | `.pilula--demonstracao`                                                                                                            |
-| `--cor-eyebrow`                | `#625bd0`               | `#b6b0ff`              | `.rotulo-sobretitulo.rotulo-sobretitulo--destaque`                                                                                                         |
-| `--cor-sucesso`                | `#147a54`               | `#7ee0b4`              | `.selo.selo--sucesso`, `.selo.selo--aprovado`                                                                   |
-| `--cor-sucesso-fundo`          | `#eaf9f1`               | `#12372b`              | `.selo.selo--sucesso`, `.selo.selo--aprovado`                                                                   |
-| `--cor-alerta`                 | `#8a5a12`               | `#f2c46b`              | `.aviso-formulario`, `.login__maiusculas`, `.selo.selo--pendente` e mais 3                                               |
-| `--cor-alerta-fundo`           | `#fff6e5`               | `#352a10`              | `.aviso-formulario`, `.selo.selo--pendente`, `.decisao__aviso` e mais 2                                            |
-| `--cor-alerta-borda`           | `#e6b765`               | `#8a6a22`              | `.aviso-formulario`                                                                                                    |
-| `--cor-perigo`                 | `#be4a42`               | `#ff9d95`              | `.formulario__erro`, `.formulario input[aria-invalid='true']`, `.erro-carregamento` e mais 5                                    |
-| `--cor-perigo-fundo`           | `#fff0ee`               | `#431f1d`              | `.selo.selo--estoque-zerado`, `.selo.selo--recusado`                                                                   |
-| `--cor-recusa-texto`           | `#a63e37`               | `#ff9d95`              | `.selo.selo--recusado`                                                                                        |
-| `--cor-erro-fundo`             | `#fff0ee`               | `#3a1b1a`              | `.erro-carregamento`, `.alerta-formulario`                                                                                       |
-| `--cor-erro-fundo-suave`       | `#fff7f6`               | `#3a1b1a`              | `.alerta-formulario`                                                                                                      |
-| `--cor-erro-borda`             | `var(--cor-perigo)`     | `#a0504a`              | `.alerta-formulario`, `[data-tema-ativo='escuro'] .erro-carregamento`                                                            |
-| `--cor-botao-secundario-texto` | `#59637a`               | `#c9d2e6`              | `.botao.botao--fantasma`                                                                                                    |
-| `--cor-botao-secundario-hover` | `#f8f9fe`               | `#1d2745`              | `.botao.botao--fantasma:hover`                                                                                              |
-| `--cor-botao-perigo`           | `var(--cor-perigo)`     | `#b3382f`              | `.botao.botao--perigo`                                                                                                   |
-| `--cor-botao-perigo-hover`     | `#a63e37`               | `#c4443a`              | `.botao.botao--perigo:hover`                                                                                             |
-| `--cor-botao-secundario-borda` | `var(--cor-borda)`      | `#3a4766`              | `.botao.botao--fantasma`                                                                                                    |
-| `--cor-link-acao`              | `#625bd3`               | `#b6b0ff`              | `.botao-texto`                                                                                                     |
-| `--cor-fechar-fundo`           | `#f2f3f8`               | `#27314c`              | `.dialogo__fechar`                                                                                                       |
-| `--cor-fechar-texto`           | `#6c7585`               | `#c9d2e6`              | `.dialogo__fechar`                                                                                                       |
-| `--cor-stat-titulo`            | `#727d92`               | `#a9b3ca`              | `.cartao-resumo__titulo`                                                                                                    |
-| `--cor-icone-fundo`            | `#f1efff`               | `#262b5c`              | `.cartao-resumo__icone`                                                                                                       |
-| `--cor-icone-texto`            | `#7065de`               | `#cfcbff`              | `.cartao-resumo__icone`                                                                                                       |
-| `--cor-icone-alerta-fundo`     | `#fff4e5`               | `#3a2c10`              | `.cartao-resumo__icone.cartao-resumo__icone--alerta`                                                                                                  |
-| `--cor-icone-alerta-texto`     | `#c88521`               | `#f2c46b`              | `.cartao-resumo__icone.cartao-resumo__icone--alerta`                                                                                                  |
-| `--cor-tag-fundo`              | `#eeefff`               | `#262b5c`              | `.etiqueta.etiqueta--azul`                                                                                                        |
-| `--cor-tag-texto`              | `#7369d7`               | `#cfcbff`              | `.etiqueta.etiqueta--azul`                                                                                                        |
-| `--cor-item-legenda`           | `#a0a6b2`               | `#a9b3ca`              | `.item-lista__subtitulo`                                                                                                        |
-| `--cor-quantidade-fundo`       | `#fff3e6`               | `#3a2c10`              | `.selo.selo--quantidade`                                                                                                         |
-| `--cor-quantidade-texto`       | `#bb7b28`               | `#f2c46b`              | `.selo.selo--quantidade`                                                                                                         |
-| `--cor-estoque-baixo-texto`    | `#bd7c25`               | `#f2c46b`              | `.selo.selo--estoque-baixo`                                                                                                 |
-| `--cor-estoque-baixo-fundo`    | `#fff3e1`               | `#3a2c10`              | `.selo.selo--estoque-baixo`                                                                                                 |
-| `--cor-estoque-zerado-texto`   | `#c14440`               | `#ff9d95`              | `.selo.selo--estoque-zerado`                                                                                                |
-| `--cor-neutro-texto`           | `#4a5468`               | `#c4cde0`              | `.selo.selo--neutro`                                                                                             |
-| `--cor-neutro-fundo`           | `#eef0f5`               | `#27314c`              | `.selo.selo--neutro`                                                                                             |
-| `--cor-detalhe-removido`       | `#5b6577`               | `#a9b3ca`              | `.item-lista__detalhe-removido`                                                                                                  |
+| Token                          | Claro                   | Escuro                 | Onde é usado                                                                                                            |
+| ------------------------------ | ----------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `--cor-primaria`               | `#6459db`               | igual                  | `.botao.botao--primario`, `.botao.botao--primario:disabled:hover`, `.tabela-permissoes input[type='checkbox']` e mais 9 |
+| `--cor-primaria-forte`         | `#5145c6`               | igual                  | `.botao.botao--primario:hover`, `.contador`                                                                             |
+| `--cor-foco`                   | `var(--cor-primaria)`   | `#a9a3ff`              | `.botao-link:focus-visible`, `.dialogo .botao:focus-visible`, `[data-tema-ativo='escuro'] .formulario input` e mais 2   |
+| `--cor-link-botao`             | `var(--cor-primaria)`   | `#b6b0ff`              | `.botao-link`                                                                                                           |
+| `--cor-selecao-borda`          | `var(--cor-primaria)`   | `#8b83f0`              | `.subabas__aba[aria-selected='true']`, `.tema__opcao:has(input:checked)`                                                |
+| `--cor-marca-fundo`            | `#7567ff`               | igual                  | `.marca__icone`                                                                                                         |
+| `--cor-marca-ponto`            | `#b1aafa`               | igual                  | `.marca__ponto`                                                                                                         |
+| `--cor-sidebar-fundo`          | `#0d1730`               | igual                  | `.barra-lateral`                                                                                                        |
+| `--cor-menu-hover-fundo`       | `#142240`               | igual                  | `.navegacao__link:hover`                                                                                                |
+| `--cor-sidebar-texto`          | `#dfe8ff`               | igual                  | `.barra-lateral`                                                                                                        |
+| `--cor-sidebar-texto-suave`    | `#94a4c3`               | igual                  | `.marca small`                                                                                                          |
+| `--cor-sidebar-legenda`        | `#7587a9`               | igual                  | `.barra-lateral__legenda`                                                                                               |
+| `--cor-rotulo-sobretitulo`     | `#61759c`               | `#7587a9`              | `.rotulo-sobretitulo` (cartão 19: separado da legenda da barra lateral para ter contraste AA sobre branco)              |
+| `--cor-sidebar-link`           | `#a9b8d2`               | igual                  | `.navegacao__link`                                                                                                      |
+| `--cor-sidebar-rodape-fundo`   | `#13213d`               | igual                  | `.barra-lateral__rodape`                                                                                                |
+| `--cor-sidebar-rodape-borda`   | `#243453`               | igual                  | `.barra-lateral__rodape`                                                                                                |
+| `--cor-sidebar-rodape-titulo`  | `#dce7fc`               | igual                  | `.barra-lateral__rodape strong`                                                                                         |
+| `--cor-pulso`                  | `#37cc9a`               | igual                  | `.barra-lateral__pulso`                                                                                                 |
+| `--cor-texto`                  | `#17223b`               | `#e8edf9`              | `body`, `.caixa-busca input`, `.dialogo` e mais 17                                                                      |
+| `--cor-texto-suave`            | `#5d677e`               | `#a9b3ca`              | `th`, `.barra-topo__trilha`, `.usuario__info small` e mais 14                                                           |
+| `--cor-texto-discreto`         | `#69758b`               | `#a9b3ca`              | `.cartao-resumo__legenda`, `.estado-vazio`                                                                              |
+| `--cor-texto-auxiliar`         | `#667085`               | `#a9b3ca`              | `td small`, `footer`                                                                                                    |
+| `--cor-texto-inverso`          | `#fff`                  | igual                  | `.marca__icone`, `.marca strong`, `.navegacao__link:hover` e mais 7                                                     |
+| `--cor-fundo`                  | `#f5f7fb`               | `#0e1424`              | `body`                                                                                                                  |
+| `--cor-superficie`             | `#fff`                  | `#151d33`              | `.barra-topo`, `.botao.botao--fantasma`, `.cartao-resumo` e mais 2                                                      |
+| `--cor-borda`                  | `#e7eaf1`               | `#2d3957`              | `.barra-topo`, `.cartao-resumo`, `.item-lista` e mais 17                                                                |
+| `--cor-breadcrumb-separador`   | `#6b7690`               | `#8c98b2`              | `.barra-topo__trilha span`                                                                                              |
+| `--cor-breadcrumb-atual`       | `#424e65`               | `#a9b3ca`              | `.barra-topo__trilha strong`                                                                                            |
+| `--cor-avatar-fundo`           | `#eae8fd`               | `#2a2f63`              | `.avatar`                                                                                                               |
+| `--cor-avatar-texto`           | `#6758ca`               | `#d4d0ff`              | `.avatar`                                                                                                               |
+| `--cor-demo-fundo`             | `#e9f6f0`               | `#12372b`              | `.pilula--demonstracao`                                                                                                 |
+| `--cor-demo-texto`             | `#12704b`               | `#7ee0b4`              | `.pilula--demonstracao`                                                                                                 |
+| `--cor-eyebrow`                | `#625bd0`               | `#b6b0ff`              | `.rotulo-sobretitulo.rotulo-sobretitulo--destaque`                                                                      |
+| `--cor-sucesso`                | `#147a54`               | `#7ee0b4`              | `.selo.selo--sucesso`, `.selo.selo--aprovado`                                                                           |
+| `--cor-sucesso-fundo`          | `#eaf9f1`               | `#12372b`              | `.selo.selo--sucesso`, `.selo.selo--aprovado`                                                                           |
+| `--cor-alerta`                 | `#8a5a12`               | `#f2c46b`              | `.aviso-formulario`, `.login__maiusculas`, `.selo.selo--pendente` e mais 3                                              |
+| `--cor-alerta-fundo`           | `#fff6e5`               | `#352a10`              | `.aviso-formulario`, `.selo.selo--pendente`, `.decisao__aviso` e mais 2                                                 |
+| `--cor-alerta-borda`           | `#e6b765`               | `#8a6a22`              | `.aviso-formulario`                                                                                                     |
+| `--cor-perigo`                 | `#be4a42`               | `#ff9d95`              | `.formulario__erro`, `.formulario input[aria-invalid='true']`, `.erro-carregamento` e mais 5                            |
+| `--cor-perigo-fundo`           | `#fff0ee`               | `#431f1d`              | `.selo.selo--estoque-zerado`, `.selo.selo--recusado`                                                                    |
+| `--cor-recusa-texto`           | `#a63e37`               | `#ff9d95`              | `.selo.selo--recusado`                                                                                                  |
+| `--cor-erro-fundo`             | `#fff0ee`               | `#3a1b1a`              | `.erro-carregamento`, `.alerta-formulario`                                                                              |
+| `--cor-erro-fundo-suave`       | `#fff7f6`               | `#3a1b1a`              | `.alerta-formulario`                                                                                                    |
+| `--cor-erro-borda`             | `var(--cor-perigo)`     | `#a0504a`              | `.alerta-formulario`, `[data-tema-ativo='escuro'] .erro-carregamento`                                                   |
+| `--cor-botao-secundario-texto` | `#59637a`               | `#c9d2e6`              | `.botao.botao--fantasma`                                                                                                |
+| `--cor-botao-secundario-hover` | `#f8f9fe`               | `#1d2745`              | `.botao.botao--fantasma:hover`                                                                                          |
+| `--cor-botao-perigo`           | `var(--cor-perigo)`     | `#b3382f`              | `.botao.botao--perigo`                                                                                                  |
+| `--cor-botao-perigo-hover`     | `#a63e37`               | `#c4443a`              | `.botao.botao--perigo:hover`                                                                                            |
+| `--cor-botao-secundario-borda` | `var(--cor-borda)`      | `#3a4766`              | `.botao.botao--fantasma`                                                                                                |
+| `--cor-link-acao`              | `#625bd3`               | `#b6b0ff`              | `.botao-texto`                                                                                                          |
+| `--cor-fechar-fundo`           | `#f2f3f8`               | `#27314c`              | `.dialogo__fechar`                                                                                                      |
+| `--cor-fechar-texto`           | `#656e7d`               | `#c9d2e6`              | `.dialogo__fechar`                                                                                                      |
+| `--cor-stat-titulo`            | `#6b758a`               | `#a9b3ca`              | `.cartao-resumo__titulo`                                                                                                |
+| `--cor-icone-fundo`            | `#f1efff`               | `#262b5c`              | `.cartao-resumo__icone`                                                                                                 |
+| `--cor-icone-texto`            | `#6458db`               | `#cfcbff`              | `.cartao-resumo__icone`                                                                                                 |
+| `--cor-icone-alerta-fundo`     | `#fff4e5`               | `#3a2c10`              | `.cartao-resumo__icone.cartao-resumo__icone--alerta`                                                                    |
+| `--cor-icone-alerta-texto`     | `#966419`               | `#f2c46b`              | `.cartao-resumo__icone.cartao-resumo__icone--alerta`                                                                    |
+| `--cor-tag-fundo`              | `#eeefff`               | `#262b5c`              | `.etiqueta.etiqueta--azul`                                                                                              |
+| `--cor-tag-texto`              | `#665bd3`               | `#cfcbff`              | `.etiqueta.etiqueta--azul`                                                                                              |
+| `--cor-item-legenda`           | `#6c7485`               | `#a9b3ca`              | `.item-lista__subtitulo`                                                                                                |
+| `--cor-quantidade-fundo`       | `#fff3e6`               | `#3a2c10`              | `.selo.selo--quantidade`                                                                                                |
+| `--cor-quantidade-texto`       | `#976420`               | `#f2c46b`              | `.selo.selo--quantidade`                                                                                                |
+| `--cor-estoque-baixo-texto`    | `#97631d`               | `#f2c46b`              | `.selo.selo--estoque-baixo`                                                                                             |
+| `--cor-estoque-baixo-fundo`    | `#fff3e1`               | `#3a2c10`              | `.selo.selo--estoque-baixo`                                                                                             |
+| `--cor-estoque-zerado-texto`   | `#c14440`               | `#ff9d95`              | `.selo.selo--estoque-zerado`                                                                                            |
+| `--cor-neutro-texto`           | `#4a5468`               | `#c4cde0`              | `.selo.selo--neutro`                                                                                                    |
+| `--cor-neutro-fundo`           | `#eef0f5`               | `#27314c`              | `.selo.selo--neutro`                                                                                                    |
+| `--cor-detalhe-removido`       | `#5b6577`               | `#a9b3ca`              | `.item-lista__detalhe-removido`                                                                                         |
 | `--cor-entrada-fundo`          | `#ecf9f3`               | `#12372b`              | `.movimentacao__tipo`                                                                                                   |
-| `--cor-entrada-texto`          | `#258969`               | `#7ee0b4`              | `.movimentacao__tipo`                                                                                                   |
-| `--cor-saida-fundo`            | `#fff3eb`               | `#3a2c10`              | `.movimentacao__tipo.movimentacao__tipo--saida`                                                                                             |
-| `--cor-saida-texto`            | `#bd7951`               | `#f2c46b`              | `.movimentacao__tipo.movimentacao__tipo--saida`                                                                                             |
-| `--cor-ajustado-texto`         | `#4b3fb5`               | `#cfcbff`              | `.integrantes__tag`, `.selo.selo--ajustado`                                                                            |
-| `--cor-ajustado-fundo`         | `#ece9ff`               | `#2f2a66`              | `.integrantes__tag`, `.selo.selo--ajustado`                                                                            |
-| `--cor-busca-borda`            | `#e3e6ee`               | `#3a4766`              | `.caixa-busca`, `.filtros select`                                                                                    |
-| `--cor-busca-icone`            | `#9fa8b9`               | `#a9b3ca`              | `.caixa-busca span`                                                                                                  |
-| `--cor-filtro-texto`           | `#607086`               | `var(--cor-texto)`     | `.filtros select`                                                                                                  |
-| `--cor-th-fundo`               | `#fafbfe`               | `#1b2540`              | `th`                                                                                                               |
-| `--cor-td-borda`               | `#eff1f5`               | `var(--cor-borda)`     | `td`                                                                                                               |
-| `--cor-td-texto`               | `#5b6577`               | `#c9d2e6`              | `td`                                                                                                               |
-| `--cor-td-destaque`            | `#26304a`               | `var(--cor-texto)`     | `td strong`                                                                                                        |
-| `--cor-tabela-rodape`          | `#9aa5b5`               | `#a9b3ca`              | `.tabela-rodape`                                                                                                    |
-| `--cor-link-tabela`            | `#655cd1`               | `#b6b0ff`              | `.acoes-tabela button`                                                                                            |
-| `--cor-link-tabela-perigo`     | `#c75c59`               | `#ff9d95`              | `.acoes-tabela button.botao--perigo`                                                                                     |
-| `--cor-info-rotulo`            | `#9ca4b1`               | `#a9b3ca`              | `.painel__grade-informacoes b`                                                                                                     |
-| `--cor-nota-borda`             | `#857cec`               | igual                  | `.nota`                                                                                                            |
-| `--cor-nota-fundo`             | `#f6f4ff`               | `#1f2447`              | `.nota`                                                                                                            |
-| `--cor-nota-texto`             | `#6d65a0`               | `#cfcbff`              | `.nota`                                                                                                            |
-| `--cor-campo-fundo`            | `#fff`                  | `#0e1424`              | `.caixa-busca input`, `.filtros select`, `.formulario input` e mais 2                                                 |
-| `--cor-campo-leitura-fundo`    | `#f5f7fb`               | `#1b2540`              | `.formulario input[readonly]`                                                                                       |
-| `--cor-campo-borda`            | `#dfe4ec`               | `#3a4766`              | `.formulario input`, `.formulario .solicitacao__nivel`, `.tema__opcao` e mais 3                                                |
-| `--cor-campo-contorno`         | `#8275dd`               | `#a9a3ff`              | `.solicitacao__grade textarea`, `.decisao__bloco textarea`                                                                    |
-| `--cor-campo-contorno-base`    | `#8275dd`               | igual                  | `.formulario input`                                                                                                 |
-| `--cor-rotulo-campo`           | `#525e72`               | `#c9d2e6`              | `.formulario label`, `.formulario input[readonly]`, `.tema__grupo legend` e mais 2                                    |
-| `--cor-selecao-fundo`          | `#f3f1ff`               | `#232a55`              | `.tema__opcao:has(input:checked)`, `.solicitacao__nivel:has(input:checked)`, `.solicitacao__resumo` e mais 2                          |
-| `--cor-item-selecionado-borda` | `#6459db`               | `#a9a3ff`              | `.integrantes__item[aria-pressed='true']`                                                                                   |
-| `--cor-aba-texto`              | `#4a5468`               | `#b4bed3`              | `.subabas__aba`                                                                                                          |
-| `--cor-fundo-dialogo`          | `rgba(9, 18, 37, 0.56)` | `rgba(2, 6, 16, 0.72)` | `.dialogo::backdrop`                                                                                                |
-| `--cor-toast-fundo`            | `#172b44`               | igual                  | `.notificacao`, `.notificacao__item`                                                                                            |
-| `--cor-toast-aviso`            | `#8a5a12`               | igual                  | `.notificacao__item--aviso`                                                                                                     |
-| `--cor-toast-erro`             | `#8f2f29`               | igual                  | `.notificacao__item--erro`                                                                                                      |
-| `--cor-toast-fechar-borda`     | `#ffffff99`             | igual                  | `.notificacao__fechar`                                                                                                    |
-| `--cor-toast-fechar-hover`     | `#ffffff26`             | igual                  | `.notificacao__fechar:hover`                                                                                              |
-| `--cor-placeholder`            | (não definido)          | `#8f9ab3`              | `[data-tema-ativo='escuro'] .formulario input::placeholder`                                                         |
+| `--cor-entrada-texto`          | `#227d60`               | `#7ee0b4`              | `.movimentacao__tipo`                                                                                                   |
+| `--cor-saida-fundo`            | `#fff3eb`               | `#3a2c10`              | `.movimentacao__tipo.movimentacao__tipo--saida`                                                                         |
+| `--cor-saida-texto`            | `#9d603c`               | `#f2c46b`              | `.movimentacao__tipo.movimentacao__tipo--saida`                                                                         |
+| `--cor-ajustado-texto`         | `#4b3fb5`               | `#cfcbff`              | `.integrantes__tag`, `.selo.selo--ajustado`                                                                             |
+| `--cor-ajustado-fundo`         | `#ece9ff`               | `#2f2a66`              | `.integrantes__tag`, `.selo.selo--ajustado`                                                                             |
+| `--cor-busca-borda`            | `#e3e6ee`               | `#3a4766`              | `.caixa-busca`, `.filtros select`                                                                                       |
+| `--cor-busca-icone`            | `#68768f`               | `#a9b3ca`              | `.caixa-busca span`                                                                                                     |
+| `--cor-filtro-texto`           | `#607086`               | `var(--cor-texto)`     | `.filtros select`                                                                                                       |
+| `--cor-th-fundo`               | `#fafbfe`               | `#1b2540`              | `th`                                                                                                                    |
+| `--cor-td-borda`               | `#eff1f5`               | `var(--cor-borda)`     | `td`                                                                                                                    |
+| `--cor-td-texto`               | `#5b6577`               | `#c9d2e6`              | `td`                                                                                                                    |
+| `--cor-td-destaque`            | `#26304a`               | `var(--cor-texto)`     | `td strong`                                                                                                             |
+| `--cor-tabela-rodape`          | `#67768c`               | `#a9b3ca`              | `.tabela-rodape`                                                                                                        |
+| `--cor-link-tabela`            | `#655cd1`               | `#b6b0ff`              | `.acoes-tabela button`                                                                                                  |
+| `--cor-link-tabela-perigo`     | `#c24f4c`               | `#ff9d95`              | `.acoes-tabela button.botao--perigo`                                                                                    |
+| `--cor-info-rotulo`            | `#6a7587`               | `#a9b3ca`              | `.painel__grade-informacoes b`                                                                                          |
+| `--cor-nota-borda`             | `#857cec`               | igual                  | `.nota`                                                                                                                 |
+| `--cor-nota-fundo`             | `#f6f4ff`               | `#1f2447`              | `.nota`                                                                                                                 |
+| `--cor-nota-texto`             | `#6d65a0`               | `#cfcbff`              | `.nota`                                                                                                                 |
+| `--cor-campo-fundo`            | `#fff`                  | `#0e1424`              | `.caixa-busca input`, `.filtros select`, `.formulario input` e mais 2                                                   |
+| `--cor-campo-leitura-fundo`    | `#f5f7fb`               | `#1b2540`              | `.formulario input[readonly]`                                                                                           |
+| `--cor-campo-borda`            | `#dfe4ec`               | `#3a4766`              | `.formulario input`, `.formulario .solicitacao__nivel`, `.tema__opcao` e mais 3                                         |
+| `--cor-campo-contorno`         | `#8275dd`               | `#a9a3ff`              | `.solicitacao__grade textarea`, `.decisao__bloco textarea`                                                              |
+| `--cor-campo-contorno-base`    | `#8275dd`               | igual                  | `.formulario input`                                                                                                     |
+| `--cor-rotulo-campo`           | `#525e72`               | `#c9d2e6`              | `.formulario label`, `.formulario input[readonly]`, `.tema__grupo legend` e mais 2                                      |
+| `--cor-selecao-fundo`          | `#f3f1ff`               | `#232a55`              | `.tema__opcao:has(input:checked)`, `.solicitacao__nivel:has(input:checked)`, `.solicitacao__resumo` e mais 2            |
+| `--cor-item-selecionado-borda` | `#6459db`               | `#a9a3ff`              | `.integrantes__item[aria-pressed='true']`                                                                               |
+| `--cor-aba-texto`              | `#4a5468`               | `#b4bed3`              | `.subabas__aba`                                                                                                         |
+| `--cor-fundo-dialogo`          | `rgba(9, 18, 37, 0.56)` | `rgba(2, 6, 16, 0.72)` | `.dialogo::backdrop`                                                                                                    |
+| `--cor-toast-fundo`            | `#172b44`               | igual                  | `.notificacao`, `.notificacao__item`                                                                                    |
+| `--cor-toast-aviso`            | `#8a5a12`               | igual                  | `.notificacao__item--aviso`                                                                                             |
+| `--cor-toast-erro`             | `#8f2f29`               | igual                  | `.notificacao__item--erro`                                                                                              |
+| `--cor-toast-fechar-borda`     | `#ffffff99`             | igual                  | `.notificacao__fechar`                                                                                                  |
+| `--cor-toast-fechar-hover`     | `#ffffff26`             | igual                  | `.notificacao__fechar:hover`                                                                                            |
+| `--cor-placeholder`            | (não definido)          | `#8f9ab3`              | `[data-tema-ativo='escuro'] .formulario input::placeholder`                                                             |
 
 ### Sombras
 
@@ -227,11 +228,7 @@ A coluna "Onde é usado" mostra até três seletores; os demais aparecem como "e
 
     sans-serif` | igual | `body` |
 
-| `--fonte-micro` | `10px` | igual | `footer`, `.barra-lateral__legenda`, `.rotulo-sobretitulo.rotulo-sobretitulo--destaque` e mais 1 |
-| `--fonte-mini` | `11px` | igual | `th`, `td small`, `.marca small` e mais 13 |
-| `--fonte-pequena` | `12px` | igual | `td`, `td strong`, `.barra-lateral__rodape strong` e mais 27 |
-| `--fonte-media` | `13px` | igual | `.barra-topo__trilha`, `.item-lista__nome`, `.erro-carregamento` e mais 18 |
-| `--fonte-base` | `14px` | igual | `body`, `.perfil__grade h3`, `.dialogo__texto` e mais 3 |
+| `--fonte-base` | `14px` | igual | `body` e todo texto que antes usava 10 a 13 px (menor tamanho permitido, cartão 19) |
 | `--fonte-subtitulo` | `15px` | igual | `h3` |
 | `--fonte-grande` | `16px` | igual | `h2`, `.navegacao__link span`, `.movimentacao__tipo` e mais 1 |
 | `--fonte-menu` | `21px` | igual | `.marca strong`, `.navegacao__link span` |
@@ -256,7 +253,7 @@ Não há consulta `min-width` nem `@media (prefers-color-scheme)`: o tema escuro
 
 **Espaçamento.** Não foi criada a escala `--espaco-1..6`. Os valores usados hoje não seguem uma escala regular (há 4, 6, 8, 10, 12, 14, 15, 16, 18, 20, 22, 24, 28 e 30 px, além de combinações como `17px 22px`), e trocá-los por uma escala mudaria o resultado calculado, o que esta parte não pode fazer. Quando a escala existir (cartões 19 e 20), os valores serão normalizados junto.
 
-**Fonte.** `--fonte-familia` guarda a pilha (`Inter` só vale se estiver instalada; não há `@font-face`). Os tamanhos são tokens em `px`, com o mesmo valor de antes: `--fonte-micro` 10, `--fonte-mini` 11, `--fonte-pequena` 12, `--fonte-media` 13, `--fonte-base` 14 (texto do `body`), `--fonte-subtitulo` 15, `--fonte-grande` 16, `--fonte-menu` 21, `--fonte-titulo` 22, `--fonte-metrica-celular` 24, `--fonte-logo` 26, `--fonte-metrica` 28 e `--fonte-pagina` 29. Os `clamp()` do `.cartao-resumo__valor` ficam literais. Não foi usado `rem`: trocar de `px` para `rem` mudaria o texto de quem aumentou a fonte padrão do navegador.
+**Fonte.** `--fonte-familia` guarda a pilha (`Inter` só vale se estiver instalada; não há `@font-face`). Os tamanhos são tokens em `px`. **O menor é `--fonte-base` (14 px)**: desde o cartão 19 nenhum texto fica abaixo disso, e os antigos `--fonte-micro` (10), `--fonte-mini` (11), `--fonte-pequena` (12) e `--fonte-media` (13) foram removidos (quem os usava passou a usar `--fonte-base`). Os demais: `--fonte-base` 14 (texto do `body`), `--fonte-subtitulo` 15, `--fonte-grande` 16, `--fonte-menu` 21, `--fonte-titulo` 22, `--fonte-metrica-celular` 24, `--fonte-logo` 26, `--fonte-metrica` 28 e `--fonte-pagina` 29. Os `clamp()` do `.cartao-resumo__valor` ficam literais. Não foi usado `rem`: trocar de `px` para `rem` mudaria o texto de quem aumentou a fonte padrão do navegador.
 
 ## 6. Como conferir que nada mudou na tela
 
@@ -508,3 +505,40 @@ Só se unifica quando o estilo calculado fica idêntico em todos os usos; quando
 | `.toast`, duas regras (a segunda, a fila, substituía a primeira) | `.notificacao`, uma regra, só com o que valia | duplicação de origem; `border-radius`, `background` e `box-shadow` da primeira eram anulados pela segunda e saíram |
 
 Não foram unificadas: o item de permissão de `solicitacao__permissao` e o de `integrantes__permissao` (quebra de linha, `margin-left` e tratamento de desabilitado diferem, então o estilo calculado não é idêntico em todos os usos). Algumas regras têm declarações iguais por coincidência, mas são componentes distintos, e cada um continua com a sua classe e a sua regra: `.perfil__lista-permissoes`, `.liberacao__decisoes` e `.integrantes__permissoes-lista` (lista vertical sem marcadores), o contorno de foco de `.tema__opcao` e o de `.dialogo .botao` e `.dialogo .dialogo__fechar`, e `.destaque__acoes` e `.movimentacao__meta` (linha com `gap` de 10 px). Juntar essas regras num seletor agrupado não elimina nenhuma classe e amarraria componentes sem relação.
+
+## 11. Acessibilidade (cartão 19)
+
+Medida e conferida por `scripts/auditar-acessibilidade.js`, que percorre os mesmos 38 estados do `comparar-telas.js` (claro e escuro, 1280 e 390 px) e lista contraste, fonte, foco, alvo de toque e rótulo de campo. Uso: `node scripts/auditar-acessibilidade.js relatorio.md` (sai com código 1 se houver falha). Resultado: antes, 46 falhas de contraste, 374 de fonte, 1 de foco e 92 de alvo (contadas por elemento e texto); depois, **0 em todas**. Os testes `test/e2e/acessibilidade.e2e.test.js` (A11Y1 a A11Y9) mantêm isso.
+
+**Contraste (WCAG 1.4.3, AA).** Texto com pelo menos 4,5:1 (3:1 para texto grande) sobre o fundo efetivo. As falhas estavam só no tema claro; cada token foi escurecido o mínimo, mantendo o matiz:
+
+| Token                                                            | Antes     | Depois    | Fundo     | Razão antes → depois |
+| ---------------------------------------------------------------- | --------- | --------- | --------- | -------------------- |
+| `--cor-busca-icone`                                              | `#9fa8b9` | `#68768f` | branco    | 2,39 → 4,61          |
+| `--cor-item-legenda`                                             | `#a0a6b2` | `#6c7485` | branco    | 2,44 → 4,68          |
+| `--cor-tabela-rodape`                                            | `#9aa5b5` | `#67768c` | branco    | 2,49 → 4,61          |
+| `--cor-info-rotulo`                                              | `#9ca4b1` | `#6a7587` | branco    | 2,51 → 4,65          |
+| `--cor-texto-discreto`                                           | `#9aa3b3` | `#69758b` | branco    | 2,54 → 4,65          |
+| `--cor-icone-alerta-texto`                                       | `#c88521` | `#966419` | `#fff4e5` | 2,83 → 4,70          |
+| `--cor-estoque-baixo-texto`                                      | `#bd7c25` | `#97631d` | `#fff3e1` | 3,15 → 4,67          |
+| `--cor-saida-texto`                                              | `#bd7951` | `#9d603c` | `#fff3eb` | 3,20 → 4,64          |
+| `--cor-quantidade-texto`                                         | `#bb7b28` | `#976420` | `#fff3e6` | 3,21 → 4,63          |
+| `--cor-rotulo-sobretitulo` (novo; antes `--cor-sidebar-legenda`) | `#7587a9` | `#61759c` | branco    | 3,62 → 4,61          |
+| `--cor-tag-texto`                                                | `#7369d7` | `#665bd3` | `#eeefff` | 3,89 → 4,61          |
+| `--cor-entrada-texto`                                            | `#258969` | `#227d60` | `#ecf9f3` | 3,99 → 4,66          |
+| `--cor-icone-texto`                                              | `#7065de` | `#6458db` | `#f1efff` | 4,02 → 4,66          |
+| `--cor-link-tabela-perigo`                                       | `#c75c59` | `#c24f4c` | branco    | 4,11 → 4,64          |
+| `--cor-stat-titulo`                                              | `#727d92` | `#6b758a` | branco    | 4,15 → 4,61          |
+| `--cor-fechar-texto`                                             | `#6c7585` | `#656e7d` | `#f2f3f8` | 4,19 → 4,67          |
+
+No escuro, `--cor-rotulo-sobretitulo` fica `#7587a9` (o valor de antes, que já passava). Exceção: o ponto do logotipo (`.marca`, "StockLab.") é texto de marca e não tem exigência de contraste (WCAG 1.4.3); a auditoria e `falhasDeContraste` o ignoram.
+
+**Foco visível (WCAG 2.4.7).** Regra global na seção Base: `:focus-visible { outline: 3px solid var(--cor-foco); outline-offset: 2px; }`. O `outline: none` do campo de busca (`.caixa-busca input`, defeito D14) saiu. Sobra só `#page-title:focus { outline: none }`, de propósito: o título recebe foco programático depois do login e ao trocar de aba, e não é um controle de teclado.
+
+**Fonte mínima.** 14 px (`--fonte-base`) em todo texto; ver seção 5. Para a tabela de produtos continuar cabendo em 1280 px, o espaçamento lateral de `th` e `td` caiu de 22 para 12 px e o espaço entre as ações, de 13 para 8 px.
+
+**Alvos de toque (44 x 44 px).** Na seção Utilitários, só com `min-height`/`min-width` (o espaçamento interno de cada componente não muda): `.botao`, `.botao-link`, `.botao-texto`, `.navegacao__link`, `.subabas__aba`, `.acoes-tabela button`, `.dialogo__fechar`, `.filtros select`, `.tema__opcao`, os rótulos das caixas de permissão (`.solicitacao__permissao label`, `.integrantes__permissao label`) e `.permissoes__alvo`, o rótulo que agora envolve cada caixa da matriz "Padrões por perfil" (`app.js`). A auditoria não cobra links dentro de frase (exceção do WCAG 2.5.8).
+
+**Movimento.** `@media (prefers-reduced-motion: reduce)` zera transições, animações e rolagem suave. Hoje o CSS não tem animação; a regra protege as que vierem.
+
+**Avisos e rótulos.** Já existiam e são conferidos pelos testes: `#toast` com `aria-live="polite"`, aviso de erro com `role="alert"` (os demais `role="status"`), erros de campo com `role="alert"` e todo campo com rótulo associado (a auditoria encontrou 0 sem rótulo).

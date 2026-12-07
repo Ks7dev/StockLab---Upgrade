@@ -59,7 +59,7 @@ Defeitos com cartão no plano v1.5 (ver [plano-v1.5.md](../plano-v1.5.md)):
 | D10 | IDs por `max+1` podem ser reutilizados | #5 (**corrigido na v1.5**, junto com D5) |
 | D11 | `tab()` com nome inexistente lança `TypeError` | #29 (**corrigido na v1.5**) |
 
-D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D10 não tinha cartão próprio; a issue #5 o corrigiu junto com D5, porque o vínculo por id exige que os ids não sejam reaproveitados. D7 foi corrigido em parte e D11 por inteiro na refatoração (issue #29, que não era um cartão de defeito). D8 tem o cartão 21 (PR #43, em revisão). D9 tem o cartão 23 (issue #25) e D12 o cartão 24 (issue #26); D13 e D14 não têm cartão (o plano os deixa fora do escopo ou não os menciona).
+D6 é citado no cartão #3 (corrigido na v1.5 junto com D2). D10 não tinha cartão próprio; a issue #5 o corrigiu junto com D5, porque o vínculo por id exige que os ids não sejam reaproveitados. D7 foi corrigido em parte e D11 por inteiro na refatoração (issue #29, que não era um cartão de defeito). D8 tem o cartão 21 (PR #43, em revisão). D9 tem o cartão 23 (issue #25) e D12 o cartão 24 (issue #26); D13 não tem cartão (o plano o deixa fora do escopo); D14 foi resolvido pelos cartões 18 e 19 (issues #20 e #21).
 
 ## 3. Regras por domínio
 
@@ -1084,8 +1084,7 @@ const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 ### D14 — Foco da busca sem indicador e variáveis CSS sem uso
 
 - **Onde:** `.caixa-busca input` e os tokens em `:root`. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("reestruturação do CSS e acessibilidade").
-- **Situação:** parcialmente resolvido. Variáveis sem uso foram removidas no cartão 18 (issue #20): `--purple`, `--white` e `--green` não existem mais, e todo token declarado é usado. O foco sem indicador continua: `.caixa-busca input` mantém `outline: none`, a ser tratado no cartão 19 (acessibilidade do CSS, issue #21).
-- **Efeito restante:** usuários de teclado perdem a indicação de foco no campo de busca.
+- **Situação:** **resolvido.** Variáveis sem uso foram removidas no cartão 18 (issue #20): `--purple`, `--white` e `--green` não existem mais, e todo token declarado é usado. No cartão 19 (issue #21), o `outline: none` de `.caixa-busca input` saiu e a regra global `:focus-visible` (contorno de 3 px em `--cor-foco`) passou a valer para todo controle; o teste A11Y2 (`test/e2e/acessibilidade.e2e.test.js`) confere o contorno no campo de busca.
 - **Observação:** `#page-title:focus{outline:none}` é intencional: o título recebe foco programático depois do login (`iniciarPainel(s, true)` chama `focus()` em `page-title`) e não é um controle de teclado.
 
 ## 5. Matriz de rastreabilidade

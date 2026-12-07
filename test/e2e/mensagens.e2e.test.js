@@ -283,8 +283,9 @@ test('MS9 erro com diálogo modal aberto fica visível dentro do diálogo', () =
     await h.esperarToast(page, 'Usuário oper1 criado.');
     await h.limparToasts(page);
 
-    await page
-      .locator('#usuarios-tabela tr', { hasText: 'oper1' })
+    await (
+      await h.abrirIntegrante(page, 'oper1')
+    )
       .locator('[data-redefinir-senha]')
       .click();
     await page.waitForSelector('#senha-usuario-dialog[open]');

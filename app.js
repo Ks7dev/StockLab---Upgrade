@@ -54,6 +54,10 @@
     'produtoDaMovimentacao',
     'migrarDadosAcesso',
     'permissoesDoUsuario',
+    'permissoesDoPerfil',
+    'permissoesPersonalizadas',
+    'aplicarPermissoesIndividuais',
+    'filtrarUsuarios',
     'permissoesDoNivel',
     'validarSolicitacao',
     'resumoSolicitacao',
@@ -124,6 +128,10 @@
     validarDadosAcesso,
     migrarDadosAcesso,
     permissoesDoUsuario,
+    permissoesDoPerfil,
+    permissoesPersonalizadas,
+    aplicarPermissoesIndividuais,
+    filtrarUsuarios,
     permissoesDoNivel,
     validarSolicitacao,
     resumoSolicitacao,
@@ -458,6 +466,7 @@
       ['remove-dialog', 'produto_excluir'],
       ['importar-dialog', 'restaurar'],
       ['senha-usuario-dialog', 'gerenciar_usuarios'],
+      ['perfil-dialog', 'gerenciar_usuarios'],
       ['decisao-dialog', 'gerenciar_usuarios'],
     ])
       if (!pode(permissao) && $(dialogo).open) $(dialogo).close();
@@ -1606,18 +1615,12 @@
     $('painel-usuarios').hidden = !gerencia;
     $('painel-permissoes').hidden = !gerencia;
     if (!gerencia) {
-      $('usuarios-tabela').innerHTML = '';
+      limparIntegrantes();
       $('permissoes-tabela').innerHTML = '';
       assinaturaMatriz = null;
       return;
     }
-    $('usuarios-tabela').innerHTML = [...acesso.usuarios]
-      .sort((a, b) => a.id - b.id)
-      .map((u) => {
-        const proprio = u.id === usuario.id;
-        return `<tr data-usuario-id="${u.id}"><td><strong>${escape(u.usuario)}</strong>${proprio ? ' <small>(você)</small>' : ''}</td><td>${escape(u.nome)}</td><td class="usuarios-acoes"><select data-perfil-de="${u.id}" aria-label="Perfil de ${escape(u.usuario)}">${PERFIS.map((p) => `<option value="${p}"${p === u.perfil ? ' selected' : ''}>${ROTULOS_PERFIL[p]}</option>`).join('')}</select></td><td><span class="state-badge ${u.ativo ? 'good' : 'neutral'}">${u.ativo ? 'Ativo' : 'Inativo'}</span></td><td><div class="table-actions"><button type="button" data-alternar-ativo="${u.id}">${u.ativo ? 'Desativar' : 'Ativar'}</button>${proprio ? '' : `<button type="button" data-redefinir-senha="${u.id}">Redefinir senha</button>`}</div></td></tr>`;
-      })
-      .join('');
+    renderIntegrantes();
     const assinatura = JSON.stringify(acesso.permissoes);
     if (assinatura === assinaturaMatriz) return;
     assinaturaMatriz = assinatura;
@@ -1825,16 +1828,12 @@
     if (!salvarAcesso(acesso, `Usuário ${n.usuario} criado.`)) return;
     $('novo-usuario-form').reset();
   }
-  function mudarPerfil(select) {
-    const id = Number(select.dataset.perfilDe);
-    const perfil = select.value;
-    if (!exigir('gerenciar_usuarios')) return;
-    const acesso = acessoAtual();
-    if (!acesso) return;
+  // Muda o perfil sobre o acesso recém-lido; as permissões individuais saem (validarAlteracaoUsuario).
+  function aplicarMudancaPerfil(acesso, id, perfil) {
     const v = validarAlteracaoUsuario(acesso.usuarios, id, { perfil });
     if (!v.ok) {
       notify(v.erro, 'erro');
-      renderPerfil();
+      redesenharIntegrantes();
       return;
     }
     acesso.usuarios = acesso.usuarios.map((u) => (u.id === id ? v.usuario : u));
@@ -1842,6 +1841,47 @@
       acesso,
       `Perfil de ${v.usuario.usuario} alterado para ${ROTULOS_PERFIL[perfil]}.`,
     );
+  }
+  function mudarPerfil(select) {
+    const id = Number(select.dataset.perfilDe);
+    const perfil = select.value;
+    if (!exigir('gerenciar_usuarios')) return;
+    const acesso = acessoAtual();
+    if (!acesso) return;
+    const alvo = acesso.usuarios.find((u) => u.id === id);
+    // Só avisa quando há permissões personalizadas a perder.
+    if (
+      alvo &&
+      alvo.perfil !== perfil &&
+      permissoesPersonalizadas(alvo, acesso.permissoes).personalizado
+    ) {
+      pendentePerfil = { id, perfil };
+      $('perfil-dialog-desc').textContent =
+        `As permissões personalizadas de ${alvo.usuario} serão descartadas. Ele passará a ter os padrões do perfil ${ROTULOS_PERFIL[perfil]}. Deseja mudar o perfil?`;
+      $('perfil-dialog').showModal();
+      $('perfil-dialog-cancelar').focus();
+      return;
+    }
+    aplicarMudancaPerfil(acesso, id, perfil);
+  }
+  function confirmarMudancaPerfil() {
+    const p = pendentePerfil;
+    if (!exigirOuFechar('gerenciar_usuarios', 'perfil-dialog')) return;
+    if (!p) {
+      $('perfil-dialog').close();
+      return;
+    }
+    const acesso = acessoAtual();
+    if (!acesso) return;
+    aplicarMudancaPerfil(acesso, p.id, p.perfil);
+    $('perfil-dialog').close();
+  }
+  // Cancelar, Esc, Fechar ou confirmar: o seletor volta ao que está gravado e recebe o foco.
+  function aoFecharPerfil() {
+    pendentePerfil = null;
+    if (!atual) return;
+    redesenharIntegrantes();
+    if (!$('int-conteudo').hidden) $('int-perfil').focus();
   }
   function alternarAtivo(id) {
     if (!exigir('gerenciar_usuarios')) return;
@@ -1853,7 +1893,7 @@
     });
     if (!v.ok) {
       notify(v.erro, 'erro');
-      renderPerfil();
+      redesenharIntegrantes();
       return;
     }
     acesso.usuarios = acesso.usuarios.map((u) => (u.id === id ? v.usuario : u));
@@ -1921,6 +1961,234 @@
     alvo.geracao += 1;
     if (!salvarAcesso(acesso, `Senha de ${alvo.usuario} redefinida.`)) return;
     $('senha-usuario-dialog').close();
+  }
+  // ---- Cartão 30, parte 4: Permissões por integrante (administrador) ----
+  const NOTA_INT_SO_ADMIN = 'Só o administrador tem';
+  let integranteSel = null; // id do usuário aberto no detalhe
+  let assinaturaLista = null;
+  let assinaturaDetalhe = null; // dados gravados desenhados no detalhe (preserva marcas não salvas)
+  let pendentePerfil = null; // {id, perfil} no diálogo de confirmação
+  const textoSemResultado = (busca) =>
+    busca.trim() === ''
+      ? 'Nenhum usuário encontrado.'
+      : `Nenhum usuário encontrado para '${busca.trim()}'.`;
+  function limparIntegrantes() {
+    integranteSel = null;
+    assinaturaLista = null;
+    assinaturaDetalhe = null;
+    $('int-lista').replaceChildren();
+    $('int-conteudo').hidden = true;
+    $('int-placeholder').hidden = false;
+    $('int-busca').value = '';
+    $('int-filtro').value = '';
+    $('int-status').textContent = '';
+    $('int-vazio').hidden = true;
+  }
+  // Força o redesenho com o que está gravado (marcas e seletor não salvos saem).
+  function redesenharIntegrantes() {
+    assinaturaLista = null;
+    assinaturaDetalhe = null;
+    renderPerfil();
+  }
+  function itemDeIntegrante(u, usuarioLogado) {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    const selecionado = u.id === integranteSel;
+    b.type = 'button';
+    b.className = 'int-item';
+    b.id = `int-user-${u.id}`;
+    b.dataset.integrante = String(u.id);
+    b.dataset.integranteUsuario = u.usuario;
+    b.setAttribute('aria-pressed', String(selecionado));
+    if (selecionado) b.setAttribute('aria-current', 'true');
+    const texto = document.createElement('span');
+    texto.className = 'int-item-texto';
+    const nome = document.createElement('strong');
+    nome.textContent = u.nome;
+    const detalhe = document.createElement('small');
+    detalhe.textContent = `${u.usuario} · ${ROTULOS_PERFIL[u.perfil] ?? u.perfil}${u.id === usuarioLogado.id ? ' · você' : ''}`;
+    texto.append(nome, detalhe);
+    const situacao = document.createElement('span');
+    situacao.className = `state-badge ${u.ativo ? 'good' : 'neutral'}`;
+    situacao.textContent = u.ativo ? 'Ativo' : 'Inativo';
+    b.append(texto, situacao);
+    li.append(b);
+    return li;
+  }
+  function renderIntegrantes() {
+    const { usuario, acesso } = atual;
+    const busca = $('int-busca').value;
+    const itens = filtrarUsuarios(
+      [...acesso.usuarios].sort((a, b) => a.id - b.id),
+      { busca, perfil: $('int-filtro').value },
+    );
+    if (
+      integranteSel !== null &&
+      !acesso.usuarios.some((u) => u.id === integranteSel)
+    )
+      integranteSel = null;
+    const status =
+      itens.length === 0
+        ? textoSemResultado(busca)
+        : `${itens.length} ${itens.length === 1 ? 'usuário' : 'usuários'} na lista.`;
+    if ($('int-status').textContent !== status)
+      $('int-status').textContent = status;
+    $('int-vazio').hidden = itens.length !== 0;
+    const assinatura = JSON.stringify([
+      integranteSel,
+      usuario.id,
+      itens.map((u) => [u.id, u.nome, u.usuario, u.perfil, u.ativo]),
+    ]);
+    if (assinatura !== assinaturaLista) {
+      assinaturaLista = assinatura;
+      const foco = document.activeElement;
+      const focoId = foco?.closest?.('#int-lista')
+        ? foco.dataset.integrante
+        : undefined;
+      $('int-lista').replaceChildren(
+        ...itens.map((u) => itemDeIntegrante(u, usuario)),
+      );
+      if (focoId !== undefined)
+        $('int-lista').querySelector(`[data-integrante="${focoId}"]`)?.focus();
+    }
+    renderDetalheIntegrante();
+  }
+  // Etiqueta "personalizada" em cada permissão que difere do padrão do perfil (com as marcas de agora).
+  function atualizarMarcasIntegrante() {
+    const alvoAdmin =
+      $('int-permissoes').dataset.perfilAlvo === 'administrador';
+    const padrao = JSON.parse($('int-permissoes').dataset.padrao || '[]');
+    for (const p of PERMISSOES) {
+      const caixa = $(`int-perm-${p}`);
+      const personalizada =
+        !alvoAdmin &&
+        PERMISSOES_CONFIGURAVEIS.includes(p) &&
+        caixa.checked !== padrao.includes(p);
+      $(`int-perm-${p}-tag`).hidden = !personalizada;
+      const ids = [];
+      if (personalizada) ids.push(`int-perm-${p}-tag`);
+      if ($(`int-perm-${p}-nota`).textContent !== '')
+        ids.push(`int-perm-${p}-nota`);
+      if (ids.length) caixa.setAttribute('aria-describedby', ids.join(' '));
+      else caixa.removeAttribute('aria-describedby');
+    }
+  }
+  function renderDetalheIntegrante() {
+    const { usuario, acesso } = atual;
+    const alvo =
+      integranteSel === null
+        ? undefined
+        : acesso.usuarios.find((u) => u.id === integranteSel);
+    $('int-placeholder').hidden = Boolean(alvo);
+    $('int-conteudo').hidden = !alvo;
+    if (!alvo) {
+      assinaturaDetalhe = null;
+      return;
+    }
+    const padrao = permissoesDoPerfil(alvo.perfil, acesso.permissoes);
+    const assinatura = JSON.stringify([
+      alvo.id,
+      alvo.nome,
+      alvo.usuario,
+      alvo.perfil,
+      alvo.ativo,
+      alvo.permissoesIndividuais ?? null,
+      padrao,
+      alvo.id === usuario.id,
+    ]);
+    if (assinatura === assinaturaDetalhe) return;
+    assinaturaDetalhe = assinatura;
+    const admin = alvo.perfil === 'administrador';
+    const proprio = alvo.id === usuario.id;
+    $('int-nome').textContent = alvo.nome;
+    $('int-usuario').textContent =
+      `Usuário: ${alvo.usuario}${proprio ? ' (você)' : ''}`;
+    $('int-situacao').className =
+      `state-badge ${alvo.ativo ? 'good' : 'neutral'}`;
+    $('int-situacao').textContent = alvo.ativo ? 'Ativo' : 'Inativo';
+    $('int-perfil').value = alvo.perfil;
+    $('int-perfil').dataset.perfilDe = String(alvo.id);
+    $('int-alternar').dataset.alternarAtivo = String(alvo.id);
+    $('int-alternar').textContent = alvo.ativo ? 'Desativar' : 'Ativar';
+    $('int-redefinir').dataset.redefinirSenha = String(alvo.id);
+    $('int-redefinir').hidden = proprio;
+    // Efetivas como se estivesse ativo: a situação não muda o que está marcado.
+    const efetivas = admin
+      ? [...PERMISSOES]
+      : permissoesDoUsuario({ ...alvo, ativo: true }, acesso.permissoes);
+    for (const p of PERMISSOES) {
+      const caixa = $(`int-perm-${p}`);
+      caixa.checked = efetivas.includes(p);
+      caixa.disabled = admin || p === 'gerenciar_usuarios';
+      $(`int-perm-${p}-nota`).textContent =
+        p === 'gerenciar_usuarios' ? NOTA_INT_SO_ADMIN : '';
+    }
+    $('int-nota-fixa').hidden = !admin;
+    $('int-permissoes').dataset.perfilAlvo = alvo.perfil;
+    $('int-permissoes').dataset.padrao = JSON.stringify(padrao);
+    $('int-voltar').hidden = !permissoesPersonalizadas(alvo, acesso.permissoes)
+      .personalizado;
+    $('int-salvar').hidden = admin;
+    atualizarMarcasIntegrante();
+  }
+  function selecionarIntegrante(id) {
+    integranteSel = id;
+    assinaturaLista = null;
+    assinaturaDetalhe = null;
+    renderIntegrantes();
+    $('int-lista').querySelector(`[data-integrante="${id}"]`)?.focus();
+  }
+  function limparBuscaIntegrantes() {
+    $('int-busca').value = '';
+    $('int-filtro').value = '';
+    renderIntegrantes();
+    $('int-busca').focus();
+  }
+  // Grava as marcas do integrante aberto. As marcas são lidas antes de exigir(), que redesenha a aba.
+  function salvarIntegrante() {
+    const id = integranteSel;
+    const marcadas = [
+      ...$('int-permissoes').querySelectorAll(
+        'input[name="int-permissao"]:checked',
+      ),
+    ].map((c) => c.value);
+    gravarPermissoesDoIntegrante(id, (alvo, acesso) =>
+      aplicarPermissoesIndividuais(alvo, marcadas, acesso.permissoes),
+    );
+  }
+  function voltarAoPadraoDoIntegrante() {
+    gravarPermissoesDoIntegrante(
+      integranteSel,
+      (alvo, acesso) =>
+        aplicarPermissoesIndividuais(
+          alvo,
+          permissoesDoPerfil(alvo.perfil, acesso.permissoes),
+          acesso.permissoes,
+        ),
+      'Permissões do integrante voltaram ao padrão do perfil.',
+    );
+  }
+  function gravarPermissoesDoIntegrante(
+    id,
+    calcular,
+    mensagem = 'Permissões atualizadas.',
+  ) {
+    if (!exigir('gerenciar_usuarios')) return;
+    const acesso = acessoAtual();
+    if (!acesso) return;
+    const alvo = acesso.usuarios.find((u) => u.id === id);
+    if (!alvo) {
+      notify(validarAlteracaoUsuario([], id, {}).erro, 'erro');
+      redesenharIntegrantes();
+      return;
+    }
+    const r = calcular(alvo, acesso);
+    if (!r.ok) {
+      notify(r.erro, 'erro');
+      return;
+    }
+    acesso.usuarios = acesso.usuarios.map((u) => (u.id === id ? r.usuario : u));
+    salvarAcesso(acesso, mensagem);
   }
   function salvarPermissoes() {
     // Lê as marcas antes de exigir(), que redesenha a aba com o que está gravado.
@@ -2612,16 +2880,37 @@
       e.preventDefault();
       comTrava('redef-salvar', redefinirSenha);
     });
-    $('usuarios-tabela').addEventListener('change', (e) => {
+    $('int-busca').addEventListener(
+      'input',
+      () => atual && renderIntegrantes(),
+    );
+    $('int-filtro').addEventListener(
+      'change',
+      () => atual && renderIntegrantes(),
+    );
+    $('int-limpar').addEventListener('click', limparBuscaIntegrantes);
+    $('int-lista').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-integrante]');
+      if (b) selecionarIntegrante(Number(b.dataset.integrante));
+    });
+    $('int-detalhe').addEventListener('change', (e) => {
       const select = e.target.closest('[data-perfil-de]');
       if (select) mudarPerfil(select);
+      else if (e.target.name === 'int-permissao') atualizarMarcasIntegrante();
     });
-    $('usuarios-tabela').addEventListener('click', (e) => {
+    $('int-detalhe').addEventListener('click', (e) => {
       const ativo = e.target.closest('[data-alternar-ativo]');
       const redef = e.target.closest('[data-redefinir-senha]');
       if (ativo) alternarAtivo(Number(ativo.dataset.alternarAtivo));
       if (redef) abrirRedefinirSenha(Number(redef.dataset.redefinirSenha));
     });
+    $('int-salvar').addEventListener('click', salvarIntegrante);
+    $('int-voltar').addEventListener('click', voltarAoPadraoDoIntegrante);
+    $('perfil-dialog-confirmar').addEventListener(
+      'click',
+      confirmarMudancaPerfil,
+    );
+    $('perfil-dialog').addEventListener('close', aoFecharPerfil);
     $('permissoes-salvar').addEventListener('click', salvarPermissoes);
     $('sol-form').addEventListener('submit', (e) => {
       e.preventDefault();

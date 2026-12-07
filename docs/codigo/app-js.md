@@ -271,6 +271,9 @@ As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna 
 | `lerAcesso`, `guardarMigracaoAcesso`, `gravarAcesso` | bloco de acesso | `lerAcesso` usa `migrarDadosAcesso` (aceita a versão 2 e converte a 1); na migração, `guardarMigracaoAcesso` guarda a cópia em `KEY_ACESSO_V1` e só então grava a versão 2. `gravarAcesso` só grava a versão 2 validada |
 | `permitido`, `pode`, `exigir` | bloco de acesso | `permitido(s, p)` confere `p` em `permissoesDoUsuario(s.usuario, s.acesso.permissoes)` (permissões individuais ou do perfil); `pode` e `exigir` usam `permitido` (antes usavam `temPermissao` com a matriz do perfil) |
 | `ABAS_CONFIG`, `abasDoPerfil`, `renderAbasConfig`, `selecionarAbaConfig`, `teclaNasAbasConfig` | bloco Configurações | Abas por perfil: mostram só as do perfil, marcam a ativa (`aria-selected`, `tabindex`), atualizam o contador de pendentes (`pedidosPendentes`) e tratam setas, Home e End. A aba ativa é guardada em `abaConfig` (volta a Meu perfil se deixar de existir para o perfil) |
+| `renderSolicitar`, `renderPermissoesSolicitacao`, `renderResumoSolicitacao` | bloco Solicitar acesso | Desenham o formulário do gestor: a lista de permissões (só as do gestor marcáveis, e só no nível personalizado; as marcas do personalizado ficam em `marcasPersonalizadas`) e o resumo ao vivo, com `permissoesDoNivel` e `resumoSolicitacao` |
+| `enviarSolicitacao`, `mostrarErroSolicitacao`, `limparErrosSolicitacao`, `aoMudarSolicitacao` | bloco Solicitar acesso | Envio: relê o acesso, exige perfil gestor, chama `validarSolicitacao`, grava `{id, ...solicitacao, criadaEm}` e `proximoIdSolicitacao + 1` com `salvarAcesso` ("Pedido enviado ao administrador.") e limpa o formulário. Erro da regra: no campo, com foco e `aria-invalid` (o erro de `gestor` vira aviso) |
+| `renderMinhasSolicitacoes`, `itemDeSolicitacao`, `linhaDeSolicitacao` | bloco Solicitar acesso | Lista os pedidos do próprio gestor, do maior id ao menor, só com `createElement` e `textContent` |
 | `renderMinhasPermissoes` | bloco Configurações | Desenha a lista somente leitura das seis permissões com "Permitido" ou "Não permitido" |
 | `renderPerfil` | L935 | Desenha as abas, usuário, perfil, nome e permissões próprias; para quem gerencia usuários, também a tabela de usuários e a matriz de permissões |
 | `comTrava` (async) | L971 | Um envio por vez (`gestaoOcupada`): desabilita o botão enquanto a ação roda |
@@ -286,7 +289,7 @@ As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna 
 | `abrirRedefinirSenha` | L1194 | Abre o diálogo de nova senha para outro usuário |
 | `redefinirSenha` (async) | L1213 | Valida a senha, grava e sobe a `geracao` do usuário alvo |
 | `salvarPermissoes` | L1254 | Lê as marcas da matriz, valida com `validarPermissoes` e grava |
-| `ligarEventosPerfil` | L1272 | Liga os formulários de Meu perfil, a escolha do tema, as abas, a tabela de usuários e o botão de permissões |
+| `ligarEventosPerfil` | L1272 | Liga os formulários de Meu perfil, o de Solicitar acesso, a escolha do tema, as abas, a tabela de usuários e o botão de permissões |
 
 ### 4.12 Painel: eventos e início
 

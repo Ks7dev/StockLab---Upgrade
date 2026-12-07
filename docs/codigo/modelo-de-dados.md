@@ -452,7 +452,7 @@ Formato de cada campo da chave `stocklab.acesso.v15`:
 | `usuarios[].iteracoes` | inteiro de 100 000 a 5 000 000 (valor atual: 600 000). O teto evita que um armazenamento editado trave o login |
 | `usuarios[].permissoesIndividuais` | **opcional**, só para Gestor e Operador: subconjunto sem repetição dos ids configuráveis (pode ser `[]`). Se existir, **substitui** as permissões do perfil para aquele usuário (`permissoesDoUsuario`); se não existir, vale a matriz do perfil. Mudar o perfil do usuário apaga o campo. No Administrador é inválido |
 | `permissoes.gestor`, `permissoes.operador` | subconjunto ordenado e sem repetição de `movimentar`, `produto_editar`, `produto_excluir`, `exportar` e `restaurar`. `gerenciar_usuarios` não é configurável: é exclusiva e fixa do Administrador |
-| `solicitacoes[]` | pedidos de acesso feitos por Gestores (telas das partes 2 a 4 do cartão 30). Ids únicos; no máximo um pedido `pendente` por `usuario` |
+| `solicitacoes[]` | pedidos de acesso feitos por Gestores (gravados pela tela Solicitar acesso, parte 2 do cartão 30; a decisão do administrador vem nas partes 3 e 4). Ids únicos; no máximo um pedido `pendente` por `usuario` |
 | `solicitacoes[].id`, `.gestorId` | inteiros positivos (`gestorId` é o id do gestor que pediu) |
 | `solicitacoes[].nome`, `.usuario` | nome de exibição (regras do nome) e usuário sugerido (`^[a-z0-9._-]{3,32}$`, já normalizado) |
 | `solicitacoes[].motivo` | de 1 a 200 pontos de código, sem espaços nas pontas nem caracteres de controle |

@@ -30,9 +30,16 @@ O cartão 30 é implementado em 4 partes. Situação em 07/12/2026:
 | Parte | O que entrega | Situação |
 |---|---|---|
 | 1 | Modelo de dados do acesso na versão 2 (`permissoesIndividuais` e `solicitacoes`, com migração da versão 1); menu **Configurações** com as abas por perfil; tela 2 (Meu perfil completo, com Preferências e Minhas permissões); tela 1 (Login: Caps Lock, "Esqueci a senha" e espera visível) | **Feita** |
-| 2 | Tela 5: aba Solicitar acesso e Minhas solicitações (gestor) | Pendente. As abas mostram "Em construção" |
+| 2 | Tela 5: aba Solicitar acesso e Minhas solicitações (gestor) | **Feita** |
 | 3 | Tela 4: aba Liberação de acesso (administrador) | Pendente. A aba existe e mostra o contador de pendentes; o painel mostra "Em construção" |
 | 4 | Tela 3: permissões por integrante (administrador) | Pendente. A aba Usuários e permissões reúne a lista de usuários e a matriz por perfil que já existiam; o modelo já aceita `permissoesIndividuais` |
+
+Decisões da parte 2:
+
+- **Solicitar acesso.** Um formulário com Nome da pessoa, Usuário sugerido, Motivo e três cartões de nível (`radiogroup`: Igual ao meu, Gestor personalizado, Funcionário), sem nível pré-escolhido. A lista de permissões mostra as seis; só se marcam as do gestor, e só no nível personalizado (nos outros dois ela mostra o resultado do nível, bloqueado). Sem a permissão: "Indisponível — você não tem esta permissão"; "Gerenciar usuários e permissões": "Indisponível — nunca pode ser pedida". O resumo (`resumoSolicitacao`, com o nome de exibição completo do gestor) é uma região `aria-live="polite"` que muda enquanto o formulário é preenchido.
+- **Envio.** "Enviar para o administrador" relê o acesso, confere que quem envia é um gestor ativo e chama `validarSolicitacao`; as mensagens da regra aparecem no próprio campo (foco no primeiro erro, `aria-invalid`, `aria-describedby`). Sucesso: aviso "Pedido enviado ao administrador." e formulário limpo. Forçar o DOM para marcar uma permissão indisponível não adianta: a regra recusa. Não foi preciso acrescentar regra pura: `validarSolicitacao` já exige gestor ativo e usuário inexistente.
+- **Gravação.** O pedido gravado é o de `validarSolicitacao` mais `id` (`proximoIdSolicitacao`, que sobe 1) e `criadaEm` (ISO), pelo mesmo `salvarAcesso` das demais telas. O contador de pendentes da aba Liberação de acesso conta os novos pedidos e acompanha, pelo evento `storage`, o que outra aba grava.
+- **Minhas solicitações.** Só os pedidos do próprio gestor, do mais recente ao mais antigo, montados com `textContent`. Etiquetas Pendente (âmbar), Aprovado (verde), Ajustado (violeta, variáveis `--ajustado-fg` e `--ajustado-bg` nos dois temas) e Recusado (vermelho), todas com contraste AA; mostra o motivo da recusa e, no aprovado e no ajustado, as permissões concedidas. Sem pedidos, um texto orienta a usar Solicitar acesso.
 
 Decisões da parte 1:
 
@@ -99,7 +106,7 @@ O gestor pede acesso para uma pessoa da equipe. O pedido vai para o administrado
 
 ## Regras já prontas (`regras.js`)
 
-As regras das telas 3, 4 e 5 já estão em `regras.js`, com testes em `test/unit/solicitacoes.test.js`. A gravação no armazenamento e a migração estão prontas (parte 1 do cartão 30); falta só a tela de cada uma (o Figma está pronto).
+As regras das telas 3, 4 e 5 já estão em `regras.js`, com testes em `test/unit/solicitacoes.test.js`. A gravação no armazenamento e a migração estão prontas (parte 1 do cartão 30), e a tela 5 também (parte 2); faltam as telas 3 e 4.
 
 | Regra                                                                                              | Função                                                                         |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -121,4 +128,4 @@ Decisões tomadas nas regras:
 
 - **Figma concluído em 04/12/2026.** As telas 3, 4 e 5 e os 3 ajustes da tela 2 foram montados com os componentes e variáveis existentes, uma tela por vez, sem atingir o limite do plano Starter. Antes disso, a cota tinha acabado em 01/12 e nas tentativas de 02/12 e 03/12 (histórico no cartão 30). As telas já podem ser implementadas.
 - **Sem servidor, as solicitações e as permissões individuais ficam no `localStorage`.** Continua sendo um controle de uso, não uma proteção forte.
-- **Modelo de dados na versão 2 (parte 1 do cartão 30).** `stocklab.acesso.v15` guarda `permissoesIndividuais` (opcional, por usuário) e a lista `solicitacoes` (com `proximoIdSolicitacao`). `validarDadosAcesso` valida a versão 2 e `migrarDadosAcesso` converte a versão 1 sem perda (o texto antigo fica em `stocklab.acesso.v15.v1`). O pedido gravado é o que `validarSolicitacao` monta mais `id` e `criadaEm`; ao decidir, ganha `decididaPor`, `decididaEm` e `concedidas` (aprovado e ajustado) ou `motivoRecusa` (recusado). As telas que gravam pedidos e permissões individuais vêm nas partes 2 a 4.
+- **Modelo de dados na versão 2 (parte 1 do cartão 30).** `stocklab.acesso.v15` guarda `permissoesIndividuais` (opcional, por usuário) e a lista `solicitacoes` (com `proximoIdSolicitacao`). `validarDadosAcesso` valida a versão 2 e `migrarDadosAcesso` converte a versão 1 sem perda (o texto antigo fica em `stocklab.acesso.v15.v1`). O pedido gravado é o que `validarSolicitacao` monta mais `id` e `criadaEm`; ao decidir, ganha `decididaPor`, `decididaEm` e `concedidas` (aprovado e ajustado) ou `motivoRecusa` (recusado). A tela que grava pedidos (Solicitar acesso) é a parte 2; a que decide pedidos e a que grava permissões individuais vêm nas partes 3 e 4.

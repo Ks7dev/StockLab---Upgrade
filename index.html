@@ -181,10 +181,50 @@
             <div class="panel"><div class="panel-head"><div><h2>Liberação de acesso</h2><p>Em construção. Esta seção ainda não está disponível.</p></div></div></div>
           </div>
           <div role="tabpanel" id="cfg-painel-solicitar" aria-labelledby="cfg-aba-solicitar" tabindex="0" hidden>
-            <div class="panel"><div class="panel-head"><div><h2>Solicitar acesso</h2><p>Em construção. Esta seção ainda não está disponível.</p></div></div></div>
+            <form class="panel" id="sol-form" novalidate>
+              <div class="panel-head"><div><h2>Solicitar acesso</h2><p>Peça ao administrador acesso para uma pessoa da equipe. Você não cria usuários, e um pedido nunca passa das suas permissões.</p></div></div>
+              <div class="form-grid sol-grid">
+                <label>Nome da pessoa<input id="sol-nome" maxlength="60" autocomplete="off" required aria-describedby="sol-nome-erro"></label>
+                <label>Usuário sugerido<input id="sol-usuario" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="sol-usuario-dica sol-usuario-erro"></label>
+                <p id="sol-usuario-dica" class="form-hint full">De 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.</p>
+                <p id="sol-nome-erro" class="field-error full" role="alert" hidden></p>
+                <p id="sol-usuario-erro" class="field-error full" role="alert" hidden></p>
+                <label class="full">Motivo<textarea id="sol-motivo" rows="3" maxlength="200" required aria-describedby="sol-motivo-dica sol-motivo-erro"></textarea></label>
+                <p id="sol-motivo-dica" class="form-hint full">Explique por que a pessoa precisa deste acesso (até 200 caracteres).</p>
+                <p id="sol-motivo-erro" class="field-error full" role="alert" hidden></p>
+                <fieldset class="sol-grupo full" id="sol-niveis" role="radiogroup" aria-describedby="sol-nivel-erro">
+                  <legend>Nível de acesso</legend>
+                  <div class="sol-niveis">
+                    <label class="sol-nivel"><input type="radio" name="sol-nivel" value="igual_ao_meu" id="sol-nivel-igual_ao_meu" aria-describedby="sol-nivel-igual_ao_meu-desc"><span class="sol-nivel-texto"><strong>Igual ao meu</strong><span id="sol-nivel-igual_ao_meu-desc">Todas as permissões que você tem hoje.</span></span></label>
+                    <label class="sol-nivel"><input type="radio" name="sol-nivel" value="gestor_personalizado" id="sol-nivel-gestor_personalizado" aria-describedby="sol-nivel-gestor_personalizado-desc"><span class="sol-nivel-texto"><strong>Gestor personalizado</strong><span id="sol-nivel-gestor_personalizado-desc">Você marca algumas das suas permissões.</span></span></label>
+                    <label class="sol-nivel"><input type="radio" name="sol-nivel" value="funcionario" id="sol-nivel-funcionario" aria-describedby="sol-nivel-funcionario-desc"><span class="sol-nivel-texto"><strong>Funcionário</strong><span id="sol-nivel-funcionario-desc">O padrão do Operador, limitado às suas permissões.</span></span></label>
+                  </div>
+                </fieldset>
+                <p id="sol-nivel-erro" class="field-error full" role="alert" hidden></p>
+                <fieldset class="sol-grupo full" id="sol-permissoes" aria-describedby="sol-permissoes-dica sol-permissoes-erro" tabindex="-1">
+                  <legend>Permissões do pedido</legend>
+                  <p id="sol-permissoes-dica" class="form-hint"></p>
+                  <ul class="sol-permissoes-lista">
+                    <li class="sol-permissao" data-sol-item="movimentar"><label><input type="checkbox" name="sol-permissao" value="movimentar" id="sol-perm-movimentar" aria-describedby="sol-perm-movimentar-nota"><span class="sol-perm-nome">Registrar movimentação</span></label><span class="sol-perm-nota form-hint" id="sol-perm-movimentar-nota"></span></li>
+                    <li class="sol-permissao" data-sol-item="produto_editar"><label><input type="checkbox" name="sol-permissao" value="produto_editar" id="sol-perm-produto_editar" aria-describedby="sol-perm-produto_editar-nota"><span class="sol-perm-nome">Cadastrar e editar produtos</span></label><span class="sol-perm-nota form-hint" id="sol-perm-produto_editar-nota"></span></li>
+                    <li class="sol-permissao" data-sol-item="produto_excluir"><label><input type="checkbox" name="sol-permissao" value="produto_excluir" id="sol-perm-produto_excluir" aria-describedby="sol-perm-produto_excluir-nota"><span class="sol-perm-nome">Excluir produtos</span></label><span class="sol-perm-nota form-hint" id="sol-perm-produto_excluir-nota"></span></li>
+                    <li class="sol-permissao" data-sol-item="exportar"><label><input type="checkbox" name="sol-permissao" value="exportar" id="sol-perm-exportar" aria-describedby="sol-perm-exportar-nota"><span class="sol-perm-nome">Exportar CSV</span></label><span class="sol-perm-nota form-hint" id="sol-perm-exportar-nota"></span></li>
+                    <li class="sol-permissao" data-sol-item="restaurar"><label><input type="checkbox" name="sol-permissao" value="restaurar" id="sol-perm-restaurar" aria-describedby="sol-perm-restaurar-nota"><span class="sol-perm-nome">Restaurar dados</span></label><span class="sol-perm-nota form-hint" id="sol-perm-restaurar-nota"></span></li>
+                    <li class="sol-permissao" data-sol-item="gerenciar_usuarios"><label><input type="checkbox" name="sol-permissao" value="gerenciar_usuarios" id="sol-perm-gerenciar_usuarios" aria-describedby="sol-perm-gerenciar_usuarios-nota"><span class="sol-perm-nome">Gerenciar usuários e permissões</span></label><span class="sol-perm-nota form-hint" id="sol-perm-gerenciar_usuarios-nota"></span></li>
+                  </ul>
+                </fieldset>
+                <p id="sol-permissoes-erro" class="field-error full" role="alert" hidden></p>
+                <p id="sol-resumo" class="sol-resumo full" aria-live="polite" aria-atomic="true"></p>
+                <div class="full form-actions"><button type="submit" class="button primary compact" id="sol-enviar">Enviar para o administrador</button></div>
+              </div>
+            </form>
           </div>
           <div role="tabpanel" id="cfg-painel-minhas" aria-labelledby="cfg-aba-minhas" tabindex="0" hidden>
-            <div class="panel"><div class="panel-head"><div><h2>Minhas solicitações</h2><p>Em construção. Esta seção ainda não está disponível.</p></div></div></div>
+            <div class="panel">
+              <div class="panel-head"><div><h2>Minhas solicitações</h2><p>Os pedidos de acesso que você enviou, do mais recente ao mais antigo.</p></div></div>
+              <ul id="minhas-solicitacoes" class="sol-lista" aria-label="Minhas solicitações"></ul>
+              <p id="minhas-solicitacoes-vazio" class="sol-vazio" hidden>Você ainda não enviou nenhum pedido. Use a aba Solicitar acesso para pedir acesso a uma pessoa da equipe.</p>
+            </div>
           </div>
         </section>
         <footer>StockLab © 2026 · Software fictício para atividade educacional</footer>

@@ -62,9 +62,17 @@ LOGIN E PERFIS (v1.5; continua valendo so na tela)
     (com o numero de pedidos pendentes).
   Gestor - Meu perfil, Solicitar acesso e Minhas solicitacoes.
   Operador - so Meu perfil.
-  As abas Liberacao de acesso, Solicitar acesso e Minhas solicitacoes
-  ainda mostram "Em construcao" (proximas partes do cartao 30). Use as
-  setas, Home e End do teclado para trocar de aba.
+  A aba Liberacao de acesso ainda mostra "Em construcao" (proxima parte
+  do cartao 30). Use as setas, Home e End do teclado para trocar de aba.
+- Solicitar acesso (so gestor): pede ao administrador acesso para uma
+  pessoa da equipe (nome, usuario sugerido, motivo e nivel: Igual ao
+  meu, Gestor personalizado ou Funcionario). O gestor so pode pedir as
+  permissoes que ele mesmo tem, e "Gerenciar usuarios e permissoes" nunca
+  pode ser pedida. O resumo muda enquanto voce preenche; "Enviar para o
+  administrador" grava o pedido. Quem cria o usuario e o administrador.
+- Minhas solicitacoes (so gestor): lista dos seus pedidos, do mais recente
+  ao mais antigo, com a situacao (Pendente, Aprovado, Ajustado ou
+  Recusado), o motivo da recusa e as permissoes concedidas.
 - Meu perfil (todos): Dados pessoais (so o nome de exibicao muda; usuario
   e perfil sao so leitura; aviso "Perfil atualizado."), Trocar senha (exige
   a senha atual), Preferencias (tema Claro, Escuro ou Sistema, salvo no

@@ -7,7 +7,7 @@
      Mobile-first: o estilo base é o do celular; as faixas maiores somam regras.
      --bp-tablet: 640px   ->  @media (min-width: 640px)
      --bp-desktop: 960px  ->  @media (min-width: 960px)
-   (1200 px, previsto no cartão 20, não foi preciso: a grade de resumo usa auto-fit.)
+   (1200 px, previsto no cartão 20, não foi preciso: nada muda depois de 960 px.)
    Escala de espaçamento em uso (não virou variável: os valores atuais não seguem
    uma escala regular e trocar mudaria o layout): 4, 6, 8, 10, 12, 14, 15, 16, 18, 20, 22, 24, 28, 30 px.
 */
@@ -688,11 +688,9 @@ footer {
 }
 
 /* Grades de conteúdo */
-/* Cartões de resumo: quantos couberem com 200 px cada (1 no celular, 2 no
-   tablet, 4 no desktop), sem media query para as colunas. */
 .grade-resumo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 23px;
 }
@@ -727,6 +725,9 @@ footer {
   }
 }
 @media (min-width: 960px) {
+  .grade-resumo {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .duas-colunas {
     grid-template-columns: 1fr 1fr;
   }
@@ -1125,8 +1126,15 @@ footer {
 .tabela-cartoes tr {
   display: block;
 }
+/* Cabeçalho fora da tela, mas presente para leitor de tela (com os papéis
+   role="table/row/cell" do HTML, a tabela continua tabela para ele). */
 .tabela-cartoes thead {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .tabela-cartoes tr {
   padding: 8px 16px;
@@ -1164,6 +1172,12 @@ footer {
   }
   .tabela-cartoes thead {
     display: table-header-group;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
   }
   .tabela-cartoes tbody {
     display: table-row-group;
@@ -1261,6 +1275,7 @@ footer {
   max-width: 530px;
   width: calc(100% - 16px);
   max-height: calc(100% - 16px);
+  overflow: auto;
   color: var(--cor-texto);
   background: var(--cor-superficie);
 }

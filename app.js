@@ -804,7 +804,8 @@
       m.type === 'ajuste'
         ? `${diferencaComSinal(m.diferenca)}<small>Saldo: ${number(m.saldoAnterior)} → ${number(m.quantity)}</small>`
         : number(m.quantity);
-    return `<tr><td>${new Date(m.date).toLocaleString('pt-BR')}</td><td>${celula}</td><td><span class="selo ${classe}">${rotuloTipoMovimentacao(m.type)}</span></td><td>${quantidade}</td><td>${escape(m.note || '—')}</td></tr>`;
+    // data-label: rótulo de cada campo quando a tabela vira cartões no celular.
+    return `<tr><td data-label="Data">${new Date(m.date).toLocaleString('pt-BR')}</td><td data-label="Produto">${celula}</td><td data-label="Operação"><span class="selo ${classe}">${rotuloTipoMovimentacao(m.type)}</span></td><td data-label="Quantidade">${quantidade}</td><td data-label="Observação">${escape(m.note || '—')}</td></tr>`;
   }
   // Dados antigos podem ter SKU repetido: só avisa, sem apagar (issue #23).
   function atualizarAvisoSku() {
@@ -909,7 +910,8 @@
         const acoes = botoes
           ? `<div class="acoes-tabela">${botoes}</div>`
           : '<span class="celula-discreta" aria-label="Sem ações disponíveis">—</span>';
-        return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="selo ${MODIFICADOR_SITUACAO[c]}">${s}</span>${textoEstoqueMinimo(minimo)}</td><td>${acoes}</td></tr>`;
+        // data-label: rótulo de cada campo quando a tabela vira cartões no celular.
+        return `<tr><td data-label="Produto"><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td data-label="Categoria">${escape(p.category)}</td><td data-label="Valor unitário">${money(p.price)}</td><td data-label="Em estoque">${number(p.stock)}</td><td data-label="Situação"><span class="selo ${MODIFICADOR_SITUACAO[c]}">${s}</span>${textoEstoqueMinimo(minimo)}</td><td data-label="Ações">${acoes}</td></tr>`;
       },
       `<tr><td colspan="6" style="text-align:center;padding:35px">${
         buscaAtiva()

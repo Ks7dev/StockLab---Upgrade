@@ -13,6 +13,9 @@ const {
   validarSolicitacao,
   resumoSolicitacao,
   decidirSolicitacao,
+  usuarioDaSolicitacao,
+  solicitacaoDecidida,
+  validarDadosAcesso,
 } = require('../../regras.js');
 
 const config = {
@@ -457,7 +460,7 @@ test('SO11: decidirSolicitacao recusa com motivo e protege os casos-limite', () 
       { acao: 'aprovar' },
       { ...c, usuarios: [...usuarios, { usuario: 'ana.souza' }] },
     ).erro,
-    'Este usuário já existe.',
+    'Este usuário já existe; recuse o pedido.',
   );
   // recusar continua possível mesmo com o gestor inativo
   assert.equal(
@@ -468,4 +471,163 @@ test('SO11: decidirSolicitacao recusa com motivo e protege os casos-limite', () 
     ).situacao,
     'recusado',
   );
+});
+
+test('SO12: decidirSolicitacao não aprova quando o gestor perdeu tudo o que foi pedido', () => {
+  const c = { admin, gestor: gestora, usuarios, permissoes: config };
+  const semNada = { ...gestora, permissoesIndividuais: ['exportar'] };
+  for (const acao of ['aprovar', 'ajustar']) {
+    assert.deepStrictEqual(
+      decidirSolicitacao(
+        pedidoPendente(),
+        { acao, permissoes: ['produto_editar'] },
+        { ...c, gestor: semNada },
+      ),
+      {
+        ok: false,
+        campo: 'permissoes',
+        erro: 'O gestor não tem mais nenhuma das permissões pedidas; recuse o pedido.',
+      },
+      acao,
+    );
+  }
+  // recusar continua possível
+  assert.equal(
+    decidirSolicitacao(
+      pedidoPendente(),
+      { acao: 'recusar', motivo: 'Mudou o plano.' },
+      { ...c, gestor: semNada },
+    ).situacao,
+    'recusado',
+  );
+  // pedido que já nasceu sem permissões (só consulta) continua aprovável
+  const soConsulta = pedidoPendente({ permissoes: [] });
+  assert.deepStrictEqual(
+    decidirSolicitacao(soConsulta, { acao: 'aprovar' }, c).permissoes,
+    [],
+  );
+  // ajustar não pode incluir o que o gestor perdeu nem o que nunca foi pedido
+  const perdeu = { ...gestora, permissoesIndividuais: ['produto_editar'] };
+  assert.equal(
+    decidirSolicitacao(
+      pedidoPendente(),
+      { acao: 'ajustar', permissoes: ['movimentar'] },
+      { ...c, gestor: perdeu },
+    ).erro,
+    'No ajuste só é possível retirar permissões do pedido.',
+  );
+  // administrador inativo não decide
+  assert.equal(
+    decidirSolicitacao(
+      pedidoPendente(),
+      { acao: 'aprovar' },
+      { ...c, admin: { ...admin, ativo: false } },
+    ).campo,
+    'admin',
+  );
+});
+
+test('SO13: usuarioDaSolicitacao grava permissoesIndividuais só quando diferem do perfil', () => {
+  const c = { admin, gestor: gestora, usuarios, permissoes: config };
+  // 2 permissões concedidas, o padrão do gestor tem 3: personalizada
+  const d = decidirSolicitacao(pedidoPendente(), { acao: 'aprovar' }, c);
+  assert.deepStrictEqual(usuarioDaSolicitacao(pedidoPendente(), d, config), {
+    usuario: 'ana.souza',
+    nome: 'Ana Souza',
+    perfil: 'gestor',
+    ativo: true,
+    geracao: 0,
+    trocarSenha: true,
+    permissoesIndividuais: ['movimentar', 'produto_editar'],
+  });
+  // igual ao padrão do perfil: sem permissoesIndividuais
+  const padrao = {
+    situacao: 'aprovado',
+    perfil: 'gestor',
+    permissoes: [...PERMISSOES_PADRAO.gestor].reverse(),
+  };
+  const u = usuarioDaSolicitacao(pedidoPendente(), padrao, config);
+  assert.equal('permissoesIndividuais' in u, false);
+  assert.deepStrictEqual(
+    permissoesDoUsuario(u, config),
+    PERMISSOES_PADRAO.gestor,
+  );
+  // só consulta: lista vazia gravada (diferente do padrão do operador)
+  const vazio = { situacao: 'aprovado', perfil: 'operador', permissoes: [] };
+  const o = usuarioDaSolicitacao(pedidoPendente(), vazio, config);
+  assert.deepStrictEqual(o.permissoesIndividuais, []);
+  assert.deepStrictEqual(permissoesDoUsuario(o, config), []);
+  // não altera a entrada
+  assert.equal(pedidoPendente().usuario, ' Ana.Souza '.trim().toLowerCase());
+});
+
+test('SO14: solicitacaoDecidida monta o histórico sem alterar o pedido', () => {
+  const original = {
+    ...pedidoPendente(),
+    id: 7,
+    criadaEm: '2026-12-05T10:00:00.000Z',
+  };
+  const copia = JSON.stringify(original);
+  const quando = '2026-12-06T09:30:00.000Z';
+  const aprovado = solicitacaoDecidida(
+    original,
+    { situacao: 'ajustado', perfil: 'gestor', permissoes: ['produto_editar'] },
+    1,
+    quando,
+  );
+  assert.equal(JSON.stringify(original), copia);
+  assert.equal(aprovado.situacao, 'ajustado');
+  assert.equal(aprovado.decididaPor, 1);
+  assert.equal(aprovado.decididaEm, quando);
+  assert.deepStrictEqual(aprovado.concedidas, ['produto_editar']);
+  assert.equal('motivoRecusa' in aprovado, false);
+  assert.deepStrictEqual(aprovado.permissoes, original.permissoes);
+  const recusado = solicitacaoDecidida(
+    original,
+    {
+      situacao: 'recusado',
+      perfil: 'gestor',
+      permissoes: [],
+      motivoRecusa: 'Não.',
+    },
+    1,
+    quando,
+  );
+  assert.equal(recusado.motivoRecusa, 'Não.');
+  assert.equal('concedidas' in recusado, false);
+  // o resultado é aceito pela validação dos dados gravados
+  const dados = {
+    versao: 2,
+    usuarios: [
+      {
+        id: 1,
+        usuario: 'admin',
+        nome: 'Administrador',
+        perfil: 'administrador',
+        ativo: true,
+        geracao: 0,
+        salt: '0'.repeat(32),
+        hash: 'a'.repeat(64),
+        iteracoes: 600000,
+      },
+      {
+        id: 2,
+        usuario: 'gabriela',
+        nome: 'Gabriela',
+        perfil: 'gestor',
+        ativo: true,
+        geracao: 0,
+        salt: '0'.repeat(32),
+        hash: 'a'.repeat(64),
+        iteracoes: 600000,
+      },
+    ],
+    permissoes: config,
+    solicitacoes: [aprovado],
+    proximoIdUsuario: 3,
+    proximoIdSolicitacao: 8,
+  };
+  assert.equal(validarDadosAcesso(dados).ok, true);
+  dados.solicitacoes = [recusado];
+  assert.equal(validarDadosAcesso(dados).ok, true);
 });

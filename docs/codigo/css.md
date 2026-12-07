@@ -508,7 +508,7 @@ Não foram unificadas: o item de permissão de `solicitacao__permissao` e o de `
 
 ## 11. Acessibilidade (cartão 19)
 
-Medida e conferida por `scripts/auditar-acessibilidade.js`, que percorre os mesmos 38 estados do `comparar-telas.js` (claro e escuro, 1280 e 390 px) e lista contraste, fonte, foco, alvo de toque e rótulo de campo. Uso: `node scripts/auditar-acessibilidade.js relatorio.md` (sai com código 1 se houver falha). Resultado: antes, 46 falhas de contraste, 374 de fonte, 1 de foco e 92 de alvo (contadas por elemento e texto); depois, **0 em todas**. Os testes `test/e2e/acessibilidade.e2e.test.js` (A11Y1 a A11Y9) mantêm isso.
+Medida e conferida por `scripts/auditar-acessibilidade.js`, que percorre os mesmos 38 estados do `comparar-telas.js` em 4 combinações (claro e escuro, 1280 e 390 px), 152 telas no total, e lista contraste, fonte, foco, alvo de toque e rótulo de campo. Uso: `node scripts/auditar-acessibilidade.js relatorio.md` (sai com código 1 se houver falha). Resultado: antes, 46 falhas de contraste, 374 de fonte, 1 de foco e 92 de alvo (contadas por elemento e texto); depois, **0 em todas**. Os testes `test/e2e/acessibilidade.e2e.test.js` (A11Y1 a A11Y9) mantêm isso.
 
 **Contraste (WCAG 1.4.3, AA).** Texto com pelo menos 4,5:1 (3:1 para texto grande) sobre o fundo efetivo. As falhas estavam só no tema claro; cada token foi escurecido o mínimo, mantendo o matiz:
 

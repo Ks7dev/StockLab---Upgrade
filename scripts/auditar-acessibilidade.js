@@ -205,6 +205,15 @@ async function focaveisSemIndicador(page) {
         return k >= 0 ? attributes[k + 1] : '';
       };
       if (SEM_INDICADOR_INTENCIONAL.includes(attr('id'))) continue;
+      // Se o elemento já está focado no estado capturado, o "sem foco" lido
+      // já tem o indicador; aí basta conferir que ele existe.
+      const { object } = await cdp.send('DOM.resolveNode', { nodeId });
+      const { result: focado } = await cdp.send('Runtime.callFunctionOn', {
+        objectId: object.objectId,
+        functionDeclaration:
+          'function () { return this === document.activeElement; }',
+        returnByValue: true,
+      });
       const sem = await ler(nodeId);
       await cdp.send('CSS.forcePseudoState', {
         nodeId,
@@ -215,8 +224,17 @@ async function focaveisSemIndicador(page) {
         nodeId,
         forcedPseudoClasses: [],
       });
+      // Conta só o que muda com o foco: um contorno que já existe sem foco
+      // não indica nada.
+      const temContorno = (e) =>
+        e['outline-style'] !== 'none' && parseFloat(e['outline-width']) > 0;
       const contorno =
-        com['outline-style'] !== 'none' && parseFloat(com['outline-width']) > 0;
+        temContorno(com) &&
+        (focado.value ||
+          !temContorno(sem) ||
+          ['outline-color', 'outline-width', 'outline-style'].some(
+            (p) => com[p] !== sem[p],
+          ));
       const mudou = ['box-shadow', 'border-top-color', 'background-color'].some(
         (p) => com[p] !== sem[p],
       );

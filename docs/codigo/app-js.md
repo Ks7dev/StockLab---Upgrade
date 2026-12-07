@@ -91,7 +91,7 @@ Os textos longos de aviso e de erro não são copiados aqui: a coluna "Valor / p
 | `DADOS_ANTIGOS` | L1621 | `[{chave: 'stocklab.demo.v15', versao: '1.5'}, {chave: 'stocklab.demo.v14', versao: '1.4'}]`: as chaves antigas do estoque, só no bloco de migração |
 | `PRODUTO_NAO_ENCONTRADO` | L85 | `'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.'`; usado em `mostrarProdutoNaoEncontrado` |
 | `AVISO_FALHA_TELA` | L87 | `'Não foi possível exibir todos os dados na tela. Recarregue a página.'`; usado em `comProtecao` |
-| `CAMPOS_PRODUTO` | L91–L97 | `{nome: 'input-name', sku: 'input-sku', categoria: 'input-category', preco: 'input-price', estoque: 'input-stock'}`: o id do campo do formulário para cada `campo` dos erros de `validarProduto` (issue #23); a mensagem de cada campo fica em `${id}-error`. Usada por `limparErroProduto`, `limparErrosProduto`, `mostrarErrosProduto` e pelos listeners de `ligarEventosPainel` |
+| `CAMPOS_PRODUTO` | L91–L97 | `{nome: 'input-name', sku: 'input-sku', categoria: 'input-category', preco: 'input-price', estoque: 'input-stock', prazoReposicaoDias: 'input-lead-time', estoqueSeguranca: 'input-safety', estoqueMinimoManual: 'input-min-manual'}` (os três últimos, do cartão 11, também listados em `CAMPOS_MINIMO`; as dicas do grupo vêm de `DICA_GRUPO_MINIMO`, `DICA_PRAZO`, `DICA_SEGURANCA` e `DICA_MANUAL`, montadas com as constantes de `regras.js`): o id do campo do formulário para cada `campo` dos erros de `validarProduto` (issue #23); a mensagem de cada campo fica em `${id}-error`. Usada por `limparErroProduto`, `limparErrosProduto`, `mostrarErrosProduto` e pelos listeners de `ligarEventosPainel` |
 | `RECENTES_NO_PAINEL` | L99 | `4`: quantas movimentações a Visão geral mostra |
 | `KEY_ACESSO` | L100 | `'stocklab.acesso.v15'`: usuários e permissões (`localStorage`) |
 | `KEY_ACESSO_CORROMPIDO` | L101 | `'stocklab.acesso.v15.corrompido'`: cópia do acesso ilegível |
@@ -433,7 +433,7 @@ Todas as ações abaixo começam por `exigir` ou `exigirOuFechar` e, quando grav
 
 #### `openProduct` e `saveProduct`
 
-- **`openProduct(id)`** (L846): preenche o diálogo; na edição o campo de estoque fica somente leitura (`#input-stock-hint`).
+- **`openProduct(id)`** (L846): preenche o diálogo; na edição o campo de estoque fica somente leitura (`#input-stock-hint`); os três campos do estoque mínimo são preenchidos com os valores atuais (vazio se ausentes). `saveProduct` valida tudo com `validarProduto`; `corpoDoProduto` envia, na edição, `null` para campo vazio (a API apaga o valor) e, no cadastro, omite o campo vazio. `produtoAlterado` também considera esses campos.
 - **`saveProduct`** (L899), passo a passo:
   1. `preventDefault`; sai se já há envio (`emTrabalho.produto`); `exigirOuFechar('produto_editar', 'product-dialog')`;
   2. edição de produto que não existe mais na lista: `render` e `showProductNotFound`, sem enviar;

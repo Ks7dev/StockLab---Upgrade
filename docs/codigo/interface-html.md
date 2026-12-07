@@ -353,6 +353,14 @@ Diálogo `#product-dialog` (L125). Título `#product-dialog-title` (L128): está
 | `input-price` (L151) | Preço unitário (R$), `label[for]` em `div.field` | `number` | sim | 0.01 / 1000000 | — | 0.01 | preço ou vazio | — | `validarPreco`, chamada por `validarProduto`: maior que zero, até R$ 1.000.000,00, no máximo 2 casas; erro em `#input-price-error` (L152) |
 | `input-stock` (L156) | Quantidade (`label[for]` em `div.field`) | `number` | sim | 0 / — | — | 1 | estoque ou vazio | — | `validarProduto`: inteiro seguro maior ou igual a 0; vazio é recusado; erro em `#input-stock-error` (L157) |
 
+Grupo "Estoque mínimo (opcional)" (cartão 11, #13), `div.min-group[role="group"]` dentro de `#product-fields`, depois da Quantidade: título `#min-group-titulo`, dica `#min-group-dica` e três campos `number` opcionais, cada um com dica (`-hint`) e erro (`-error`, `role="alert"`) ligados por `aria-describedby`. Os textos das dicas são preenchidos por `ligarEventosPainel` com as constantes de `regras.js`.
+
+| Campo (id) | Rótulo | Faixa | Validação |
+|---|---|---|---|
+| `input-lead-time` | Prazo de reposição (dias) | inteiro de 1 a 365 (`PRAZO_REPOSICAO_MAXIMO`) | `validarProduto` (`prazoReposicaoDias`) |
+| `input-safety` | Estoque de segurança (un.) | inteiro >= 0 | `validarProduto` (`estoqueSeguranca`) |
+| `input-min-manual` | Estoque mínimo manual (un.) | inteiro >= 0 | `validarProduto` (`estoqueMinimoManual`) |
+
 Placeholders: `#input-name` "Ex.: Mouse sem fio" (L136) e `#input-sku` "Ex.: ACE-015" (L141). Os cinco campos têm `aria-describedby` apontando para o seu `p.field-error` (`input-name-error`, `input-sku-error`, `input-category-error`, `input-price-error`, `input-stock-error`), e o de preço tem também `inputmode="decimal"`.
 
 `saveProduct` (`app.js`, função `saveProduct`) faz, nesta ordem: `preventDefault`; sai se já há envio em andamento; `exigirOuFechar('produto_editar', 'product-dialog')` (sem a permissão o diálogo fecha); confere se o produto em edição ainda existe na lista; `validarProduto` (`regras.js`) com os cinco campos e a lista atual (campo de preço vazio vira `NaN`); se houver erro, `mostrarErrosProduto` e nada é enviado; senão `enviar`: o botão `#product-save-btn` fica desabilitado, `#product-carregando` mostra "Carregando..." e `apiSalvarProduto` chama a API. Só depois da resposta OK a tela relê o servidor, fecha o diálogo e mostra "Produto atualizado." ou "Produto cadastrado.". Um erro da API com `campo` (SKU já cadastrado em outro navegador, por exemplo) aparece sob o campo e o diálogo continua aberto. Erros:

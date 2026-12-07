@@ -853,10 +853,9 @@ test('AC19: o último administrador ativo não pode ser rebaixado nem desativado
       true,
     );
     await linhaUsuario(page, 'admin');
-    assert.equal(
-      await linhaAdmin.locator('[data-redefinir-senha]').isVisible(),
-      false,
-    );
+    await linhaAdmin
+      .locator('[data-redefinir-senha]')
+      .waitFor({ state: 'hidden' });
   }));
 
 test('AC20: trocar a senha exige a atual; nome de exibição', () =>

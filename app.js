@@ -1845,7 +1845,11 @@
   function mudarPerfil(select) {
     const id = Number(select.dataset.perfilDe);
     const perfil = select.value;
-    if (!exigir('gerenciar_usuarios')) return;
+    $('int-aviso').textContent = '';
+    if (!exigir('gerenciar_usuarios')) {
+      redesenharIntegrantes();
+      return;
+    }
     const acesso = acessoAtual();
     if (!acesso) return;
     const alvo = acesso.usuarios.find((u) => u.id === id);
@@ -1873,7 +1877,12 @@
     }
     const acesso = acessoAtual();
     if (!acesso) return;
-    aplicarMudancaPerfil(acesso, p.id, p.perfil);
+    confirmandoPerfil = true;
+    try {
+      aplicarMudancaPerfil(acesso, p.id, p.perfil);
+    } finally {
+      confirmandoPerfil = false;
+    }
     $('perfil-dialog').close();
   }
   // Cancelar, Esc, Fechar ou confirmar: o seletor volta ao que está gravado e recebe o foco.
@@ -1968,6 +1977,10 @@
   let assinaturaLista = null;
   let assinaturaDetalhe = null; // dados gravados desenhados no detalhe (preserva marcas não salvas)
   let pendentePerfil = null; // {id, perfil} no diálogo de confirmação
+  let confirmandoPerfil = false; // a própria confirmação está gravando
+  let idDetalhe = null; // usuário desenhado no detalhe
+  let marcasDesenhadas = []; // marcas do gravado no último desenho
+  let perfilDesenhado = null;
   const textoSemResultado = (busca) =>
     busca.trim() === ''
       ? 'Nenhum usuário encontrado.'
@@ -2097,6 +2110,16 @@
       alvo.id === usuario.id,
     ]);
     if (assinatura === assinaturaDetalhe) return;
+    // Mesmo usuário que mudou em outra aba: o gravado vale; o que estava marcado e não foi salvo se perde, com aviso.
+    const mesmoUsuario = assinaturaDetalhe !== null && idDetalhe === alvo.id;
+    const marcasAntes = mesmoUsuario ? marcadasIntegrante() : null;
+    const perfilAntes = mesmoUsuario ? $('int-perfil').value : null;
+    const dialogoAberto =
+      mesmoUsuario &&
+      !confirmandoPerfil &&
+      pendentePerfil?.id === alvo.id &&
+      $('perfil-dialog').open;
+    const eraAdmin = $('int-permissoes').dataset.perfilAlvo === 'administrador';
     assinaturaDetalhe = assinatura;
     const admin = alvo.perfil === 'administrador';
     const proprio = alvo.id === usuario.id;
@@ -2130,11 +2153,33 @@
       .personalizado;
     $('int-salvar').hidden = admin;
     atualizarMarcasIntegrante();
+    const marcasAgora = marcadasIntegrante();
+    const sujo =
+      mesmoUsuario &&
+      !eraAdmin &&
+      ((JSON.stringify(marcasAntes) !== JSON.stringify(marcasDesenhadas) &&
+        JSON.stringify(marcasAntes) !== JSON.stringify(marcasAgora)) ||
+        (perfilAntes !== perfilDesenhado && perfilAntes !== alvo.perfil));
+    if (sujo || dialogoAberto) {
+      if (dialogoAberto) $('perfil-dialog').close();
+      $('int-aviso').textContent =
+        `Os dados de ${alvo.nome} mudaram em outra aba; suas alterações não salvas foram descartadas.`;
+    }
+    idDetalhe = alvo.id;
+    marcasDesenhadas = marcasAgora;
+    perfilDesenhado = alvo.perfil;
   }
+  const marcadasIntegrante = () =>
+    [
+      ...$('int-permissoes').querySelectorAll(
+        'input[name="int-permissao"]:checked',
+      ),
+    ].map((c) => c.value);
   function selecionarIntegrante(id) {
     integranteSel = id;
     assinaturaLista = null;
     assinaturaDetalhe = null;
+    $('int-aviso').textContent = '';
     renderIntegrantes();
     $('int-lista').querySelector(`[data-integrante="${id}"]`)?.focus();
   }
@@ -2147,11 +2192,8 @@
   // Grava as marcas do integrante aberto. As marcas são lidas antes de exigir(), que redesenha a aba.
   function salvarIntegrante() {
     const id = integranteSel;
-    const marcadas = [
-      ...$('int-permissoes').querySelectorAll(
-        'input[name="int-permissao"]:checked',
-      ),
-    ].map((c) => c.value);
+    const marcadas = marcadasIntegrante();
+    $('int-aviso').textContent = '';
     gravarPermissoesDoIntegrante(id, (alvo, acesso) =>
       aplicarPermissoesIndividuais(alvo, marcadas, acesso.permissoes),
     );
@@ -2896,7 +2938,10 @@
     $('int-detalhe').addEventListener('change', (e) => {
       const select = e.target.closest('[data-perfil-de]');
       if (select) mudarPerfil(select);
-      else if (e.target.name === 'int-permissao') atualizarMarcasIntegrante();
+      else if (e.target.name === 'int-permissao') {
+        $('int-aviso').textContent = '';
+        atualizarMarcasIntegrante();
+      }
     });
     $('int-detalhe').addEventListener('click', (e) => {
       const ativo = e.target.closest('[data-alternar-ativo]');

@@ -671,3 +671,76 @@ test('PI15: o tema escuro mantém contraste AA na aba, com a etiqueta "personali
       await page.check('#int-perm-restaurar');
     }
   }));
+
+const AVISO_OUTRA_ABA =
+  'Os dados de Gestor Um mudaram em outra aba; suas alterações não salvas foram descartadas.';
+
+test('PI16: marcas não salvas somem com aviso quando o usuário muda em outra aba', () =>
+  comApp(async (app) => {
+    const { page } = app;
+    await comEquipe(app);
+    await h.abrirIntegrante(page, 'gestor1');
+    // Salvar a própria alteração não gera o aviso.
+    await page.uncheck('#int-perm-exportar');
+    await page.click('#int-salvar');
+    await h.esperarToast(page, 'Permissões atualizadas.');
+    assert.equal(await h.texto(page, '#int-aviso'), '');
+    assert.equal(await page.getAttribute('#int-aviso', 'role'), 'status');
+    // Marca sem salvar; outra aba do administrador muda o mesmo usuário.
+    await page.uncheck('#int-perm-produto_excluir');
+    const b = await abaComo(app, 'admin', h.SENHA_ADMIN);
+    await h.abrirConfiguracoes(b, 'usuarios');
+    await h.abrirIntegrante(b, 'gestor1');
+    await b.check('#int-perm-restaurar');
+    await b.click('#int-salvar');
+    await h.esperarToast(b, 'Permissões atualizadas.');
+    await page.waitForFunction(
+      () => document.getElementById('int-aviso').textContent !== '',
+    );
+    assert.equal(await h.texto(page, '#int-aviso'), AVISO_OUTRA_ABA);
+    assert.deepEqual(await marcadas(page), [
+      'movimentar',
+      'produto_editar',
+      'produto_excluir',
+      'restaurar',
+    ]);
+    // O aviso some ao mexer de novo.
+    await page.uncheck('#int-perm-restaurar');
+    assert.equal(await h.texto(page, '#int-aviso'), '');
+    // Sem marcas pendentes, mudança em outra aba só atualiza, sem aviso.
+    await page.check('#int-perm-restaurar');
+    await b.uncheck('#int-perm-restaurar');
+    await b.click('#int-salvar');
+    await page.waitForFunction(
+      () => !document.getElementById('int-perm-restaurar').checked,
+    );
+    assert.equal(await h.texto(page, '#int-aviso'), '');
+  }));
+
+test('PI17: o diálogo de mudar o perfil fecha se o usuário muda em outra aba', () =>
+  comApp(async (app) => {
+    const { page } = app;
+    await comEquipe(app);
+    await h.abrirIntegrante(page, 'gestor1');
+    await page.uncheck('#int-perm-exportar');
+    await page.click('#int-salvar');
+    await h.esperarToast(page, 'Permissões atualizadas.');
+    await page.selectOption('#int-perfil', 'operador');
+    await page.waitForSelector('#perfil-dialog[open]');
+    const b = await abaComo(app, 'admin', h.SENHA_ADMIN);
+    await h.abrirConfiguracoes(b, 'usuarios');
+    await h.abrirIntegrante(b, 'gestor1');
+    await b.uncheck('#int-perm-produto_excluir');
+    await b.click('#int-salvar');
+    await h.esperarToast(b, 'Permissões atualizadas.');
+    await page.waitForFunction(
+      () => !document.getElementById('perfil-dialog').open,
+    );
+    await page.waitForFunction(
+      () => document.getElementById('int-perfil').value === 'gestor',
+    );
+    assert.equal(await h.texto(page, '#int-aviso'), AVISO_OUTRA_ABA);
+    const u = await usuarioGravado(page, 'gestor1');
+    assert.equal(u.perfil, 'gestor');
+    assert.deepEqual(u.permissoesIndividuais, ['movimentar', 'produto_editar']);
+  }));

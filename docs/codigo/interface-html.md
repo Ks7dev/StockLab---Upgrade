@@ -570,6 +570,7 @@ Dentro de `#painel-usuarios`, depois do formulário de criar usuário (`h3#int-t
 | `int-vazio`, `int-limpar` | bloco com o botão "Limpar busca" | `hidden` enquanto houver resultado |
 | `int-detalhe` | coluna do usuário selecionado | contém `int-placeholder` ("Selecione um usuário na lista.") e `int-conteudo` (`hidden` sem seleção) |
 | `int-nome`, `int-usuario`, `int-situacao` | nome (`h4`, `tabindex="-1"`), "Usuário: x" e etiqueta Ativo/Inativo | preenchidos por `renderDetalheIntegrante` |
+| `int-aviso` | aviso de alterações descartadas por mudança em outra aba | `role="status"`; vazio = oculto |
 | `int-perfil` | "Perfil" (`select`) | `data-perfil-de`; as três opções |
 | `int-alternar`, `int-redefinir` | "Desativar"/"Ativar" e "Redefinir senha" | `data-alternar-ativo`, `data-redefinir-senha` |
 | `int-permissoes` | `fieldset` com `legend` "Permissões" | `aria-describedby="int-nota-fixa"`; `data-padrao` e `data-perfil-alvo` (preenchidos pelo JS) |

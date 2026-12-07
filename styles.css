@@ -54,7 +54,6 @@
 .perm-table td,.perm-table th{text-align:center}
 .perm-table td:first-child,.perm-table th:first-child{text-align:left}
 .perm-table input[type="checkbox"]{width:18px;height:18px;accent-color:var(--violet)}
-.usuarios-acoes select{height:34px;border-radius:8px;border:1px solid #dfe4ec;background:#fff;padding:4px 8px;font:inherit;font-size:12px}
 @media(max-width:1050px){.perfil-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.perfil-grid{padding:0 16px 16px}.perfil-form{padding:0 16px 16px}}
 /* Issue #23 - diálogo de produto: a categoria fora do label mantém a fonte de antes; erro por campo também no select */
@@ -130,8 +129,8 @@
 [data-tema-ativo="escuro"] .table-actions button.danger{color:#ff9d95}
 [data-tema-ativo="escuro"] .searchbox,[data-tema-ativo="escuro"] .filters select{border-color:#3a4766}
 [data-tema-ativo="escuro"] .searchbox span{color:#a9b3ca}
-[data-tema-ativo="escuro"] .searchbox input,[data-tema-ativo="escuro"] .filters select,[data-tema-ativo="escuro"] .form-grid input,[data-tema-ativo="escuro"] .form-grid select,[data-tema-ativo="escuro"] .usuarios-acoes select{background:#0e1424;color:var(--text)}
-[data-tema-ativo="escuro"] .form-grid input,[data-tema-ativo="escuro"] .form-grid select,[data-tema-ativo="escuro"] .usuarios-acoes select{border-color:#3a4766}
+[data-tema-ativo="escuro"] .searchbox input,[data-tema-ativo="escuro"] .filters select,[data-tema-ativo="escuro"] .form-grid input,[data-tema-ativo="escuro"] .form-grid select{background:#0e1424;color:var(--text)}
+[data-tema-ativo="escuro"] .form-grid input,[data-tema-ativo="escuro"] .form-grid select{border-color:#3a4766}
 [data-tema-ativo="escuro"] .form-grid input[readonly]{background:#1b2540;color:#c9d2e6}
 [data-tema-ativo="escuro"] .form-grid input::placeholder{color:#8f9ab3}
 [data-tema-ativo="escuro"] th{background:#1b2540;color:#a9b3ca}
@@ -270,3 +269,5 @@
 [data-tema-ativo="escuro"] .int-permissoes legend{color:#c9d2e6}
 @media(max-width:1050px){.int-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.int{padding:0 16px 16px}.int-dados{grid-template-columns:1fr}.int-filtros{grid-template-columns:1fr}.int-rodape .button{flex:1 1 100%}.int-lista{max-height:260px}}
+.int-aviso{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:var(--sol-pend-bg);color:var(--sol-pend-fg);font-size:12px;font-weight:600;line-height:1.5}
+.int-aviso:empty{display:none}

@@ -873,7 +873,7 @@ test('AC20: trocar a senha exige a atual; nome de exibição', () =>
     await irPara(page, 'perfil');
     await page.fill('#perfil-nome', 'Admin Geral');
     await page.click('#perfil-nome-salvar');
-    await esperarToast(page, 'Nome atualizado.');
+    await esperarToast(page, 'Perfil atualizado.');
     assert.equal(await h.texto(page, '#user-name'), 'Admin Geral');
     assert.equal(await h.texto(page, '#user-avatar'), 'AG');
     await page.fill('#perfil-nome', '');

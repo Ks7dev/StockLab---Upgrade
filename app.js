@@ -1,6 +1,44 @@
 /* StockLab v1.5 - cenário fictício para continuidade de projeto. */
 (() => {
   'use strict';
+  // ---- Cartão 30: tema (Claro, Escuro ou Sistema), salvo só neste navegador ----
+  // data-tema guarda a escolha; data-tema-ativo, o tema que vale agora (o CSS usa este).
+  const KEY_TEMA = 'stocklab.tema.v15';
+  const TEMAS = ['claro', 'escuro', 'sistema'];
+  const consultaEscuro =
+    typeof matchMedia === 'function'
+      ? matchMedia('(prefers-color-scheme: dark)')
+      : null;
+  function lerTema() {
+    try {
+      const t = localStorage.getItem(KEY_TEMA);
+      return TEMAS.includes(t) ? t : 'sistema';
+    } catch {
+      return 'sistema';
+    }
+  }
+  function aplicarTema(tema) {
+    const escuro =
+      tema === 'escuro' ||
+      (tema === 'sistema' && Boolean(consultaEscuro?.matches));
+    document.documentElement.dataset.tema = tema;
+    document.documentElement.dataset.temaAtivo = escuro ? 'escuro' : 'claro';
+  }
+  // false se o navegador não deixou guardar (o tema vale até recarregar).
+  function gravarTema(tema) {
+    aplicarTema(tema);
+    try {
+      localStorage.setItem(KEY_TEMA, tema);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  aplicarTema(lerTema());
+  // Com "Sistema", acompanha a mudança do aparelho sem recarregar.
+  consultaEscuro?.addEventListener?.('change', () => {
+    if (lerTema() === 'sistema') aplicarTema('sistema');
+  });
   const NECESSARIAS = [
     'aplicarMovimentacao',
     'calcularValorEmEstoque',
@@ -104,6 +142,7 @@
     PERMISSOES_PADRAO,
     PERMISSOES_CONFIGURAVEIS,
     ROTULOS_PERMISSAO,
+    PERMISSOES,
     PERFIS,
     ROTULOS_PERFIL,
     CATEGORIAS,
@@ -1490,13 +1529,33 @@
     e.preventDefault();
     selecionarAbaConfig(destino, true);
   }
+  // Lista somente leitura com as permissões efetivas (individuais ou do perfil).
+  function renderMinhasPermissoes() {
+    const { usuario, acesso } = atual;
+    const efetivas = permissoesDoUsuario(usuario, acesso.permissoes);
+    $('minhas-permissoes').replaceChildren(
+      ...PERMISSOES.map((p) => {
+        const tem = efetivas.includes(p);
+        const item = document.createElement('li');
+        const nome = document.createElement('span');
+        nome.textContent = ROTULOS_PERMISSAO[p];
+        const situacao = document.createElement('span');
+        situacao.className = `state-badge ${tem ? 'good' : 'neutral'}`;
+        situacao.textContent = tem ? 'Permitido' : 'Não permitido';
+        item.append(nome, situacao);
+        item.dataset.minhaPermissao = p;
+        return item;
+      }),
+    );
+  }
   function renderPerfil() {
     if (!atual) return;
     const { usuario, acesso } = atual;
     renderAbasConfig();
-    $('perfil-usuario').textContent = usuario.usuario;
-    $('perfil-perfil').textContent =
-      ROTULOS_PERFIL[usuario.perfil] ?? usuario.perfil;
+    $('perfil-usuario').value = usuario.usuario;
+    $('perfil-perfil').value = ROTULOS_PERFIL[usuario.perfil] ?? usuario.perfil;
+    renderMinhasPermissoes();
+    $(`tema-${lerTema()}`).checked = true;
     if (document.activeElement !== $('perfil-nome'))
       $('perfil-nome').value = usuario.nome;
     const gerencia = pode('gerenciar_usuarios');
@@ -1594,7 +1653,7 @@
       return;
     }
     u.nome = v.nome;
-    salvarAcesso(acesso, 'Nome atualizado.');
+    salvarAcesso(acesso, 'Perfil atualizado.');
   }
   async function trocarSenha() {
     const campos = ['senha-atual', 'senha-nova', 'senha-confirmacao'];
@@ -1858,6 +1917,14 @@
       if (aba) selecionarAbaConfig(aba.dataset.configAba, false);
     });
     $('config-abas').addEventListener('keydown', teclaNasAbasConfig);
+    $('painel-meu-perfil').addEventListener('change', (e) => {
+      if (e.target.name !== 'tema' || !TEMAS.includes(e.target.value)) return;
+      if (!gravarTema(e.target.value))
+        notify(
+          'O navegador não conseguiu salvar o tema. Ele vale só até recarregar a página.',
+          'aviso',
+        );
+    });
   }
   // Filtro e cadastro usam a mesma lista: CATEGORIAS de regras.js (issue #23).
   function preencherCategorias() {

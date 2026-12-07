@@ -447,3 +447,371 @@ test('CF9: as abas de Configurações cabem em 390 px', () =>
     },
     { viewport: { width: 390, height: 844 } },
   ));
+
+// ---- Meu perfil: dados, senha, preferências e permissões (CF10-CF17) ----
+const KEY_TEMA = 'stocklab.tema.v15';
+const temaAtivo = (page) =>
+  page.evaluate(() => document.documentElement.dataset.temaAtivo);
+const esperarTema = (page, tema) =>
+  page.waitForFunction(
+    (t) => document.documentElement.dataset.temaAtivo === t,
+    tema,
+  );
+const fundoDoCorpo = (page) =>
+  page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+test('CF10: Meu perfil tem dados pessoais, senha, preferências e permissões', () =>
+  comApp(async ({ page }) => {
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    const titulos = await page.$$eval(
+      '#painel-meu-perfil h3, #painel-meu-perfil legend',
+      (els) => els.map((e) => e.textContent.trim()),
+    );
+    assert.deepEqual(titulos, [
+      'Dados pessoais',
+      'Trocar senha',
+      'Preferências',
+      'Tema',
+      'Minhas permissões',
+    ]);
+    // Só o nome é editável; usuário e perfil são somente leitura.
+    assert.equal(await page.inputValue('#perfil-usuario'), 'admin');
+    assert.equal(await page.inputValue('#perfil-perfil'), 'Administrador');
+    for (const id of ['perfil-usuario', 'perfil-perfil'])
+      assert.equal(await page.$eval(`#${id}`, (e) => e.readOnly), true, id);
+    assert.equal(await page.$eval('#perfil-nome', (e) => e.readOnly), false);
+    // Os campos têm rótulo.
+    for (const [rotulo, id] of [
+      ['Usuário', 'perfil-usuario'],
+      ['Perfil', 'perfil-perfil'],
+      ['Nome de exibição', 'perfil-nome'],
+      ['Senha atual', 'senha-atual'],
+      ['Confirmar nova senha', 'senha-confirmacao'],
+    ])
+      assert.equal(
+        await page
+          .locator('#painel-meu-perfil')
+          .getByLabel(rotulo, { exact: true })
+          .evaluate((e) => e.id),
+        id,
+        rotulo,
+      );
+  }));
+
+test('CF11: salvar o nome confirma com "Perfil atualizado." e valida no campo', () =>
+  comApp(async ({ page }) => {
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    await page.fill('#perfil-nome', '');
+    await page.click('#perfil-nome-salvar');
+    await page.waitForFunction(
+      () => !document.getElementById('perfil-nome-erro').hidden,
+    );
+    assert.equal(
+      await h.texto(page, '#perfil-nome-erro'),
+      'Informe o nome de exibição.',
+    );
+    assert.equal(
+      await page.getAttribute('#perfil-nome', 'aria-invalid'),
+      'true',
+    );
+    assert.equal(await idFocado(page), 'perfil-nome');
+    assert.equal((await acesso(page)).usuarios[0].nome, 'Administrador');
+    await page.fill('#perfil-nome', 'Marina Alves');
+    await page.click('#perfil-nome-salvar');
+    await h.esperarToast(page, 'Perfil atualizado.');
+    assert.equal(await h.texto(page, '#user-name'), 'Marina Alves');
+    assert.equal((await acesso(page)).usuarios[0].nome, 'Marina Alves');
+    assert.equal(await visivel(page, '#perfil-nome-erro'), false);
+    assert.equal(await page.getAttribute('#perfil-nome', 'aria-invalid'), null);
+    // Usuário e perfil continuam os mesmos.
+    assert.equal((await acesso(page)).usuarios[0].usuario, 'admin');
+    assert.equal((await acesso(page)).usuarios[0].perfil, 'administrador');
+  }));
+
+test('CF12: trocar a senha mostra o erro no campo e confirma ao trocar', () =>
+  comApp(async ({ page }) => {
+    const NOVA = 'Outra-senha-77';
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    const trocar = async (atual, nova, confirmacao = nova) => {
+      await page.fill('#senha-atual', atual);
+      await page.fill('#senha-nova', nova);
+      await page.fill('#senha-confirmacao', confirmacao);
+      await page.click('#perfil-senha-salvar');
+    };
+    const erro = async (texto, campo) => {
+      await page.waitForFunction(
+        (t) => document.getElementById('perfil-senha-erro').textContent === t,
+        texto,
+      );
+      assert.equal(
+        await page.getAttribute(`#${campo}`, 'aria-invalid'),
+        'true',
+      );
+      assert.equal(await idFocado(page), campo);
+    };
+    await trocar('errada-123', NOVA);
+    await erro('A senha atual não confere.', 'senha-atual');
+    await trocar(h.SENHA_ADMIN, 'curta');
+    await erro('A senha precisa ter pelo menos 8 caracteres.', 'senha-nova');
+    await trocar(h.SENHA_ADMIN, NOVA, 'diferente-123');
+    await erro('A confirmação não confere com a senha.', 'senha-confirmacao');
+    const hashAntes = (await acesso(page)).usuarios[0].hash;
+    await trocar(h.SENHA_ADMIN, NOVA);
+    await h.esperarToast(page, 'Senha alterada.');
+    assert.notEqual((await acesso(page)).usuarios[0].hash, hashAntes);
+    assert.equal(await page.inputValue('#senha-atual'), '');
+    assert.equal(await visivel(page, '#perfil-senha-erro'), false);
+  }));
+
+test('CF13: o tema é aplicado na hora, salvo no navegador e mantido ao recarregar', () =>
+  comApp(async ({ page }) => {
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    // Sem escolha salva, vale Sistema (aparelho em modo claro).
+    assert.equal(await page.isChecked('#tema-sistema'), true);
+    assert.equal(await temaAtivo(page), 'claro');
+    const claro = await fundoDoCorpo(page);
+    await page.check('#tema-escuro');
+    assert.equal(await temaAtivo(page), 'escuro');
+    assert.notEqual(await fundoDoCorpo(page), claro);
+    assert.equal(await local(page, KEY_TEMA), 'escuro');
+    // Depois de recarregar, o tema já vale (também na tela de entrada).
+    await h.recarregar(page);
+    assert.equal(await temaAtivo(page), 'escuro');
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    assert.equal(await page.isChecked('#tema-escuro'), true);
+    await h.sair(page);
+    assert.equal(await temaAtivo(page), 'escuro');
+    await h.entrar(page);
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    await page.check('#tema-claro');
+    assert.equal(await temaAtivo(page), 'claro');
+    assert.equal(await fundoDoCorpo(page), claro);
+    assert.equal(await local(page, KEY_TEMA), 'claro');
+    // Valor desconhecido salvo é ignorado.
+    await page.evaluate((k) => localStorage.setItem(k, 'roxo'), KEY_TEMA);
+    await h.recarregar(page);
+    assert.equal(await temaAtivo(page), 'claro');
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    assert.equal(await page.isChecked('#tema-sistema'), true);
+  }));
+
+test('CF14: Sistema segue o aparelho e muda sem recarregar', () =>
+  comApp(async ({ page }) => {
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    assert.equal(await temaAtivo(page), 'claro');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await esperarTema(page, 'escuro');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await esperarTema(page, 'claro');
+    // Escolha explícita não segue o aparelho.
+    await page.check('#tema-claro');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.waitForTimeout(200);
+    assert.equal(await temaAtivo(page), 'claro');
+    await page.check('#tema-escuro');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.waitForTimeout(200);
+    assert.equal(await temaAtivo(page), 'escuro');
+  }));
+
+// Contraste AA (4,5:1; 3:1 para texto grande) de todo texto visível, calculado na página.
+function falhasDeContraste(page) {
+  return page.evaluate(() => {
+    const cor = (c) => {
+      const p = c.match(/[\d.]+/g).map(Number);
+      return { r: p[0], g: p[1], b: p[2], a: p[3] ?? 1 };
+    };
+    const sobre = (f, b) => ({
+      r: f.r * f.a + b.r * (1 - f.a),
+      g: f.g * f.a + b.g * (1 - f.a),
+      b: f.b * f.a + b.b * (1 - f.a),
+    });
+    const lum = ({ r, g, b }) => {
+      const k = (v) => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * k(r) + 0.7152 * k(g) + 0.0722 * k(b);
+    };
+    const fundo = (el) => {
+      let base = { r: 255, g: 255, b: 255 };
+      const cadeia = [];
+      for (let e = el; e; e = e.parentElement) cadeia.unshift(e);
+      for (const e of cadeia) {
+        const c = cor(getComputedStyle(e).backgroundColor);
+        if (c.a > 0) base = sobre(c, base);
+      }
+      return base;
+    };
+    const falhas = [];
+    const andador = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    while (andador.nextNode()) {
+      const texto = andador.currentNode.textContent.trim();
+      const el = andador.currentNode.parentElement;
+      if (!texto || !el || el.closest('[hidden], .hidden, .brand-icon'))
+        continue;
+      if (!el.getClientRects().length || el.closest('dialog:not([open])'))
+        continue;
+      if (el.closest('button:disabled') || el.disabled) continue;
+      const cs = getComputedStyle(el);
+      const b = fundo(el);
+      const f = sobre(cor(cs.color), b);
+      const [a, c] = [lum(f), lum(b)];
+      const razao = (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05);
+      const px = parseFloat(cs.fontSize);
+      const grande = px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700);
+      if (razao < (grande ? 3 : 4.5))
+        falhas.push(
+          `${razao.toFixed(2)} ${el.tagName}.${el.className} "${texto.slice(0, 30)}"`,
+        );
+    }
+    return falhas;
+  });
+}
+
+test('CF15: o tema escuro mantém contraste AA nas telas e diálogos', () =>
+  comApp(async ({ page }) => {
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    await page.check('#tema-escuro');
+    const conferir = async (nome) =>
+      assert.deepEqual(await falhasDeContraste(page), [], nome);
+    for (const aba of ['inicio', 'produtos', 'movimentacoes', 'sobre']) {
+      await page.click(`.nav-link[data-tab="${aba}"]`);
+      await conferir(aba);
+    }
+    await page.click('.nav-link[data-tab="produtos"]');
+    await page.click('[data-edit]');
+    await conferir('diálogo de produto');
+    await page.keyboard.press('Escape');
+    await page.click('[data-remove]');
+    await conferir('diálogo de exclusão');
+    await page.keyboard.press('Escape');
+    for (const aba of ['meu-perfil', 'usuarios', 'liberacao']) {
+      await h.abrirConfiguracoes(page, aba);
+      await conferir(`configurações: ${aba}`);
+    }
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    await page.fill('#perfil-nome', '');
+    await page.click('#perfil-nome-salvar');
+    await conferir('erro no campo');
+    await h.sair(page);
+    await conferir('tela de entrada');
+  }));
+
+test('CF16: Minhas permissões lista as permissões efetivas e acompanha mudanças', () =>
+  comApp(async (app) => {
+    const { page } = app;
+    const lista = (p) =>
+      p.$$eval('#minhas-permissoes li', (els) =>
+        els.map((e) => e.textContent.trim()),
+      );
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    assert.deepEqual(await lista(page), [
+      'Registrar movimentaçãoPermitido',
+      'Cadastrar e editar produtosPermitido',
+      'Excluir produtosPermitido',
+      'Exportar CSVPermitido',
+      'Restaurar dadosPermitido',
+      'Gerenciar usuários e permissõesPermitido',
+    ]);
+    await criarUsuario(page, { usuario: 'oper1', senha: SENHA_OPERADOR });
+    await criarUsuario(page, {
+      usuario: 'gestor1',
+      perfil: 'gestor',
+      senha: SENHA_GESTOR,
+    });
+    const o = await abaComo(app, 'oper1', SENHA_OPERADOR);
+    await h.abrirConfiguracoes(o, 'meu-perfil');
+    assert.deepEqual(await lista(o), [
+      'Registrar movimentaçãoPermitido',
+      'Cadastrar e editar produtosNão permitido',
+      'Excluir produtosNão permitido',
+      'Exportar CSVNão permitido',
+      'Restaurar dadosNão permitido',
+      'Gerenciar usuários e permissõesNão permitido',
+    ]);
+    // A lista é só de leitura: não há campo nela.
+    assert.equal(await o.locator('#minhas-permissoes input').count(), 0);
+    // Permissões individuais valem no lugar das do perfil.
+    await page.evaluate((chave) => {
+      const a = JSON.parse(localStorage.getItem(chave));
+      a.usuarios.find((u) => u.usuario === 'gestor1').permissoesIndividuais = [
+        'exportar',
+      ];
+      localStorage.setItem(chave, JSON.stringify(a));
+    }, KEY_ACESSO);
+    const g = await abaComo(app, 'gestor1', SENHA_GESTOR);
+    await h.abrirConfiguracoes(g, 'meu-perfil');
+    assert.deepEqual(await lista(g), [
+      'Registrar movimentaçãoNão permitido',
+      'Cadastrar e editar produtosNão permitido',
+      'Excluir produtosNão permitido',
+      'Exportar CSVPermitido',
+      'Restaurar dadosNão permitido',
+      'Gerenciar usuários e permissõesNão permitido',
+    ]);
+    // O administrador muda a matriz do operador: a lista do operador acompanha.
+    await h.abrirConfiguracoes(page, 'usuarios');
+    await page.check('#perm-operador-exportar');
+    await page.click('#permissoes-salvar');
+    await h.esperarToast(page, 'Permissões salvas.');
+    await o.waitForFunction(
+      () =>
+        document
+          .querySelector(
+            '#minhas-permissoes li[data-minha-permissao="exportar"]',
+          )
+          .textContent.includes('Permitido') &&
+        !document
+          .querySelector(
+            '#minhas-permissoes li[data-minha-permissao="exportar"]',
+          )
+          .textContent.includes('Não'),
+    );
+  }));
+
+test('CF17: sem poder guardar o tema, ele vale até recarregar e o app avisa', () =>
+  comApp(async ({ page }) => {
+    await page.addInitScript((chave) => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === chave) throw new Error('cota');
+        return original.call(this, k, v);
+      };
+    }, KEY_TEMA);
+    await h.recarregar(page);
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    await page.check('#tema-escuro');
+    assert.equal(await temaAtivo(page), 'escuro');
+    await h.esperarToast(
+      page,
+      'O navegador não conseguiu salvar o tema. Ele vale só até recarregar a página.',
+    );
+    assert.equal(await local(page, KEY_TEMA), null);
+  }));
+
+test('CF18: Meu perfil cabe em 390 px nos dois temas', () =>
+  comApp(
+    async ({ page }) => {
+      await h.abrirConfiguracoes(page, 'meu-perfil');
+      for (const tema of ['claro', 'escuro']) {
+        await page.check(`#tema-${tema}`);
+        assert.ok(
+          (await page.evaluate(() => document.documentElement.scrollWidth)) <=
+            390,
+          tema,
+        );
+        for (const id of ['painel-meu-perfil', 'tema-sistema']) {
+          const caixa = await page.locator(`#${id}`).boundingBox();
+          assert.ok(
+            caixa.x >= 0 && caixa.x + caixa.width <= 390,
+            `${tema} ${id}`,
+          );
+        }
+      }
+    },
+    { viewport: { width: 390, height: 844 } },
+  ));

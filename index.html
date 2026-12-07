@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <title>StockLab | Painel de estoque</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="regras.js"></script>
@@ -102,13 +102,16 @@
           </div>
           <div role="tabpanel" id="cfg-painel-meu-perfil" aria-labelledby="cfg-aba-meu-perfil" tabindex="0">
             <div class="panel" id="painel-meu-perfil">
-              <div class="panel-head"><div><h2>Meu perfil</h2><p>Usuário <strong id="perfil-usuario"></strong> · Perfil <strong id="perfil-perfil"></strong></p></div></div>
+              <div class="panel-head"><div><h2>Meu perfil</h2><p>Os seus dados, a sua senha, as suas preferências e o que você pode fazer no StockLab.</p></div></div>
               <div class="perfil-grid">
                 <form id="perfil-nome-form" class="form-grid" novalidate>
-                  <h3 class="full">Nome de exibição</h3>
-                  <label class="full">Nome<input id="perfil-nome" maxlength="60" autocomplete="name" required aria-describedby="perfil-nome-erro"></label>
+                  <h3 class="full">Dados pessoais</h3>
+                  <label class="full">Usuário<input id="perfil-usuario" readonly aria-describedby="perfil-leitura"></label>
+                  <label class="full">Perfil<input id="perfil-perfil" readonly aria-describedby="perfil-leitura"></label>
+                  <p id="perfil-leitura" class="form-hint full">O usuário e o perfil só o administrador altera.</p>
+                  <label class="full">Nome de exibição<input id="perfil-nome" maxlength="60" autocomplete="name" required aria-describedby="perfil-nome-erro"></label>
                   <p id="perfil-nome-erro" class="field-error full" role="alert" hidden></p>
-                  <div class="full form-actions"><button type="submit" class="button primary compact" id="perfil-nome-salvar">Salvar nome</button></div>
+                  <div class="full form-actions"><button type="submit" class="button primary compact" id="perfil-nome-salvar">Salvar alterações</button></div>
                 </form>
                 <form id="perfil-senha-form" class="form-grid" novalidate>
                   <h3 class="full">Trocar senha</h3>
@@ -119,6 +122,21 @@
                   <p id="perfil-senha-erro" class="field-error full" role="alert" hidden></p>
                   <div class="full form-actions"><button type="submit" class="button primary compact" id="perfil-senha-salvar">Trocar senha</button></div>
                 </form>
+                <section class="perfil-bloco" aria-labelledby="preferencias-titulo">
+                  <h3 id="preferencias-titulo">Preferências</h3>
+                  <fieldset class="tema-grupo" aria-describedby="tema-dica">
+                    <legend>Tema</legend>
+                    <label class="tema-opcao"><input type="radio" name="tema" id="tema-claro" value="claro">Claro</label>
+                    <label class="tema-opcao"><input type="radio" name="tema" id="tema-escuro" value="escuro">Escuro</label>
+                    <label class="tema-opcao"><input type="radio" name="tema" id="tema-sistema" value="sistema">Sistema</label>
+                  </fieldset>
+                  <p id="tema-dica" class="form-hint">Vale na hora e fica salvo neste navegador. Sistema segue a configuração do seu aparelho.</p>
+                </section>
+                <section class="perfil-bloco" aria-labelledby="minhas-permissoes-titulo">
+                  <h3 id="minhas-permissoes-titulo">Minhas permissões</h3>
+                  <p class="form-hint">Somente leitura. Ver o painel, os produtos e as movimentações é sempre permitido.</p>
+                  <ul id="minhas-permissoes" class="permissoes-lista"></ul>
+                </section>
               </div>
             </div>
           </div>

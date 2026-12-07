@@ -25,14 +25,25 @@ Componentes novos ficam na seção "Aula 5 · Componentes de acesso": `Sidebar`,
 
 ## Situação da implementação (cartão 30, issue #63)
 
-O cartão 30 é implementado em 4 partes. Situação em 07/12/2026:
+O cartão 30 é implementado em 4 partes. Situação em 07/12/2026 (partes 1, 2 e 3 feitas):
 
 | Parte | O que entrega | Situação |
 |---|---|---|
 | 1 | Modelo de dados do acesso na versão 2 (`permissoesIndividuais` e `solicitacoes`, com migração da versão 1); menu **Configurações** com as abas por perfil; tela 2 (Meu perfil completo, com Preferências e Minhas permissões); tela 1 (Login: Caps Lock, "Esqueci a senha" e espera visível) | **Feita** |
 | 2 | Tela 5: aba Solicitar acesso e Minhas solicitações (gestor) | **Feita** |
-| 3 | Tela 4: aba Liberação de acesso (administrador) | Pendente. A aba existe e mostra o contador de pendentes; o painel mostra "Em construção" |
+| 3 | Tela 4: aba Liberação de acesso (administrador) | **Feita** |
 | 4 | Tela 3: permissões por integrante (administrador) | Pendente. A aba Usuários e permissões reúne a lista de usuários e a matriz por perfil que já existiam; o modelo já aceita `permissoesIndividuais` |
+
+Decisões da parte 3:
+
+- **Fila.** Só pedidos `pendente`, do mais antigo ao mais novo (pelo `id`). Cada cartão mostra a pessoa, o usuário, quem pediu (`Pedido por`), o nível, as permissões pedidas, o motivo e a data, com os botões **Aprovar**, **Ajustar e aprovar** e **Recusar** (nome acessível "Aprovar o pedido de Ana Souza"). Tudo é montado com `createElement` e `textContent`. Sem pedidos: "Nenhum pedido pendente.". O contador da aba segue o que está gravado, inclusive pelo evento `storage`.
+- **Diálogo único de decisão** (`decisao-dialog`, `aria-labelledby` no título, foco no primeiro campo, Esc, Cancelar e Fechar devolvem o foco ao botão do mesmo cartão; se o cartão sumiu, vai ao primeiro botão da fila ou ao título da aba). Aprovar: lista de permissões só para conferir e senha inicial. Ajustar e aprovar: o administrador só desmarca; o que não foi pedido aparece "Indisponível — não foi pedida", o que o gestor perdeu "Indisponível — o gestor não tem esta permissão" e Gerenciar usuários "Indisponível — nunca pode ser concedida por pedido". Recusar: motivo obrigatório, com as mesmas regras do motivo do pedido.
+- **Senha inicial.** Definida pelo administrador, com confirmação e as regras de `validarSenha` (mínimo de 8). Vai para PBKDF2 (`novaCredencial`) e o texto nunca é gravado.
+- **Revalidação.** Ao confirmar, o app relê o acesso e chama `decidirSolicitacao` com o administrador de agora, o gestor de agora e a lista de usuários de agora, antes e depois do cálculo do hash. Pedido já decidido em outra aba, gestor que ficou inativo e usuário criado por fora fecham o diálogo com o aviso da regra e não gravam nada.
+- **Gestor que perdeu permissões.** Aprovar recorta ao que o gestor tem hoje e a situação vira Ajustado; o diálogo mostra o aviso antes e a lista já recortada. Se o gestor mudar de novo com o diálogo aberto (em Aprovar ou em Ajustar e aprovar), a confirmação é recusada ("As permissões do gestor mudaram. Confira o que será concedido e confirme de novo.") e a lista é refeita; o administrador confirma o que está vendo. Se ele perdeu todas as permissões pedidas, Aprovar e Ajustar nem abrem ("O gestor não tem mais nenhuma das permissões pedidas; recuse o pedido."), e Recusar continua possível.
+- **Permissões individuais.** O usuário criado recebe `permissoesIndividuais` **só quando as concedidas diferem do padrão do perfil** (`usuarioDaSolicitacao`). Assim a pessoa tem exatamente as permissões concedidas; quando coincidem com o padrão, ela continua acompanhando a configuração do perfil, como qualquer usuário. Gestor e Operador de pedido "Igual ao meu" ou "Funcionário" normalmente não ganham o campo.
+- **Troca da senha inicial.** O usuário nasce com `trocarSenha: true` (campo opcional novo). No login, a pessoa vai para Configurações > Meu perfil, com o aviso e o foco em Senha atual; enquanto a flag existir, os outros itens do menu, as outras abas de Configurações (inclusive Solicitar acesso, mesmo forçando o DOM) e todas as ações com permissão (`exigir`) mostram "Troque a senha inicial em Configurações, Meu perfil, antes de continuar." (vale também depois de recarregar). A nova senha não pode ser igual à inicial; ao trocar, a flag é apagada. Usuários criados pela aba Usuários e permissões e senhas redefinidas pelo administrador continuam sem essa exigência (fica como melhoria).
+- **Histórico.** O pedido decidido ganha `decididaPor`, `decididaEm` e `concedidas` (ou `motivoRecusa`) (`solicitacaoDecidida`). A aba mostra as 5 decisões mais recentes em "Últimas decisões": pessoa, decisão, por quem, quando e o que foi concedido ou o motivo.
 
 Decisões da parte 2:
 
@@ -100,13 +111,14 @@ O gestor pede acesso para uma pessoa da equipe. O pedido vai para o administrado
 - Fila dos pedidos pendentes. Cada cartão mostra a pessoa, o gestor que pediu, o nível, as permissões, o motivo e a data.
 - **Ações:**
   - **Aprovar:** cria o usuário com uma senha inicial definida pelo administrador, que a pessoa troca no primeiro login.
-  - **Ajustar e aprovar:** o administrador pode retirar permissões, mas não pode passar do que o gestor tem.
+  - **Ajustar e aprovar:** o administrador pode retirar permissões, mas não pode passar do que o gestor tem. As não pedidas aparecem "Indisponível — não foi pedida"; é preciso manter pelo menos uma.
   - **Recusar:** pede um motivo.
+- Fila vazia: "Nenhum pedido pendente." e a lista "Últimas decisões".
 - O histórico guarda quem pediu, quem decidiu, quando e o que foi concedido.
 
 ## Regras já prontas (`regras.js`)
 
-As regras das telas 3, 4 e 5 já estão em `regras.js`, com testes em `test/unit/solicitacoes.test.js`. A gravação no armazenamento e a migração estão prontas (parte 1 do cartão 30), e a tela 5 também (parte 2); faltam as telas 3 e 4.
+As regras das telas 3, 4 e 5 já estão em `regras.js`, com testes em `test/unit/solicitacoes.test.js`. A gravação no armazenamento e a migração estão prontas (parte 1 do cartão 30), e as telas 5 (parte 2) e 4 (parte 3) também; falta a tela 3.
 
 | Regra                                                                                              | Função                                                                         |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -117,15 +129,18 @@ As regras das telas 3, 4 e 5 já estão em `regras.js`, com testes em `test/unit
 | Validar e montar o pedido (usuário único, sem pedido pendente repetido, motivo até 200 caracteres) | `validarSolicitacao`                                                           |
 | Frase de resumo do pedido                                                                          | `resumoSolicitacao`                                                            |
 | Aprovar, Ajustar e aprovar, Recusar                                                                | `decidirSolicitacao`, `SITUACOES_SOLICITACAO`                                  |
+| Usuário que nasce do pedido (`trocarSenha`; `permissoesIndividuais` só se diferem do perfil)       | `usuarioDaSolicitacao`                                                         |
+| Pedido decidido, para o histórico                                                                  | `solicitacaoDecidida`                                                          |
 
 Decisões tomadas nas regras:
 
 - Na aprovação, o teto são as permissões que o gestor tem **no dia da decisão**. Se ele perdeu alguma desde o pedido, ela sai e o pedido fica como "Ajustado".
-- Se o gestor que pediu ficou inativo, o pedido só pode ser recusado.
+- Se o gestor que pediu ficou inativo, o pedido só pode ser recusado. O mesmo vale se ele perdeu todas as permissões pedidas (parte 3).
+- Se o usuário pedido já existe quando o administrador decide, só resta recusar ("Este usuário já existe; recuse o pedido.").
 - Um pedido recusado não impede um novo pedido para o mesmo usuário.
 
 ## Pendências e riscos
 
 - **Figma concluído em 04/12/2026.** As telas 3, 4 e 5 e os 3 ajustes da tela 2 foram montados com os componentes e variáveis existentes, uma tela por vez, sem atingir o limite do plano Starter. Antes disso, a cota tinha acabado em 01/12 e nas tentativas de 02/12 e 03/12 (histórico no cartão 30). As telas já podem ser implementadas.
 - **Sem servidor, as solicitações e as permissões individuais ficam no `localStorage`.** Continua sendo um controle de uso, não uma proteção forte.
-- **Modelo de dados na versão 2 (parte 1 do cartão 30).** `stocklab.acesso.v15` guarda `permissoesIndividuais` (opcional, por usuário) e a lista `solicitacoes` (com `proximoIdSolicitacao`). `validarDadosAcesso` valida a versão 2 e `migrarDadosAcesso` converte a versão 1 sem perda (o texto antigo fica em `stocklab.acesso.v15.v1`). O pedido gravado é o que `validarSolicitacao` monta mais `id` e `criadaEm`; ao decidir, ganha `decididaPor`, `decididaEm` e `concedidas` (aprovado e ajustado) ou `motivoRecusa` (recusado). A tela que grava pedidos (Solicitar acesso) é a parte 2; a que decide pedidos e a que grava permissões individuais vêm nas partes 3 e 4.
+- **Modelo de dados na versão 2 (parte 1 do cartão 30).** `stocklab.acesso.v15` guarda `permissoesIndividuais` (opcional, por usuário) e a lista `solicitacoes` (com `proximoIdSolicitacao`). `validarDadosAcesso` valida a versão 2 e `migrarDadosAcesso` converte a versão 1 sem perda (o texto antigo fica em `stocklab.acesso.v15.v1`). O pedido gravado é o que `validarSolicitacao` monta mais `id` e `criadaEm`; ao decidir, ganha `decididaPor`, `decididaEm` e `concedidas` (aprovado e ajustado) ou `motivoRecusa` (recusado). As telas que gravam pedidos (Solicitar acesso, parte 2) e que os decidem (Liberação de acesso, parte 3) estão prontas; a que grava permissões individuais é a parte 4. O usuário também pode ter `trocarSenha: true` (parte 3).

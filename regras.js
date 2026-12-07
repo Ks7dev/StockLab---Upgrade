@@ -1095,6 +1095,7 @@
       Number.isSafeInteger(u.iteracoes) &&
       u.iteracoes >= ITERACOES_MINIMO &&
       u.iteracoes <= ITERACOES_MAXIMO &&
+      trocarSenhaValido(u) &&
       permissoesIndividuaisValidas(u)
     );
   }
@@ -1104,6 +1105,10 @@
     Array.isArray(lista) &&
     lista.every((p) => PERMISSOES_CONFIGURAVEIS.includes(p)) &&
     new Set(lista).size === lista.length;
+
+  /** trocarSenha é opcional: true marca a senha inicial que a pessoa deve trocar no primeiro login. */
+  const trocarSenhaValido = (u) =>
+    !temProp(u, 'trocarSenha') || typeof u.trocarSenha === 'boolean';
 
   /** permissoesIndividuais é opcional e só existe para Gestor e Operador. */
   function permissoesIndividuaisValidas(u) {
@@ -1227,6 +1232,7 @@
       };
       if (temProp(u, 'permissoesIndividuais'))
         c.permissoesIndividuais = somenteConfiguraveis(u.permissoesIndividuais);
+      if (u.trocarSenha === true) c.trocarSenha = true;
       return c;
     });
     const solicitacoes = pedidos.map(copiarSolicitacao);
@@ -1789,11 +1795,21 @@
           normalizarUsuario(u.usuario) === normalizarUsuario(s.usuario),
       )
     )
-      return { ok: false, campo: 'usuario', erro: 'Este usuário já existe.' };
+      return {
+        ok: false,
+        campo: 'usuario',
+        erro: 'Este usuário já existe; recuse o pedido.',
+      };
     const doGestor = permissoesDoUsuario(c.gestor, c.permissoes);
     const teto = somenteConfiguraveis(s.permissoes).filter((p) =>
       doGestor.includes(p),
     );
+    if (teto.length === 0 && somenteConfiguraveis(s.permissoes).length > 0)
+      return {
+        ok: false,
+        campo: 'gestor',
+        erro: 'O gestor não tem mais nenhuma das permissões pedidas; recuse o pedido.',
+      };
     if (d.acao === 'aprovar')
       return {
         ok: true,
@@ -1832,6 +1848,57 @@
       perfil: s.perfil,
       permissoes: ajustadas,
     };
+  }
+
+  /**
+   * Usuário que nasce de um pedido decidido (sem a credencial nem o id, que o
+   * app acrescenta). Perfil do pedido, ativo, geração 0 e `trocarSenha: true`
+   * (a senha inicial é do administrador: a pessoa a troca no primeiro login).
+   * `permissoesIndividuais` só é gravada quando as concedidas diferem do padrão
+   * do perfil; assim a pessoa fica com exatamente as permissões concedidas e,
+   * sem diferença, continua acompanhando a configuração do perfil.
+   * @param {object} solicitacao Pedido gravado.
+   * @param {{situacao: string, perfil: string, permissoes: string[]}} decisao Resultado ok de decidirSolicitacao (aprovado ou ajustado).
+   * @param {{gestor: object, operador: object}} [permissoes] Configuração por perfil.
+   * @returns {{usuario: string, nome: string, perfil: string, ativo: true, geracao: 0, trocarSenha: true, permissoesIndividuais?: string[]}}
+   */
+  function usuarioDaSolicitacao(solicitacao, decisao, permissoes) {
+    const s = ehObjeto(solicitacao) ? solicitacao : {};
+    const d = ehObjeto(decisao) ? decisao : {};
+    const concedidas = somenteConfiguraveis(d.permissoes);
+    const padrao = permissoesDoPerfil(d.perfil, permissoes);
+    const igual =
+      concedidas.length === padrao.length &&
+      concedidas.every((p) => padrao.includes(p));
+    const u = {
+      usuario: normalizarUsuario(s.usuario),
+      nome: s.nome,
+      perfil: d.perfil,
+      ativo: true,
+      geracao: 0,
+      trocarSenha: true,
+    };
+    if (!igual) u.permissoesIndividuais = concedidas;
+    return u;
+  }
+
+  /**
+   * Pedido já decidido, para o histórico: situação, quem decidiu (id do
+   * administrador), quando (ISO) e o que foi concedido (aprovado e ajustado)
+   * ou o motivo da recusa. Não altera a entrada.
+   * @param {object} solicitacao Pedido pendente gravado.
+   * @param {{situacao: string, permissoes: string[], motivoRecusa?: string}} decisao Resultado ok de decidirSolicitacao.
+   * @param {number} adminId
+   * @param {string} quando Data e hora ISO da decisão.
+   */
+  function solicitacaoDecidida(solicitacao, decisao, adminId, quando) {
+    const c = copiarSolicitacao({ ...solicitacao, situacao: 'pendente' });
+    c.situacao = decisao.situacao;
+    c.decididaPor = adminId;
+    c.decididaEm = quando;
+    if (decisao.situacao === 'recusado') c.motivoRecusa = decisao.motivoRecusa;
+    else c.concedidas = somenteConfiguraveis(decisao.permissoes);
+    return c;
   }
 
   return Object.freeze({
@@ -1898,5 +1965,7 @@
     validarSolicitacao,
     resumoSolicitacao,
     decidirSolicitacao,
+    usuarioDaSolicitacao,
+    solicitacaoDecidida,
   });
 });

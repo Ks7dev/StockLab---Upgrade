@@ -312,3 +312,28 @@ test('DA10: mudar o perfil apaga as permissões individuais; mudar só a situaç
   const lista = usuarios.map((u) => (u.id === 2 ? trocou.usuario : u));
   assert.equal(validarDadosAcesso({ ...v2(), usuarios: lista }).ok, true);
 });
+
+test('DA11: trocarSenha é opcional, booleana e só true é guardada', () => {
+  const com = (valor) => {
+    const d = v2();
+    d.usuarios[1].trocarSenha = valor;
+    return d;
+  };
+  assert.equal(
+    validarDadosAcesso(com(true)).dados.usuarios[1].trocarSenha,
+    true,
+  );
+  assert.equal(
+    'trocarSenha' in validarDadosAcesso(com(false)).dados.usuarios[1],
+    false,
+  );
+  assert.equal(
+    'trocarSenha' in validarDadosAcesso(v2()).dados.usuarios[1],
+    false,
+  );
+  for (const v of ['sim', 1, null])
+    assert.equal(validarDadosAcesso(com(v)).ok, false, String(v));
+  // sobrevive a uma segunda validação
+  const d = validarDadosAcesso(com(true)).dados;
+  assert.deepStrictEqual(validarDadosAcesso(d).dados, d);
+});

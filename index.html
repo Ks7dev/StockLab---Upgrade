@@ -120,6 +120,7 @@
           <div role="tabpanel" id="cfg-painel-meu-perfil" aria-labelledby="cfg-aba-meu-perfil" tabindex="0">
             <div class="panel" id="painel-meu-perfil">
               <div class="panel-head"><div><h2>Meu perfil</h2><p>Os seus dados, a sua senha, as suas preferências e o que você pode fazer no StockLab.</p></div></div>
+              <p id="perfil-troca-aviso" class="form-alert perfil-troca" role="alert" hidden>Defina uma nova senha para continuar usando o StockLab. Em Senha atual, digite a senha inicial que o administrador definiu para você.</p>
               <div class="perfil-grid">
                 <form id="perfil-nome-form" class="form-grid" novalidate>
                   <h3 class="full">Dados pessoais</h3>
@@ -178,7 +179,15 @@
             </div>
           </div>
           <div role="tabpanel" id="cfg-painel-liberacao" aria-labelledby="cfg-aba-liberacao" tabindex="0" hidden>
-            <div class="panel"><div class="panel-head"><div><h2>Liberação de acesso</h2><p>Em construção. Esta seção ainda não está disponível.</p></div></div></div>
+            <div class="panel" id="painel-liberacao">
+              <div class="panel-head"><div><h2 id="lib-titulo" tabindex="-1">Liberação de acesso</h2><p>Pedidos de acesso enviados pelos gestores, dos mais antigos aos mais novos. Você aprova, ajusta ou recusa cada um.</p></div></div>
+              <ul id="lib-fila" class="sol-lista" aria-label="Pedidos pendentes"></ul>
+              <p id="lib-vazio" class="sol-vazio" hidden>Nenhum pedido pendente.</p>
+              <section id="lib-ultimas-bloco" class="lib-ultimas" aria-labelledby="lib-ultimas-titulo" hidden>
+                <h3 id="lib-ultimas-titulo">Últimas decisões</h3>
+                <ul id="lib-ultimas" class="lib-decisoes"></ul>
+              </section>
+            </div>
           </div>
           <div role="tabpanel" id="cfg-painel-solicitar" aria-labelledby="cfg-aba-solicitar" tabindex="0" hidden>
             <form class="panel" id="sol-form" novalidate>
@@ -420,6 +429,49 @@
       <div class="dialog-actions">
         <button type="button" class="button ghost" data-close="senha-usuario-dialog">Cancelar</button>
         <button type="submit" class="button primary" id="redef-salvar">Redefinir senha</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="decisao-dialog" class="dialog" aria-labelledby="decisao-titulo" aria-describedby="decisao-resumo">
+    <form id="decisao-form" method="dialog" class="dialog-inner" novalidate>
+      <div class="dialog-top">
+        <div><span class="label-overline">LIBERAÇÃO DE ACESSO</span><h2 id="decisao-titulo"></h2></div>
+        <button type="button" class="close-btn" data-close="decisao-dialog" aria-label="Fechar">✕</button>
+      </div>
+      <p id="decisao-resumo" class="dialog-text"></p>
+      <p id="decisao-aviso" class="form-hint decisao-aviso" hidden></p>
+      <div class="form-grid">
+        <div id="decisao-bloco-permissoes" class="decisao-bloco full">
+          <fieldset class="sol-grupo full" id="decisao-permissoes" tabindex="-1" aria-describedby="decisao-permissoes-dica decisao-permissoes-erro">
+            <legend>Permissões concedidas</legend>
+            <p id="decisao-permissoes-dica" class="form-hint"></p>
+            <ul class="sol-permissoes-lista">
+              <li class="sol-permissao" data-decisao-item="movimentar"><label><input type="checkbox" name="decisao-permissao" value="movimentar" id="decisao-perm-movimentar" aria-describedby="decisao-perm-movimentar-nota"><span class="sol-perm-nome">Registrar movimentação</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-movimentar-nota"></span></li>
+              <li class="sol-permissao" data-decisao-item="produto_editar"><label><input type="checkbox" name="decisao-permissao" value="produto_editar" id="decisao-perm-produto_editar" aria-describedby="decisao-perm-produto_editar-nota"><span class="sol-perm-nome">Cadastrar e editar produtos</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-produto_editar-nota"></span></li>
+              <li class="sol-permissao" data-decisao-item="produto_excluir"><label><input type="checkbox" name="decisao-permissao" value="produto_excluir" id="decisao-perm-produto_excluir" aria-describedby="decisao-perm-produto_excluir-nota"><span class="sol-perm-nome">Excluir produtos</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-produto_excluir-nota"></span></li>
+              <li class="sol-permissao" data-decisao-item="exportar"><label><input type="checkbox" name="decisao-permissao" value="exportar" id="decisao-perm-exportar" aria-describedby="decisao-perm-exportar-nota"><span class="sol-perm-nome">Exportar CSV</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-exportar-nota"></span></li>
+              <li class="sol-permissao" data-decisao-item="restaurar"><label><input type="checkbox" name="decisao-permissao" value="restaurar" id="decisao-perm-restaurar" aria-describedby="decisao-perm-restaurar-nota"><span class="sol-perm-nome">Restaurar dados</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-restaurar-nota"></span></li>
+              <li class="sol-permissao" data-decisao-item="gerenciar_usuarios"><label><input type="checkbox" name="decisao-permissao" value="gerenciar_usuarios" id="decisao-perm-gerenciar_usuarios" aria-describedby="decisao-perm-gerenciar_usuarios-nota"><span class="sol-perm-nome">Gerenciar usuários e permissões</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-gerenciar_usuarios-nota"></span></li>
+            </ul>
+          </fieldset>
+          <p id="decisao-permissoes-erro" class="field-error full" role="alert" hidden></p>
+        </div>
+        <div id="decisao-bloco-senha" class="decisao-bloco full">
+          <div class="field"><label for="decisao-senha">Senha inicial da pessoa</label><input id="decisao-senha" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="decisao-senha-regra"></div>
+          <div class="field"><label for="decisao-confirmacao">Repetir a senha inicial</label><input id="decisao-confirmacao" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="decisao-senha-regra"></div>
+          <p id="decisao-senha-regra" class="form-hint full">Mínimo de 8 caracteres. Combine a senha com a pessoa por um canal seguro: ela precisa trocá-la no primeiro login.</p>
+          <p id="decisao-senha-erro" class="field-error full" role="alert" hidden></p>
+        </div>
+        <div id="decisao-bloco-motivo" class="decisao-bloco full">
+          <label class="full" for="decisao-motivo">Motivo da recusa</label>
+          <textarea id="decisao-motivo" rows="3" maxlength="200" required aria-describedby="decisao-motivo-dica decisao-motivo-erro"></textarea>
+          <p id="decisao-motivo-dica" class="form-hint full">O gestor vê este motivo em Minhas solicitações (até 200 caracteres).</p>
+          <p id="decisao-motivo-erro" class="field-error full" role="alert" hidden></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button ghost" data-close="decisao-dialog">Cancelar</button>
+        <button type="submit" class="button primary" id="decisao-confirmar"></button>
       </div>
     </form>
   </dialog>

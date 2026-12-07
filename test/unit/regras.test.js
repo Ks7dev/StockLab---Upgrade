@@ -283,6 +283,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'ESTOQUE_MINIMO_PADRAO',
     'JANELA_CONSUMO_DIAS',
     'PRAZO_REPOSICAO_PADRAO',
+    'PRAZO_REPOSICAO_MAXIMO',
     'DIAS_SEGURANCA_PADRAO',
     'HISTORICO_MINIMO_DIAS',
   ];
@@ -342,7 +343,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
   ]) {
     assert.ok(Array.isArray(regras[nome]), nome);
   }
-  assert.equal(nomes.length, 61);
+  assert.equal(nomes.length, 62);
   assert.deepStrictEqual(Object.keys(regras), nomes);
   assert.equal(regras.ESTOQUE_MINIMO_PADRAO, 5);
   assert.equal(regras.LIMITE_ESTOQUE_BAIXO, undefined);
@@ -3098,6 +3099,7 @@ const consumo = (id, movs, dias, hoje = HOJE) =>
 test('EM1: constantes do estoque mínimo', () => {
   assert.equal(regras.ESTOQUE_MINIMO_PADRAO, 5);
   assert.equal(regras.JANELA_CONSUMO_DIAS, 30);
+  assert.equal(regras.PRAZO_REPOSICAO_MAXIMO, 365);
   assert.equal(regras.PRAZO_REPOSICAO_PADRAO, 7);
   assert.equal(regras.DIAS_SEGURANCA_PADRAO, 3);
   assert.equal(regras.HISTORICO_MINIMO_DIAS, 7);

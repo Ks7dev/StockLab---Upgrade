@@ -641,21 +641,16 @@ test('SL11: gestor desativado não consegue enviar o pedido', () =>
   comApp(async (app) => {
     const g = await comGestora(app);
     await preencher(g, { ...pedido, nivel: 'igual_ao_meu' });
-    // A aba da gestora ignora o evento storage: só a conferência na hora do envio a barra.
-    await g.evaluate(() =>
-      window.addEventListener(
-        'storage',
-        (e) => e.stopImmediatePropagation(),
-        true,
-      ),
-    );
-    // O administrador desativa a gestora; o envio relê o acesso e nada é gravado.
-    await app.page.evaluate((k) => {
+    // A desativação é gravada na própria aba da gestora: setItem não dispara
+    // o evento storage na mesma aba, então ela não fica sabendo da mudança e
+    // só a conferência na hora do envio a barra. O envio encerra a sessão com
+    // location.reload(); por isso fica agendado fora do evaluate.
+    await g.evaluate((k) => {
       const a = JSON.parse(localStorage.getItem(k));
       a.usuarios.find((u) => u.usuario === 'gabriela').ativo = false;
       localStorage.setItem(k, JSON.stringify(a));
+      setTimeout(() => document.getElementById('sol-form').requestSubmit(), 0);
     }, KEY_ACESSO);
-    await g.evaluate(() => document.getElementById('sol-form').requestSubmit());
     await g.locator('#login-screen').waitFor();
     assert.equal((await acesso(g)).solicitacoes.length, 0);
   }));

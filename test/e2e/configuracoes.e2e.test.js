@@ -595,6 +595,22 @@ test('CF13: o tema é aplicado na hora, salvo no navegador e mantido ao recarreg
     assert.equal(await page.isChecked('#tema-sistema'), true);
   }));
 
+// Muda o esquema do aparelho e espera o evento change do matchMedia (o ouvinte do
+// app.js, registrado antes, já rodou quando o nosso é chamado).
+async function mudarAparelho(page, esquema) {
+  await page.evaluate(() => {
+    window.__mudouMedia = new Promise((resolve) =>
+      matchMedia('(prefers-color-scheme: dark)').addEventListener(
+        'change',
+        resolve,
+        { once: true },
+      ),
+    );
+  });
+  await page.emulateMedia({ colorScheme: esquema });
+  await page.evaluate(() => window.__mudouMedia);
+}
+
 test('CF14: Sistema segue o aparelho e muda sem recarregar', () =>
   comApp(async ({ page }) => {
     await h.abrirConfiguracoes(page, 'meu-perfil');
@@ -605,12 +621,10 @@ test('CF14: Sistema segue o aparelho e muda sem recarregar', () =>
     await esperarTema(page, 'claro');
     // Escolha explícita não segue o aparelho.
     await page.check('#tema-claro');
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await page.waitForTimeout(200);
+    await mudarAparelho(page, 'dark');
     assert.equal(await temaAtivo(page), 'claro');
     await page.check('#tema-escuro');
-    await page.emulateMedia({ colorScheme: 'light' });
-    await page.waitForTimeout(200);
+    await mudarAparelho(page, 'light');
     assert.equal(await temaAtivo(page), 'escuro');
   }));
 
@@ -795,6 +809,34 @@ test('CF17: sem poder guardar o tema, ele vale até recarregar e o app avisa', (
       'O navegador não conseguiu salvar o tema. Ele vale só até recarregar a página.',
     );
     assert.equal(await local(page, KEY_TEMA), null);
+    // O rádio segue a escolha em memória, não o armazenamento (que falhou).
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    await page.click('[data-tab="produtos"]');
+    await h.abrirConfiguracoes(page, 'meu-perfil');
+    assert.equal(await page.isChecked('#tema-escuro'), true);
+    assert.equal(await temaAtivo(page), 'escuro');
+  }));
+
+test('CF19: o tema salvo já vale antes de o app.js rodar (sem flash claro)', () =>
+  comApp(async ({ page }) => {
+    await page.route('**/app.js', async (rota) => {
+      const resposta = await rota.fetch();
+      const corpo = await resposta.text();
+      await rota.fulfill({
+        response: resposta,
+        body:
+          'window.__temaNoApp = document.documentElement.dataset.temaAtivo;\n' +
+          corpo,
+      });
+    });
+    await page.evaluate((k) => localStorage.setItem(k, 'escuro'), KEY_TEMA);
+    await h.recarregar(page);
+    assert.equal(await page.evaluate(() => window.__temaNoApp), 'escuro');
+    // Sistema com o aparelho em modo escuro também.
+    await page.evaluate((k) => localStorage.setItem(k, 'sistema'), KEY_TEMA);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await h.recarregar(page);
+    assert.equal(await page.evaluate(() => window.__temaNoApp), 'escuro');
   }));
 
 test('CF18: Meu perfil cabe em 390 px nos dois temas', () =>

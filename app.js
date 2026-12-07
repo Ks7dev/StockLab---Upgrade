@@ -9,11 +9,11 @@
     'migrarV14paraV15',
     'validarDadosV15',
     'produtoDaMovimentacao',
-    'validarDadosAcesso',
+    'migrarDadosAcesso',
+    'permissoesDoUsuario',
     'validarSenha',
     'validarNomeExibicao',
     'normalizarUsuario',
-    'temPermissao',
     'atrasoLogin',
     'validarNovoUsuario',
     'validarAlteracaoUsuario',
@@ -73,10 +73,11 @@
     validarDadosV15,
     produtoDaMovimentacao,
     validarDadosAcesso,
+    migrarDadosAcesso,
+    permissoesDoUsuario,
     validarSenha,
     validarNomeExibicao,
     normalizarUsuario,
-    temPermissao,
     atrasoLogin,
     validarNovoUsuario,
     validarAlteracaoUsuario,
@@ -145,6 +146,7 @@
   const RECENTES_NO_PAINEL = 4;
   const KEY_ACESSO = 'stocklab.acesso.v15';
   const KEY_ACESSO_CORROMPIDO = 'stocklab.acesso.v15.corrompido';
+  const KEY_ACESSO_V1 = 'stocklab.acesso.v15.v1'; // cópia dos dados de acesso antes da migração para a versão 2
   const KEY_SESSAO = 'stocklab.sessao.v15'; // sessionStorage: {usuarioId, geracao}
   const KEY_TENTATIVAS = 'stocklab.tentativas.v15'; // sessionStorage: {falhas, liberarEm}
   const KEY_AVISO_LOGIN = 'stocklab.aviso-login.v15'; // sessionStorage: texto de uso único
@@ -257,6 +259,10 @@
     );
   }
   // Acesso: 'vazio' | 'ok' (com acesso) | 'corrompido' (com bruto) | 'indisponivel'.
+  // Dados da versão 1 são migrados para a 2 na leitura (migrarDadosAcesso). A
+  // gravação da versão 2 só acontece depois de a cópia da versão 1 (KEY_ACESSO_V1)
+  // ser guardada; se uma das duas falhar, a versão 1 fica como estava e a
+  // migração é refeita (em memória) a cada leitura.
   function lerAcesso() {
     let bruto;
     try {
@@ -266,10 +272,19 @@
     }
     if (bruto === null) return { estado: 'vazio' };
     try {
-      const r = validarDadosAcesso(JSON.parse(bruto));
-      if (r.ok) return { estado: 'ok', acesso: r.dados };
+      const r = migrarDadosAcesso(JSON.parse(bruto));
+      if (r.ok) {
+        if (r.migrado) guardarMigracaoAcesso(bruto, r.dados);
+        return { estado: 'ok', acesso: r.dados };
+      }
     } catch {}
     return { estado: 'corrompido', bruto };
+  }
+  function guardarMigracaoAcesso(brutoV1, dados) {
+    try {
+      localStorage.setItem(KEY_ACESSO_V1, brutoV1);
+      localStorage.setItem(KEY_ACESSO, JSON.stringify(dados));
+    } catch {}
   }
   // Nunca grava uma estrutura inválida.
   function gravarAcesso(acesso) {
@@ -320,15 +335,17 @@
     return s;
   }
   let atual = null; // {usuario, acesso} da última leitura: só para desenhar
-  const pode = (p) =>
-    Boolean(atual) && temPermissao(atual.usuario, p, atual.acesso.permissoes);
+  // Permissões efetivas: as individuais do usuário ou, sem elas, as do perfil.
+  const permitido = (s, p) =>
+    permissoesDoUsuario(s.usuario, s.acesso.permissoes).includes(p);
+  const pode = (p) => Boolean(atual) && permitido(atual, p);
   // Entrada de toda ação: relê usuário e perfil do armazenamento.
   function exigir(p) {
     const s = sessaoOuEncerrar();
     if (!s) return false;
     atual = s;
     aplicarPermissoes();
-    if (!temPermissao(s.usuario, p, s.acesso.permissoes)) {
+    if (!permitido(s, p)) {
       notify(semPermissao(p), 'erro');
       return false;
     }
@@ -2255,13 +2272,15 @@
       ...cred,
     };
     const acesso = {
-      versao: 1,
+      versao: 2,
       usuarios: [usuario],
       permissoes: {
         gestor: [...PERMISSOES_PADRAO.gestor],
         operador: [...PERMISSOES_PADRAO.operador],
       },
+      solicitacoes: [],
       proximoIdUsuario: 2,
+      proximoIdSolicitacao: 1,
     };
     if (!cred || !gravarAcesso(acesso)) {
       mostrarErro('pa-erro', FALHA_GRAVAR_ACESSO);

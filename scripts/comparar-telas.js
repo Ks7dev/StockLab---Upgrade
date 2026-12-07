@@ -37,10 +37,17 @@ const SENHA_INICIAL = 'Senha-inicial-1';
 const KEY_TEMA = 'stocklab.tema.v15';
 
 const TEMAS = ['claro', 'escuro'];
-const LARGURAS = [
+const TODAS_AS_LARGURAS = [
   { nome: '1280', largura: 1280, altura: 800, celular: false },
+  { nome: '768', largura: 768, altura: 1024, celular: true },
   { nome: '390', largura: 390, altura: 844, celular: true },
+  { nome: '360', largura: 360, altura: 740, celular: true },
 ];
+// Padrão: 1280 e 390. STOCKLAB_LARGURAS=1280,768,360 escolhe outras.
+const LARGURAS = (process.env.STOCKLAB_LARGURAS || '1280,390')
+  .split(',')
+  .map((n) => TODAS_AS_LARGURAS.find((l) => l.nome === n.trim()))
+  .filter(Boolean);
 
 // Propriedades lidas com getComputedStyle em cada elemento visível.
 const PROPRIEDADES = [

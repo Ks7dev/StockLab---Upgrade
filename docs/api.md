@@ -9,7 +9,7 @@ API JSON do servidor Node.js (`server/`). Cartões 13 e 14. Os dados ficam em `s
 ```
 npm install
 npm start          # http://127.0.0.1:3000
-npm run dev        # reinicia ao salvar arquivos de server/ e liga o modo demonstração (--demo)
+npm run dev        # reinicia ao salvar server/src ou server/app.js e liga o modo demonstração (--demo)
 ```
 
 | Variável | Padrão | Para que serve |

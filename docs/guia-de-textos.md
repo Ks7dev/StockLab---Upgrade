@@ -127,7 +127,6 @@ Cada erro aparece sob o seu campo: o do saldo sob "Contagem (saldo novo)" e os d
 |---|---|
 | Servidor fora do ar ao salvar | `Servidor indisponível. Nada foi salvo.` |
 | Erro da API sem campo do formulário | A mensagem da própria API (por exemplo `Erro interno do servidor.`) |
-| Falha ao gravar os dados (só o acesso local) | `O navegador não conseguiu salvar os dados localmente.` |
 | Falha ao gravar o acesso | `O navegador não conseguiu salvar os dados de acesso.` |
 | Sem permissão | `Seu perfil não tem permissão para <ação>.` (ações: registrar movimentações; cadastrar ou editar produtos; excluir produtos; exportar CSV; restaurar os dados; gerenciar usuários e permissões) |
 | Redefinir a própria senha | `Para trocar a sua senha, use Meu perfil.` |
@@ -151,7 +150,7 @@ Cada erro aparece sob o seu campo: o do saldo sob "Contagem (saldo novo)" e os d
 
 ### 3.8 Alertas de tela
 
-`Os dados salvos neste navegador não puderam ser lidos e foram guardados à parte. O StockLab abriu com os dados de exemplo.`; a mesma sem "e foram guardados à parte"; `Os dados da versão 1.4 salvos neste navegador não puderam ser lidos e foram mantidos como estavam. O StockLab abriu com os dados de exemplo.`; `Os dados da versão 1.4 foram atualizados para a versão 1.5.`; `Não foi possível exibir todos os dados na tela. Recarregue a página.`; `Há produtos com o mesmo SKU: INF-101 (2). Edite um deles para corrigir.`
+Dados antigos só no navegador (faixa de migração, para quem pode restaurar): `Há dados salvos só neste navegador (versão <v>): <n> produtos e <m> movimentações. Eles não estão no servidor.` ou, se não puderem ser lidos, `Há dados salvos só neste navegador (versão <v>), mas não puderam ser lidos e não podem ser importados.` (a tela abre sempre com os dados do servidor); `Não foi possível exibir todos os dados na tela. Recarregue a página.`; `Há produtos com o mesmo SKU: INF-101 (2). Edite um deles para corrigir.`
 
 Cartão 15 (dados no servidor):
 

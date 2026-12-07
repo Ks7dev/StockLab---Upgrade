@@ -1,6 +1,6 @@
 # Regras de negócio e catálogo de defeitos
 
-Versão documentada: StockLab v1.5 com o front integrado à API (cartões 15 e 31): `app.js` 2070 linhas, `api.js` 125, `regras.js` 1421, `index.html` 268, `styles.css` 78 e o servidor em `server/`. As referências citam funções e constantes; números de linha só aparecem no código da v1.4, marcados com "(v1.4)".
+Versão documentada: StockLab v1.5 na `develop` de 2026-12-07 (front integrado à API desde os cartões 15 e 31; revisado até o cartão 20): `app.js` 3585 linhas, `api.js` 132, `regras.js` 2018, `index.html` 536, `styles.css` 2405 e o servidor em `server/`. As referências citam funções e constantes; números de linha só aparecem no código da v1.4, marcados com "(v1.4)".
 
 [Voltar ao README](README.md)
 

@@ -1,6 +1,6 @@
 # Acesso: login, sessão, perfis e permissões
 
-Versão documentada: StockLab v1.5, develop após o PR #43 (cartão 21, issue #23; origem `0a670f8` e `fc64997`): `app.js` 1625 linhas, `regras.js` 938, `index.html` 227, `styles.css` 62. As referências `app.js` Lnnn, `regras.js` Lnnn e `index.html` Lnnn são desse código; referências da v1.4 vêm marcadas com "(v1.4)".
+Versão documentada: StockLab v1.5 na `develop` de 2026-12-07 (escrito no cartão 21 e atualizado nos cartões 30 e 34): `app.js` 3585 linhas, `api.js` 132, `regras.js` 2018, `index.html` 536, `styles.css` 2405. As referências são pelo nome da função, da constante ou do id; só as da v1.4 trazem número de linha, marcadas com "(v1.4)".
 
 [Voltar ao README](README.md)
 
@@ -14,8 +14,8 @@ Este documento descreve o acesso ao StockLab introduzido pela issue #30: a tela 
 O que existe:
 
 - **Login local:** usuário e senha, conferidos no navegador. Não há servidor.
-- **Três perfis** (`PERFIS`, `regras.js` L493): Administrador, Gestor e Operador (`ROTULOS_PERFIL`, `regras.js` L494).
-- **Seis permissões** (`PERMISSOES`, `regras.js` L499). Cinco são configuráveis para Gestor e Operador (`PERMISSOES_CONFIGURAVEIS`, `regras.js` L509); `gerenciar_usuarios` é exclusiva do Administrador.
+- **Três perfis** (`PERFIS`, `regras.js`): Administrador, Gestor e Operador (`ROTULOS_PERFIL`, `regras.js`).
+- **Seis permissões** (`PERMISSOES`, `regras.js`). Cinco são configuráveis para Gestor e Operador (`PERMISSOES_CONFIGURAVEIS`, `regras.js`); `gerenciar_usuarios` é exclusiva do Administrador.
 - **Configurações (menu, `data-tab="perfil"`):** abas por perfil. Todos têm **Meu perfil** (nome, senha, tema e a lista das próprias permissões). O Administrador também tem **Usuários e permissões** (criar usuários; a seção **Permissões por integrante**, com a lista de usuários, a busca, o filtro por perfil e o detalhe com mudar perfil, ativar e desativar, redefinir senha e as permissões de cada pessoa; e os **Padrões por perfil**, a matriz por perfil) e **Liberação de acesso** (com o número de pedidos pendentes); o Gestor tem **Solicitar acesso** e **Minhas solicitações**; o Operador só tem Meu perfil.
 - **Permissões individuais (modelo, sem tela ainda):** `usuarios[].permissoesIndividuais` substitui as permissões do perfil para um usuário. As permissões efetivas vêm sempre de `permissoesDoUsuario`.
 
@@ -23,27 +23,25 @@ Onde está no código:
 
 | Parte                                         | Local                                                                                                                                                                                                                          |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Login, sessão, permissões e cripto no app     | bloco `// ---- Issue #30: login, sessão e permissões ----` (`app.js` L313) em diante; a tela Configurações começa em `// ---- Issue #30: aba Configurações (antes Perfil e acesso) ----`; a tela de entrada vai até o fim do arquivo (L1575) |
-| Regras puras de usuários, perfis e permissões | bloco `// ---- Issue #30: usuários, perfis e permissões` (`regras.js` L491) até `atrasoLogin` (`regras.js` L800)                                                                                                               |
+| Login, sessão, permissões e cripto no app     | bloco `// ---- Issue #30: login, sessão e permissões ----` (`app.js`) em diante; a tela Configurações começa em `// ---- Issue #30: aba Configurações (antes Perfil e acesso) ----`; a tela de entrada vai até o fim do arquivo |
+| Regras puras de usuários, perfis e permissões | bloco `// ---- Issue #30: usuários, perfis e permissões` (`regras.js`) até `atrasoLogin` (`regras.js`)                                                                                                               |
 | Estrutura da tela de entrada e da aba Perfil  | `index.html` (ver [interface-html.md](interface-html.md))                                                                                                                                                                      |
 
 > [!WARNING]
-> **Limitação de segurança.** O login, os perfis e as permissões existem só na tela, no navegador; **a API do servidor ainda não tem login nem confere perfil** (autenticação planejada, cartão 34). Isto é um controle de uso, não uma proteção forte. O próprio `index.html` diz isso na nota da tela de entrada (`A API do servidor ainda não tem login nem confere perfil (autenticação planejada), então isto é um controle de uso, não uma proteção forte.` em `index.html` L41). Quem usa as ferramentas do navegador pode editar o acesso gravado ou forjar a sessão. Ver a seção 12.
+> **Limitação de segurança.** O login, os perfis e as permissões existem só na tela, no navegador; **a API do servidor ainda não tem login nem confere perfil** (autenticação planejada, cartão 34). Isto é um controle de uso, não uma proteção forte. O próprio `index.html` diz isso na nota da tela de entrada (`A API do servidor ainda não tem login nem confere perfil (autenticação planejada), então isto é um controle de uso, não uma proteção forte.` em `index.html`). Quem usa as ferramentas do navegador pode editar o acesso gravado ou forjar a sessão. Ver a seção 12.
 
 ## 2. Chaves de armazenamento
 
 | Chave                            | Armazenamento    | Constante                               | Conteúdo                                        |
 | -------------------------------- | ---------------- | --------------------------------------- | ----------------------------------------------- |
-| `stocklab.demo.v15`              | `localStorage`   | `KEY` (`app.js` L72)                    | Dados do estoque (produtos e movimentações).    |
-| `stocklab.demo.v14`              | `localStorage`   | `KEY_V14` (`app.js` L74)                | Dados da v1.4, só lidos para migrar.            |
-| `stocklab.demo.v15.corrompido`   | `localStorage`   | `KEY_CORROMPIDO` (`app.js` L76)         | Cópia do estoque ilegível.                      |
-| `stocklab.acesso.v15`            | `localStorage`   | `KEY_ACESSO` (`app.js` L100)            | Usuários, permissões (por perfil e individuais), pedidos de acesso e contadores de ids (versão 2). |
-| `stocklab.acesso.v15.corrompido` | `localStorage`   | `KEY_ACESSO_CORROMPIDO` (`app.js` L101) | Cópia do texto de acesso que não pôde ser lido. |
+| `stocklab.demo.v15` e `stocklab.demo.v14` | `localStorage` | `DADOS_ANTIGOS` (`app.js`), lida por `lerDadosAntigos` | Só leitura: dados de estoque antigos, que desde o cartão 15 ficam no servidor; a faixa de migração oferece importar ou descartar (marcas `.importado`/`.descartado`). |
+| `stocklab.acesso.v15`            | `localStorage`   | `KEY_ACESSO` (`app.js`)            | Usuários, permissões (por perfil e individuais), pedidos de acesso e contadores de ids (versão 2). |
+| `stocklab.acesso.v15.corrompido` | `localStorage`   | `KEY_ACESSO_CORROMPIDO` (`app.js`) | Cópia do texto de acesso que não pôde ser lido. |
 | `stocklab.acesso.v15.v1`         | `localStorage`   | `KEY_ACESSO_V1`                         | Cópia dos dados de acesso da versão 1, guardada antes da migração para a versão 2. |
 | `stocklab.tema.v15`              | `localStorage`   | `KEY_TEMA`                              | Tema escolhido: `claro`, `escuro` ou `sistema`. |
-| `stocklab.sessao.v15`            | `sessionStorage` | `KEY_SESSAO` (`app.js` L102)            | `{usuarioId, geracao}` da aba.                  |
-| `stocklab.tentativas.v15`        | `sessionStorage` | `KEY_TENTATIVAS` (`app.js` L103)        | `{falhas, liberarEm}` do login da aba.          |
-| `stocklab.aviso-login.v15`       | `sessionStorage` | `KEY_AVISO_LOGIN` (`app.js` L104)       | Texto de uso único mostrado na tela de entrada. |
+| `stocklab.sessao.v15`            | `sessionStorage` | `KEY_SESSAO` (`app.js`)            | `{usuarioId, geracao}` da aba.                  |
+| `stocklab.tentativas.v15`        | `sessionStorage` | `KEY_TENTATIVAS` (`app.js`)        | `{falhas, liberarEm}` do login da aba.          |
+| `stocklab.aviso-login.v15`       | `sessionStorage` | `KEY_AVISO_LOGIN` (`app.js`)       | Texto de uso único mostrado na tela de entrada. |
 
 O formato campo a campo do acesso está em [modelo-de-dados.md](modelo-de-dados.md) §9.1; ele não se repete aqui. Toda leitura (`lerAcesso`) passa por `migrarDadosAcesso`, que aceita a versão 2 (validada por `validarDadosAcesso`) e converte a versão 1; toda gravação (`gravarAcesso`) só grava o que passa por `validarDadosAcesso`.
 
@@ -54,7 +52,7 @@ O formato campo a campo do acesso está em [modelo-de-dados.md](modelo-de-dados.
 
 ## 3. Tela de entrada
 
-`mostrarEntrada` (`app.js` L1429) decide o que a tela de entrada mostra. Ela é chamada no fim do script, quando não há sessão válida (`app.js` L1624), e de novo quando uma aba precisa voltar à entrada.
+`mostrarEntrada` (`app.js`) decide o que a tela de entrada mostra. Ela é chamada no fim do script, quando não há sessão válida (`app.js`), e de novo quando uma aba precisa voltar à entrada.
 
 ```mermaid
 flowchart TD
@@ -71,26 +69,26 @@ flowchart TD
 Detalhes:
 
 - **Aparência.** O tema salvo (`stocklab.tema.v15`) é aplicado por um script pequeno no `<head>` do `index.html`, antes do CSS e da primeira pintura (sem flash claro; não há CSP que bloqueie script inline), e vale também na tela de entrada. O `app.js` repete a regra e usa a escolha em memória (`data-tema`) como fonte da verdade da sessão.
-- **Sem Web Crypto** (`temCripto` falso, `app.js` L315): mostra `ERRO_SEM_CRIPTO` (`app.js` L117), exibe o painel de login e desabilita os campos (`desabilitarEntrada`, `app.js` L1414).
-- **`localStorage` bloqueado** (`lerAcesso` devolve 'indisponivel'): mostra `ERRO_ARMAZENAMENTO` (`app.js` L119) e desabilita os campos.
-- **Acesso corrompido:** o texto bruto é copiado para `stocklab.acesso.v15.corrompido` (dentro de um `try`) e a tela volta ao primeiro acesso com `AVISO_ACESSO_CORROMPIDO` (`app.js` L111). O estoque não é tocado.
+- **Sem Web Crypto** (`temCripto` falso, `app.js`): mostra `ERRO_SEM_CRIPTO` (`app.js`), exibe o painel de login e desabilita os campos (`desabilitarEntrada`, `app.js`).
+- **`localStorage` bloqueado** (`lerAcesso` devolve 'indisponivel'): mostra `ERRO_ARMAZENAMENTO` (`app.js`) e desabilita os campos.
+- **Acesso corrompido:** o texto bruto é copiado para `stocklab.acesso.v15.corrompido` (dentro de um `try`) e a tela volta ao primeiro acesso com `AVISO_ACESSO_CORROMPIDO` (`app.js`). O estoque não é tocado.
 - **Aviso guardado:** `encerrarSessao` grava o texto em `KEY_AVISO_LOGIN` antes de recarregar; `mostrarEntrada` lê esse texto uma vez, apaga a chave e o exibe (uso único). Um aviso passado como parâmetro (por exemplo `ADMIN_JA_CRIADO`) tem prioridade sobre o guardado.
-- **Listener `storage`** (`app.js` L1444): enquanto a tela de entrada está visível, uma mudança em `KEY_ACESSO` (ou limpeza geral, chave nula) refaz `mostrarEntrada`. Assim, se outra aba criou o administrador, esta aba passa do primeiro acesso ao login. O listener é registrado uma vez só (`ouvindoEntrada`).
+- **Listener `storage`** (`app.js`): enquanto a tela de entrada está visível, uma mudança em `KEY_ACESSO` (ou limpeza geral, chave nula) refaz `mostrarEntrada`. Assim, se outra aba criou o administrador, esta aba passa do primeiro acesso ao login. O listener é registrado uma vez só (`ouvindoEntrada`).
 
 ## 4. Primeiro acesso
 
-`criarAdministrador` (`app.js` L1551) cria o único usuário inicial. Passo a passo:
+`criarAdministrador` (`app.js`) cria o único usuário inicial. Passo a passo:
 
-1. Limpa os erros e valida o nome de exibição (`validarNomeExibicao`, `regras.js` L553) e, depois, a senha e a confirmação (`validarSenha`, `regras.js` L605). Havendo erro, mostra-o no bloco `pa-erro` e marca o campo com `marcarInvalido` (`app.js` L989): `aria-invalid` e foco.
-2. **Primeira checagem:** se o acesso já está `ok` (outra aba criou o administrador), mostra `ADMIN_JA_CRIADO` (`app.js` L113) e volta à entrada.
-3. Calcula a credencial com `novaCredencial` (`app.js` L341), desabilitando o botão e travando reenvios (`ocupado`).
+1. Limpa os erros e valida o nome de exibição (`validarNomeExibicao`, `regras.js`) e, depois, a senha e a confirmação (`validarSenha`, `regras.js`). Havendo erro, mostra-o no bloco `pa-erro` e marca o campo com `marcarInvalido` (`app.js`): `aria-invalid` e foco.
+2. **Primeira checagem:** se o acesso já está `ok` (outra aba criou o administrador), mostra `ADMIN_JA_CRIADO` (`app.js`) e volta à entrada.
+3. Calcula a credencial com `novaCredencial` (`app.js`), desabilitando o botão e travando reenvios (`ocupado`).
 4. **Segunda checagem**, depois do cálculo do hash: se outra aba criou o administrador nesse intervalo, mostra `ADMIN_JA_CRIADO` e não grava.
 5. Monta o usuário e o acesso:
 
    | Campo                                | Valor                                          |
    | ------------------------------------ | ---------------------------------------------- |
-   | `id`                                 | `1` (`app.js` L1590)                           |
-   | `usuario`                            | `'admin'` (`app.js` L1591)                     |
+   | `id`                                 | `1` (`app.js`)                           |
+   | `usuario`                            | `'admin'` (`app.js`)                     |
    | `nome`, `perfil`, `ativo`, `geracao` | nome informado, `'administrador'`, `true`, `0` |
    | `salt`, `hash`, `iteracoes`          | da credencial calculada                        |
    | `permissoes`                         | cópia de `PERMISSOES_PADRAO`                   |
@@ -98,17 +96,17 @@ Detalhes:
    | `versao`                             | `2`                                            |
    | `solicitacoes`, `proximoIdSolicitacao` | `[]` e `1`                                   |
 
-6. Grava com `gravarAcesso`; se falhar (ou se a credencial não pôde ser calculada), mostra `FALHA_GRAVAR_ACESSO` (`app.js` L115).
+6. Grava com `gravarAcesso`; se falhar (ou se a credencial não pôde ser calculada), mostra `FALHA_GRAVAR_ACESSO` (`app.js`).
 7. Grava a sessão (`gravarSessao`), relê com `sessaoValida` e chama `iniciarPainel(s, true)`.
 
 ## 5. Login
 
-`entrarComSenha` (`app.js` L1495), passo a passo:
+`entrarComSenha` (`app.js`), passo a passo:
 
-1. Lê o contador da aba (`lerTentativas`, `app.js` L1482). Se ainda não passou `liberarEm`, mostra `muitasTentativas(s)` (`app.js` L121) e **não calcula nada**.
-2. Normaliza o usuário (`normalizarUsuario`, `regras.js` L545: sem espaços nas pontas e em minúsculas) e procura-o no acesso.
-3. Chama `senhaConfere(u ?? CREDENCIAL_FICTICIA, senha)` (`app.js` L1518): usuário inexistente também paga o PBKDF2.
-4. Se o usuário não existe, está inativo (`ativo !== true`) ou a senha não confere: soma uma falha, grava `{falhas, liberarEm: agora + atrasoLogin(falhas)}` em `KEY_TENTATIVAS` (`atrasoLogin(falhas)`, `app.js` L1529), limpa a senha e mostra sempre `LOGIN_INVALIDO` (`app.js` L107): 'Usuário ou senha inválidos.'.
+1. Lê o contador da aba (`lerTentativas`, `app.js`). Se ainda não passou `liberarEm`, mostra `muitasTentativas(s)` (`app.js`) e **não calcula nada**.
+2. Normaliza o usuário (`normalizarUsuario`, `regras.js`: sem espaços nas pontas e em minúsculas) e procura-o no acesso.
+3. Chama `senhaConfere(u ?? CREDENCIAL_FICTICIA, senha)` (`app.js`): usuário inexistente também paga o PBKDF2.
+4. Se o usuário não existe, está inativo (`ativo !== true`) ou a senha não confere: soma uma falha, grava `{falhas, liberarEm: agora + atrasoLogin(falhas)}` em `KEY_TENTATIVAS` (`atrasoLogin(falhas)`, `app.js`), limpa a senha e mostra sempre `LOGIN_INVALIDO` (`app.js`): 'Usuário ou senha inválidos.'.
 5. Se confere: apaga `KEY_TENTATIVAS` (o contador zera), grava a sessão, relê com `sessaoValida` e chama `iniciarPainel(s, true)`.
 
 **Senha inicial (cartão 30, parte 3).** Um usuário criado pela Liberação de acesso tem `trocarSenha: true`. Depois do login (e também ao recarregar), `iniciarPainel` leva a pessoa a Configurações > Meu perfil, mostra o aviso `perfil-troca-aviso` e dá o foco a Senha atual. Enquanto a flag existir, `tab()` só aceita Configurações, `selecionarAbaConfig` e `renderAbasConfig` mantêm só a aba Meu perfil, `enviarSolicitacao` recusa o envio e `exigir()` recusa toda ação com permissão (produtos, movimentações, ajuste, exportar, restaurar, gestão de usuários e decisões), todas com `AVISO_TROCAR_SENHA` ("Troque a senha inicial em Configurações, Meu perfil, antes de continuar."). `trocarSenha` ainda exige que a nova senha seja diferente da inicial e, ao gravar, apaga a flag. É controle de uso, só no navegador, como o resto do acesso.
@@ -120,11 +118,11 @@ Detalhes:
 - **Esqueci a senha** (`login-esqueci`, `aria-expanded`): só mostra a orientação de pedir ao administrador a redefinição (Configurações > Usuários e permissões). Não há recuperação automática e nenhum dado muda. Para o único administrador, vale o procedimento do LEIA-ME.
 - **Espera visível.** Depois da 5ª falha, `atualizarEsperaLogin` desabilita o botão Entrar e mostra "Aguarde N s…", contando até `liberarEm`; ao fim o botão volta a "Entrar". A contagem é retomada ao recarregar a aba (o contador está no `sessionStorage`). A trava de `entrarComSenha` continua: um envio forçado durante a espera mostra `muitasTentativas` e não calcula nada.
 
-**Mensagem única e mesmo custo.** Usuário inexistente, usuário inativo e senha errada produzem a mesma mensagem e o mesmo trabalho (um PBKDF2 completo): nem o texto nem o tempo revelam se o usuário existe. `CREDENCIAL_FICTICIA` (`app.js` L358) fornece `salt`, `hash` e `iteracoes` fixos para o caso de não haver usuário.
+**Mensagem única e mesmo custo.** Usuário inexistente, usuário inativo e senha errada produzem a mesma mensagem e o mesmo trabalho (um PBKDF2 completo): nem o texto nem o tempo revelam se o usuário existe. `CREDENCIAL_FICTICIA` (`app.js`) fornece `salt`, `hash` e `iteracoes` fixos para o caso de não haver usuário.
 
 ### Atraso progressivo
 
-`atrasoLogin` (`regras.js` L800) devolve a espera, em milissegundos, antes da próxima tentativa, dado o número de falhas seguidas **na aba**:
+`atrasoLogin` (`regras.js`) devolve a espera, em milissegundos, antes da próxima tentativa, dado o número de falhas seguidas **na aba**:
 
 | Falhas seguidas | Espera antes da próxima tentativa |
 | --------------- | --------------------------------- |
@@ -165,15 +163,15 @@ sequenceDiagram
 
 | Item       | Valor                                                             | Onde                               |
 | ---------- | ----------------------------------------------------------------- | ---------------------------------- |
-| Algoritmo  | PBKDF2-HMAC-SHA-256 pela Web Crypto                               | `derivarHash` (`app.js` L321)      |
-| Iterações  | 600 000                                                           | `ITERACOES_PBKDF2` (`app.js` L106) |
-| Salt       | 16 bytes aleatórios por credencial, em 32 caracteres hexadecimais | `novaCredencial` (`app.js` L341)   |
-| Hash       | 256 bits (32 bytes), em 64 caracteres hexadecimais                | `derivarHash` (`app.js` L321)      |
-| Comparação | em tempo constante (mesmo tamanho: 64 hex)                        | `hashesIguais` (`app.js` L350)     |
+| Algoritmo  | PBKDF2-HMAC-SHA-256 pela Web Crypto                               | `derivarHash` (`app.js`)      |
+| Iterações  | 600 000                                                           | `ITERACOES_PBKDF2` (`app.js`) |
+| Salt       | 16 bytes aleatórios por credencial, em 32 caracteres hexadecimais | `novaCredencial` (`app.js`)   |
+| Hash       | 256 bits (32 bytes), em 64 caracteres hexadecimais                | `derivarHash` (`app.js`)      |
+| Comparação | em tempo constante (mesmo tamanho: 64 hex)                        | `hashesIguais` (`app.js`)     |
 
 Cada usuário guarda o próprio `salt`, o `hash` e o número de `iteracoes` usado. Nenhuma senha é gravada em texto.
 
-**Faixa aceita de iterações.** Ao ler o acesso, `usuarioGravadoValido` (`regras.js` L720) só aceita `iteracoes` entre `ITERACOES_MINIMO` (`regras.js` L535, 100 000) e `ITERACOES_MAXIMO` (`regras.js` L536, 5 000 000); `salt` precisa ter 32 e `hash` 64 caracteres hexadecimais. O código não registra o motivo dos limites; o efeito é que um acesso gravado fora dessa faixa é tratado como corrompido.
+**Faixa aceita de iterações.** Ao ler o acesso, `usuarioGravadoValido` (`regras.js`) só aceita `iteracoes` entre `ITERACOES_MINIMO` (`regras.js`, 100 000) e `ITERACOES_MAXIMO` (`regras.js`, 5 000 000); `salt` precisa ter 32 e `hash` 64 caracteres hexadecimais. O código não registra o motivo dos limites; o efeito é que um acesso gravado fora dessa faixa é tratado como corrompido.
 
 ## 7. Sessão por aba e geração
 
@@ -181,21 +179,21 @@ A sessão é um objeto `{usuarioId, geracao}` no `sessionStorage` da aba. Ela **
 
 | Função             | Linha         | O que faz                                                                                                                |
 | ------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `lerSessao`        | `app.js` L395 | Lê e valida a forma da sessão (`usuarioId` e `geracao` inteiros seguros); inválida vira `null`.                          |
-| `gravarSessao`     | `app.js` L408 | Grava `{usuarioId: u.id, geracao: u.geracao}`.                                                                           |
-| `sessaoValida`     | `app.js` L417 | Relê sessão **e** acesso; vale se o usuário existe, está ativo (`ativo === true`) e a `geracao` é igual. Não grava nada. |
-| `sessaoOuEncerrar` | `app.js` L427 | Devolve a sessão válida ou chama `encerrarSessao(AVISO_SESSAO_ENCERRADA)`.                                               |
-| `encerrarSessao`   | `app.js` L453 | Remove a sessão, guarda o aviso em `KEY_AVISO_LOGIN` e recarrega a página (`location.reload()`, `app.js` L458).          |
+| `lerSessao`        | `app.js` | Lê e valida a forma da sessão (`usuarioId` e `geracao` inteiros seguros); inválida vira `null`.                          |
+| `gravarSessao`     | `app.js` | Grava `{usuarioId: u.id, geracao: u.geracao}`.                                                                           |
+| `sessaoValida`     | `app.js` | Relê sessão **e** acesso; vale se o usuário existe, está ativo (`ativo === true`) e a `geracao` é igual. Não grava nada. |
+| `sessaoOuEncerrar` | `app.js` | Devolve a sessão válida ou chama `encerrarSessao(AVISO_SESSAO_ENCERRADA)`.                                               |
+| `encerrarSessao`   | `app.js` | Remove a sessão, guarda o aviso em `KEY_AVISO_LOGIN` e recarrega a página (`location.reload()`, `app.js`).          |
 
 O que **derruba** a sessão (a aba volta à entrada, com `AVISO_SESSAO_ENCERRADA`, 'Sua sessão foi encerrada porque o seu acesso foi alterado. Entre novamente.'):
 
-- `trocarSenha` (`app.js` L1040) ou `redefinirSenha` (`app.js` L1213) sobem `geracao` em 1 (`u.geracao += 1`, `app.js` L1089; `alvo.geracao += 1`, `app.js` L1250): as **outras** abas daquele usuário caem no próximo `sessaoValida` ou no evento `storage`. Na aba que trocou a senha, `salvarAcesso` grava a sessão nova com a geração atual.
+- `trocarSenha` (`app.js`) ou `redefinirSenha` (`app.js`) sobem `geracao` em 1 (`u.geracao += 1`, `app.js`; `alvo.geracao += 1`, `app.js`): as **outras** abas daquele usuário caem no próximo `sessaoValida` ou no evento `storage`. Na aba que trocou a senha, `salvarAcesso` grava a sessão nova com a geração atual.
 - **Desativar** o usuário (`alternarAtivo`): `sessaoValida` exige `ativo === true`.
 - Acesso apagado ou corrompido: `lerAcesso` não devolve 'ok'.
 
-O que **não** derruba: mudar o perfil ou as permissões. A aba é atualizada (`aplicarPermissoes`, `app.js` L468) sem sair.
+O que **não** derruba: mudar o perfil ou as permissões. A aba é atualizada (`aplicarPermissoes`, `app.js`) sem sair.
 
-**Sair.** O botão dispara `encerrarSessao(AVISO_SAIU)` (listener `logout-btn`, `app.js` L1377; `AVISO_SAIU`, `app.js` L108: 'Você saiu do StockLab.').
+**Sair.** O botão dispara `encerrarSessao(AVISO_SAIU)` (listener `logout-btn`, `app.js`; `AVISO_SAIU`, `app.js`: 'Você saiu do StockLab.').
 
 ```mermaid
 stateDiagram-v2
@@ -208,7 +206,7 @@ stateDiagram-v2
 
 ## 8. Permissões
 
-Ids e rótulos (`ROTULOS_PERMISSAO`, `regras.js` L512):
+Ids e rótulos (`ROTULOS_PERMISSAO`, `regras.js`):
 
 | Id                   | Rótulo                          |
 | -------------------- | ------------------------------- |
@@ -221,7 +219,7 @@ Ids e rótulos (`ROTULOS_PERMISSAO`, `regras.js` L512):
 
 ### Matriz padrão
 
-`PERMISSOES_PADRAO` (`regras.js` L520) vale no primeiro acesso e é editável em Configurações > Usuários e permissões.
+`PERMISSOES_PADRAO` (`regras.js`) vale no primeiro acesso e é editável em Configurações > Usuários e permissões.
 
 | Permissão                       | Administrador | Gestor           | Operador         |
 | ------------------------------- | ------------- | ---------------- | ---------------- |
@@ -236,7 +234,7 @@ Ver o painel, os produtos, as movimentações, a aba Sobre e a própria aba Perf
 
 ### Funções
 
-- `permissoesDoPerfil` (`regras.js` L639): Administrador recebe todas, fixas (`[...PERMISSOES]`). Gestor e Operador recebem as da configuração que sejam configuráveis. Perfil desconhecido ou configuração inválida: nenhuma (falha fechada).
+- `permissoesDoPerfil` (`regras.js`): Administrador recebe todas, fixas (`[...PERMISSOES]`). Gestor e Operador recebem as da configuração que sejam configuráveis. Perfil desconhecido ou configuração inválida: nenhuma (falha fechada).
 - `permissoesDoUsuario`: as **permissões efetivas** de um usuário. Administrador: todas. Gestor e Operador: as de `permissoesIndividuais`, se o campo existir; senão, as do perfil (`permissoesDoPerfil`). Usuário inativo ou inválido: nenhuma. É a fonte única: o app a usa em `pode`, `exigir` e na lista "Minhas permissões".
 - `temPermissao` (`regras.js`): verdadeiro só para usuário **ativo** (`ativo === true`) que tenha a permissão segundo `permissoesDoUsuario` (individuais ou do perfil).
 - `permissoesPersonalizadas`: diz se as individuais diferem do padrão do perfil; a tela de permissões por integrante a usa para mostrar "Voltar ao padrão do perfil" e para decidir se mudar o perfil pede confirmação.
@@ -244,9 +242,9 @@ Ver o painel, os produtos, as movimentações, a aba Sobre e a própria aba Perf
 - `aplicarPermissoesIndividuais` (parte 4): chama `validarPermissoesIndividuais` e devolve o usuário com `permissoesIndividuais` **só quando a lista difere do padrão do perfil** (igual ao padrão, o campo sai). Não altera a entrada.
 - `filtrarUsuarios` (parte 4): a lista da tela de permissões por integrante; busca em nome e usuário sem acento nem maiúsculas (`normalizarTexto`) e filtro por perfil.
 - `pode` (`app.js`): usa a última leitura (`atual`) e serve **só para desenhar** (esconder botões, decidir o que mostrar).
-- `exigir` (`app.js`): é a entrada de toda ação. Relê a sessão e o acesso (`sessaoOuEncerrar`), atualiza `atual`, reaplica as permissões na tela e, sem a permissão, avisa com `semPermissao` (`app.js` L132: `Seu perfil não tem permissão para ${ACOES[p]}.`, com os textos de `ACOES`, `app.js` L123) e devolve falso.
-- `exigirOuFechar` (`app.js` L448): o mesmo, para ações vindas de um diálogo; sem permissão, fecha o diálogo.
-- `aplicarPermissoes` (`app.js` L468): mostra nome, perfil e avatar na barra; esconde `add-btn` (`app.js` L476), `reset-btn` (`app.js` L477), `export-btn` (`app.js` L478) e `move-btn` (`app.js` L479) sem a permissão; fecha diálogos abertos cujo perfil perdeu a permissão; e redesenha a aba Perfil se ela estiver visível. As linhas da tabela de produtos só mostram Editar e Excluir com `pode('produto_editar')` (`app.js` L624) e `pode('produto_excluir')` (`app.js` L627).
+- `exigir` (`app.js`): é a entrada de toda ação. Relê a sessão e o acesso (`sessaoOuEncerrar`), atualiza `atual`, reaplica as permissões na tela e, sem a permissão, avisa com `semPermissao` (`app.js`: `Seu perfil não tem permissão para ${ACOES[p]}.`, com os textos de `ACOES`, `app.js`) e devolve falso.
+- `exigirOuFechar` (`app.js`): o mesmo, para ações vindas de um diálogo; sem permissão, fecha o diálogo.
+- `aplicarPermissoes` (`app.js`): mostra nome, perfil e avatar na barra; esconde `add-btn` (`app.js`), `reset-btn` (`app.js`), `export-btn` (`app.js`) e `move-btn` (`app.js`) sem a permissão; fecha diálogos abertos cujo perfil perdeu a permissão; e redesenha a aba Perfil se ela estiver visível. As linhas da tabela de produtos só mostram Editar e Excluir com `pode('produto_editar')` (`app.js`) e `pode('produto_excluir')` (`app.js`).
 
 Esconder um botão não basta: como cada ação chama `exigir` de novo, forçar o DOM (mostrar o botão por DevTools) não dá permissão.
 
@@ -254,11 +252,11 @@ Esconder um botão não basta: como cada ação chama `exigir` de novo, forçar 
 
 | Ação                                                                                 | Permissão            | Funções                                                                                                      |
 | ------------------------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Abrir e salvar produto (novo ou edição)                                              | `produto_editar`     | `openProduct` (`app.js` L698), `saveProduct` (`app.js` L719)                                                 |
-| Excluir produto                                                                      | `produto_excluir`    | `removeProduct` (`app.js` L793), `confirmRemoveProduct` (`app.js` L821)                                      |
-| Registrar movimentação                                                               | `movimentar`         | `openMovement` (`app.js` L853), `saveMovement` (`app.js` L890)                                               |
-| Exportar CSV                                                                         | `exportar`           | `exportCsv` (`app.js` L920)                                                                                  |
-| Restaurar dados                                                                      | `restaurar`          | listener do `reset-btn` (`app.js` L1360)                                                                     |
+| Abrir e salvar produto (novo ou edição)                                              | `produto_editar`     | `openProduct` (`app.js`), `saveProduct` (`app.js`)                                                 |
+| Excluir produto                                                                      | `produto_excluir`    | `removeProduct` (`app.js`), `confirmRemoveProduct` (`app.js`)                                      |
+| Registrar movimentação                                                               | `movimentar`         | `openMovement` (`app.js`), `saveMovement` (`app.js`)                                               |
+| Exportar CSV                                                                         | `exportar`           | `exportCsv` (`app.js`)                                                                                  |
+| Restaurar dados                                                                      | `restaurar`          | listener do `reset-btn` (`app.js`)                                                                     |
 | Criar usuário, mudar perfil, ativar ou desativar, redefinir senha, salvar permissões | `gerenciar_usuarios` | `criarUsuario`, `mudarPerfil`, `alternarAtivo`, `abrirRedefinirSenha` e `redefinirSenha`, `salvarPermissoes` |
 
 ## 9. Configurações (antes "Perfil e acesso")
@@ -308,30 +306,30 @@ O diálogo não fecha por Esc, Cancelar nem Fechar (botões desabilitados) enqua
 
 | Função                | Linha          | O que faz                                                                                                | Mensagem de sucesso                                                       |
 | --------------------- | -------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `renderPerfil`        | `app.js` L935  | Desenha usuário, perfil, Permissões por integrante e matriz. Preserva marcas não salvas da matriz (ver abaixo). |                                                                           |
-| `comTrava`            | `app.js` L971  | Um envio por vez (`gestaoOcupada`); desabilita o botão enquanto roda.                                    |                                                                           |
-| `limparErros`         | `app.js` L982  | Esvazia e esconde os blocos de erro e tira `aria-invalid`.                                               |                                                                           |
-| `marcarInvalido`      | `app.js` L989  | Mostra o erro, marca `aria-invalid` e foca o campo.                                                      |                                                                           |
-| `acessoAtual`         | `app.js` L995  | Relê o acesso; se não estiver 'ok', encerra a sessão.                                                    |                                                                           |
-| `salvarAcesso`        | `app.js` L1004 | Grava o acesso, reaplica a sessão e a tela e avisa. Falha de gravação: `FALHA_GRAVAR_ACESSO`.            | a que for passada                                                         |
-| `salvarNome`          | `app.js` L1019 | Valida (`validarNomeExibicao`) e grava o nome do próprio usuário.                                        | `Perfil atualizado.`                                                      |
-| `trocarSenha`         | `app.js` L1040 | Exige a senha atual ('A senha atual não confere.'), valida a nova, grava e sobe a geração.               | `Senha alterada.`                                                         |
-| `criarUsuario`        | `app.js` L1093 | Valida usuário, nome, perfil e senha; confere de novo depois do hash; grava com `proximoIdUsuario`.      | `Usuário ${n.usuario} criado.`                                            |
-| `mudarPerfil`         | `app.js` L1157 | Pede confirmação se há permissões personalizadas; senão, `aplicarMudancaPerfil` valida com `validarAlteracaoUsuario` e troca o perfil. | `Perfil de ${v.usuario.usuario} alterado para ${ROTULOS_PERFIL[perfil]}.` |
+| `renderPerfil`        | `app.js`  | Desenha usuário, perfil, Permissões por integrante e matriz. Preserva marcas não salvas da matriz (ver abaixo). |                                                                           |
+| `comTrava`            | `app.js`  | Um envio por vez (`gestaoOcupada`); desabilita o botão enquanto roda.                                    |                                                                           |
+| `limparErros`         | `app.js`  | Esvazia e esconde os blocos de erro e tira `aria-invalid`.                                               |                                                                           |
+| `marcarInvalido`      | `app.js`  | Mostra o erro, marca `aria-invalid` e foca o campo.                                                      |                                                                           |
+| `acessoAtual`         | `app.js`  | Relê o acesso; se não estiver 'ok', encerra a sessão.                                                    |                                                                           |
+| `salvarAcesso`        | `app.js` | Grava o acesso, reaplica a sessão e a tela e avisa. Falha de gravação: `FALHA_GRAVAR_ACESSO`.            | a que for passada                                                         |
+| `salvarNome`          | `app.js` | Valida (`validarNomeExibicao`) e grava o nome do próprio usuário.                                        | `Perfil atualizado.`                                                      |
+| `trocarSenha`         | `app.js` | Exige a senha atual ('A senha atual não confere.'), valida a nova, grava e sobe a geração.               | `Senha alterada.`                                                         |
+| `criarUsuario`        | `app.js` | Valida usuário, nome, perfil e senha; confere de novo depois do hash; grava com `proximoIdUsuario`.      | `Usuário ${n.usuario} criado.`                                            |
+| `mudarPerfil`         | `app.js` | Pede confirmação se há permissões personalizadas; senão, `aplicarMudancaPerfil` valida com `validarAlteracaoUsuario` e troca o perfil. | `Perfil de ${v.usuario.usuario} alterado para ${ROTULOS_PERFIL[perfil]}.` |
 | `confirmarMudancaPerfil` | `app.js` | Confirma no `perfil-dialog` e aplica a mudança (descarta `permissoesIndividuais`). | a mesma de `mudarPerfil` |
 | `salvarIntegrante` | `app.js` | Lê as marcas do integrante aberto e grava com `aplicarPermissoesIndividuais` (só o que difere do padrão). | `Permissões atualizadas.` |
 | `voltarAoPadraoDoIntegrante` | `app.js` | Apaga `permissoesIndividuais` do integrante aberto. | `Permissões do integrante voltaram ao padrão do perfil.` |
-| `alternarAtivo`       | `app.js` L1175 | Ativa ou desativa (com a mesma validação).                                                               | `Usuário ${v.usuario.usuario} ativado.` ou `... desativado.`              |
-| `abrirRedefinirSenha` | `app.js` L1194 | Abre o diálogo de nova senha para outro usuário.                                                         |                                                                           |
-| `redefinirSenha`      | `app.js` L1213 | Valida a senha, grava e sobe a geração do alvo.                                                          | `Senha de ${alvo.usuario} redefinida.`                                    |
-| `salvarPermissoes`    | `app.js` L1254 | Lê as marcas, valida com `validarPermissoes` e grava a matriz.                                           | `Permissões salvas.`                                                      |
-| `ligarEventosPerfil`  | `app.js` L1272 | Liga formulários, lista e detalhe de integrantes, diálogo de perfil e botão de permissões.               |                                                                           |
+| `alternarAtivo`       | `app.js` | Ativa ou desativa (com a mesma validação).                                                               | `Usuário ${v.usuario.usuario} ativado.` ou `... desativado.`              |
+| `abrirRedefinirSenha` | `app.js` | Abre o diálogo de nova senha para outro usuário.                                                         |                                                                           |
+| `redefinirSenha`      | `app.js` | Valida a senha, grava e sobe a geração do alvo.                                                          | `Senha de ${alvo.usuario} redefinida.`                                    |
+| `salvarPermissoes`    | `app.js` | Lê as marcas, valida com `validarPermissoes` e grava a matriz.                                           | `Permissões salvas.`                                                      |
+| `ligarEventosPerfil`  | `app.js` | Liga formulários, lista e detalhe de integrantes, diálogo de perfil e botão de permissões.               |                                                                           |
 
 Detalhes:
 
 - **Um envio por vez.** Troca de senha, criação de usuário e redefinição passam por `comTrava`, porque o cálculo do hash é assíncrono.
 - **Conferência depois do hash.** `criarUsuario` e `redefinirSenha` chamam `exigir` e releem o acesso depois do cálculo, pois outra aba pode ter mudado usuários ou permissões nesse tempo.
-- **Marcas não salvas da matriz.** `assinaturaMatriz` (`app.js` L933) guarda as permissões que a matriz desenhou. `renderPerfil` só redesenha a matriz quando as permissões gravadas mudam; assim, redesenhar a aba por outro motivo não apaga as caixas que o administrador marcou e ainda não salvou. `salvarPermissoes` lê as marcas **antes** de chamar `exigir`, que redesenha a aba.
+- **Marcas não salvas da matriz.** `assinaturaMatriz` (`app.js`) guarda as permissões que a matriz desenhou. `renderPerfil` só redesenha a matriz quando as permissões gravadas mudam; assim, redesenhar a aba por outro motivo não apaga as caixas que o administrador marcou e ainda não salvou. `salvarPermissoes` lê as marcas **antes** de chamar `exigir`, que redesenha a aba.
 - **Troca da própria senha** usa `sessaoOuEncerrar`, não `exigir`: não depende de permissão.
 - **Mudar o perfil apaga as permissões individuais.** `validarAlteracaoUsuario` remove `permissoesIndividuais` quando o perfil muda de fato: elas foram marcadas para o perfil antigo, e o usuário volta ao padrão do novo perfil.
 - **Auto-desativação.** Se o administrador desativa o próprio usuário (havendo outro administrador ativo), a sessão cai em `salvarAcesso`, porque `sessaoValida` exige `ativo === true`.
@@ -340,29 +338,29 @@ Detalhes:
 
 Sempre há pelo menos um administrador ativo, em duas camadas:
 
-- `validarAlteracaoUsuario` (`regras.js` L664) simula a mudança de perfil ou de situação sobre a lista relida do armazenamento. Se a lista ficar sem administrador ativo, recusa com `'É preciso manter pelo menos um administrador ativo.'` (`regras.js` L694). Também recusa usuário inexistente, perfil inválido e situação que não seja booleana. Não altera a entrada.
-- `validarDadosAcesso` (`regras.js` L748) recusa, na leitura, um acesso sem administrador ativo (`'Nenhum administrador ativo.'`, `regras.js` L766); nesse caso o acesso é tratado como corrompido (seção 3).
+- `validarAlteracaoUsuario` (`regras.js`) simula a mudança de perfil ou de situação sobre a lista relida do armazenamento. Se a lista ficar sem administrador ativo, recusa com `'É preciso manter pelo menos um administrador ativo.'` (`regras.js`). Também recusa usuário inexistente, perfil inválido e situação que não seja booleana. Não altera a entrada.
+- `validarDadosAcesso` (`regras.js`) recusa, na leitura, um acesso sem administrador ativo (`'Nenhum administrador ativo.'`, `regras.js`); nesse caso o acesso é tratado como corrompido (seção 3).
 
-O administrador **não redefine a própria senha** pelo detalhe do usuário: o detalhe do próprio usuário não mostra o botão "Redefinir senha" e `abrirRedefinirSenha` e `redefinirSenha` respondem com `USE_MEU_PERFIL` (`app.js` L131: 'Para trocar a sua senha, use Meu perfil.'). A troca da própria senha é feita na seção de senha da aba, que exige a senha atual.
+O administrador **não redefine a própria senha** pelo detalhe do usuário: o detalhe do próprio usuário não mostra o botão "Redefinir senha" e `abrirRedefinirSenha` e `redefinirSenha` respondem com `USE_MEU_PERFIL` (`app.js`: 'Para trocar a sua senha, use Meu perfil.'). A troca da própria senha é feita na seção de senha da aba, que exige a senha atual.
 
 ## 11. Validações
 
 | Campo            | Regra                                                                                                        | Mensagem                                                                                                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Nome de exibição | vazio depois do `trim`                                                                                       | `'Informe o nome de exibição.'` (`regras.js` L556)                                                                                    |
-| Nome de exibição | mais de 60 caracteres (`NOME_MAXIMO`, `regras.js` L532; conta pontos de código, `tamanho`, `regras.js` L540) | `'O nome pode ter no máximo 60 caracteres.'` (`regras.js` L561)                                                                       |
-| Nome de exibição | caracteres de controle (`CONTROLE`, `regras.js` L542)                                                        | `'O nome não pode ter caracteres de controle.'` (`regras.js` L567)                                                                    |
-| Usuário          | formato `/^[a-z0-9._-]{3,32}$/` (`USUARIO_FORMATO`, `regras.js` L529), depois de normalizar                  | `ERRO_USUARIO` (`regras.js` L530): 'O usuário deve ter de 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.' |
-| Usuário          | já existe (sem diferenciar maiúsculas)                                                                       | `'Este usuário já existe.'` (`regras.js` L588)                                                                                        |
-| Perfil           | fora de `PERFIS`                                                                                             | `'Selecione um perfil válido.'` (`regras.js` L595)                                                                                    |
-| Senha            | menos de 8 caracteres (`SENHA_MINIMO`, `regras.js` L533)                                                     | `'A senha precisa ter pelo menos 8 caracteres.'` (`regras.js` L610)                                                                   |
-| Senha            | mais de 128 caracteres (`SENHA_MAXIMO`, `regras.js` L534)                                                    | `'A senha pode ter no máximo 128 caracteres.'` (`regras.js` L616)                                                                     |
-| Senha            | só espaços                                                                                                   | `'A senha não pode ter só espaços.'` (`regras.js` L622)                                                                               |
+| Nome de exibição | vazio depois do `trim`                                                                                       | `'Informe o nome de exibição.'` (`regras.js`)                                                                                    |
+| Nome de exibição | mais de 60 caracteres (`NOME_MAXIMO`, `regras.js`; conta pontos de código, `tamanho`, `regras.js`) | `'O nome pode ter no máximo 60 caracteres.'` (`regras.js`)                                                                       |
+| Nome de exibição | caracteres de controle (`CONTROLE`, `regras.js`)                                                        | `'O nome não pode ter caracteres de controle.'` (`regras.js`)                                                                    |
+| Usuário          | formato `/^[a-z0-9._-]{3,32}$/` (`USUARIO_FORMATO`, `regras.js`), depois de normalizar                  | `ERRO_USUARIO` (`regras.js`): 'O usuário deve ter de 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.' |
+| Usuário          | já existe (sem diferenciar maiúsculas)                                                                       | `'Este usuário já existe.'` (`regras.js`)                                                                                        |
+| Perfil           | fora de `PERFIS`                                                                                             | `'Selecione um perfil válido.'` (`regras.js`)                                                                                    |
+| Senha            | menos de 8 caracteres (`SENHA_MINIMO`, `regras.js`)                                                     | `'A senha precisa ter pelo menos 8 caracteres.'` (`regras.js`)                                                                   |
+| Senha            | mais de 128 caracteres (`SENHA_MAXIMO`, `regras.js`)                                                    | `'A senha pode ter no máximo 128 caracteres.'` (`regras.js`)                                                                     |
+| Senha            | só espaços                                                                                                   | `'A senha não pode ter só espaços.'` (`regras.js`)                                                                               |
 | Senha inicial    | na Liberação de acesso, as mesmas regras de `validarSenha` (campos `decisao-senha` e `decisao-confirmacao`)  | as mesmas mensagens das linhas de Senha e Confirmação                                                                                 |
-| Confirmação      | diferente da senha                                                                                           | `'A confirmação não confere com a senha.'` (`regras.js` L628)                                                                         |
-| Permissões       | chave ausente, lista que não é array ou id fora de `PERMISSOES_CONFIGURAVEIS`                                | `'Permissões inválidas.'` (`regras.js` L705)                                                                                          |
+| Confirmação      | diferente da senha                                                                                           | `'A confirmação não confere com a senha.'` (`regras.js`)                                                                         |
+| Permissões       | chave ausente, lista que não é array ou id fora de `PERMISSOES_CONFIGURAVEIS`                                | `'Permissões inválidas.'` (`regras.js`)                                                                                          |
 
-A ordem de `validarNovoUsuario` (`regras.js` L579) é usuário (formato, depois unicidade), nome e perfil; a senha é validada em seguida, por `validarSenha`. A senha **não** sofre `trim`.
+A ordem de `validarNovoUsuario` (`regras.js`) é usuário (formato, depois unicidade), nome e perfil; a senha é validada em seguida, por `validarSenha`. A senha **não** sofre `trim`.
 
 ## 12. Limitações de segurança
 

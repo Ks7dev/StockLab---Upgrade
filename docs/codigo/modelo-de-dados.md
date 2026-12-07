@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Versão documentada: StockLab v1.5 com o front integrado à API (cartões 15 e 31): `app.js` 2070 linhas, `api.js` 125, `regras.js` 1421, `index.html` 268, `styles.css` 78. Quando uma referência traz número de linha, ela vem marcada com "(v1.4)" e é do código antigo; as demais citam funções e constantes.
+Versão documentada: StockLab v1.5 na `develop` de 2026-12-07 (front integrado à API desde os cartões 15 e 31; revisado até o cartão 20): `app.js` 3585 linhas, `api.js` 132, `regras.js` 2018, `index.html` 536, `styles.css` 2405. Quando uma referência traz número de linha, ela vem marcada com "(v1.4)" e é do código antigo; as demais citam funções e constantes.
 
 Voltar para o [README](README.md).
 
@@ -143,12 +143,12 @@ Exemplo de movimentação nova (criada por `registrarMovimentacao`): `{ "id": 4,
 
 | Campo | Tipo JS | Obrigatório | Origem no formulário | Validação JS | Validação HTML (index.html L52 da v1.4) | Quem altera |
 |---|---|---|---|---|---|---|
-| `id` | number (inteiro) | sim | gerado | `Math.max(0,...ids)+1` (L53) | sem campo | só a criação |
-| `product` | string: o **nome** do produto, não o id | sim | `#move-product` entrega o id (`value`), mas o código grava `p.name` | produto precisa existir: `!p` bloqueia (L53) | `<select required>` (L52) | só a criação |
-| `type` | string: `'entrada'` ou `'saida'` | sim | `#move-type` | nenhuma: o valor é copiado como está (L53) | `<select>` com `entrada` e `saida` | só a criação |
-| `quantity` | number (inteiro) | sim | `#move-quantity` | `Number.isInteger` e `>= 1` (L53); em saída, não pode superar o estoque (L53) | `type="number"`, `min="1"`, `step="1"`, `required`, `value="1"` | só a criação |
-| `note` | string (pode ser vazia) | não | `#move-note` | `trim()` (L53) | `maxlength="80"` | só a criação |
-| `date` | string ISO 8601 | sim | gerado | `new Date().toISOString()` (L53) | sem campo | só a criação |
+| `id` | number (inteiro) | sim | gerado | `Math.max(0,...ids)+1` | sem campo | só a criação |
+| `product` | string: o **nome** do produto, não o id | sim | `#move-product` entrega o id (`value`), mas o código grava `p.name` | produto precisa existir: `!p` bloqueia | `<select required>` | só a criação |
+| `type` | string: `'entrada'` ou `'saida'` | sim | `#move-type` | nenhuma: o valor é copiado como está | `<select>` com `entrada` e `saida` | só a criação |
+| `quantity` | number (inteiro) | sim | `#move-quantity` | `Number.isInteger` e `>= 1`; em saída, não pode superar o estoque | `type="number"`, `min="1"`, `step="1"`, `required`, `value="1"` | só a criação |
+| `note` | string (pode ser vazia) | não | `#move-note` | `trim()` | `maxlength="80"` | só a criação |
+| `date` | string ISO 8601 | sim | gerado | `new Date().toISOString()` | sem campo | só a criação |
 
 Na exibição, `note` vazia vira "—": `linhaMovimentoTabela` usa `escape(m.note || '—')`. Na v1.4 era `app.js` L48 (v1.4).
 

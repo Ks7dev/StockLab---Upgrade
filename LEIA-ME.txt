@@ -304,8 +304,8 @@ Exige Node 22+ e "npm install" (instala o Express). O servidor e obrigatorio:
 a tela le e grava os dados por ele (os dados ficam no servidor).
 Comandos:
 npm start     - sobe o servidor em http://127.0.0.1:3000 (so este computador)
-npm run dev   - igual, reinicia ao salvar arquivos de server/ e liga o modo
-               demonstracao ("Restaurar dados" funciona)
+npm run dev   - igual, reinicia ao salvar arquivos de server/src ou server/app.js
+               e liga o modo demonstracao ("Restaurar dados" funciona)
 Variaveis: PORT (padrao 3000), HOST (padrao 127.0.0.1), STOCKLAB_DADOS_DIR
 (pasta dos dados), STOCKLAB_DEMO=1 (liga o modo demonstracao: "restaurar dados" na API;
 vem DESLIGADO; nao afeta a importacao), STOCKLAB_IMPORTACAO=0 (desliga a importacao dos dados do
@@ -346,7 +346,7 @@ server/ - servidor Node.js (Express): API, repositorio de dados e servicos
 CHANGELOG.md - historico de mudancas por versao
 docs/ - tutorial de uso (tutorial-de-uso.md), plano da versao, roteiro de testes e
   documentacao do codigo
-test/ - testes automatizados (unitarios e de navegador)
+test/ - testes automatizados (unitarios, da API e de navegador)
 package.json - comandos dos testes e da formatacao
 Roteiro_Alunos_StockLab.pdf - orientacoes da atividade
 

@@ -194,4 +194,5 @@ Os testes de navegador (`npm run test:e2e`) não fazem parte desta verificação
 - [CHANGELOG.md](CHANGELOG.md): o que mudou em cada versão
 - [docs/api.md](docs/api.md): API REST
 - [docs/decisoes/001-dados-em-arquivo.md](docs/decisoes/001-dados-em-arquivo.md): por que os dados ficam em arquivo
+- [docs/decisoes/002-autenticacao-na-api.md](docs/decisoes/002-autenticacao-na-api.md): proposta de login e permissões na API (aguarda a pergunta 13)
 - [docs/codigo/README.md](docs/codigo/README.md): documentação do código do navegador

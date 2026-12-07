@@ -3399,3 +3399,71 @@ test('INT1: montarCsvProdutos com movimentações e data usa o estoque mínimo (
     '"Disponível"',
   );
 });
+
+// ---- Cartão 11 (#13): campos do estoque mínimo em validarProduto ----
+const baseEmn = {
+  nome: 'Cabo',
+  sku: 'CAB-1',
+  categoria: 'Acessórios',
+  preco: 10,
+  estoque: 1,
+};
+const validarEmn = (extra) =>
+  regras.validarProduto({ ...baseEmn, ...extra }, []);
+
+test('VEM1: prazo de reposição aceita 1 e 365 e recusa 0, 366 e 1.5', () => {
+  for (const [v, esperado] of [
+    [1, 1],
+    [365, 365],
+    ['30', 30],
+  ]) {
+    const r = validarEmn({ prazoReposicaoDias: v });
+    assert.equal(r.ok, true, String(v));
+    assert.equal(r.produto.prazoReposicaoDias, esperado);
+  }
+  for (const v of [0, 366, 1.5, 'abc', -1]) {
+    const r = validarEmn({ prazoReposicaoDias: v });
+    assert.equal(r.ok, false, String(v));
+    assert.deepEqual(
+      r.erros.map((e) => e.campo),
+      ['prazoReposicaoDias'],
+    );
+    assert.equal(
+      r.erros[0].mensagem,
+      'Informe o prazo de reposição em dias, um inteiro de 1 a 365.',
+    );
+  }
+});
+
+test('VEM2: segurança e mínimo manual aceitam 0 e recusam -1 e 1.5', () => {
+  for (const campo of ['estoqueSeguranca', 'estoqueMinimoManual']) {
+    const ok = validarEmn({ [campo]: 0 });
+    assert.equal(ok.ok, true, campo);
+    assert.equal(ok.produto[campo], 0);
+    for (const v of [-1, 1.5]) {
+      const r = validarEmn({ [campo]: v });
+      assert.equal(r.ok, false, `${campo} ${v}`);
+      assert.deepEqual(
+        r.erros.map((e) => e.campo),
+        [campo],
+      );
+    }
+  }
+});
+
+test('VEM3: vazio, null e espaços valem como ausente e não entram no produto', () => {
+  for (const v of ['', null, '  ', undefined]) {
+    const r = validarEmn({
+      prazoReposicaoDias: v,
+      estoqueSeguranca: v,
+      estoqueMinimoManual: v,
+    });
+    assert.equal(r.ok, true, String(v));
+    for (const c of [
+      'prazoReposicaoDias',
+      'estoqueSeguranca',
+      'estoqueMinimoManual',
+    ])
+      assert.equal(c in r.produto, false, `${c} ${v}`);
+  }
+});

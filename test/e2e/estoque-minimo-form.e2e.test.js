@@ -72,7 +72,7 @@ test('EMN1 o grupo mostra rótulos e dicas com as constantes das regras', () =>
     );
     assert.equal(
       await d.locator('#min-group-dica').textContent(),
-      'Vazio = calculado pelo consumo dos últimos 30 dias; sem histórico vale 5 un.',
+      'Deixe em branco para usar os padrões. O mínimo é calculado pelo consumo dos últimos 30 dias; sem histórico de saídas, vale 5 un.',
     );
     for (const [rotulo, id] of [
       ['Prazo de reposição (dias)', 'input-lead-time'],
@@ -233,14 +233,34 @@ test('EMN8 limpar prazo e segurança volta ao calculado pelo consumo', () => {
 test('EMN9 o aviso de descartar considera os campos do mínimo', () =>
   comApp(async ({ page }) => {
     await abrirEdicaoPorSku(page, 'ACE-202');
+    await page.fill('#input-safety', '9');
+    // O clique só termina depois que a pergunta é respondida: espera a pergunta e clica juntos.
+    const pergunta = page.waitForEvent('dialog');
+    const clique = page.click('#product-ajustar-btn');
+    const d = await pergunta;
+    assert.equal(d.type(), 'confirm');
+    await d.dismiss();
+    await clique;
+    assert.equal(await h.dialogoDeProdutoAberto(page), true);
+  }));
+
+test('EMN11 produto com mínimo preenchido, reaberto sem mudança, não pergunta ao ajustar', () =>
+  comApp(async ({ page }) => {
+    await cadastrar(page, 'EMN-007', {
+      prazo: '10',
+      seguranca: '2',
+      manual: '12',
+    });
+    await salvar(page);
+    await abrirEdicaoPorSku(page, 'EMN-007');
     let perguntas = 0;
     page.on('dialog', (d) => {
       perguntas += 1;
       d.dismiss();
     });
-    await page.fill('#input-safety', '9');
     await page.click('#product-ajustar-btn');
-    assert.equal(perguntas, 1);
+    await page.locator('#ajuste-dialog[open]').waitFor();
+    assert.equal(perguntas, 0);
   }));
 
 test('EMN10 celular (390 px): grupo e erros cabem sem rolagem horizontal', () =>

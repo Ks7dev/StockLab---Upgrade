@@ -367,9 +367,10 @@ test('CF7: mudar o perfil em outra aba refaz as abas de Configurações', () =>
     await h.abrirConfiguracoes(g, 'minhas');
     assert.equal(await abaSelecionada(g), 'cfg-aba-minhas');
     await h.abrirConfiguracoes(page, 'usuarios');
-    await page
-      .locator('#usuarios-tabela tr', { hasText: 'gestor1' })
-      .locator('select')
+    await (
+      await h.abrirIntegrante(page, 'gestor1')
+    )
+      .locator('#int-perfil')
       .selectOption('operador');
     await h.esperarToast(page, 'Perfil de gestor1 alterado para Operador.');
     // A aba do gestor volta ao Meu perfil, a única que o Operador tem.
@@ -628,70 +629,12 @@ test('CF14: Sistema segue o aparelho e muda sem recarregar', () =>
     assert.equal(await temaAtivo(page), 'escuro');
   }));
 
-// Contraste AA (4,5:1; 3:1 para texto grande) de todo texto visível, calculado na página.
-function falhasDeContraste(page) {
-  return page.evaluate(() => {
-    const cor = (c) => {
-      const p = c.match(/[\d.]+/g).map(Number);
-      return { r: p[0], g: p[1], b: p[2], a: p[3] ?? 1 };
-    };
-    const sobre = (f, b) => ({
-      r: f.r * f.a + b.r * (1 - f.a),
-      g: f.g * f.a + b.g * (1 - f.a),
-      b: f.b * f.a + b.b * (1 - f.a),
-    });
-    const lum = ({ r, g, b }) => {
-      const k = (v) => {
-        v /= 255;
-        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-      };
-      return 0.2126 * k(r) + 0.7152 * k(g) + 0.0722 * k(b);
-    };
-    const fundo = (el) => {
-      let base = { r: 255, g: 255, b: 255 };
-      const cadeia = [];
-      for (let e = el; e; e = e.parentElement) cadeia.unshift(e);
-      for (const e of cadeia) {
-        const c = cor(getComputedStyle(e).backgroundColor);
-        if (c.a > 0) base = sobre(c, base);
-      }
-      return base;
-    };
-    const falhas = [];
-    const andador = document.createTreeWalker(
-      document.body,
-      NodeFilter.SHOW_TEXT,
-    );
-    while (andador.nextNode()) {
-      const texto = andador.currentNode.textContent.trim();
-      const el = andador.currentNode.parentElement;
-      if (!texto || !el || el.closest('[hidden], .hidden, .brand-icon'))
-        continue;
-      if (!el.getClientRects().length || el.closest('dialog:not([open])'))
-        continue;
-      if (el.closest('button:disabled') || el.disabled) continue;
-      const cs = getComputedStyle(el);
-      const b = fundo(el);
-      const f = sobre(cor(cs.color), b);
-      const [a, c] = [lum(f), lum(b)];
-      const razao = (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05);
-      const px = parseFloat(cs.fontSize);
-      const grande = px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700);
-      if (razao < (grande ? 3 : 4.5))
-        falhas.push(
-          `${razao.toFixed(2)} ${el.tagName}.${el.className} "${texto.slice(0, 30)}"`,
-        );
-    }
-    return falhas;
-  });
-}
-
 test('CF15: o tema escuro mantém contraste AA nas telas e diálogos', () =>
   comApp(async ({ page }) => {
     await h.abrirConfiguracoes(page, 'meu-perfil');
     await page.check('#tema-escuro');
     const conferir = async (nome) =>
-      assert.deepEqual(await falhasDeContraste(page), [], nome);
+      assert.deepEqual(await h.falhasDeContraste(page), [], nome);
     for (const aba of ['inicio', 'produtos', 'movimentacoes', 'sobre']) {
       await page.click(`.nav-link[data-tab="${aba}"]`);
       await conferir(aba);

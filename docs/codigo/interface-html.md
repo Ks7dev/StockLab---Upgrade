@@ -76,7 +76,7 @@ body (L12)
 │        ├─ section#tab-perfil.tab-content.hidden (L81–L120)
 │        │  ├─ div#config-abas.subtabs[role=tablist]: 5 button[role=tab] (3 visíveis por perfil)
 │        │  ├─ div#cfg-painel-meu-perfil[role=tabpanel] > div#painel-meu-perfil.panel: Dados pessoais, Trocar senha, Preferências, Minhas permissões em div.perfil-grid
-│        │  ├─ div#cfg-painel-usuarios[role=tabpanel][hidden] > div#painel-usuarios.panel[hidden] e div#painel-permissoes.panel[hidden]
+│        │  ├─ div#cfg-painel-usuarios[role=tabpanel][hidden] > div#painel-usuarios.panel[hidden] (formulário de criar usuário e section.int, Permissões por integrante) e div#painel-permissoes.panel[hidden] (Padrões por perfil)
 │        │  ├─ div#cfg-painel-liberacao[role=tabpanel][hidden] > div#painel-liberacao.panel: h2#lib-titulo, ul#lib-fila (fila), p#lib-vazio, section#lib-ultimas-bloco (ul#lib-ultimas)
 │        │  ├─ div#cfg-painel-solicitar[role=tabpanel][hidden] > form#sol-form.panel: #sol-nome, #sol-usuario, #sol-motivo, fieldset#sol-niveis[role=radiogroup] (3 radios name="sol-nivel"), fieldset#sol-permissoes (6 checkboxes name="sol-permissao"), p#sol-resumo[aria-live], botão #sol-enviar
 │        │  └─ div#cfg-painel-minhas[role=tabpanel][hidden] > div.panel: ul#minhas-solicitacoes e p#minhas-solicitacoes-vazio
@@ -176,7 +176,7 @@ Um nome de aba desconhecido é ignorado por `tab`, sem efeito colateral: a funç
 > **Comportamento atual**
 > A classe `tab-content` não tem regra própria no CSS. A ocultação das abas depende exclusivamente da classe `.hidden` (`display:none !important`). Há uma regra para painéis consecutivos dentro de `.tab-content`: `.tab-content .panel+.panel` (`styles.css` L49) dá 20 px de margem superior aos painéis da aba Perfil (ver [css.md](css.md)). Não há `aria-current` nem `role="tab"`: a aba ativa é indicada só pela classe `active` (`tab` em `app.js` L526).
 
-A aba Perfil aparece para todos os usuários, mas os painéis `#painel-usuarios` (L102) e `#painel-permissoes` (L116) nascem `hidden` e só são mostrados a quem tem a permissão `gerenciar_usuarios` (`renderPerfil` em `app.js` L935). Ver UC-02 e UC-16 a UC-19 em [casos-de-uso.md](casos-de-uso.md).
+A aba Perfil aparece para todos os usuários, mas os painéis `#painel-usuarios` (L102) e `#painel-permissoes` (L116) nascem `hidden` e só são mostrados a quem tem a permissão `gerenciar_usuarios` (`renderPerfil` em `app.js` L935). O painel de usuários traz, depois do formulário de criar usuário, a seção Permissões por integrante (6.8a); o de permissões é a matriz Padrões por perfil. Ver UC-02 e UC-16 a UC-19 em [casos-de-uso.md](casos-de-uso.md).
 
 ## 4. Todos os ids (123)
 
@@ -258,7 +258,7 @@ Contagem conferida no HTML da develop com o cartão 21: 123 atributos `id`, todo
 | 72 | `novo-confirmacao` | L110 | `<input>` | `criarUsuario` |
 | 73 | `novo-usuario-erro` | L111 | `<p>` | `criarUsuario` |
 | 74 | `novo-usuario-criar` | L112 | `<button>` | `comTrava` (via `ligarEventosPerfil`) |
-| 75 | `usuarios-tabela` | L114 | `<tbody>` | `renderPerfil`, `ligarEventosPerfil` |
+| 75 | `int-lista` (no lugar de `usuarios-tabela`, que deixou de existir na parte 4) | — | `<ul>` | `renderIntegrantes`, `ligarEventosPerfil` |
 | 76 | `painel-permissoes` | L116 | `<div>` | `renderPerfil` |
 | 77 | `permissoes-salvar` | L117 | `<button>` | `ligarEventosPerfil` |
 | 78 | `permissoes-tabela` | L118 | `<tbody>` | `renderPerfil`, `salvarPermissoes` |
@@ -332,9 +332,10 @@ São 10 botões com `data-close` (3 + 2 + 3 + 2), 5 com `data-tab` e 1 com `data
 | `data-edit` | id numérico do produto | `button` "Editar" | `renderProducts` (`app.js` L615) | delegação em `#product-table` (`app.js` L1325) -> `openProduct` |
 | `data-remove` | id numérico do produto | `button.danger` "Excluir" | `renderProducts` (`app.js` L615) | delegação em `#product-table` (`app.js` L1325) -> `removeProduct`; também `botoesExcluir` (`app.js` L789) |
 | `data-usuario-id` | id do usuário | `tr` da tabela de usuários | `renderPerfil` (`app.js` L935) | só marca a linha; nenhum código lê |
-| `data-perfil-de` | id do usuário | `select` de perfil de cada linha | `renderPerfil` (`app.js` L935) | `mudarPerfil` (`app.js` L1157), via evento `change` em `#usuarios-tabela` (`app.js` L1286) |
-| `data-alternar-ativo` | id do usuário | `button` "Ativar" ou "Desativar" | `renderPerfil` (`app.js` L935) | `alternarAtivo` (`app.js` L1175), via `click` em `#usuarios-tabela` (`app.js` L1290) |
-| `data-redefinir-senha` | id do usuário | `button` "Redefinir senha" (ausente na linha do próprio usuário) | `renderPerfil` (`app.js` L935) | `abrirRedefinirSenha` (`app.js` L1194), via `click` (`app.js` L1290) |
+| `data-perfil-de` | id do usuário | `select#int-perfil` do detalhe do integrante | `renderDetalheIntegrante` | `mudarPerfil`, via evento `change` em `#int-detalhe` |
+| `data-alternar-ativo` | id do usuário | `button#int-alternar` "Ativar" ou "Desativar" | `renderDetalheIntegrante` | `alternarAtivo`, via `click` em `#int-detalhe` |
+| `data-integrante` e `data-integrante-usuario` | id e usuário | `button.int-item` de cada usuário na lista | `itemDeIntegrante` | `selecionarIntegrante`, via `click` em `#int-lista` |
+| `data-redefinir-senha` | id do usuário | `button#int-redefinir` "Redefinir senha" (`hidden` no detalhe do próprio usuário) | `renderDetalheIntegrante` | `abrirRedefinirSenha`, via `click` em `#int-detalhe` |
 | `data-perfil` | `gestor` ou `operador` | `input[type=checkbox]` da matriz | `renderPerfil` (`app.js` L935) | `salvarPermissoes` (`app.js` L1254) |
 | `data-permissao` | id da permissão | `input[type=checkbox]` da matriz | `renderPerfil` (`app.js` L935) | `salvarPermissoes` (`app.js` L1254) |
 
@@ -509,7 +510,7 @@ Dentro de `#primeiro-acesso` (L28, com `aria-labelledby="pa-titulo"`), mostrado 
 | Aba | `id` da aba | `id` do painel | Perfis |
 |---|---|---|---|
 | Meu perfil | `cfg-aba-meu-perfil` | `cfg-painel-meu-perfil` | todos |
-| Usuários e permissões | `cfg-aba-usuarios` | `cfg-painel-usuarios` (contém `#painel-usuarios` e `#painel-permissoes`) | Administrador |
+| Usuários e permissões | `cfg-aba-usuarios` | `cfg-painel-usuarios` (contém `#painel-usuarios`, com criar usuário e Permissões por integrante, e `#painel-permissoes`, Padrões por perfil) | Administrador |
 | Liberação de acesso | `cfg-aba-liberacao` | `cfg-painel-liberacao` (fila `#lib-fila` e Últimas decisões) | Administrador |
 | Solicitar acesso | `cfg-aba-solicitar` | `cfg-painel-solicitar` (formulário `#sol-form`) | Gestor |
 | Minhas solicitações | `cfg-aba-minhas` | `cfg-painel-minhas` (lista `#minhas-solicitacoes`) | Gestor |
@@ -555,6 +556,30 @@ Dentro de `#painel-usuarios` (L102, `hidden` até a permissão `gerenciar_usuari
 `#novo-usuario-regra` (L108) é a dica "De 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.". O erro do formulário fica em `#novo-usuario-erro` (L111, `p.form-alert.full`, `role="alert"`) e o botão é "Criar usuário" (`#novo-usuario-criar`, L112).
 
 `criarUsuario` (`app.js` L1093), chamada por `comTrava('novo-usuario-criar', ...)` no `submit` (`app.js` L1278): `exigir('gerenciar_usuarios')`; `validarNovoUsuario` e `validarSenha`; gera a credencial; confere de novo (outra aba pode ter mudado os usuários durante o cálculo do hash); grava e mostra "Usuário <nome> criado."; depois limpa o formulário. Ver UC-18.
+
+### 6.8a Permissões por integrante (`section.int`, cartão 30, parte 4)
+
+Dentro de `#painel-usuarios`, depois do formulário de criar usuário (`h3#int-titulo`, "Permissões por integrante"). Duas colunas (`.int-grid`); até 1050 px o detalhe fica abaixo da lista.
+
+| id | O que é | Atributos |
+|---|---|---|
+| `int-busca` | "Buscar usuário" (`input type="search"`) | `maxlength="60"`, `autocomplete="off"`, `placeholder="Nome ou usuário"`, `aria-describedby="int-status"` |
+| `int-filtro` | "Perfil" (`select`) | Todos (vazio), Administrador, Gestor, Operador |
+| `int-status` | resultado da busca | `role="status"`, `aria-live="polite"` ("3 usuários na lista." ou "Nenhum usuário encontrado para 'x'.") |
+| `int-lista` | lista de usuários (`ul`) | `aria-label="Usuários"`; cada item é um `button.int-item` com `aria-pressed` (e `aria-current="true"` no selecionado) |
+| `int-vazio`, `int-limpar` | bloco com o botão "Limpar busca" | `hidden` enquanto houver resultado |
+| `int-detalhe` | coluna do usuário selecionado | contém `int-placeholder` ("Selecione um usuário na lista.") e `int-conteudo` (`hidden` sem seleção) |
+| `int-nome`, `int-usuario`, `int-situacao` | nome (`h4`, `tabindex="-1"`), "Usuário: x" e etiqueta Ativo/Inativo | preenchidos por `renderDetalheIntegrante` |
+| `int-aviso` | aviso de alterações descartadas por mudança em outra aba | `role="status"`; vazio = oculto |
+| `int-perfil` | "Perfil" (`select`) | `data-perfil-de`; as três opções |
+| `int-alternar`, `int-redefinir` | "Desativar"/"Ativar" e "Redefinir senha" | `data-alternar-ativo`, `data-redefinir-senha` |
+| `int-permissoes` | `fieldset` com `legend` "Permissões" | `aria-describedby="int-nota-fixa"`; `data-padrao` e `data-perfil-alvo` (preenchidos pelo JS) |
+| `int-nota-fixa` | "Fixa — o administrador tem todas as permissões" | `hidden` fora do administrador |
+| `int-perm-<id>` (6) | uma caixa por permissão, rótulo de `ROTULOS_PERMISSAO` | `name="int-permissao"`; `disabled` no administrador e em `gerenciar_usuarios`; cada uma tem `int-perm-<id>-tag` ("personalizada") e `int-perm-<id>-nota` ("Só o administrador tem" em `gerenciar_usuarios`) |
+| `int-voltar` | "Voltar ao padrão do perfil" | `hidden` sem permissões personalizadas gravadas |
+| `int-salvar` | "Salvar permissões do integrante" | `hidden` no administrador |
+
+`perfil-dialog` (`alertdialog`, `aria-labelledby="perfil-dialog-titulo"`, `aria-describedby="perfil-dialog-desc"`) pede a confirmação ao mudar o perfil de quem tem permissões personalizadas: botões `perfil-dialog-cancelar` (`data-close`, recebe o foco) e `perfil-dialog-confirmar` ("Mudar perfil"). Ver `acesso-e-perfis.md`, seção 9.
 
 ### 6.9 Redefinir senha de outro usuário (`#senha-usuario-dialog`, L206)
 
@@ -611,9 +636,13 @@ Os eventos ficam em `ligarEventosPainel` (`app.js` L1303), `ligarEventosPerfil` 
 | Salvar nome | `#perfil-nome-form` | L85 | `submit` (`app.js` L1273) | `salvarNome` (`app.js` L1019) | — | UC-16 |
 | Trocar senha | `#perfil-senha-form` | L91 | `submit` (`app.js` L1274) | `comTrava` (`app.js` L971) -> `trocarSenha` (`app.js` L1040) | — | UC-17 |
 | Criar usuário | `#novo-usuario-form` | L104 | `submit` (`app.js` L1278) | `comTrava` (`app.js` L971) -> `criarUsuario` (`app.js` L1093) | `gerenciar_usuarios` | UC-18 |
-| (select de perfil, gerado) | `[data-perfil-de]` em `#usuarios-tabela` | L114 | `change` (`app.js` L1286) | `mudarPerfil` (`app.js` L1157) | `gerenciar_usuarios` | UC-18 |
-| Ativar / Desativar (gerado) | `[data-alternar-ativo]` em `#usuarios-tabela` | L114 | `click`, delegação (`app.js` L1290) | `alternarAtivo` (`app.js` L1175) | `gerenciar_usuarios` | UC-18 |
-| Redefinir senha (gerado) | `[data-redefinir-senha]` em `#usuarios-tabela` | L114 | `click`, delegação (`app.js` L1290) | `abrirRedefinirSenha` (`app.js` L1194) | `gerenciar_usuarios` | UC-18 |
+| Usuário na lista | `[data-integrante]` em `#int-lista` | — | `click`, delegação | `selecionarIntegrante` | `gerenciar_usuarios` (a lista só existe para quem tem) | UC-18 |
+| Busca, filtro por perfil e Limpar busca | `#int-busca`, `#int-filtro`, `#int-limpar` | — | `input`, `change`, `click` | `renderIntegrantes`, `limparBuscaIntegrantes` | — | UC-18 |
+| (select de perfil) | `#int-perfil` (`[data-perfil-de]`) em `#int-detalhe` | — | `change` | `mudarPerfil` (abre `perfil-dialog` se há permissões personalizadas) | `gerenciar_usuarios` | UC-18 |
+| Mudar perfil (no diálogo) | `#perfil-dialog-confirmar` | — | `click` | `confirmarMudancaPerfil` | `gerenciar_usuarios` | UC-18 |
+| Salvar permissões do integrante / Voltar ao padrão do perfil | `#int-salvar`, `#int-voltar` | — | `click` | `salvarIntegrante`, `voltarAoPadraoDoIntegrante` | `gerenciar_usuarios` | UC-19 |
+| Ativar / Desativar | `#int-alternar` (`[data-alternar-ativo]`) em `#int-detalhe` | — | `click`, delegação | `alternarAtivo` | `gerenciar_usuarios` | UC-18 |
+| Redefinir senha | `#int-redefinir` (`[data-redefinir-senha]`) em `#int-detalhe` | — | `click`, delegação | `abrirRedefinirSenha` | `gerenciar_usuarios` | UC-18 |
 | Redefinir senha (no diálogo) | `#senha-usuario-form` (botão `#redef-salvar`, L222) | L207 | `submit` (`app.js` L1282) | `comTrava` (`app.js` L971) -> `redefinirSenha` (`app.js` L1213) | `gerenciar_usuarios` | UC-18 |
 | Salvar permissões | `#permissoes-salvar` | L117 | `click` (`app.js` L1296) | `salvarPermissoes` (`app.js` L1254) | `gerenciar_usuarios` | UC-19 |
 
@@ -777,30 +806,21 @@ Estado vazio: `<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>`
 
 Para movimentação sem produto, a célula do produto é `<span class="state-badge neutral">Produto removido</span><small class="removed-detail">id 2</small>` (ou "Produto não identificado" com `nome registrado: <nome>`). Nome e detalhe passam por `escape`. O tipo ausente ou desconhecido aparece como "Saída" aqui e como "Entrada" no painel (D7, parcial; ver 6.2).
 
-### 8.6 `#usuarios-tabela`
+### 8.6 `#int-lista` e `#int-detalhe` (antes `#usuarios-tabela`)
 
-`renderPerfil` (`app.js` L935) escreve um `tr` por usuário, ordenado por id, só para quem tem `gerenciar_usuarios` (para os demais a tabela fica vazia e o painel, `hidden`):
+Na parte 4 do cartão 30 a tabela de usuários foi absorvida pela seção Permissões por integrante (6.8a). `renderIntegrantes` (só para quem tem `gerenciar_usuarios`; para os demais `limparIntegrantes` esvazia a lista) escreve um item por usuário filtrado, ordenado por id, com `createElement` e `textContent`:
 
 ```html
-<tr data-usuario-id="{id}">
-  <td><strong>{usuário}</strong> <small>(você)</small></td>   <!-- "(você)" só na linha do próprio usuário -->
-  <td>{nome}</td>
-  <td class="usuarios-acoes">
-    <select data-perfil-de="{id}" aria-label="Perfil de {usuário}">
-      <option value="administrador">Administrador</option> <!-- uma por perfil; a atual com selected -->
-    </select>
-  </td>
-  <td><span class="state-badge {good|neutral}">{Ativo|Inativo}</span></td>
-  <td>
-    <div class="table-actions">
-      <button type="button" data-alternar-ativo="{id}">{Ativar|Desativar}</button>
-      <button type="button" data-redefinir-senha="{id}">Redefinir senha</button>   <!-- ausente na linha do próprio usuário -->
-    </div>
-  </td>
-</tr>
+<li>
+  <button type="button" class="int-item" id="int-user-{id}" data-integrante="{id}" data-integrante-usuario="{usuário}"
+          aria-pressed="{true|false}" aria-current="true"> <!-- aria-current só no selecionado -->
+    <span class="int-item-texto"><strong>{nome}</strong><small>{usuário} · {Perfil}[ · você]</small></span>
+    <span class="state-badge {good|neutral}">{Ativo|Inativo}</span>
+  </button>
+</li>
 ```
 
-O cabeçalho da tabela (`#usuarios-tabela`, L114) tem cinco colunas: Usuário, Nome, Perfil, Situação e Ações; o `select` fica na coluna Perfil, cuja célula leva a classe `usuarios-acoes`.
+A lista só é refeita quando a assinatura (selecionado, usuário logado e os dados filtrados) muda; se o foco estava num item, volta para o mesmo. `renderDetalheIntegrante` não recria nós: atualiza no lugar o nome, o usuário, a situação, o seletor de perfil, os botões e as seis caixas, e só quando os dados gravados do usuário aberto mudam (`assinaturaDetalhe`). `usuarios-acoes` (CSS) ainda estiliza o `select` de perfil no tema escuro.
 
 ### 8.7 `#permissoes-tabela`
 
@@ -854,10 +874,10 @@ Textos de Configurações (`#tab-perfil`):
 - Abas: "Meu perfil", "Usuários e permissões", "Liberação de acesso", "Solicitar acesso" e "Minhas solicitações". Liberação de acesso: `h2` "Liberação de acesso" ("Pedidos de acesso enviados pelos gestores, dos mais antigos aos mais novos. Você aprova, ajusta ou recusa cada um."), fila vazia "Nenhum pedido pendente.", `h3` "Últimas decisões" e o diálogo de decisão (seção 6.10). Aviso de primeiro login em Meu perfil: "Defina uma nova senha para continuar usando o StockLab. Em Senha atual, digite a senha inicial que o administrador definiu para você.". Solicitar acesso: `h2` "Solicitar acesso" ("Peça ao administrador acesso para uma pessoa da equipe. Você não cria usuários, e um pedido nunca passa das suas permissões."), rótulos Nome da pessoa, Usuário sugerido, Motivo, Nível de acesso (Igual ao meu, Gestor personalizado, Funcionário) e Permissões do pedido, botão "Enviar para o administrador". Minhas solicitações: `h2` "Minhas solicitações" ("Os pedidos de acesso que você enviou, do mais recente ao mais antigo."), vazio "Você ainda não enviou nenhum pedido. Use a aba Solicitar acesso para pedir acesso a uma pessoa da equipe.".
 - `h2` "Meu perfil", com "Os seus dados, a sua senha, as suas preferências e o que você pode fazer no StockLab.".
 - `h3`: "Dados pessoais" (campos Usuário, Perfil e Nome de exibição; dica "O usuário e o perfil só o administrador altera."), "Trocar senha", "Preferências" (legenda "Tema"; opções Claro, Escuro e Sistema; dica "Vale na hora e fica salvo neste navegador. Sistema segue a configuração do seu aparelho.") e "Minhas permissões".
-- `h2` (L103): "Usuários", com "Crie contas e defina o perfil de cada pessoa. Só o administrador vê esta seção.".
-- `#permissoes-salvar` (L117): "Permissões por perfil", com "As permissões do Administrador são fixas. Marque o que o Gestor e o Operador podem fazer. Ver o painel, os produtos e as movimentações é sempre permitido.".
+- `h2` (L103): "Usuários", com "Crie contas e defina o perfil de cada pessoa. Só o administrador vê esta seção.". Depois do formulário, `h3#int-titulo` "Permissões por integrante" e a dica "Escolha um usuário na lista para ver e ajustar o que ele pode fazer, mudar o perfil, desativar ou redefinir a senha.".
+- `#permissoes-salvar` (L117): "Padrões por perfil" (antes "Permissões por perfil"), com "As permissões do Administrador são fixas. Marque o que o Gestor e o Operador podem fazer. Ver o painel, os produtos e as movimentações é sempre permitido.".
 
-Cabeçalhos de tabela: `#product-table` (L76) Produto, Categoria, Valor unitário, Em estoque, Situação, Ações; `#movement-table` (L79) Data, Produto, Operação, Quantidade, Observação; `#usuarios-tabela` (L114) Usuário, Nome, Perfil, Situação, Ações; `#permissoes-tabela` (L118) Permissão, Administrador, Gestor, Operador.
+Cabeçalhos de tabela: `#product-table` (L76) Produto, Categoria, Valor unitário, Em estoque, Situação, Ações; `#movement-table` (L79) Data, Produto, Operação, Quantidade, Observação; `#permissoes-tabela` (L118) Permissão, Administrador, Gestor, Operador.
 
 Textos preenchidos por JS: o alerta "Produto não encontrado; ..." e os erros por campo do produto, de `validarProduto` (`regras.js` L834): "Informe o nome do produto.", "O nome do produto pode ter no máximo 70 caracteres.", "Informe o SKU.", "O SKU pode ter no máximo 20 caracteres.", "SKU já cadastrado.", "Escolha uma categoria da lista.", "Informe uma quantidade inteira maior ou igual a zero." e, no preço, "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais." (de `validarPreco`, `regras.js` L113); o aviso de `#sku-alert` (6.3b); a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita." e o botão "Excluir mesmo assim" do diálogo de exclusão (6.4); a prévia "Saldo atual: X un. · Após a saída: Y un." (6.2); os textos de `#storage-alert` (6.3a) e de `#login-aviso` (6.5); e os avisos de cada ação (`notify(mensagem, tipo)` em `app.js`, que acrescenta um item `.toast-item` à fila `#toast` e liga a classe `visible` enquanto houver itens: `sucesso` some em 3,5 s, `aviso` em 7 s e `erro` fica até o usuário clicar em "Fechar"). Com um `<dialog>` modal aberto, a fila é movida para dentro do último diálogo aberto (o backdrop e a inércia da página escondem o `#toast` de `<main>`) e volta para `<main>` quando ele fecha; a mudança é feita por `posicionarFilaAvisos`, chamada por `notify` e por um `MutationObserver` no atributo `open`. A fila guarda no máximo 5 itens (sai o mais antigo que some sozinho; só com erros, o erro mais antigo). Ao fechar um erro com o foco nele, o foco vai ao próximo "Fechar", ao elemento que tinha o foco quando o erro apareceu ou, se ele sumiu, a `#page-title`. Textos em [guia-de-textos.md](../guia-de-textos.md).
 
@@ -876,7 +896,8 @@ Presentes no HTML:
 - `aria-invalid="true"` nos campos com erro, posto por `marcarInvalido` (`app.js` L989) e removido por `limparErros` (`app.js` L982); o foco vai para o campo com erro.
 - `tabindex="-1"` no `#page-title` (L61): depois de um login (`iniciarPainel` com `interativo` verdadeiro, `app.js` L1395) o foco vai para o título; ao recarregar com sessão válida o foco não é movido. O CSS tira o contorno desse foco (`#page-title:focus`, `styles.css` L46).
 - `role="img"` no avatar (L57), com `aria-label` e `title` "Nome (Perfil)" definidos por `aplicarPermissoes`.
-- Gerados: `aria-label="Perfil de <usuário>"` em cada `select` de perfil, `aria-label` em cada caixa da matriz (o do Administrador termina em "(fixo)"), `aria-label="Não disponível"` nos traços da matriz e `aria-label="Sem ações disponíveis"` no traço da tabela de produtos.
+- Permissões por integrante: lista de botões com `aria-pressed` e `aria-current`; `fieldset` com `legend` "Permissões" e uma `label` por caixa; a etiqueta "personalizada" e as notas entram em `aria-describedby` da caixa; `#int-status` é uma região `role="status"`.
+- Gerados: `aria-label` em cada caixa da matriz (o do Administrador termina em "(fixo)"), `aria-label="Não disponível"` nos traços da matriz e `aria-label="Sem ações disponíveis"` no traço da tabela de produtos.
 - `alertdialog` no diálogo de exclusão (L190): nome pelo `h2`, descrição pelo texto e pelo aviso (`aria-describedby="remove-dialog-desc remove-warning"`); foco inicial no "Cancelar", o botão seguro; Esc cancela sem excluir (comportamento nativo do `<dialog>`); ao fechar, `restoreRemoveFocus` devolve o foco ao "Excluir" da linha (ou da linha vizinha, ou à busca); anel de foco visível (`:focus-visible`, 3 px violeta) nos botões e no ✕ dos diálogos (ver [css.md](css.md)).
 - O chip "Produto removido" / "Produto não identificado" é **texto** (não só cor) e o detalhe ("id N") é texto comum.
 - Rótulos: cada `label` envolve o seu controle nos formulários; usam `label` com `for` explícito os cinco campos do produto (`for="input-name"` L135, `for="input-sku"` L140, `for="input-category"` L145, `for="input-price"` L150 e `for="input-stock"` L155), a quantidade da movimentação (`for="move-quantity"`, L177), a senha do primeiro acesso (`for="pa-senha"`, L34), a nova senha do perfil (`for="senha-nova"`, L94) e a nova senha da redefinição (`for="redef-senha"`, L215); o `.searchbox` envolve o campo de busca (L75).

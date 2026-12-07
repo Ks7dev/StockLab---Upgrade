@@ -54,7 +54,6 @@
 .perm-table td,.perm-table th{text-align:center}
 .perm-table td:first-child,.perm-table th:first-child{text-align:left}
 .perm-table input[type="checkbox"]{width:18px;height:18px;accent-color:var(--violet)}
-.usuarios-acoes select{height:34px;border-radius:8px;border:1px solid #dfe4ec;background:#fff;padding:4px 8px;font:inherit;font-size:12px}
 @media(max-width:1050px){.perfil-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.perfil-grid{padding:0 16px 16px}.perfil-form{padding:0 16px 16px}}
 /* Issue #23 - diálogo de produto: a categoria fora do label mantém a fonte de antes; erro por campo também no select */
@@ -130,8 +129,8 @@
 [data-tema-ativo="escuro"] .table-actions button.danger{color:#ff9d95}
 [data-tema-ativo="escuro"] .searchbox,[data-tema-ativo="escuro"] .filters select{border-color:#3a4766}
 [data-tema-ativo="escuro"] .searchbox span{color:#a9b3ca}
-[data-tema-ativo="escuro"] .searchbox input,[data-tema-ativo="escuro"] .filters select,[data-tema-ativo="escuro"] .form-grid input,[data-tema-ativo="escuro"] .form-grid select,[data-tema-ativo="escuro"] .usuarios-acoes select{background:#0e1424;color:var(--text)}
-[data-tema-ativo="escuro"] .form-grid input,[data-tema-ativo="escuro"] .form-grid select,[data-tema-ativo="escuro"] .usuarios-acoes select{border-color:#3a4766}
+[data-tema-ativo="escuro"] .searchbox input,[data-tema-ativo="escuro"] .filters select,[data-tema-ativo="escuro"] .form-grid input,[data-tema-ativo="escuro"] .form-grid select{background:#0e1424;color:var(--text)}
+[data-tema-ativo="escuro"] .form-grid input,[data-tema-ativo="escuro"] .form-grid select{border-color:#3a4766}
 [data-tema-ativo="escuro"] .form-grid input[readonly]{background:#1b2540;color:#c9d2e6}
 [data-tema-ativo="escuro"] .form-grid input::placeholder{color:#8f9ab3}
 [data-tema-ativo="escuro"] th{background:#1b2540;color:#a9b3ca}
@@ -223,3 +222,52 @@
 #decisao-dialog{max-height:calc(100vh - 24px);overflow:auto}
 [data-tema-ativo="escuro"] .decisao-bloco textarea{background:#0e1424;color:var(--text);border-color:#3a4766;outline-color:#a9a3ff}
 @media(max-width:700px){.lib-ultimas{padding:16px 16px 20px}.form-alert.perfil-troca,[data-tema-ativo="escuro"] .form-alert.perfil-troca{margin:0 16px 16px}#decisao-bloco-senha{grid-template-columns:1fr}.sol-acoes .button{flex:1 1 100%}}
+/* Cartão 30, parte 4: Permissões por integrante (lista com busca à esquerda, detalhe à direita). Etiqueta "personalizada" com variáveis nos dois temas (contraste AA). */
+:root{--int-tag-fg:#4b3fb5;--int-tag-bg:#ece9ff;--int-sel-borda:#6459db;--int-sel-bg:#f3f1ff}
+:root[data-tema-ativo="escuro"]{--int-tag-fg:#cfcbff;--int-tag-bg:#2f2a66;--int-sel-borda:#a9a3ff;--int-sel-bg:#232a55}
+.int{padding:0 24px 24px;border-top:1px solid var(--line);margin-top:4px}
+.int h3{margin:20px 0 0}
+.int-intro{margin:6px 0 16px}
+.int-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+.int-col-lista,.int-col-detalhe{min-width:0}
+.int-filtros{grid-template-columns:1fr 140px;gap:12px}
+.int-status{margin:10px 0 8px;min-height:18px}
+.int-lista{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none;max-height:420px;overflow:auto}
+.int-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--sol-card-borda);border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.int-item:hover{background:var(--int-sel-bg)}
+.int-item[aria-pressed="true"]{border-color:var(--int-sel-borda);background:var(--int-sel-bg);box-shadow:inset 3px 0 var(--int-sel-borda)}
+.int-item:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.int-item-texto{display:flex;flex-direction:column;gap:3px;min-width:0}
+.int-item-texto strong{overflow-wrap:anywhere}
+.int-item-texto small{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.int-vazio{margin-top:10px}
+.int-vazio[hidden]{display:none}
+.int-placeholder{padding:12px 0}
+.int-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.int-quem{min-width:0}
+.int-quem h4{margin:0;font-size:16px;overflow-wrap:anywhere}
+.int-quem p{margin:4px 0 0;overflow-wrap:anywhere}
+.int-dados{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-bottom:16px}
+.int-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.int-permissoes{min-width:0;margin:0;padding:0;border:0}
+.int-permissoes legend{padding:0;margin-bottom:6px;color:#525e72;font-size:12px;font-weight:700}
+.int-permissoes>.form-hint{margin:0 0 6px}
+.int-perm-lista{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.int-perm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.int-perm:first-child{border-top:0}
+.int-perm label{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer}
+.int-perm input{width:18px;height:18px;margin:0;accent-color:var(--violet)}
+.int-perm input:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.int-perm input:disabled+.int-perm-nome{color:var(--muted)}
+.int-perm input:disabled,.int-perm input:disabled~*{cursor:default}
+.int-perm-nota:empty{display:none}
+.int-perm-nota{margin-left:auto}
+.int-tag{padding:3px 8px;border-radius:6px;background:var(--int-tag-bg);color:var(--int-tag-fg);font-size:11px;font-weight:700}
+.int-tag[hidden]{display:none}
+.int-rodape{margin-top:14px;flex-wrap:wrap}
+.int-rodape[hidden],.int-rodape .button[hidden]{display:none}
+[data-tema-ativo="escuro"] .int-permissoes legend{color:#c9d2e6}
+@media(max-width:1050px){.int-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.int{padding:0 16px 16px}.int-dados{grid-template-columns:1fr}.int-filtros{grid-template-columns:1fr}.int-rodape .button{flex:1 1 100%}.int-lista{max-height:260px}}
+.int-aviso{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:var(--sol-pend-bg);color:var(--sol-pend-fg);font-size:12px;font-weight:600;line-height:1.5}
+.int-aviso:empty{display:none}

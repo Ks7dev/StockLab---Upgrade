@@ -90,12 +90,20 @@ LOGIN E PERFIS (v1.5; continua valendo so na tela)
   navegador e aplicado na hora, tambem na tela de entrada) e Minhas
   permissoes (lista so de leitura do que voce pode fazer).
 - Usuarios e permissoes (so administrador): criar usuario (usuario, nome,
-  perfil e senha inicial), mudar o perfil, ativar ou desativar e redefinir
-  a senha de outra pessoa. O ultimo administrador ativo nao pode ser
-  desativado nem rebaixado. Tambem a matriz "Permissoes por perfil": marca
-  o que o Gestor e o Operador podem fazer. Cada usuario pode ter permissoes
-  individuais no lugar das do perfil (os dados ja suportam; a tela chega na
-  parte 4 do cartao 30).
+  perfil e senha inicial) e, logo abaixo, "Permissoes por integrante":
+  a lista de usuarios (com busca por nome ou usuario, sem acento nem
+  maiusculas, e filtro por perfil) e, ao lado, o usuario escolhido, com o
+  perfil, a situacao (Desativar ou Ativar), "Redefinir senha" e uma caixa
+  para cada permissao. A permissao que difere do padrao do perfil ganha a
+  etiqueta "personalizada"; "Salvar permissoes do integrante" grava
+  ("Permissoes atualizadas.") e "Voltar ao padrao do perfil" apaga as
+  personalizadas. O Administrador aparece bloqueado (permissoes fixas) e
+  "Gerenciar usuarios e permissoes" so o administrador tem. Mudar o perfil
+  de quem tem permissoes personalizadas pede confirmacao, porque elas sao
+  descartadas. A pessoa editada, se estiver logada em outra aba, passa a
+  ter as novas permissoes na hora. O ultimo administrador ativo nao pode
+  ser desativado nem rebaixado. Mais abaixo, "Padroes por perfil" (a
+  matriz): marca o que o Gestor e o Operador podem fazer.
 - Tela de entrada: aviso quando o Caps Lock esta ativado, "Mostrar senha"
   e "Esqueci a senha" (orienta a pedir ao administrador; nao ha
   recuperacao automatica). Depois da 5a falha, o botao Entrar fica

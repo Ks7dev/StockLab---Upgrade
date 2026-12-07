@@ -477,10 +477,8 @@ const esperarTexto = (page, id, texto) =>
     [id, texto],
   );
 const esperarToast = (page, texto) => h.esperarToast(page, texto);
-const linhaUsuario = (page, usuario) =>
-  page.locator('#usuarios-tabela tr', {
-    has: page.locator(`strong:text-is("${usuario}")`),
-  });
+// Seleciona o usuário na lista e devolve o detalhe (perfil, situação e ações).
+const linhaUsuario = (page, usuario) => h.abrirIntegrante(page, usuario);
 
 async function preencherNovoUsuario(
   page,
@@ -556,13 +554,17 @@ test('AC13: o administrador cria gestor e operador e valida os campos', () =>
       perfil: 'operador',
       senha: SENHA_OPERADOR,
     });
-    assert.equal(await page.locator('#usuarios-tabela tr').count(), 3);
+    assert.equal(await page.locator('#int-lista li').count(), 3);
     assert.equal(
-      await linhaUsuario(page, 'oper1').locator('select').inputValue(),
+      await (await linhaUsuario(page, 'oper1')).locator('select').inputValue(),
       'operador',
     );
     assert.equal(
-      await linhaUsuario(page, 'gestor1').locator('select').inputValue(),
+      await (
+        await linhaUsuario(page, 'gestor1')
+      )
+        .locator('select')
+        .inputValue(),
       'gestor',
     );
     const b = await abaComo(app, 'oper1', SENHA_OPERADOR);
@@ -769,7 +771,7 @@ test('AC17: usuário desativado perde a sessão e volta ao ser reativado', () =>
     const { page } = app;
     await criarUsuario(page, { usuario: 'oper1', senha: SENHA_OPERADOR });
     const b = await abaComo(app, 'oper1', SENHA_OPERADOR);
-    const linha = linhaUsuario(page, 'oper1');
+    const linha = await linhaUsuario(page, 'oper1');
     await linha.locator('[data-alternar-ativo]').click();
     await esperarToast(page, 'Usuário oper1 desativado.');
     assert.equal(await linha.locator('.state-badge').innerText(), 'Inativo');
@@ -788,7 +790,7 @@ test('AC18: perfil e permissões alterados em outra aba reaplicam a tela', () =>
     const b = await abaComo(app, 'oper1', SENHA_OPERADOR);
     await h.abrirDialogoMovimentacao(b);
     assert.equal(await h.dialogoAberto(b), true);
-    const select = linhaUsuario(page, 'oper1').locator('select');
+    const select = (await linhaUsuario(page, 'oper1')).locator('select');
     await select.selectOption('gestor');
     await esperarToast(page, 'Perfil de oper1 alterado para Gestor.');
     await b.waitForFunction(
@@ -821,7 +823,7 @@ test('AC19: o último administrador ativo não pode ser rebaixado nem desativado
   comApp(async ({ page }) => {
     await h.abrirConfiguracoes(page, 'usuarios');
     const antes = await local(page, KEY_ACESSO);
-    const linhaAdmin = linhaUsuario(page, 'admin');
+    const linhaAdmin = await linhaUsuario(page, 'admin');
     await linhaAdmin.locator('select').selectOption('gestor');
     await esperarToast(page, ULTIMO_ADMIN);
     await page.waitForFunction(
@@ -840,13 +842,20 @@ test('AC19: o último administrador ativo não pode ser rebaixado nem desativado
       perfil: 'administrador',
       senha: SENHA_GESTOR,
     });
-    const linha2 = linhaUsuario(page, 'admin2');
+    const linha2 = await linhaUsuario(page, 'admin2');
     await linha2.locator('[data-alternar-ativo]').click();
     await esperarToast(page, 'Usuário admin2 desativado.');
     await linha2.locator('[data-alternar-ativo]').click();
     await esperarToast(page, 'Usuário admin2 ativado.');
-    assert.equal(await linhaAdmin.locator('[data-redefinir-senha]').count(), 0);
-    assert.equal(await linha2.locator('[data-redefinir-senha]').count(), 1);
+    // admin2 está selecionado: tem Redefinir senha; o próprio administrador não tem.
+    assert.equal(
+      await linha2.locator('[data-redefinir-senha]').isVisible(),
+      true,
+    );
+    await linhaUsuario(page, 'admin');
+    await linhaAdmin
+      .locator('[data-redefinir-senha]')
+      .waitFor({ state: 'hidden' });
   }));
 
 test('AC20: trocar a senha exige a atual; nome de exibição', () =>
@@ -899,7 +908,11 @@ test('AC21: o administrador redefine a senha de outro usuário', () =>
     await criarUsuario(page, { usuario: 'oper1', senha: SENHA_OPERADOR });
     const b = await abaComo(app, 'oper1', SENHA_OPERADOR);
     const NOVA = 'Redefinida-123';
-    await linhaUsuario(page, 'oper1').locator('[data-redefinir-senha]').click();
+    await (
+      await linhaUsuario(page, 'oper1')
+    )
+      .locator('[data-redefinir-senha]')
+      .click();
     await page.waitForSelector('#senha-usuario-dialog[open]');
     assert.equal(
       await h.texto(page, '#senha-usuario-desc'),
@@ -936,9 +949,15 @@ test('AC22: nome com HTML é mostrado como texto', () =>
       nome: NOME,
       senha: SENHA_OPERADOR,
     });
-    const celula = linhaUsuario(page, 'xss1').locator('td').nth(1);
-    assert.equal(await celula.textContent(), NOME);
-    assert.equal(await page.locator('#usuarios-tabela img').count(), 0);
+    await linhaUsuario(page, 'xss1');
+    assert.equal(await h.texto(page, '#int-nome'), NOME);
+    assert.equal(
+      await page
+        .locator('#int-lista [data-integrante-usuario="xss1"] strong')
+        .textContent(),
+      NOME,
+    );
+    assert.equal(await page.locator('#painel-usuarios img').count(), 0);
     const b = await abaComo(app, 'xss1', SENHA_OPERADOR);
     assert.equal(await h.texto(b, '#user-name'), NOME);
     assert.equal(
@@ -991,7 +1010,9 @@ test('AC24: a aba Configurações cabe em 390 px', () =>
         assert.ok(caixa.x >= 0 && caixa.x + caixa.width <= 390, id);
       }
       assert.equal(await visivel(page, '#novo-usuario-criar'), true);
-      await linhaUsuario(page, 'oper1')
+      await (
+        await linhaUsuario(page, 'oper1')
+      )
         .locator('[data-redefinir-senha]')
         .click();
       await page.waitForSelector('#senha-usuario-dialog[open]');

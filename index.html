@@ -171,10 +171,54 @@
                 <p id="novo-usuario-erro" class="form-alert full" role="alert" hidden></p>
                 <div class="full form-actions"><button type="submit" class="button primary compact" id="novo-usuario-criar">Criar usuário</button></div>
               </form>
-              <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Nome</th><th>Perfil</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="usuarios-tabela"></tbody></table></div>
+              <section class="int" aria-labelledby="int-titulo">
+                <h3 id="int-titulo">Permissões por integrante</h3>
+                <p class="form-hint int-intro">Escolha um usuário na lista para ver e ajustar o que ele pode fazer, mudar o perfil, desativar ou redefinir a senha.</p>
+                <div class="int-grid">
+                  <div class="int-col-lista">
+                    <div class="form-grid int-filtros">
+                      <label>Buscar usuário<input id="int-busca" type="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Nome ou usuário" aria-describedby="int-status"></label>
+                      <label>Perfil<select id="int-filtro"><option value="">Todos</option><option value="administrador">Administrador</option><option value="gestor">Gestor</option><option value="operador">Operador</option></select></label>
+                    </div>
+                    <p id="int-status" class="form-hint int-status" role="status" aria-live="polite"></p>
+                    <ul id="int-lista" class="int-lista" aria-label="Usuários"></ul>
+                    <div id="int-vazio" class="int-vazio" hidden><button type="button" id="int-limpar" class="button ghost compact">Limpar busca</button></div>
+                  </div>
+                  <div class="int-col-detalhe" id="int-detalhe">
+                    <p id="int-placeholder" class="sol-vazio int-placeholder">Selecione um usuário na lista.</p>
+                    <div id="int-conteudo" hidden>
+                      <div class="int-cab">
+                        <div class="int-quem"><h4 id="int-nome" tabindex="-1"></h4><p id="int-usuario" class="form-hint"></p></div>
+                        <span id="int-situacao" class="state-badge"></span>
+                      </div>
+                      <p id="int-aviso" class="int-aviso" role="status"></p>
+                      <div class="form-grid int-dados">
+                        <label>Perfil<select id="int-perfil" data-perfil-de=""><option value="administrador">Administrador</option><option value="gestor">Gestor</option><option value="operador">Operador</option></select></label>
+                        <div class="int-acoes"><button type="button" id="int-alternar" class="button ghost compact" data-alternar-ativo=""></button><button type="button" id="int-redefinir" class="button ghost compact" data-redefinir-senha="">Redefinir senha</button></div>
+                      </div>
+                      <fieldset class="int-permissoes" id="int-permissoes" aria-describedby="int-nota-fixa">
+                        <legend>Permissões</legend>
+                        <p id="int-nota-fixa" class="form-hint" hidden>Fixa — o administrador tem todas as permissões</p>
+                        <ul class="int-perm-lista">
+                      <li class="int-perm" data-int-item="movimentar"><label><input type="checkbox" name="int-permissao" value="movimentar" id="int-perm-movimentar"><span class="int-perm-nome">Registrar movimentação</span></label><span class="int-tag" id="int-perm-movimentar-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-movimentar-nota"></span></li>
+                      <li class="int-perm" data-int-item="produto_editar"><label><input type="checkbox" name="int-permissao" value="produto_editar" id="int-perm-produto_editar"><span class="int-perm-nome">Cadastrar e editar produtos</span></label><span class="int-tag" id="int-perm-produto_editar-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-produto_editar-nota"></span></li>
+                      <li class="int-perm" data-int-item="produto_excluir"><label><input type="checkbox" name="int-permissao" value="produto_excluir" id="int-perm-produto_excluir"><span class="int-perm-nome">Excluir produtos</span></label><span class="int-tag" id="int-perm-produto_excluir-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-produto_excluir-nota"></span></li>
+                      <li class="int-perm" data-int-item="exportar"><label><input type="checkbox" name="int-permissao" value="exportar" id="int-perm-exportar"><span class="int-perm-nome">Exportar CSV</span></label><span class="int-tag" id="int-perm-exportar-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-exportar-nota"></span></li>
+                      <li class="int-perm" data-int-item="restaurar"><label><input type="checkbox" name="int-permissao" value="restaurar" id="int-perm-restaurar"><span class="int-perm-nome">Restaurar dados</span></label><span class="int-tag" id="int-perm-restaurar-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-restaurar-nota"></span></li>
+                      <li class="int-perm" data-int-item="gerenciar_usuarios"><label><input type="checkbox" name="int-permissao" value="gerenciar_usuarios" id="int-perm-gerenciar_usuarios"><span class="int-perm-nome">Gerenciar usuários e permissões</span></label><span class="int-tag" id="int-perm-gerenciar_usuarios-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-gerenciar_usuarios-nota"></span></li>
+                        </ul>
+                      </fieldset>
+                      <div class="int-rodape form-actions">
+                        <button type="button" id="int-voltar" class="button ghost compact" hidden>Voltar ao padrão do perfil</button>
+                        <button type="button" id="int-salvar" class="button primary compact">Salvar permissões do integrante</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
             </div>
             <div class="panel" id="painel-permissoes" hidden>
-              <div class="panel-head"><div><h2>Permissões por perfil</h2><p>As permissões do Administrador são fixas. Marque o que o Gestor e o Operador podem fazer. Ver o painel, os produtos e as movimentações é sempre permitido.</p></div><button type="button" class="button primary compact" id="permissoes-salvar">Salvar permissões</button></div>
+              <div class="panel-head"><div><h2>Padrões por perfil</h2><p>As permissões do Administrador são fixas. Marque o que o Gestor e o Operador podem fazer. Ver o painel, os produtos e as movimentações é sempre permitido.</p></div><button type="button" class="button primary compact" id="permissoes-salvar">Salvar permissões</button></div>
               <div class="table-wrap"><table class="perm-table"><thead><tr><th>Permissão</th><th>Administrador</th><th>Gestor</th><th>Operador</th></tr></thead><tbody id="permissoes-tabela"></tbody></table></div>
             </div>
           </div>
@@ -394,6 +438,19 @@
         <button type="button" id="remove-cancel-btn" class="button ghost" data-close="remove-dialog">Cancelar</button>
         <button type="button" id="remove-confirm-btn" class="button danger">Excluir produto</button>
         <button type="button" id="remove-close-btn" class="button primary hidden" data-close="remove-dialog">Fechar</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="perfil-dialog" class="dialog" role="alertdialog" aria-labelledby="perfil-dialog-titulo" aria-describedby="perfil-dialog-desc">
+    <div class="dialog-inner">
+      <div class="dialog-top">
+        <div><span class="label-overline">USUÁRIOS</span><h2 id="perfil-dialog-titulo">Mudar o perfil?</h2></div>
+        <button type="button" class="close-btn" data-close="perfil-dialog" aria-label="Fechar">✕</button>
+      </div>
+      <p id="perfil-dialog-desc" class="dialog-text"></p>
+      <div class="dialog-actions">
+        <button type="button" id="perfil-dialog-cancelar" class="button ghost" data-close="perfil-dialog">Cancelar</button>
+        <button type="button" id="perfil-dialog-confirmar" class="button danger">Mudar perfil</button>
       </div>
     </div>
   </dialog>

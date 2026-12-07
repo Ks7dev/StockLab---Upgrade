@@ -446,7 +446,7 @@ test('AC12: sem crypto.subtle o login avisa e não dá erro', async () => {
   }
 });
 
-// ---- Aba "Perfil e acesso" e permissões entre abas (AC13-AC24) ----
+// ---- Aba Configurações (antes "Perfil e acesso") e permissões entre abas (AC13-AC24) ----
 
 const SENHA_GESTOR = 'Gestor-teste-1';
 const SENHA_OPERADOR = 'Operador-teste-1';
@@ -485,7 +485,7 @@ async function criarUsuario(
   page,
   { usuario, nome = usuario, perfil = 'operador', senha },
 ) {
-  await irPara(page, 'perfil');
+  await h.abrirConfiguracoes(page, 'usuarios');
   await preencherNovoUsuario(page, { usuario, nome, perfil, senha });
   await page.click('#novo-usuario-criar');
   await esperarToast(page, `Usuário ${usuario} criado.`);
@@ -506,7 +506,7 @@ async function esperarEntrada(page, aviso) {
 test('AC13: o administrador cria gestor e operador e valida os campos', () =>
   comApp(async (app) => {
     const { page } = app;
-    await irPara(page, 'perfil');
+    await h.abrirConfiguracoes(page, 'usuarios');
     const base = {
       usuario: 'novo1',
       nome: 'Novo Um',
@@ -685,6 +685,7 @@ test('AC15: o operador não tem botões e as ações são recusadas mesmo força
     const antes = await local(o, KEY_ACESSO);
     await limparToast(o);
     await o.evaluate(() => {
+      document.getElementById('cfg-painel-usuarios').hidden = false;
       document.getElementById('painel-usuarios').hidden = false;
     });
     await preencherNovoUsuario(o, {
@@ -699,6 +700,7 @@ test('AC15: o operador não tem botões e as ações são recusadas mesmo força
     // (f) salvar permissões
     await limparToast(o);
     await o.evaluate(() => {
+      document.getElementById('cfg-painel-usuarios').hidden = false;
       document.getElementById('painel-permissoes').hidden = false;
     });
     await o.click('#permissoes-salvar');
@@ -805,7 +807,7 @@ test('AC18: perfil e permissões alterados em outra aba reaplicam a tela', () =>
 
 test('AC19: o último administrador ativo não pode ser rebaixado nem desativado', () =>
   comApp(async ({ page }) => {
-    await irPara(page, 'perfil');
+    await h.abrirConfiguracoes(page, 'usuarios');
     const antes = await local(page, KEY_ACESSO);
     const linhaAdmin = linhaUsuario(page, 'admin');
     await linhaAdmin.locator('select').selectOption('gestor');
@@ -966,7 +968,7 @@ test('AC23: cada usuário tem salt e hash próprios e nenhuma senha é guardada'
     }
   }));
 
-test('AC24: a aba Perfil e acesso cabe em 390 px', () =>
+test('AC24: a aba Configurações cabe em 390 px', () =>
   comApp(
     async ({ page }) => {
       await criarUsuario(page, { usuario: 'oper1', senha: SENHA_OPERADOR });

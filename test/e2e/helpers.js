@@ -192,6 +192,13 @@ async function sair(page) {
   await page.locator('#login-screen').waitFor();
 }
 
+// Abre Configurações (menu) e, se informada, uma das abas: meu-perfil, usuarios,
+// liberacao, solicitar ou minhas.
+async function abrirConfiguracoes(page, aba) {
+  await page.click('.nav-link[data-tab="perfil"]');
+  if (aba) await page.click(`#cfg-aba-${aba}`);
+}
+
 async function abrirDialogoMovimentacao(page) {
   await page.click('.nav-link[data-tab="movimentacoes"]');
   await page.click('#move-btn');
@@ -311,6 +318,7 @@ module.exports = {
   esperarEnvio,
   entrar,
   sair,
+  abrirConfiguracoes,
   abrirDialogoMovimentacao,
   registrarMovimentacao,
   texto,

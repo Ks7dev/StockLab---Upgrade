@@ -70,7 +70,7 @@ function mencoesDeLocalStorage(codigo) {
   return achadas;
 }
 
-test('app.js: fora do bloco, o localStorage só toca nas chaves de acesso (login e perfis)', () => {
+test('app.js: fora do bloco, o localStorage só toca nas chaves de acesso (login e perfis) e do tema', () => {
   const { fora } = separaBloco(ler('app.js'));
   const achadas = mencoesDeLocalStorage(semComentarios(fora));
   assert.ok(achadas.length > 0, 'esperava ao menos o acesso local');
@@ -78,7 +78,7 @@ test('app.js: fora do bloco, o localStorage só toca nas chaves de acesso (login
     assert.ok(a.ok, `uso indireto de localStorage fora do bloco: ${a.trecho}`);
     assert.match(
       a.arg,
-      /^KEY_ACESSO(_CORROMPIDO)?$/,
+      /^(KEY_ACESSO(_CORROMPIDO|_V1)?|KEY_TEMA)$/,
       `localStorage.${a.metodo}(${a.arg}) fora do bloco de migração`,
     );
   }

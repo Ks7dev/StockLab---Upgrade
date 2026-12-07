@@ -86,3 +86,11 @@
 .min-group{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .min-group h3{margin:0;font-size:13px}
 .min-group .form-grid{gap:12px}
+/* Cartão 30 - Configurações: abas por perfil (role="tablist"), contador de pedidos pendentes e painéis em construção */
+.subtabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.subtab{display:inline-flex;align-items:center;gap:8px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;padding:12px 14px;color:#4a5468;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.subtab:hover{color:var(--text)}
+.subtab[aria-selected="true"]{color:var(--text);border-bottom-color:var(--violet)}
+.subtab:focus-visible,[role="tabpanel"]:focus-visible{outline:3px solid var(--violet);outline-offset:2px;border-radius:6px}
+.contador{min-width:20px;padding:2px 7px;border-radius:10px;background:#5145c6;color:#fff;font-size:11px;font-weight:800;line-height:1.4;text-align:center}
+@media(max-width:700px){.subtab{padding:10px 11px;font-size:12px}}

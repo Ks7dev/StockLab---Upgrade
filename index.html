@@ -50,7 +50,7 @@
         <button class="nav-link" data-tab="produtos"><span>▤</span> Produtos</button>
         <button class="nav-link" data-tab="movimentacoes"><span>⇅</span> Movimentações</button>
         <button class="nav-link" data-tab="sobre"><span>ⓘ</span> Sobre o sistema</button>
-        <button class="nav-link" data-tab="perfil"><span>◉</span> Perfil e acesso</button>
+        <button class="nav-link" data-tab="perfil"><span>◉</span> Configurações</button>
       </nav>
       <div class="sidebar-bottom"><div class="mini-pulse"></div><div><strong>Servidor local</strong><small>Dados no servidor</small></div></div>
     </aside>
@@ -93,43 +93,63 @@
         <section class="tab-content hidden" id="tab-movimentacoes"><div class="panel"><div class="panel-head"><div><h2>Histórico de movimentações</h2><p>Entradas e saídas registradas na aplicação.</p></div><button class="button primary compact" id="move-btn">＋ Registrar movimentação</button></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Operação</th><th>Quantidade</th><th>Observação</th></tr></thead><tbody id="movement-table"></tbody></table></div></div></section>
         <section class="tab-content hidden" id="tab-sobre"><div class="panel info-panel"><div class="label-overline">SOBRE O STOCKLAB</div><h2>Uma solução simples para pequenos estoques</h2><p>O StockLab é um sistema fictício de controle de produtos para um comércio de bairro. Esta versão foi disponibilizada à equipe que assumirá a continuidade do projeto.</p><div class="info-grid"><div><b>Versão</b><span>1.5 (demonstração)</span></div><div><b>Armazenamento</b><span>Arquivo no servidor</span></div><div><b>Público</b><span>Operadores e gestores</span></div><div><b>Manutenção</b><span>Nova equipe de projeto</span></div></div><h3>Solicitação da empresa</h3><p>A empresa deseja melhorar a confiabilidade das informações, reduzir dificuldades operacionais e planejar a próxima versão. A equipe precisa conhecer o produto antes de propor alterações.</p><div class="note">Esta aplicação é um cenário de aprendizagem. Nenhum dado é enviado para servidores externos.</div></div></section>
         <section class="tab-content hidden" id="tab-perfil">
-          <div class="panel" id="painel-meu-perfil">
-            <div class="panel-head"><div><h2>Meu perfil</h2><p>Usuário <strong id="perfil-usuario"></strong> · Perfil <strong id="perfil-perfil"></strong></p></div></div>
-            <div class="perfil-grid">
-              <form id="perfil-nome-form" class="form-grid" novalidate>
-                <h3 class="full">Nome de exibição</h3>
-                <label class="full">Nome<input id="perfil-nome" maxlength="60" autocomplete="name" required aria-describedby="perfil-nome-erro"></label>
-                <p id="perfil-nome-erro" class="field-error full" role="alert" hidden></p>
-                <div class="full form-actions"><button type="submit" class="button primary compact" id="perfil-nome-salvar">Salvar nome</button></div>
-              </form>
-              <form id="perfil-senha-form" class="form-grid" novalidate>
-                <h3 class="full">Trocar senha</h3>
-                <label class="full">Senha atual<input id="senha-atual" type="password" autocomplete="current-password" maxlength="128" required></label>
-                <div class="field"><label for="senha-nova">Nova senha</label><input id="senha-nova" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="senha-regra"></div>
-                <label>Confirmar nova senha<input id="senha-confirmacao" type="password" autocomplete="new-password" maxlength="128" required></label>
-                <p id="senha-regra" class="form-hint full">Mínimo de 8 caracteres.</p>
-                <p id="perfil-senha-erro" class="field-error full" role="alert" hidden></p>
-                <div class="full form-actions"><button type="submit" class="button primary compact" id="perfil-senha-salvar">Trocar senha</button></div>
-              </form>
+          <div class="subtabs" id="config-abas" role="tablist" aria-label="Seções de Configurações">
+            <button type="button" role="tab" class="subtab" id="cfg-aba-meu-perfil" data-config-aba="meu-perfil" aria-controls="cfg-painel-meu-perfil" aria-selected="true">Meu perfil</button>
+            <button type="button" role="tab" class="subtab" id="cfg-aba-usuarios" data-config-aba="usuarios" aria-controls="cfg-painel-usuarios" aria-selected="false" tabindex="-1" hidden>Usuários e permissões</button>
+            <button type="button" role="tab" class="subtab" id="cfg-aba-liberacao" data-config-aba="liberacao" aria-controls="cfg-painel-liberacao" aria-selected="false" tabindex="-1" hidden>Liberação de acesso <span class="contador" id="cfg-contador-liberacao" aria-hidden="true" hidden></span></button>
+            <button type="button" role="tab" class="subtab" id="cfg-aba-solicitar" data-config-aba="solicitar" aria-controls="cfg-painel-solicitar" aria-selected="false" tabindex="-1" hidden>Solicitar acesso</button>
+            <button type="button" role="tab" class="subtab" id="cfg-aba-minhas" data-config-aba="minhas" aria-controls="cfg-painel-minhas" aria-selected="false" tabindex="-1" hidden>Minhas solicitações</button>
+          </div>
+          <div role="tabpanel" id="cfg-painel-meu-perfil" aria-labelledby="cfg-aba-meu-perfil" tabindex="0">
+            <div class="panel" id="painel-meu-perfil">
+              <div class="panel-head"><div><h2>Meu perfil</h2><p>Usuário <strong id="perfil-usuario"></strong> · Perfil <strong id="perfil-perfil"></strong></p></div></div>
+              <div class="perfil-grid">
+                <form id="perfil-nome-form" class="form-grid" novalidate>
+                  <h3 class="full">Nome de exibição</h3>
+                  <label class="full">Nome<input id="perfil-nome" maxlength="60" autocomplete="name" required aria-describedby="perfil-nome-erro"></label>
+                  <p id="perfil-nome-erro" class="field-error full" role="alert" hidden></p>
+                  <div class="full form-actions"><button type="submit" class="button primary compact" id="perfil-nome-salvar">Salvar nome</button></div>
+                </form>
+                <form id="perfil-senha-form" class="form-grid" novalidate>
+                  <h3 class="full">Trocar senha</h3>
+                  <label class="full">Senha atual<input id="senha-atual" type="password" autocomplete="current-password" maxlength="128" required></label>
+                  <div class="field"><label for="senha-nova">Nova senha</label><input id="senha-nova" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="senha-regra"></div>
+                  <label>Confirmar nova senha<input id="senha-confirmacao" type="password" autocomplete="new-password" maxlength="128" required></label>
+                  <p id="senha-regra" class="form-hint full">Mínimo de 8 caracteres.</p>
+                  <p id="perfil-senha-erro" class="field-error full" role="alert" hidden></p>
+                  <div class="full form-actions"><button type="submit" class="button primary compact" id="perfil-senha-salvar">Trocar senha</button></div>
+                </form>
+              </div>
             </div>
           </div>
-          <div class="panel" id="painel-usuarios" hidden>
-            <div class="panel-head"><div><h2>Usuários</h2><p>Crie contas e defina o perfil de cada pessoa. Só o administrador vê esta seção.</p></div></div>
-            <form id="novo-usuario-form" class="form-grid perfil-form" novalidate>
-              <label>Usuário<input id="novo-usuario" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="novo-usuario-regra"></label>
-              <label>Nome de exibição<input id="novo-nome" maxlength="60" autocomplete="off" required></label>
-              <label>Perfil<select id="novo-perfil"><option value="administrador">Administrador</option><option value="gestor">Gestor</option><option value="operador" selected>Operador</option></select></label>
-              <p id="novo-usuario-regra" class="form-hint">De 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.</p>
-              <label>Senha inicial<input id="novo-senha" type="password" autocomplete="new-password" maxlength="128" required></label>
-              <label>Confirmar senha<input id="novo-confirmacao" type="password" autocomplete="new-password" maxlength="128" required></label>
-              <p id="novo-usuario-erro" class="form-alert full" role="alert" hidden></p>
-              <div class="full form-actions"><button type="submit" class="button primary compact" id="novo-usuario-criar">Criar usuário</button></div>
-            </form>
-            <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Nome</th><th>Perfil</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="usuarios-tabela"></tbody></table></div>
+          <div role="tabpanel" id="cfg-painel-usuarios" aria-labelledby="cfg-aba-usuarios" tabindex="0" hidden>
+            <div class="panel" id="painel-usuarios" hidden>
+              <div class="panel-head"><div><h2>Usuários</h2><p>Crie contas e defina o perfil de cada pessoa. Só o administrador vê esta seção.</p></div></div>
+              <form id="novo-usuario-form" class="form-grid perfil-form" novalidate>
+                <label>Usuário<input id="novo-usuario" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="novo-usuario-regra"></label>
+                <label>Nome de exibição<input id="novo-nome" maxlength="60" autocomplete="off" required></label>
+                <label>Perfil<select id="novo-perfil"><option value="administrador">Administrador</option><option value="gestor">Gestor</option><option value="operador" selected>Operador</option></select></label>
+                <p id="novo-usuario-regra" class="form-hint">De 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.</p>
+                <label>Senha inicial<input id="novo-senha" type="password" autocomplete="new-password" maxlength="128" required></label>
+                <label>Confirmar senha<input id="novo-confirmacao" type="password" autocomplete="new-password" maxlength="128" required></label>
+                <p id="novo-usuario-erro" class="form-alert full" role="alert" hidden></p>
+                <div class="full form-actions"><button type="submit" class="button primary compact" id="novo-usuario-criar">Criar usuário</button></div>
+              </form>
+              <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Nome</th><th>Perfil</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="usuarios-tabela"></tbody></table></div>
+            </div>
+            <div class="panel" id="painel-permissoes" hidden>
+              <div class="panel-head"><div><h2>Permissões por perfil</h2><p>As permissões do Administrador são fixas. Marque o que o Gestor e o Operador podem fazer. Ver o painel, os produtos e as movimentações é sempre permitido.</p></div><button type="button" class="button primary compact" id="permissoes-salvar">Salvar permissões</button></div>
+              <div class="table-wrap"><table class="perm-table"><thead><tr><th>Permissão</th><th>Administrador</th><th>Gestor</th><th>Operador</th></tr></thead><tbody id="permissoes-tabela"></tbody></table></div>
+            </div>
           </div>
-          <div class="panel" id="painel-permissoes" hidden>
-            <div class="panel-head"><div><h2>Permissões por perfil</h2><p>As permissões do Administrador são fixas. Marque o que o Gestor e o Operador podem fazer. Ver o painel, os produtos e as movimentações é sempre permitido.</p></div><button type="button" class="button primary compact" id="permissoes-salvar">Salvar permissões</button></div>
-            <div class="table-wrap"><table class="perm-table"><thead><tr><th>Permissão</th><th>Administrador</th><th>Gestor</th><th>Operador</th></tr></thead><tbody id="permissoes-tabela"></tbody></table></div>
+          <div role="tabpanel" id="cfg-painel-liberacao" aria-labelledby="cfg-aba-liberacao" tabindex="0" hidden>
+            <div class="panel"><div class="panel-head"><div><h2>Liberação de acesso</h2><p>Em construção. Esta seção ainda não está disponível.</p></div></div></div>
+          </div>
+          <div role="tabpanel" id="cfg-painel-solicitar" aria-labelledby="cfg-aba-solicitar" tabindex="0" hidden>
+            <div class="panel"><div class="panel-head"><div><h2>Solicitar acesso</h2><p>Em construção. Esta seção ainda não está disponível.</p></div></div></div>
+          </div>
+          <div role="tabpanel" id="cfg-painel-minhas" aria-labelledby="cfg-aba-minhas" tabindex="0" hidden>
+            <div class="panel"><div class="panel-head"><div><h2>Minhas solicitações</h2><p>Em construção. Esta seção ainda não está disponível.</p></div></div></div>
           </div>
         </section>
         <footer>StockLab © 2026 · Software fictício para atividade educacional</footer>

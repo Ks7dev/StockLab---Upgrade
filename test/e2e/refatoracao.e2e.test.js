@@ -330,7 +330,7 @@ test('RF8 diálogo aberto à força é fechado quando o perfil não tem permiss�
   comApp(async ({ page, context, erros }) => {
     const toast = (p) => h.toast(p);
     const esperarToast = (p, t) => h.esperarToast(p, t);
-    await page.click('.nav-link[data-tab="perfil"]');
+    await h.abrirConfiguracoes(page, 'usuarios');
     await page.fill('#novo-usuario', 'oper1');
     await page.fill('#novo-nome', 'oper1');
     await page.selectOption('#novo-perfil', 'operador');

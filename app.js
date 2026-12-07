@@ -659,9 +659,9 @@
       'Informações para a equipe responsável pela evolução desta solução.',
     ],
     perfil: [
-      'Perfil e acesso',
-      'Perfil e acesso',
-      'Altere o seu nome e a sua senha. O administrador também gerencia usuários e permissões.',
+      'Configurações',
+      'Configurações',
+      'Cuide do seu perfil. Administrador e gestor também cuidam do acesso da equipe.',
     ],
   };
   function tab(name) {
@@ -1425,12 +1425,75 @@
     setTimeout(() => URL.revokeObjectURL(url), 500);
     notify('Exportação concluída.', 'sucesso');
   }
-  // ---- Issue #30: aba Perfil e acesso ----
+  // ---- Issue #30: aba Configurações (antes Perfil e acesso) ----
   let assinaturaMatriz = null; // permissões desenhadas na matriz (preserva marcas não salvas)
   let gestaoOcupada = false;
+  // Abas de Configurações por perfil (cartão 30). O Operador só tem Meu perfil.
+  const ABAS_CONFIG = {
+    administrador: ['meu-perfil', 'usuarios', 'liberacao'],
+    gestor: ['meu-perfil', 'solicitar', 'minhas'],
+    operador: ['meu-perfil'],
+  };
+  const TODAS_ABAS_CONFIG = [
+    'meu-perfil',
+    'usuarios',
+    'liberacao',
+    'solicitar',
+    'minhas',
+  ];
+  let abaConfig = 'meu-perfil';
+  const abasDoPerfil = (usuario) =>
+    ABAS_CONFIG[usuario.perfil] ?? ['meu-perfil'];
+  const pedidosPendentes = (acesso) =>
+    acesso.solicitacoes.filter((x) => x.situacao === 'pendente').length;
+  // Mostra só as abas do perfil, marca a ativa (roving tabindex) e o contador de pendentes.
+  function renderAbasConfig() {
+    const { usuario, acesso } = atual;
+    const disponiveis = abasDoPerfil(usuario);
+    if (!disponiveis.includes(abaConfig)) abaConfig = 'meu-perfil';
+    for (const nome of TODAS_ABAS_CONFIG) {
+      const aba = $(`cfg-aba-${nome}`);
+      const ativa = nome === abaConfig;
+      aba.hidden = !disponiveis.includes(nome);
+      aba.setAttribute('aria-selected', String(ativa));
+      aba.tabIndex = ativa ? 0 : -1;
+      $(`cfg-painel-${nome}`).hidden = !ativa || aba.hidden;
+    }
+    const n = disponiveis.includes('liberacao') ? pedidosPendentes(acesso) : 0;
+    $('cfg-contador-liberacao').textContent = String(n);
+    $('cfg-contador-liberacao').hidden = n === 0;
+    if (n > 0)
+      $('cfg-aba-liberacao').setAttribute(
+        'aria-label',
+        `Liberação de acesso, ${n} ${n === 1 ? 'pedido pendente' : 'pedidos pendentes'}`,
+      );
+    else $('cfg-aba-liberacao').removeAttribute('aria-label');
+  }
+  function selecionarAbaConfig(nome, focar) {
+    if (!atual || !abasDoPerfil(atual.usuario).includes(nome)) return;
+    abaConfig = nome;
+    renderAbasConfig();
+    if (focar) $(`cfg-aba-${nome}`).focus();
+  }
+  // Setas, Home e End movem entre as abas visíveis (ativação automática).
+  function teclaNasAbasConfig(e) {
+    const visiveis = TODAS_ABAS_CONFIG.filter((n) => !$(`cfg-aba-${n}`).hidden);
+    const i = visiveis.indexOf(e.target.dataset.configAba);
+    if (i < 0) return;
+    const destino = {
+      ArrowRight: visiveis[(i + 1) % visiveis.length],
+      ArrowLeft: visiveis[(i - 1 + visiveis.length) % visiveis.length],
+      Home: visiveis[0],
+      End: visiveis[visiveis.length - 1],
+    }[e.key];
+    if (!destino) return;
+    e.preventDefault();
+    selecionarAbaConfig(destino, true);
+  }
   function renderPerfil() {
     if (!atual) return;
     const { usuario, acesso } = atual;
+    renderAbasConfig();
     $('perfil-usuario').textContent = usuario.usuario;
     $('perfil-perfil').textContent =
       ROTULOS_PERFIL[usuario.perfil] ?? usuario.perfil;
@@ -1790,6 +1853,11 @@
       if (redef) abrirRedefinirSenha(Number(redef.dataset.redefinirSenha));
     });
     $('permissoes-salvar').addEventListener('click', salvarPermissoes);
+    $('config-abas').addEventListener('click', (e) => {
+      const aba = e.target.closest('[data-config-aba]');
+      if (aba) selecionarAbaConfig(aba.dataset.configAba, false);
+    });
+    $('config-abas').addEventListener('keydown', teclaNasAbasConfig);
   }
   // Filtro e cadastro usam a mesma lista: CATEGORIAS de regras.js (issue #23).
   function preencherCategorias() {

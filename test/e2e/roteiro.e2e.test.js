@@ -668,30 +668,28 @@ for (const [perfil, opts] of PERFIS) {
         const cs = getComputedStyle(nav);
         return {
           direcao: cs.flexDirection,
-          overflowX: cs.overflowX,
+          flexWrap: cs.flexWrap,
           links: [...nav.querySelectorAll('.navegacao__link')].map((a) => {
             const r = a.getBoundingClientRect();
-            return { top: r.top, left: r.left };
+            return { top: r.top, left: r.left, right: r.right };
           }),
         };
       });
       assert.equal(menu.links.length, 5); // cartão 28: + "Configurações" (antes "Perfil e acesso")
       if (celular) {
+        // Cartão 20: o menu quebra em linhas e todas as abas ficam à vista,
+        // sem rolar o menu.
         assert.equal(menu.direcao, 'row', `direção=${menu.direcao}`);
-        assert.ok(
-          ['auto', 'scroll'].includes(menu.overflowX),
-          `overflow-x=${menu.overflowX}`,
-        );
+        assert.equal(menu.flexWrap, 'wrap', `flex-wrap=${menu.flexWrap}`);
         for (const l of menu.links)
           assert.ok(
-            Math.abs(l.top - menu.links[0].top) <= 1,
-            `tops=${menu.links.map((x) => x.top)}`,
+            l.left >= 0 && l.right <= 390,
+            `links=${JSON.stringify(menu.links)}`,
           );
-        for (let i = 1; i < menu.links.length; i += 1)
-          assert.ok(
-            menu.links[i].left > menu.links[i - 1].left,
-            `lefts=${menu.links.map((x) => x.left)}`,
-          );
+        assert.ok(
+          menu.links[1].left > menu.links[0].left,
+          `lefts=${menu.links.map((x) => x.left)}`,
+        );
       } else {
         assert.equal(menu.direcao, 'column', `direção=${menu.direcao}`);
         for (const l of menu.links)
@@ -720,31 +718,45 @@ for (const [perfil, opts] of PERFIS) {
         if (aba !== 'produtos' && aba !== 'movimentacoes') continue;
         const wrap = page.locator(`#tab-${aba} .tabela-rolavel`);
         assert.equal(await wrap.isVisible(), true, `${aba}: .tabela-rolavel`);
-        const t = await wrap.evaluate((el) => {
-          const overflowX = getComputedStyle(el).overflowX;
-          el.scrollLeft = 60;
+        const t = await wrap.evaluate((el) => ({
+          sw: el.scrollWidth,
+          cw: el.clientWidth,
+        }));
+        // Cartão 20: no celular a tabela vira cartões e não rola mais; no
+        // desktop cabe inteira. Nos dois casos nada passa da largura.
+        assert.ok(
+          t.sw <= t.cw,
+          `${aba}: scrollWidth=${t.sw} clientWidth=${t.cw}`,
+        );
+        const cartoes = await page.evaluate((id) => {
+          const tabela = document.querySelector(`#tab-${id} table`);
+          const td = tabela.querySelector('tbody td[data-label]');
           return {
-            sw: el.scrollWidth,
-            cw: el.clientWidth,
-            overflowX,
-            rolou: el.scrollLeft,
+            cabecalho: getComputedStyle(tabela.querySelector('thead')).display,
+            alturaCabecalho: tabela
+              .querySelector('thead')
+              .getBoundingClientRect().height,
+            rotulo: getComputedStyle(td, '::before').content,
+            dataLabel: td.dataset.label,
           };
-        });
+        }, aba);
         if (celular) {
           assert.ok(
-            t.sw > t.cw,
-            `${aba}: scrollWidth=${t.sw} clientWidth=${t.cw}`,
+            cartoes.alturaCabecalho <= 1,
+            `${aba}: thead fora da vista`,
           );
-          assert.ok(
-            ['auto', 'scroll'].includes(t.overflowX),
-            `${aba}: overflow-x=${t.overflowX}`,
+          assert.equal(
+            cartoes.rotulo,
+            `"${cartoes.dataLabel}"`,
+            `${aba}: rótulo do campo`,
           );
-          assert.ok(t.rolou > 0, `${aba}: scrollLeft=${t.rolou} após rolar 60`);
         } else {
-          assert.ok(
-            t.sw <= t.cw,
-            `${aba}: scrollWidth=${t.sw} clientWidth=${t.cw}`,
+          assert.equal(
+            cartoes.cabecalho,
+            'table-header-group',
+            `${aba}: thead`,
           );
+          assert.equal(cartoes.rotulo, 'none', `${aba}: sem rótulo`);
         }
       }
 

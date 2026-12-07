@@ -98,7 +98,7 @@ Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultado
 | R3 | Buscar por "ACE" e filtrar por categoria | Lista filtrada |
 | R4 | Exportar CSV com filtro ativo | Arquivo com só os itens filtrados |
 | R5 | "Restaurar dados" (confirmar a pergunta do navegador; exige o modo demonstração: `npm run dev` ou `STOCKLAB_DEMO=1`) | Aviso "Dados da demonstração restaurados."; volta aos 8 produtos e 3 movimentações |
-| R6 | Largura de celular (390 px) | O menu vira barra horizontal (que rola se não couber); as tabelas de Produtos e Movimentações rolam dentro do painel; a página não rola na horizontal em nenhuma das 4 abas; os diálogos de movimentação, de produto e de exclusão cabem na largura da tela (a automação confere a largura, não a altura) |
+| R6 | Largura de celular (390 px; 360 px desde o cartão 20) | O menu fica no topo e quebra em linhas, com as 5 abas à vista sem rolar; as tabelas de Produtos e Movimentações viram cartões, com o rótulo da coluna ao lado de cada valor; a página não rola na horizontal em nenhuma aba (nem a 768 e 1280 px); os diálogos de movimentação, de produto e de exclusão cabem na tela (a automação confere a largura a 390 px e, a 360 px, também a altura e que os botões de ação ficam alcançáveis) |
 | R7 | **Ajuste de inventário (cartão 22):** em Produtos, "Ajustar estoque" no Mouse (saldo 3); contagem 10 e motivo "Contagem mensal" | A prévia mostra "3 → 10 (+7)"; aviso "Ajuste registrado."; o saldo do Mouse vira 10; o histórico e a Visão geral mostram "Ajuste" com "+7" e o motivo. Sem motivo, contagem decimal, negativa ou igual ao saldo: erro no próprio campo e nada é gravado. O Operador não vê o botão |
 | R8 | **Campos do estoque mínimo (cartão 11, #13):** cadastrar um produto com "Estoque mínimo manual" 12; depois editar e apagar o valor; editar o Mouse com prazo 0, 366 e 1,5 | Linha mostra "mín. 12 (manual)"; ao apagar o manual volta a "mín. 5 (padrão)"; prazo inválido mostra "Informe o prazo de reposição em dias, um inteiro de 1 a 365." no campo, com o foco nele, e não salva; em 390 px nada passa da largura da tela |
 | R9 | **Configurações por perfil (cartão 30, #63):** entrar como Administrador, Gestor e Operador e abrir "Configurações" | Administrador: abas Meu perfil, Usuários e permissões e Liberação de acesso (com o número de pedidos pendentes, se houver); Gestor: Meu perfil, Solicitar acesso e Minhas solicitações; Operador: só Meu perfil. Setas, Home e End do teclado trocam de aba e levam o foco; o foco é visível |
@@ -155,7 +155,7 @@ Cada linha mostra onde o caso é verificado por código. Unitário = `test/unit/
 | R3 | — | regressao › R3 | RT7 | Firefox, celular real |
 | R4 | — | regressao › R4 | RT7 | Firefox, celular real |
 | R5 | — | regressao › R5 | RT7 | Firefox, celular real |
-| R6 | — | regressao › R6 (parcial); exclusao › EX16; historico › EH13; produto › EP17a, EP17b; valor › EV12 | RT8 | Celular real (barras do navegador, toque, teclado virtual); Firefox 390 px; aparência |
+| R6 | — | regressao › R6 (parcial); responsivo › RS1–RS4 (360, 768 e 1280 px); exclusao › EX16; historico › EH13; produto › EP17a, EP17b; valor › EV12 | RT8 | Celular real (barras do navegador, toque, teclado virtual); Firefox 390 px; aparência |
 | R7 | AJ1–AJ3, AJ8 | ajuste › EA1–EA14 | — | Firefox, celular real |
 | R8 | — | estoque-minimo-form › EMN1–EMN10 | — | Firefox, celular real |
 | R9 | — | configuracoes › CF4, CF5, CF6, CF7, CF9 | — | Leitor de tela (anúncio das abas); Firefox, celular real |
@@ -202,7 +202,7 @@ Pendente: este ambiente só tem Chromium headless; Firefox, Chrome real, celular
 | T4 (T4.1–T4.5) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | Kauan Sousa | | Leitor de tela em T4.4 e T4.5 |
 | T5 (T5.1–T5.5) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | Kauan Sousa | | Leitor de tela nos avisos de T5.4 e T5.5 |
 | R1 – R5 | ☐ | ☐ | ☐ | ☐ | ☐ | — | Kauan Sousa | | |
-| R6 | ☐ | ☐ | ☐ | ☐ | ☐ | — | Kauan Sousa | | Menu, rolagem das tabelas e diálogos em 390 px |
+| R6 | ☐ | ☐ | ☐ | ☐ | ☐ | — | Kauan Sousa | | Menu em linhas, tabelas em cartões e diálogos em 360 e 390 px |
 
 **Critério de aceite vigente:** todos os casos passam no Chromium automatizado (feito) e na execução manual em Chrome e Firefox, desktop e 390 px (pendente). Qualquer falha vira um cartão em *Em andamento* antes da apresentação.
 

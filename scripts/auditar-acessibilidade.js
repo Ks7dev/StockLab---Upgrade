@@ -13,10 +13,14 @@
  *   - alvo: botão, link, seletor, aba ou caixa de marcação com área menor que
  *     44 x 44 px (links dentro de frase ficam de fora, WCAG 2.5.8);
  *   - rótulo: campo sem rótulo acessível (label, aria-label ou
- *     aria-labelledby).
+ *     aria-labelledby);
+ *   - rolagem: a página rola na horizontal, ou um diálogo aberto passa da
+ *     largura da janela (cartão 20); aponta o elemento que mais passa.
  * Com um diálogo aberto, só o conteúdo dele é auditado (o resto fica inerte).
  *
  * Uso: node scripts/auditar-acessibilidade.js [relatorio.md]
+ * Larguras: as de comparar-telas.js (1280 e 390 px por padrão;
+ * STOCKLAB_LARGURAS=1280,768,390,360 escolhe outras).
  * Sai com código 1 se houver qualquer falha.
  */
 const fs = require('node:fs');
@@ -266,7 +270,36 @@ const TITULOS = {
   foco: 'Focável sem indicador de foco visível',
   alvo: `Alvo menor que ${MINIMO_ALVO} x ${MINIMO_ALVO} px`,
   rotulo: 'Campo sem rótulo acessível',
+  rolagem: 'Rolagem horizontal ou diálogo mais largo que a janela',
 };
+
+// Executada na página: a página não pode rolar na horizontal e o diálogo
+// aberto tem de caber na largura da janela.
+function rolagemHorizontal() {
+  const largura = document.documentElement.clientWidth;
+  const dialogo = document.querySelector('dialog[open]');
+  const caixa = dialogo?.getBoundingClientRect();
+  const dialogoPassa = caixa && (caixa.left < 0 || caixa.right > largura + 0.5);
+  if (document.documentElement.scrollWidth <= largura && !dialogoPassa)
+    return [];
+  let pior = null;
+  for (const el of (dialogo || document.body).querySelectorAll('*')) {
+    if (!el.getClientRects().length) continue;
+    const r = el.getBoundingClientRect();
+    if (r.right > largura + 0.5 && (!pior || r.right > pior.right))
+      pior = { el, right: r.right };
+  }
+  const el = pior?.el || dialogo || document.body;
+  const id = el.id ? '#' + el.id : '';
+  const cls = typeof el.className === 'string' && el.className.trim();
+  return [
+    {
+      el: `${el.localName}${id}${cls ? '.' + cls.split(/\s+/).join('.') : ''}`,
+      valor: `${Math.round(pior?.right ?? document.documentElement.scrollWidth)} px > ${largura} px`,
+      texto: (el.textContent || '').trim().slice(0, 40),
+    },
+  ];
+}
 
 async function main() {
   const saida = path.resolve(process.argv[2] || 'auditoria-acessibilidade.md');
@@ -290,6 +323,7 @@ async function main() {
     for (const tipo of ['contraste', 'fonte', 'alvo', 'rotulo'])
       anotar(tipo, r[tipo], onde);
     anotar('foco', await focaveisSemIndicador(page), onde);
+    anotar('rolagem', await page.evaluate(rolagemHorizontal), onde);
   };
 
   const { chromium } = carregarPlaywright();
@@ -307,7 +341,7 @@ async function main() {
   const linhas = [
     '# Auditoria de acessibilidade',
     '',
-    `${estados} estados (claro e escuro, 1280 px e 390 px). Gerado por \`scripts/auditar-acessibilidade.js\`.`,
+    `${estados} estados (claro e escuro; ${LARGURAS.map((l) => l.nome + ' px').join(', ')}). Gerado por \`scripts/auditar-acessibilidade.js\`.`,
     '',
     '| Tipo | Falhas distintas |',
     '|---|---|',

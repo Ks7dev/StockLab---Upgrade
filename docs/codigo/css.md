@@ -12,7 +12,7 @@ Voltar ao [README](README.md).
 - Arquivo único (`index.html`: `<link rel="stylesheet" href="styles.css">`), escrito à mão, sem pré-processador, sem `@import` e sem framework. Formatado com o Prettier (`npm run format`; `npm run format:check` confere).
 - Cores, raios, sombras e fonte vêm de **tokens** (variáveis CSS) declarados no `:root`. Nenhuma cor hexadecimal ou `rgb()` fica fora dos dois blocos de tokens (`:root` e `:root[data-tema-ativo="escuro"]`).
 - O tema é escolhido pelo atributo `data-tema-ativo` do `<html>` (`claro` ou `escuro`), definido por um script no `<head>` do `index.html` e pelo `app.js` (função `aplicarTema`). Escolher o tema escuro só troca o valor dos tokens: quase nenhuma regra de componente conhece o tema.
-- Duas larguras de quebra: 1050 px e 700 px, sempre `max-width`.
+- **Mobile-first** (cartão 20): o estilo base é o do celular e duas larguras de quebra somam regras, sempre `min-width`: 640 px (tablet) e 960 px (desktop). Ver seção 4.
 - Não há `transition`, `animation` nem `@keyframes`. Há um `@supports (width: 1cqw)` para a fonte dos números dos cartões.
 
 ## 2. Estrutura do arquivo
@@ -28,7 +28,7 @@ O arquivo segue esta ordem. Cada seção começa por um comentário de cabeçalh
 | 5. Utilitários | `.oculto`                                                                                                                                                                                            |
 | 6. Tema escuro | as poucas regras do tema escuro que não viraram token                                                                                                                                                |
 
-**As media queries ficam junto de cada subseção**, no fim dela, e não em uma seção só no fim do arquivo. É de propósito: uma `@media` tem a mesma especificidade da regra comum, então quem vem depois vence. Juntar todas no fim mudaria o resultado, por exemplo no `.cartao-resumo__valor`, cuja fonte a 700 px (`24px`) é vencida pelo `clamp()` que vem depois dela. A ordem relativa de duas regras que podem valer para o mesmo elemento, com a mesma especificidade e propriedades em comum, foi preservada (conferida pela comparação de telas e de estilos computados, seção 6).
+**As media queries ficam junto de cada subseção**, no fim dela, e não em uma seção só no fim do arquivo. É de propósito: uma `@media` tem a mesma especificidade da regra comum, então quem vem depois vence. Juntar todas no fim mudaria o resultado de regras que têm a mesma especificidade e vêm depois, como as do tema escuro. A ordem relativa de duas regras que podem valer para o mesmo elemento, com a mesma especificidade e propriedades em comum, foi preservada (conferida pela comparação de telas e de estilos computados, seção 6).
 
 ### 2.1 Regras que não seguem a ordem das seções
 
@@ -233,31 +233,35 @@ A coluna "Onde é usado" mostra até três seletores; os demais aparecem como "e
 | `--fonte-grande` | `16px` | igual | `h2`, `.navegacao__link span`, `.movimentacao__tipo` e mais 1 |
 | `--fonte-menu` | `21px` | igual | `.marca strong`, `.navegacao__link span` |
 | `--fonte-titulo` | `22px` | igual | `.caixa-busca span`, `.painel--informacoes h2`, `.dialogo__topo h2` e mais 1 |
-| `--fonte-metrica-celular` | `24px` | igual | `.cartao-resumo__valor` |
 | `--fonte-logo` | `26px` | igual | `.marca__icone` |
 | `--fonte-metrica` | `28px` | igual | `.cartao-resumo__valor` |
 | `--fonte-pagina` | `29px` | igual | `h1` |
 
 ## 4. Breakpoints
 
-Variáveis CSS não funcionam dentro de `@media`, então os breakpoints são só **documentados** (também em comentário no início do `styles.css`):
+Desde o cartão 20 (issue #22) o CSS é **mobile-first**: a regra comum descreve o celular e as consultas `min-width` acrescentam o que muda nas telas maiores. Variáveis CSS não funcionam dentro de `@media`, então os breakpoints são só **documentados** (também em comentário no início do `styles.css`):
 
-| Nome    | Largura | Consulta                     |
-| ------- | ------- | ---------------------------- |
-| tablet  | 1050 px | `@media (max-width: 1050px)` |
-| celular | 700 px  | `@media (max-width: 700px)`  |
+| Nome    | Largura | Consulta                    | O que muda a partir dela |
+| ------- | ------- | --------------------------- | ------------------------ |
+| (base)  | 0       | nenhuma                     | celular: barra lateral vira faixa no topo com o menu em linhas (as 5 abas à vista, sem rolar), sem nome do usuário nem etiqueta "Demonstração" na barra superior, cabeçalho da página em coluna, formulários e grades em uma coluna, tabelas de Produtos e Movimentações em cartões, diálogos com 8 px de margem (rolam por dentro se forem mais altos que a tela) |
+| tablet  | 640 px  | `@media (min-width: 640px)` | barra lateral fixa à esquerda (205 px) com menu em coluna, legenda e rodapé; barra superior completa; tabelas voltam a ser tabelas (rolam dentro do painel se não couberem); formulários em duas colunas; espaçamentos internos maiores |
+| desktop | 960 px  | `@media (min-width: 960px)` | barra lateral de 254 px, grades de duas colunas (`.duas-colunas`, `.perfil__grade`, `.integrantes__grade`), três níveis lado a lado na solicitação de acesso, espaçamentos de desktop |
 
-Não há consulta `min-width` nem `@media (prefers-color-scheme)`: o tema escuro é decidido pelo JavaScript (`data-tema-ativo`). A 1050 px a barra lateral encolhe (205 px), os cartões da Visão geral passam para 2 colunas e as grades de duas colunas viram uma. A 700 px a barra lateral vira uma faixa no topo, o menu rola na horizontal, o nome e a etiqueta "Demonstração" saem da barra superior e os formulários passam para uma coluna.
+Os cartões da Visão geral ficam em 2 colunas até 959 px e em 4 a partir de 960 px. O cartão sugeria `repeat(auto-fit, minmax(200px, 1fr))`, mas isso dava 1 coluna em 390 px e 3 colunas (3 + 1) entre 960 e cerca de 1190 px, por causa da barra lateral; as colunas explícitas foram mantidas. O terceiro breakpoint proposto (1200 px) não foi criado: nada muda depois de 960 px. Não há `@media (prefers-color-scheme)`: o tema escuro é decidido pelo JavaScript (`data-tema-ativo`). A única outra consulta é `prefers-reduced-motion` (cartão 19).
+
+**Conversão.** As consultas antigas (`max-width: 1050px` e `max-width: 700px`) foram invertidas uma a uma: o valor de celular foi para a regra comum, o de tablet para `min-width: 640px` e o de desktop para `min-width: 960px`. Com `scripts/comparar-telas.js` a 1280, 768 e 390 px (larguras que ficam na mesma faixa antes e depois), a conversão sozinha deu **0 diferenças de estilo computado**. Só mudaram as faixas de 640 a 700 px (agora tablet, antes celular) e de 960 a 1050 px (agora desktop, antes tablet). Uma regra morta saiu: a fonte de 24 px de `.cartao-resumo__valor` no celular sempre perdia para o `clamp()` declarado depois, e com ela o token `--fonte-metrica-celular`.
+
+**Tabela em cartões** (`.tabela-cartoes`, nas tabelas de `#product-table` e `#movement-table`). Abaixo de 640 px, `table`, `tbody` e `tr` viram blocos, o `thead` sai da vista (1 px, recortado, mas ainda lido pelo leitor de tela) e cada `td` mostra o rótulo da coluna com `td::before { content: attr(data-label) }`, numa coluna de 38 % à esquerda. O `data-label` é escrito pelo `app.js` em cada célula (`renderProducts` e `linhaMovimentoTabela`). A linha de estado vazio não tem `data-label` e ocupa a largura toda. Os botões Editar, Ajustar estoque e Excluir quebram linha sem partir a palavra. A partir de 640 px tudo volta a `display: table*`. Como alguns navegadores deixam de tratar como tabela um `table` com `display: block`, o HTML e o `app.js` declaram os papéis (`role="table"`, `rowgroup`, `row`, `columnheader`, `cell`), e o leitor de tela continua anunciando a coluna de cada valor.
 
 ## 5. Escala de espaçamento e tipografia
 
 **Espaçamento.** Não foi criada a escala `--espaco-1..6`. Os valores usados hoje não seguem uma escala regular (há 4, 6, 8, 10, 12, 14, 15, 16, 18, 20, 22, 24, 28 e 30 px, além de combinações como `17px 22px`), e trocá-los por uma escala mudaria o resultado calculado, o que esta parte não pode fazer. Quando a escala existir (cartões 19 e 20), os valores serão normalizados junto.
 
-**Fonte.** `--fonte-familia` guarda a pilha (`Inter` só vale se estiver instalada; não há `@font-face`). Os tamanhos são tokens em `px`. **O menor é `--fonte-base` (14 px)**: desde o cartão 19 nenhum texto fica abaixo disso, e os antigos `--fonte-micro` (10), `--fonte-mini` (11), `--fonte-pequena` (12) e `--fonte-media` (13) foram removidos (quem os usava passou a usar `--fonte-base`). Os demais: `--fonte-base` 14 (texto do `body`), `--fonte-subtitulo` 15, `--fonte-grande` 16, `--fonte-menu` 21, `--fonte-titulo` 22, `--fonte-metrica-celular` 24, `--fonte-logo` 26, `--fonte-metrica` 28 e `--fonte-pagina` 29. Os `clamp()` do `.cartao-resumo__valor` ficam literais. Não foi usado `rem`: trocar de `px` para `rem` mudaria o texto de quem aumentou a fonte padrão do navegador.
+**Fonte.** `--fonte-familia` guarda a pilha (`Inter` só vale se estiver instalada; não há `@font-face`). Os tamanhos são tokens em `px`. **O menor é `--fonte-base` (14 px)**: desde o cartão 19 nenhum texto fica abaixo disso, e os antigos `--fonte-micro` (10), `--fonte-mini` (11), `--fonte-pequena` (12) e `--fonte-media` (13) foram removidos (quem os usava passou a usar `--fonte-base`). Os demais: `--fonte-base` 14 (texto do `body`), `--fonte-subtitulo` 15, `--fonte-grande` 16, `--fonte-menu` 21, `--fonte-titulo` 22, `--fonte-logo` 26, `--fonte-metrica` 28 e `--fonte-pagina` 29. Os `clamp()` do `.cartao-resumo__valor` ficam literais. Não foi usado `rem`: trocar de `px` para `rem` mudaria o texto de quem aumentou a fonte padrão do navegador.
 
 ## 6. Como conferir que nada mudou na tela
 
-`scripts/comparar-telas.js` fotografa o app em 38 estados, nos temas claro e escuro e em 1280 px e 390 px (152 imagens), e compara duas execuções. Não precisa de dependência além do Playwright que o projeto já usa.
+`scripts/comparar-telas.js` fotografa o app em 38 estados, nos temas claro e escuro e em 1280 px e 390 px (152 imagens), e compara duas execuções. Outras larguras: `STOCKLAB_LARGURAS=1280,768,390,360` (as quatro disponíveis; cartão 20). Não precisa de dependência além do Playwright que o projeto já usa.
 
 Estados: primeiro acesso (vazio e com erro), tela de entrada (normal e com erro), troca obrigatória de senha, as abas Visão geral, Produtos, Movimentações e Sobre, as abas internas de Configurações (Meu perfil, Usuários e permissões, Liberação de acesso, Solicitação e Minhas solicitações), os diálogos de produto, ajuste, exclusão, movimentação, decisão (aprovar e recusar), mudar perfil e redefinir senha, com erros de formulário, os avisos (toast), os estados de passar o mouse e de foco por teclado e a faixa de servidor indisponível.
 
@@ -279,7 +283,7 @@ O comando `comparar` sai com código 1 se algum estado diferir. Ele compara de d
 
 Cada estado gera um `.png` e um `.json`, nomeados `<tema>-<largura>-<n>-<estado>`. **A comparação de estilo casa os elementos pelo caminho no DOM** (`tag#id:posição` de cada ancestral, por exemplo `main#layout:1>div:2>...`), nunca pelo nome da classe; por isso renomear classes não gera falsa diferença, e o `data-cap` dos estados de hover e foco usa esse mesmo caminho. Os seletores do script (`.navegacao__link[data-tab=...]`, `classList.remove('notificacao--visivel')`) foram atualizados junto com as classes, e a linha de base foi capturada antes do renome com o script antigo. O script sobe um servidor próprio com os dados de exemplo numa pasta temporária (como os testes e2e) e usa data fixa; não toca em `server/data`.
 
-**Instabilidade conhecida:** a 390 px, os estados com a tabela de produtos rolada na horizontal (diálogo de exclusão e os de hover e foco logo depois) podem sair com a tabela pintada em outra posição, com milhares de pixels diferentes e **0 estilos diferentes**, mesmo comparando o CSS antigo com ele mesmo. Se só esses estados acusarem diferença, capture a linha de base duas vezes e compare uma com a outra: se a diferença também aparecer ali, é ruído da captura, não do CSS.
+**Instabilidade conhecida:** antes do cartão 20, a 390 px, os estados com a tabela de produtos rolada na horizontal (diálogo de exclusão e os de hover e foco logo depois) podem sair com a tabela pintada em outra posição, com milhares de pixels diferentes e **0 estilos diferentes**, mesmo comparando o CSS antigo com ele mesmo. Se só esses estados acusarem diferença, capture a linha de base duas vezes e compare uma com a outra: se a diferença também aparecer ali, é ruído da captura, não do CSS. O mesmo vale para um aviso (toast) de um estado anterior que ainda aparece na foto, e para o tema escuro quando a lista de últimas movimentações sai em outra ordem (diferença nos dados, não no estilo).
 
 ## 7. Pontos de atenção
 
@@ -508,7 +512,7 @@ Não foram unificadas: o item de permissão de `solicitacao__permissao` e o de `
 
 ## 11. Acessibilidade (cartão 19)
 
-Medida e conferida por `scripts/auditar-acessibilidade.js`, que percorre os mesmos 38 estados do `comparar-telas.js` em 4 combinações (claro e escuro, 1280 e 390 px), 152 telas no total, e lista contraste, fonte, foco, alvo de toque e rótulo de campo. Uso: `node scripts/auditar-acessibilidade.js relatorio.md` (sai com código 1 se houver falha). Resultado: antes, 46 falhas de contraste, 374 de fonte, 1 de foco e 92 de alvo (contadas por elemento e texto); depois, **0 em todas**. Os testes `test/e2e/acessibilidade.e2e.test.js` (A11Y1 a A11Y9) mantêm isso.
+Medida e conferida por `scripts/auditar-acessibilidade.js`, que percorre os mesmos 38 estados do `comparar-telas.js` em 4 combinações (claro e escuro, 1280 e 390 px), 152 telas no total, e lista contraste, fonte, foco, alvo de toque e rótulo de campo. Uso: `node scripts/auditar-acessibilidade.js relatorio.md` (sai com código 1 se houver falha). Desde o cartão 20 a auditoria também acusa **rolagem horizontal** da página ou diálogo mais largo que a janela, e aceita `STOCKLAB_LARGURAS` como o `comparar-telas.js`; a 1280, 768, 390 e 360 px (304 estados) deu 0 em todas as categorias. Resultado: antes, 46 falhas de contraste, 374 de fonte, 1 de foco e 92 de alvo (contadas por elemento e texto); depois, **0 em todas**. Os testes `test/e2e/acessibilidade.e2e.test.js` (A11Y1 a A11Y9) mantêm isso.
 
 **Contraste (WCAG 1.4.3, AA).** Texto com pelo menos 4,5:1 (3:1 para texto grande) sobre o fundo efetivo. As falhas estavam só no tema claro; cada token foi escurecido o mínimo, mantendo o matiz:
 

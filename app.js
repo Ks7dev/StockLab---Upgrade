@@ -804,7 +804,8 @@
       m.type === 'ajuste'
         ? `${diferencaComSinal(m.diferenca)}<small>Saldo: ${number(m.saldoAnterior)} → ${number(m.quantity)}</small>`
         : number(m.quantity);
-    return `<tr><td>${new Date(m.date).toLocaleString('pt-BR')}</td><td>${celula}</td><td><span class="selo ${classe}">${rotuloTipoMovimentacao(m.type)}</span></td><td>${quantidade}</td><td>${escape(m.note || '—')}</td></tr>`;
+    // data-label: rótulo de cada campo quando a tabela vira cartões no celular.
+    return `<tr role="row"><td role="cell" data-label="Data">${new Date(m.date).toLocaleString('pt-BR')}</td><td role="cell" data-label="Produto">${celula}</td><td role="cell" data-label="Operação"><span class="selo ${classe}">${rotuloTipoMovimentacao(m.type)}</span></td><td role="cell" data-label="Quantidade">${quantidade}</td><td role="cell" data-label="Observação">${escape(m.note || '—')}</td></tr>`;
   }
   // Dados antigos podem ter SKU repetido: só avisa, sem apagar (issue #23).
   function atualizarAvisoSku() {
@@ -909,9 +910,10 @@
         const acoes = botoes
           ? `<div class="acoes-tabela">${botoes}</div>`
           : '<span class="celula-discreta" aria-label="Sem ações disponíveis">—</span>';
-        return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="selo ${MODIFICADOR_SITUACAO[c]}">${s}</span>${textoEstoqueMinimo(minimo)}</td><td>${acoes}</td></tr>`;
+        // data-label: rótulo de cada campo quando a tabela vira cartões no celular.
+        return `<tr role="row"><td role="cell" data-label="Produto"><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td role="cell" data-label="Categoria">${escape(p.category)}</td><td role="cell" data-label="Valor unitário">${money(p.price)}</td><td role="cell" data-label="Em estoque">${number(p.stock)}</td><td role="cell" data-label="Situação"><span class="selo ${MODIFICADOR_SITUACAO[c]}">${s}</span>${textoEstoqueMinimo(minimo)}</td><td role="cell" data-label="Ações">${acoes}</td></tr>`;
       },
-      `<tr><td colspan="6" style="text-align:center;padding:35px">${
+      `<tr role="row"><td role="cell" colspan="6" style="text-align:center;padding:35px">${
         buscaAtiva()
           ? `Nenhum produto encontrado para '${escape(termoDeBusca())}'.`
           : 'Nenhum produto encontrado.'
@@ -923,7 +925,7 @@
     $('movement-table').innerHTML = listaOuVazio(
       ultimasMovimentacoes(data.movements),
       linhaMovimentoTabela,
-      '<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>',
+      '<tr role="row"><td role="cell" colspan="5">Nenhuma movimentação registrada.</td></tr>',
     );
   }
   // Limpa o erro de um campo do produto; o do preço também reabilita "Salvar produto".

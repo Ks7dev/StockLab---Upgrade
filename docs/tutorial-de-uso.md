@@ -16,7 +16,7 @@ O StockLab é um sistema fictício de controle de estoque para um pequeno comér
 
 ## 1. Qual é o meu cargo?
 
-O nome e o cargo aparecem no canto superior direito da tela, ao lado do botão **Sair** (no celular, só as iniciais do nome aparecem; segure ou passe o mouse sobre elas para ver nome e cargo). Existem três cargos:
+O nome e o cargo aparecem no canto superior direito da tela, ao lado do botão **Sair** (no celular, só as iniciais do nome aparecem; passe o mouse sobre elas para ver nome e cargo; leitores de tela também anunciam). Existem três cargos:
 
 | Cargo             | Resumo do que faz                                                                                                |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -130,7 +130,7 @@ Dentro de **Configurações**, as abas mudam conforme o cargo:
 
 Com o teclado, use as setas, **Home** e **End** para trocar de aba.
 
-No alto da tela há também o selo **Demonstração**. Ele aparece sempre e não muda o que você pode fazer.
+No alto da tela há também o selo **Demonstração**. Ele aparece em telas largas (no celular fica oculto) e não muda o que você pode fazer.
 
 ### 2.8 Mensagens comuns e o que fazer
 
@@ -157,7 +157,7 @@ Os produtos e as movimentações ficam no **servidor**. Se ele estiver desligado
 O que fazer:
 
 1. Clique em **Tentar novamente**; às vezes foi uma falha rápida.
-2. Se continuar, avise a pessoa que cuida do servidor (a frase "Rode npm start" é para ela). Você não precisa fazer mais nada: o que você já tinha salvo continua guardado.
+2. Se continuar, avise a pessoa que cuida do servidor (a frase com "npm start" é para ela). Você não precisa fazer mais nada: o que você já tinha salvo continua guardado.
 3. Se você tentou salvar algo e viu "Servidor indisponível. Nada foi salvo.", **repita a operação** quando o servidor voltar.
 
 ### 2.10 Sair do sistema
@@ -234,7 +234,7 @@ Use **entrada** quando chega mercadoria e **saída** quando ela sai (venda, perd
 
 ![Diálogo Nova movimentação com o produto, o tipo Saída, a quantidade, a observação e a prévia do saldo.](img/tutorial/05-nova-movimentacao.png)
 
-Erros comuns: "Saída de X un. maior que o saldo atual (Y un.) de produto." (você não pode tirar mais do que existe; reduza a quantidade) e "Informe uma quantidade inteira maior que zero." Se não houver nenhum produto cadastrado, o sistema avisa "Cadastre um produto antes de movimentar." e quem cadastra é o Gestor.
+Erros comuns: "Saída de X un. maior que o saldo atual (Y un.) de <nome do produto>." (você não pode tirar mais do que existe; reduza a quantidade) e "Informe uma quantidade inteira maior que zero." Se não houver nenhum produto cadastrado, o sistema avisa "Cadastre um produto antes de movimentar." e quem cadastra é o Gestor.
 
 O histórico mostra data, produto, operação (**Entrada**, **Saída** ou **Ajuste**), quantidade e observação. Uma movimentação registrada **não pode ser apagada** pelo StockLab; se errou, registre a operação contrária ou peça um ajuste de inventário ao Gestor.
 
@@ -428,7 +428,7 @@ Os usuários e as permissões ficam guardados **no navegador**, não no servidor
 
 ### 5.6 Faixa "Há dados salvos só neste navegador"
 
-Quem usou versões antigas do StockLab pode ver, no alto da tela, a faixa **Há dados salvos só neste navegador**, com os botões **Importar para o servidor** (pede confirmação: "Isto substitui os dados do servidor...") e **Descartar**. Só quem tem a permissão **Restaurar dados** (por padrão, o Administrador) vê essa faixa. Importar substitui os produtos e as movimentações do servidor; o servidor guarda um backup antes.
+Quem usou versões antigas do StockLab pode ver, no alto da tela, a faixa **Há dados salvos só neste navegador**, com os botões **Importar para o servidor** (pede confirmação: "Isto substitui os dados do servidor (N produtos e M movimentações agora). O servidor guarda um backup dos dados atuais.") e **Descartar**. Só quem tem a permissão **Restaurar dados** (por padrão, o Administrador) vê essa faixa. Importar substitui os produtos e as movimentações do servidor; o servidor guarda um backup antes.
 
 ### 5.7 O que este cargo não pode fazer e por quê
 
@@ -441,7 +441,7 @@ O Administrador tem todas as permissões, mas há limites de segurança:
 - **Não pode recuperar a senha de ninguém sem trocá-la**: o sistema não mostra senhas (elas são guardadas de forma embaralhada); só é possível **redefinir**.
 - **Não pode usar Restaurar dados fora do modo demonstração.**
 
-Segurança: o controle de acesso (login, cargos e permissões) vale **na tela, no navegador**. A API do servidor ainda não tem login. Por isso o servidor deve rodar só no computador de uso e não ser exposto na rede. Detalhes no [LEIA-ME.txt](../LEIA-ME.txt), seção "SEGURANCA".
+Segurança: o controle de acesso (login, cargos e permissões) vale **na tela, no navegador**. A API do servidor ainda não tem login. Por isso o servidor deve rodar só no computador de uso e não ser exposto na rede. Detalhes no [LEIA-ME.txt](../LEIA-ME.txt), seção "SEGURANCA (LIMITACAO)".
 
 ## 6. Glossário
 

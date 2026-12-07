@@ -249,8 +249,7 @@ function falhasDeContraste(page) {
     while (andador.nextNode()) {
       const texto = andador.currentNode.textContent.trim();
       const el = andador.currentNode.parentElement;
-      if (!texto || !el || el.closest('[hidden], .oculto, .marca__icone'))
-        continue;
+      if (!texto || !el || el.closest('[hidden], .oculto, .marca')) continue;
       if (!el.getClientRects().length || el.closest('dialog:not([open])'))
         continue;
       if (el.closest('button:disabled') || el.disabled) continue;

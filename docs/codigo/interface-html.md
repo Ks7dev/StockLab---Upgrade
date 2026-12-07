@@ -4,7 +4,7 @@ Atualizado para o cartão 15 (issue #17): `index.html` carrega `api.js` antes de
 
 **Cartão 30 (issue #63), parte 1.** O item de menu "Perfil e acesso" virou **Configurações** (mesmo `data-tab="perfil"` e `#tab-perfil`), com uma barra de abas (`#config-abas`, `role="tablist"`) e um painel por aba (`role="tabpanel"`); o painel de Meu perfil ganhou Dados pessoais, Preferências (tema) e Minhas permissões; a tela de entrada ganhou o aviso de Caps Lock, "Mostrar senha" e "Esqueci a senha"; e o `<meta name="color-scheme">` passou a `light dark`. A seção "Configurações (cartão 30)" mais abaixo descreve o HTML novo; os números `Lnnn` das linhas de `#tab-perfil` e dos formulários de perfil e de login, neste arquivo, são do HTML anterior e **não foram renumerados**: use os ids.
 
-Versão documentada: StockLab v1.5, develop após o PR #43 (cartão 21, issue #23; origem `0a670f8` e `fc64997`): `app.js` 1625 linhas, `regras.js` 938, `index.html` 227, `styles.css` 62. As referências `app.js` Lnnn, `regras.js` Lnnn e `index.html` Lnnn são desse código; referências da v1.4 vêm marcadas com "(v1.4)".
+Versão documentada: StockLab v1.5, develop após o PR #43 (cartão 21, issue #23; origem `0a670f8` e `fc64997`): `app.js` 1625 linhas, `regras.js` 938, `index.html` 227, `styles.css` 62. As referências `app.js` Lnnn, `regras.js` Lnnn e `index.html` Lnnn são desse código; referências da v1.4 vêm marcadas com "(v1.4)". Os nomes de classe CSS são os do padrão BEM em português (cartão 18, parte 2); o mapa dos nomes antigos está em [css.md](css.md), seção 9. O `styles.css` é citado por seletor, sem número de linha.
 
 [Voltar ao README](README.md) · Relacionados: [app-js.md](app-js.md), [css.md](css.md), [acesso-e-perfis.md](acesso-e-perfis.md), [casos-de-uso.md](casos-de-uso.md), [regras-de-negocio.md](regras-de-negocio.md)
 
@@ -25,9 +25,9 @@ Convenção de referências: neste arquivo um `Lnnn` sem nome de arquivo é semp
 | Folha de estilo | `<link rel="stylesheet" href="styles.css">` | index.html L8 |
 | Script 1 | `<script defer src="regras.js"></script>` (regras puras; ver [app-js.md](app-js.md)) | index.html L9 |
 | Script 2 | `<script defer src="app.js"></script>` (precisa do `regras.js` carregado antes) | index.html L10 |
-| Sem JavaScript | `<noscript>` com `<p class="load-error" role="alert">`: "O StockLab precisa do JavaScript habilitado no navegador." | index.html L13 |
+| Sem JavaScript | `<noscript>` com `<p class="erro-carregamento" role="alert">`: "O StockLab precisa do JavaScript habilitado no navegador." | index.html L13 |
 
-Os dois scripts têm `defer`: rodam depois que o DOM existe e na ordem em que aparecem, então `regras.js` publica `window.StockLabRegras` antes de o `app.js` ler. Se o `regras.js` não carregar (ou faltar alguma função de `NECESSARIAS`), o `app.js` cria no início do `body` um `div.load-error` com `role="alert"` e termina (`NECESSARIAS` em `app.js` L4; ver [app-js.md](app-js.md)). Nenhuma fonte, biblioteca ou recurso externo é referenciado no HTML. O CSS cita a família `Inter` na pilha de fontes, mas não há `@font-face` nem `<link>` para carregá-la (ver [css.md](css.md)).
+Os dois scripts têm `defer`: rodam depois que o DOM existe e na ordem em que aparecem, então `regras.js` publica `window.StockLabRegras` antes de o `app.js` ler. Se o `regras.js` não carregar (ou faltar alguma função de `NECESSARIAS`), o `app.js` cria no início do `body` um `div.erro-carregamento` com `role="alert"` e termina (`NECESSARIAS` em `app.js` L4; ver [app-js.md](app-js.md)). Nenhuma fonte, biblioteca ou recurso externo é referenciado no HTML. O CSS cita a família `Inter` na pilha de fontes, mas não há `@font-face` nem `<link>` para carregá-la (ver [css.md](css.md)).
 
 ## 2. Estrutura
 
@@ -37,55 +37,55 @@ Linhas do `index.html` entre parênteses. Todo elemento com `[hidden]` começa o
 
 ```text
 body (L12)
-├─ noscript > p.load-error[role=alert] (L13)
-├─ main#login-screen.login-screen[hidden] (L14–L42)          tela de entrada
-│  └─ div.login-card (L15–L41)
-│     ├─ div.brand.login-brand (L16)
-│     ├─ p#login-aviso.form-warning[role=status][hidden] (L17)
+├─ noscript > p.erro-carregamento[role=alert] (L13)
+├─ main#login-screen.login[hidden] (L14–L42)          tela de entrada
+│  └─ div.login__cartao (L15–L41)
+│     ├─ div.marca.login__marca (L16)
+│     ├─ p#login-aviso.aviso-formulario[role=status][hidden] (L17)
 │     ├─ section#login-painel[hidden] (L18–L27)
-│     │  ├─ h1#login-titulo "Entrar no StockLab" (L19), p.login-sub (L20)
-│     │  └─ form#login-form.form-grid.login-form[novalidate] (L21–L26)
+│     │  ├─ h1#login-titulo "Entrar no StockLab" (L19), p.login__subtitulo (L20)
+│     │  └─ form#login-form.formulario.login__formulario[novalidate] (L21–L26)
 │     ├─ section#primeiro-acesso[hidden] (L28–L39)
-│     │  ├─ h1#pa-titulo "Primeiro acesso" (L29), p.login-sub (L30)
-│     │  └─ form#primeiro-acesso-form.form-grid.login-form[novalidate] (L31–L38)
-│     └─ p.login-nota (L40)
-├─ div#layout.layout[hidden] (L43–L124)                      painel
-│  ├─ aside.sidebar (L44–L55)
-│  │  ├─ div.brand (L45)
-│  │  ├─ p.nav-caption (L46) "ESPAÇO DE TRABALHO"
-│  │  ├─ nav.navigation[aria-label="Menu principal"] (L47–L53)
-│  │  │  └─ 5x button.nav-link[data-tab] (L48–L52)
-│  │  └─ div.sidebar-bottom (L54)
-│  └─ div.page (L56–L123)
-│     ├─ header.topbar (L57)
-│     │  ├─ div.breadcrumbs -> strong#crumb
-│     │  └─ div.top-right -> span.pill.demo, div.user-chip (span#user-avatar, span.user-info > strong#user-name + small#user-role), button#logout-btn
-│     └─ main.main (L58–L122)
-│        ├─ p#storage-alert.form-warning[role=alert][hidden] (L59)
+│     │  ├─ h1#pa-titulo "Primeiro acesso" (L29), p.login__subtitulo (L30)
+│     │  └─ form#primeiro-acesso-form.formulario.login__formulario[novalidate] (L31–L38)
+│     └─ p.login__nota (L40)
+├─ div#layout.estrutura[hidden] (L43–L124)                      painel
+│  ├─ aside.barra-lateral (L44–L55)
+│  │  ├─ div.marca (L45)
+│  │  ├─ p.barra-lateral__legenda (L46) "ESPAÇO DE TRABALHO"
+│  │  ├─ nav.navegacao[aria-label="Menu principal"] (L47–L53)
+│  │  │  └─ 5x button.navegacao__link[data-tab] (L48–L52)
+│  │  └─ div.barra-lateral__rodape (L54)
+│  └─ div.pagina (L56–L123)
+│     ├─ header.barra-topo (L57)
+│     │  ├─ div.barra-topo__trilha -> strong#crumb
+│     │  └─ div.barra-topo__direita -> span.pilula.pilula--demo, div.usuario (span#user-avatar, span.usuario__info > strong#user-name + small#user-role), button#logout-btn
+│     └─ main.principal (L58–L122)
+│        ├─ p#storage-alert.aviso-formulario[role=alert][hidden] (L59)
 │        ├─ div#server-alert (cartão 15: #server-alert-titulo, #server-alert-detalhe, button#server-retry-btn)
 │        ├─ div#migracao-alert (cartão 15: #migracao-texto, button#migracao-importar-btn, button#migracao-descartar-btn)
-│        ├─ p#sku-alert.form-warning[role=alert][hidden] (L60)
-│        ├─ section.hero (L61): h1#page-title[tabindex=-1], p#page-description, button#reset-btn, button#add-btn
-│        ├─ div#toast.toast[aria-live=polite] (L62): fila de avisos; cada item é criado por `notify` (`.toast-item.toast-sucesso|aviso|erro`)
-│        ├─ section#tab-inicio.tab-content (L63–L72)                       [visível]
-│        │  ├─ div.stat-grid (L64–L69) -> 4x div.stat-card
-│        │  └─ div.two-cols (L70–L71): painel "Estoque em atenção" e painel "Últimas movimentações"
-│        ├─ section#tab-produtos.tab-content.hidden (L73–L78)
-│        ├─ section#tab-movimentacoes.tab-content.hidden (L79)
-│        ├─ section#tab-sobre.tab-content.hidden (L80)
-│        ├─ section#tab-perfil.tab-content.hidden (L81–L120)
-│        │  ├─ div#config-abas.subtabs[role=tablist]: 5 button[role=tab] (3 visíveis por perfil)
-│        │  ├─ div#cfg-painel-meu-perfil[role=tabpanel] > div#painel-meu-perfil.panel: Dados pessoais, Trocar senha, Preferências, Minhas permissões em div.perfil-grid
-│        │  ├─ div#cfg-painel-usuarios[role=tabpanel][hidden] > div#painel-usuarios.panel[hidden] (formulário de criar usuário e section.int, Permissões por integrante) e div#painel-permissoes.panel[hidden] (Padrões por perfil)
-│        │  ├─ div#cfg-painel-liberacao[role=tabpanel][hidden] > div#painel-liberacao.panel: h2#lib-titulo, ul#lib-fila (fila), p#lib-vazio, section#lib-ultimas-bloco (ul#lib-ultimas)
-│        │  ├─ div#cfg-painel-solicitar[role=tabpanel][hidden] > form#sol-form.panel: #sol-nome, #sol-usuario, #sol-motivo, fieldset#sol-niveis[role=radiogroup] (3 radios name="sol-nivel"), fieldset#sol-permissoes (6 checkboxes name="sol-permissao"), p#sol-resumo[aria-live], botão #sol-enviar
-│        │  └─ div#cfg-painel-minhas[role=tabpanel][hidden] > div.panel: ul#minhas-solicitacoes e p#minhas-solicitacoes-vazio
+│        ├─ p#sku-alert.aviso-formulario[role=alert][hidden] (L60)
+│        ├─ section.destaque (L61): h1#page-title[tabindex=-1], p#page-description, button#reset-btn, button#add-btn
+│        ├─ div#toast.notificacao[aria-live=polite] (L62): fila de avisos; cada item é criado por `notify` (`.notificacao__item--sucesso`, `--aviso` ou `--erro`)
+│        ├─ section#tab-inicio.aba (L63–L72)                       [visível]
+│        │  ├─ div.grade-resumo (L64–L69) -> 4x div.cartao-resumo
+│        │  └─ div.duas-colunas (L70–L71): painel "Estoque em atenção" e painel "Últimas movimentações"
+│        ├─ section#tab-produtos.aba.oculto (L73–L78)
+│        ├─ section#tab-movimentacoes.aba.oculto (L79)
+│        ├─ section#tab-sobre.aba.oculto (L80)
+│        ├─ section#tab-perfil.aba.oculto (L81–L120)
+│        │  ├─ div#config-abas.subabas[role=tablist]: 5 button[role=tab] (3 visíveis por perfil)
+│        │  ├─ div#cfg-painel-meu-perfil[role=tabpanel] > div#painel-meu-perfil.painel: Dados pessoais, Trocar senha, Preferências, Minhas permissões em div.perfil__grade
+│        │  ├─ div#cfg-painel-usuarios[role=tabpanel][hidden] > div#painel-usuarios.painel[hidden] (formulário de criar usuário e section.integrantes, Permissões por integrante) e div#painel-permissoes.painel[hidden] (Padrões por perfil)
+│        │  ├─ div#cfg-painel-liberacao[role=tabpanel][hidden] > div#painel-liberacao.painel: h2#lib-titulo, ul#lib-fila (fila), p#lib-vazio, section#lib-ultimas-bloco (ul#lib-ultimas)
+│        │  ├─ div#cfg-painel-solicitar[role=tabpanel][hidden] > form#sol-form.painel: #sol-nome, #sol-usuario, #sol-motivo, fieldset#sol-niveis[role=radiogroup] (3 radios name="sol-nivel"), fieldset#sol-permissoes (6 checkboxes name="sol-permissao"), p#sol-resumo[aria-live], botão #sol-enviar
+│        │  └─ div#cfg-painel-minhas[role=tabpanel][hidden] > div.painel: ul#minhas-solicitacoes e p#minhas-solicitacoes-vazio
 │        └─ footer (L121)
-├─ dialog#product-dialog.dialog (L125–L166)       form#product-form
-├─ dialog#movement-dialog.dialog (L167–L189)      form#movement-form
-├─ dialog#remove-dialog.dialog[role=alertdialog] (L190–L205)   sem form
-├─ dialog#senha-usuario-dialog.dialog (L206–L225) form#senha-usuario-form
-└─ dialog#decisao-dialog.dialog (cartão 30, parte 3; fim do `body`) form#decisao-form
+├─ dialog#product-dialog.dialogo (L125–L166)       form#product-form
+├─ dialog#movement-dialog.dialogo (L167–L189)      form#movement-form
+├─ dialog#remove-dialog.dialogo[role=alertdialog] (L190–L205)   sem form
+├─ dialog#senha-usuario-dialog.dialogo (L206–L225) form#senha-usuario-form
+└─ dialog#decisao-dialog.dialogo (cartão 30, parte 3; fim do `body`) form#decisao-form
 ```
 
 (Os números `Lnnn` deste documento são anteriores ao cartão 30 e não foram renumerados; o `#decisao-dialog` fica depois do `#senha-usuario-dialog`.) Os quatro primeiros diálogos são filhos diretos do `body`, fora de `#layout` e de `#login-screen`.
@@ -98,8 +98,8 @@ Linhas de cada região (conferidas no HTML):
 | `#login-painel` | L18–L27 | login; `hidden` por padrão |
 | `#primeiro-acesso` | L28–L39 | criação do administrador; `hidden` por padrão |
 | `#layout` | L43–L124 | `hidden` até `iniciarPainel` (`app.js` L1395) |
-| `.sidebar` | L44–L55 | cinco botões `.nav-link` em L48–L52 |
-| `.topbar` | L57 | breadcrumb, chip do usuário e "Sair" |
+| `.barra-lateral` | L44–L55 | cinco botões `.navegacao__link` em L48–L52 |
+| `.barra-topo` | L57 | breadcrumb, chip do usuário e "Sair" |
 | `#tab-inicio` | L63–L72 | única aba sem a classe `hidden` |
 | `#tab-produtos` | L73–L78 | filtros (`#category-filter`) em L75, tabela (`#product-table`) em L76 |
 | `#tab-movimentacoes` | L79 | a seção inteira fica nessa linha |
@@ -120,11 +120,11 @@ flowchart TD
     LPAINEL["section#login-painel (L18-L27)"]
     PA["section#primeiro-acesso (L28-L39)"]
     LAYOUT["div#layout (L43-L124)"]
-    SIDEBAR["aside.sidebar (L44-L55)"]
-    PAGE["div.page (L56-L123)"]
-    TOPBAR["header.topbar (L57)"]
-    MAIN["main.main (L58-L122)"]
-    HERO["section.hero (L61)"]
+    SIDEBAR["aside.barra-lateral (L44-L55)"]
+    PAGE["div.pagina (L56-L123)"]
+    TOPBAR["header.barra-topo (L57)"]
+    MAIN["main.principal (L58-L122)"]
+    HERO["section.destaque (L61)"]
     TINICIO["section#tab-inicio (L63-L72)"]
     TPROD["section#tab-produtos (L73-L78)"]
     TMOV["section#tab-movimentacoes (L79)"]
@@ -158,15 +158,15 @@ flowchart TD
 
 ## 3. Abas
 
-A navegação por abas não usa roteamento: as cinco seções ficam no DOM e `tab` (`app.js` L526) alterna a classe `hidden` em cada `.tab-content` (oculta as que têm `id` diferente de `tab-${name}`), a classe `active` nos botões `.nav-link` e os textos do cabeçalho. Para a aba `perfil`, `tab` também chama `renderPerfil` (`app.js` L935) antes de `render`.
+A navegação por abas não usa roteamento: as cinco seções ficam no DOM e `tab` (`app.js` L526) alterna a classe `oculto` em cada `.aba` (oculta as que têm `id` diferente de `tab-${name}`), a classe `navegacao__link--ativo` nos botões `.navegacao__link` e os textos do cabeçalho. Para a aba `perfil`, `tab` também chama `renderPerfil` (`app.js` L935) antes de `render`.
 
 | Aba (`data-tab`) | Botão | Seção | Classe inicial | Breadcrumb (`#crumb`) | `#page-title` | `#page-description` |
 |---|---|---|---|---|---|---|
-| `inicio` | L48 "Visão geral" (`nav-link active`) | `#tab-inicio` (L63) | `tab-content` (visível) | Visão geral | Visão geral do estoque | Acompanhe os produtos, o saldo disponível e as últimas movimentações. |
-| `produtos` | L49 "Produtos" | `#tab-produtos` (L73) | `tab-content hidden` | Produtos | Catálogo de produtos | Cadastre e mantenha as informações dos itens comercializados. |
-| `movimentacoes` | L50 "Movimentações" | `#tab-movimentacoes` (L79) | `tab-content hidden` | Movimentações | Entradas e saídas | Consulte o histórico de movimentações e registre novas operações. |
-| `sobre` | L51 "Sobre o sistema" | `#tab-sobre` (L80) | `tab-content hidden` | Sobre o sistema | Conheça o StockLab | Informações para a equipe responsável pela evolução desta solução. |
-| `perfil` | "Configurações" (era "Perfil e acesso") | `#tab-perfil` | `tab-content hidden` | Configurações | Configurações | Cuide do seu perfil. Administrador e gestor também cuidam do acesso da equipe. |
+| `inicio` | L48 "Visão geral" (`navegacao__link navegacao__link--ativo`) | `#tab-inicio` (L63) | `aba` (visível) | Visão geral | Visão geral do estoque | Acompanhe os produtos, o saldo disponível e as últimas movimentações. |
+| `produtos` | L49 "Produtos" | `#tab-produtos` (L73) | `aba oculto` | Produtos | Catálogo de produtos | Cadastre e mantenha as informações dos itens comercializados. |
+| `movimentacoes` | L50 "Movimentações" | `#tab-movimentacoes` (L79) | `aba oculto` | Movimentações | Entradas e saídas | Consulte o histórico de movimentações e registre novas operações. |
+| `sobre` | L51 "Sobre o sistema" | `#tab-sobre` (L80) | `aba oculto` | Sobre o sistema | Conheça o StockLab | Informações para a equipe responsável pela evolução desta solução. |
+| `perfil` | "Configurações" (era "Perfil e acesso") | `#tab-perfil` | `aba oculto` | Configurações | Configurações | Cuide do seu perfil. Administrador e gestor também cuidam do acesso da equipe. |
 
 Os textos de breadcrumb, título e descrição vêm do objeto `TITULOS_ABAS` (`app.js` L499–L525). Só os da aba `inicio` também estão escritos no HTML (`#crumb` em L57; `#page-title` e `#page-description` em L61), porque a carga da página não chama `tab`. **O texto "Informações para a equipe responsável pela evolução desta solução." está em `TITULOS_ABAS`, na linha `Informações para a equipe responsável pela evolução desta solução.` (`app.js` L518), não no `index.html`**; o mesmo vale para os textos das abas `produtos`, `movimentacoes`, `sobre` e `perfil`.
 
@@ -174,13 +174,13 @@ Um nome de aba desconhecido é ignorado por `tab`, sem efeito colateral: a funç
 
 > [!NOTE]
 > **Comportamento atual**
-> A classe `tab-content` não tem regra própria no CSS. A ocultação das abas depende exclusivamente da classe `.hidden` (`display:none !important`). Há uma regra para painéis consecutivos dentro de `.tab-content`: `.tab-content .panel+.panel` (`styles.css` L49) dá 20 px de margem superior aos painéis da aba Perfil (ver [css.md](css.md)). Não há `aria-current` nem `role="tab"`: a aba ativa é indicada só pela classe `active` (`tab` em `app.js` L526).
+> A classe `aba` (antes `tab-content`) não tem regra própria no CSS. A ocultação das abas depende exclusivamente da classe `.oculto` (`display:none !important`). Há uma regra para painéis consecutivos dentro de `.aba`: `.aba .painel + .painel` (seção de layout do `styles.css`) dá 20 px de margem superior aos painéis da aba Perfil (ver [css.md](css.md)). Não há `aria-current` nem `role="tab"`: a aba ativa é indicada só pela classe `navegacao__link--ativo` (`tab` em `app.js` L526).
 
 A aba Perfil aparece para todos os usuários, mas os painéis `#painel-usuarios` (L102) e `#painel-permissoes` (L116) nascem `hidden` e só são mostrados a quem tem a permissão `gerenciar_usuarios` (`renderPerfil` em `app.js` L935). O painel de usuários traz, depois do formulário de criar usuário, a seção Permissões por integrante (6.8a); o de permissões é a matriz Padrões por perfil. Ver UC-02 e UC-16 a UC-19 em [casos-de-uso.md](casos-de-uso.md).
 
 ## 4. Todos os ids (123)
 
-Contagem conferida no HTML da develop com o cartão 21: 123 atributos `id`, todos únicos (comando em "Conferência dos números", no fim). Quase todos são ganchos de JavaScript; o CSS usa um único seletor por id, `#page-title:focus` (`styles.css` L46). A tabela abaixo foi gerada por comando a partir do `index.html` (colunas 1 a 4: número, id, linha e elemento); a última coluna lista as funções do `app.js` que leem, escrevem ou ligam eventos ao elemento, obtidas por busca do id entre aspas no `app.js`. "Só HTML" indica id usado apenas por atributos ARIA ou sem uso no JavaScript. O id `perm-<perfil>-<permissão>` das caixas da matriz é gerado por `renderPerfil` e não está na tabela.
+Contagem conferida no HTML da develop com o cartão 21: 123 atributos `id`, todos únicos (comando em "Conferência dos números", no fim). Quase todos são ganchos de JavaScript; o CSS usa um único seletor por id, `#page-title:focus` (seção Base do `styles.css`). A tabela abaixo foi gerada por comando a partir do `index.html` (colunas 1 a 4: número, id, linha e elemento); a última coluna lista as funções do `app.js` que leem, escrevem ou ligam eventos ao elemento, obtidas por busca do id entre aspas no `app.js`. "Só HTML" indica id usado apenas por atributos ARIA ou sem uso no JavaScript. O id `perm-<perfil>-<permissão>` das caixas da matriz é gerado por `renderPerfil` e não está na tabela.
 
 | # | id | Linha | Elemento | Usado por (app.js) |
 |---|---|---|---|---|
@@ -316,8 +316,8 @@ As seções `#tab-*` (números 32, 39, 45, 48 e 49 da tabela) não são buscadas
 
 | Atributo | Valor | Elemento | Linha | Listener |
 |---|---|---|---|---|
-| `data-tab` | `inicio`, `produtos`, `movimentacoes`, `sobre`, `perfil` | 5 botões `.nav-link` | L48–L52 | `tab(b.dataset.tab)` (`app.js` L1307) |
-| `data-open-tab` | `movimentacoes` | botão `.text-button` "Ver todas →" | L71 | `b.dataset.openTab` (`app.js` L1311) |
+| `data-tab` | `inicio`, `produtos`, `movimentacoes`, `sobre`, `perfil` | 5 botões `.navegacao__link` | L48–L52 | `tab(b.dataset.tab)` (`app.js` L1307) |
+| `data-open-tab` | `movimentacoes` | botão `.botao-texto` "Ver todas →" | L71 | `b.dataset.openTab` (`app.js` L1311) |
 | `data-close` | `product-dialog` | botões "✕" (L129), "Cancelar" (L161) e "Fechar" (L163) | L129, L161, L163 | `b.dataset.close` (`app.js` L1316), que chama `close()` |
 | `data-close` | `movement-dialog` | botões "✕" e "Cancelar" | L171, L185 | idem |
 | `data-close` | `remove-dialog` | botões "✕", "Cancelar" e "Fechar" | L194, L200, L202 | idem |
@@ -330,11 +330,11 @@ São 10 botões com `data-close` (3 + 2 + 3 + 2), 5 com `data-tab` e 1 com `data
 | Atributo | Valor | Elemento gerado | Gerado em | Lido por |
 |---|---|---|---|---|
 | `data-edit` | id numérico do produto | `button` "Editar" | `renderProducts` (`app.js` L615) | delegação em `#product-table` (`app.js` L1325) -> `openProduct` |
-| `data-remove` | id numérico do produto | `button.danger` "Excluir" | `renderProducts` (`app.js` L615) | delegação em `#product-table` (`app.js` L1325) -> `removeProduct`; também `botoesExcluir` (`app.js` L789) |
+| `data-remove` | id numérico do produto | `button.botao--perigo` "Excluir" | `renderProducts` (`app.js` L615) | delegação em `#product-table` (`app.js` L1325) -> `removeProduct`; também `botoesExcluir` (`app.js` L789) |
 | `data-usuario-id` | id do usuário | `tr` da tabela de usuários | `renderPerfil` (`app.js` L935) | só marca a linha; nenhum código lê |
 | `data-perfil-de` | id do usuário | `select#int-perfil` do detalhe do integrante | `renderDetalheIntegrante` | `mudarPerfil`, via evento `change` em `#int-detalhe` |
 | `data-alternar-ativo` | id do usuário | `button#int-alternar` "Ativar" ou "Desativar" | `renderDetalheIntegrante` | `alternarAtivo`, via `click` em `#int-detalhe` |
-| `data-integrante` e `data-integrante-usuario` | id e usuário | `button.int-item` de cada usuário na lista | `itemDeIntegrante` | `selecionarIntegrante`, via `click` em `#int-lista` |
+| `data-integrante` e `data-integrante-usuario` | id e usuário | `button.integrantes__item` de cada usuário na lista | `itemDeIntegrante` | `selecionarIntegrante`, via `click` em `#int-lista` |
 | `data-redefinir-senha` | id do usuário | `button#int-redefinir` "Redefinir senha" (`hidden` no detalhe do próprio usuário) | `renderDetalheIntegrante` | `abrirRedefinirSenha`, via `click` em `#int-detalhe` |
 | `data-perfil` | `gestor` ou `operador` | `input[type=checkbox]` da matriz | `renderPerfil` (`app.js` L935) | `salvarPermissoes` (`app.js` L1254) |
 | `data-permissao` | id da permissão | `input[type=checkbox]` da matriz | `renderPerfil` (`app.js` L935) | `salvarPermissoes` (`app.js` L1254) |
@@ -345,7 +345,7 @@ Os elementos de `data-edit`, `data-remove` e dos atributos da aba Perfil são re
 
 Os formulários `#product-form` (L126), `#movement-form` (L168) e `#senha-usuario-form` (L207) usam `<form method="dialog">`; `#login-form` (L21), `#primeiro-acesso-form` (L31), `#perfil-nome-form` (L85), `#perfil-senha-form` (L91) e `#novo-usuario-form` (L104) são `<form>` comuns. **Os oito têm `novalidate`**: o navegador não mostra balões nativos e toda validação é feita pelo JavaScript (`required`, `min`, `max` e `maxlength` servem de dica e de teclado, e `maxlength` ainda limita a digitação). Todos os `submit` chamam `event.preventDefault()` antes de qualquer outra coisa, então o fechamento nativo do `method="dialog"` nunca ocorre: o diálogo fecha por `close()` quando a ação termina bem.
 
-Mensagens de erro por campo seguem o mesmo padrão: `p.field-error` ou `p.form-alert` com `role="alert"` e `hidden`, preenchido por `mostrarErro` (`app.js` L1424) e `marcarInvalido` (`app.js` L989), que também marca o campo com `aria-invalid="true"` e dá foco a ele; `limparErros` (`app.js` L982) desfaz tudo.
+Mensagens de erro por campo seguem o mesmo padrão: `p.formulario__erro` ou `p.alerta-formulario` com `role="alert"` e `hidden`, preenchido por `mostrarErro` (`app.js` L1424) e `marcarInvalido` (`app.js` L989), que também marca o campo com `aria-invalid="true"` e dá foco a ele; `limparErros` (`app.js` L982) desfaz tudo.
 
 ### 6.1 Produto (`#product-form`, L126)
 
@@ -354,13 +354,13 @@ Diálogo `#product-dialog` (L125). Título `#product-dialog-title` (L128): está
 | id | Rótulo | Tipo | required | min / max | maxlength | step | Valor inicial (`openProduct`) | Opções | Validação no JS (`saveProduct`) |
 |---|---|---|---|---|---|---|---|---|---|
 | `product-id` (L132) | (sem rótulo) | `hidden` | não | — | — | — | id do produto ou vazio | — | `Number(valor)`: 0 = cadastro; diferente de 0 = edição |
-| `input-name` (L136) | Nome do produto (`label[for]` em `div.field.full`) | texto | sim | — | 70 | — | nome ou vazio | — | `validarProduto`: `trim()`, obrigatório, até 70 caracteres; erro em `#input-name-error` (L137) |
-| `input-sku` (L141) | Código (SKU) (`label[for]` em `div.field`) | texto | sim | — | 20 | — | SKU ou vazio | — | `validarProduto`: `trim()` e maiúsculas, obrigatório, até 20 caracteres e único entre os produtos; erro em `#input-sku-error` (L142) |
-| `input-category` (L146) | Categoria (`label[for]` em `div.field`) | `select` | não | — | — | — | categoria do produto, `CATEGORIAS[0]` no cadastro, ou sem seleção (`''`) se a categoria gravada não está na lista | Informática, Escritório, Acessórios (preenchidas por `preencherCategorias`, sem `<option>` no HTML) | `validarProduto`: exatamente um item de `CATEGORIAS`; erro em `#input-category-error` (L147) |
-| `input-price` (L151) | Preço unitário (R$), `label[for]` em `div.field` | `number` | sim | 0.01 / 1000000 | — | 0.01 | preço ou vazio | — | `validarPreco`, chamada por `validarProduto`: maior que zero, até R$ 1.000.000,00, no máximo 2 casas; erro em `#input-price-error` (L152) |
-| `input-stock` (L156) | Quantidade (`label[for]` em `div.field`) | `number` | sim | 0 / — | — | 1 | estoque ou vazio | — | `validarProduto`: inteiro seguro maior ou igual a 0; vazio é recusado; erro em `#input-stock-error` (L157) |
+| `input-name` (L136) | Nome do produto (`label[for]` em `div.formulario__campo.formulario__linha-inteira`) | texto | sim | — | 70 | — | nome ou vazio | — | `validarProduto`: `trim()`, obrigatório, até 70 caracteres; erro em `#input-name-error` (L137) |
+| `input-sku` (L141) | Código (SKU) (`label[for]` em `div.formulario__campo`) | texto | sim | — | 20 | — | SKU ou vazio | — | `validarProduto`: `trim()` e maiúsculas, obrigatório, até 20 caracteres e único entre os produtos; erro em `#input-sku-error` (L142) |
+| `input-category` (L146) | Categoria (`label[for]` em `div.formulario__campo`) | `select` | não | — | — | — | categoria do produto, `CATEGORIAS[0]` no cadastro, ou sem seleção (`''`) se a categoria gravada não está na lista | Informática, Escritório, Acessórios (preenchidas por `preencherCategorias`, sem `<option>` no HTML) | `validarProduto`: exatamente um item de `CATEGORIAS`; erro em `#input-category-error` (L147) |
+| `input-price` (L151) | Preço unitário (R$), `label[for]` em `div.formulario__campo` | `number` | sim | 0.01 / 1000000 | — | 0.01 | preço ou vazio | — | `validarPreco`, chamada por `validarProduto`: maior que zero, até R$ 1.000.000,00, no máximo 2 casas; erro em `#input-price-error` (L152) |
+| `input-stock` (L156) | Quantidade (`label[for]` em `div.formulario__campo`) | `number` | sim | 0 / — | — | 1 | estoque ou vazio | — | `validarProduto`: inteiro seguro maior ou igual a 0; vazio é recusado; erro em `#input-stock-error` (L157) |
 
-Grupo "Estoque mínimo (opcional)" (cartão 11, #13), `div.min-group[role="group"]` dentro de `#product-fields`, depois da Quantidade: título `#min-group-titulo`, dica `#min-group-dica` e três campos `number` opcionais, cada um com dica (`-hint`) e erro (`-error`, `role="alert"`) ligados por `aria-describedby`. Os textos das dicas são preenchidos por `ligarEventosPainel` com as constantes de `regras.js`.
+Grupo "Estoque mínimo (opcional)" (cartão 11, #13), `div.formulario__grupo-minimo[role="group"]` dentro de `#product-fields`, depois da Quantidade: título `#min-group-titulo`, dica `#min-group-dica` e três campos `number` opcionais, cada um com dica (`-hint`) e erro (`-error`, `role="alert"`) ligados por `aria-describedby`. Os textos das dicas são preenchidos por `ligarEventosPainel` com as constantes de `regras.js`.
 
 | Campo (id) | Rótulo | Faixa | Validação |
 |---|---|---|---|
@@ -368,11 +368,11 @@ Grupo "Estoque mínimo (opcional)" (cartão 11, #13), `div.min-group[role="group
 | `input-safety` | Estoque de segurança (un.) | inteiro >= 0 | `validarProduto` (`estoqueSeguranca`) |
 | `input-min-manual` | Estoque mínimo manual (un.) | inteiro >= 0 | `validarProduto` (`estoqueMinimoManual`) |
 
-Placeholders: `#input-name` "Ex.: Mouse sem fio" (L136) e `#input-sku` "Ex.: ACE-015" (L141). Os cinco campos têm `aria-describedby` apontando para o seu `p.field-error` (`input-name-error`, `input-sku-error`, `input-category-error`, `input-price-error`, `input-stock-error`), e o de preço tem também `inputmode="decimal"`.
+Placeholders: `#input-name` "Ex.: Mouse sem fio" (L136) e `#input-sku` "Ex.: ACE-015" (L141). Os cinco campos têm `aria-describedby` apontando para o seu `p.formulario__erro` (`input-name-error`, `input-sku-error`, `input-category-error`, `input-price-error`, `input-stock-error`), e o de preço tem também `inputmode="decimal"`.
 
 `saveProduct` (`app.js`, função `saveProduct`) faz, nesta ordem: `preventDefault`; sai se já há envio em andamento; `exigirOuFechar('produto_editar', 'product-dialog')` (sem a permissão o diálogo fecha); confere se o produto em edição ainda existe na lista; `validarProduto` (`regras.js`) com os cinco campos e a lista atual (campo de preço vazio vira `NaN`); se houver erro, `mostrarErrosProduto` e nada é enviado; senão `enviar`: o botão `#product-save-btn` fica desabilitado, `#product-carregando` mostra "Carregando..." e `apiSalvarProduto` chama a API. Só depois da resposta OK a tela relê o servidor, fecha o diálogo e mostra "Produto atualizado." ou "Produto cadastrado.". Um erro da API com `campo` (SKU já cadastrado em outro navegador, por exemplo) aparece sob o campo e o diálogo continua aberto. Erros:
 
-- Por campo (nome, SKU, categoria, preço e quantidade): `mostrarErrosProduto` (`app.js` L658) escreve cada mensagem no `p.field-error` do campo (`${id}-error`), marca o campo com `aria-invalid="true"` e dá foco ao primeiro campo com erro, na ordem do formulário. Um `input` (ou `change`, na categoria) no campo desfaz o erro daquele campo: `limparErroProduto` (`app.js` L646), ligado em `ligarEventosPainel` (`app.js` L1303); os listeners, do laço sobre `CAMPOS_PRODUTO`, ficam em `app.js` L1320–L1324.
+- Por campo (nome, SKU, categoria, preço e quantidade): `mostrarErrosProduto` (`app.js` L658) escreve cada mensagem no `p.formulario__erro` do campo (`${id}-error`), marca o campo com `aria-invalid="true"` e dá foco ao primeiro campo com erro, na ordem do formulário. Um `input` (ou `change`, na categoria) no campo desfaz o erro daquele campo: `limparErroProduto` (`app.js` L646), ligado em `ligarEventosPainel` (`app.js` L1303); os listeners, do laço sobre `CAMPOS_PRODUTO`, ficam em `app.js` L1320–L1324.
 - Erro no preço: além disso, "Salvar produto" fica desabilitado até a pessoa digitar de novo no preço (`limparErroProduto` reabilita).
 - Erro em qualquer campo que não seja o preço: também o aviso (some sozinho) "Revise os campos do produto.".
 - SKU repetido: "SKU já cadastrado." em `#input-sku-error` (comparação sem diferenciar maiúsculas e sem espaços nas pontas).
@@ -394,11 +394,11 @@ Diálogo `#movement-dialog` (L167). Título `h2` estático "Nova movimentação"
 
 | id | Rótulo | Tipo | required | min | maxlength | step | Valor inicial | Opções | Validação |
 |---|---|---|---|---|---|---|---|---|---|
-| `move-product` (L174) | Produto (`label.full`) | `select` | sim | — | — | — | preenchido por `openMovement` | uma `<option value="${p.id}">nome · SKU</option>` por produto | `aplicarMovimentacao`: produto precisa existir |
+| `move-product` (L174) | Produto (`label.formulario__linha-inteira`) | `select` | sim | — | — | — | preenchido por `openMovement` | uma `<option value="${p.id}">nome · SKU</option>` por produto | `aplicarMovimentacao`: produto precisa existir |
 | `move-type` (L175) | Tipo de operação | `select` | não | — | — | — | 1ª opção ("Entrada") | `entrada` "Entrada"; `saida` "Saída" | `aplicarMovimentacao`: 'Escolha o tipo de operação: entrada ou saída.' |
-| `move-quantity` (L178) | Quantidade (`label[for]` em `div.field`) | `number` | sim | 1 | — | 1 | `value="1"` (volta a 1 pelo `reset()`) | — | `aplicarMovimentacao`: inteiro maior que zero; saída não pode passar do saldo |
-| `move-balance` (L181) | (parágrafo `p.full.form-hint`, `aria-live="polite"`) | — | — | — | — | — | vazio | — | prévia "Saldo atual: X un. · Após a saída: Y un." |
-| `move-note` (L182) | Observação (`label.full`) | texto | não | — | 80 | — | vazio | — | `trim()`; opcional |
+| `move-quantity` (L178) | Quantidade (`label[for]` em `div.formulario__campo`) | `number` | sim | 1 | — | 1 | `value="1"` (volta a 1 pelo `reset()`) | — | `aplicarMovimentacao`: inteiro maior que zero; saída não pode passar do saldo |
+| `move-balance` (L181) | (parágrafo `p.formulario__linha-inteira.formulario__dica`, `aria-live="polite"`) | — | — | — | — | — | vazio | — | prévia "Saldo atual: X un. · Após a saída: Y un." |
+| `move-note` (L182) | Observação (`label.formulario__linha-inteira`) | texto | não | — | 80 | — | vazio | — | `trim()`; opcional |
 
 Placeholder de `#move-note`: "Ex.: Reposição do fornecedor" (L182). `#move-quantity` tem `inputmode="numeric"` e `aria-describedby="move-balance move-quantity-error"`; o erro fica em `#move-quantity-error` (L179).
 
@@ -413,7 +413,7 @@ Placeholder de `#move-note`: "Ex.: Reposição do fornecedor" (L182). `#move-qua
 
 ### 6.3 Filtros da aba Produtos (fora de formulário)
 
-Os dois controles ficam em `.filters` (L75).
+Os dois controles ficam em `.filtros` (L75).
 
 | id | Tipo | Atributos | Opções | Evento |
 |---|---|---|---|---|
@@ -424,36 +424,36 @@ Os dois controles ficam em `.filters` (L75).
 
 ### 6.3a Avisos de tela, de servidor e de dados antigos (`#storage-alert`, `#server-alert`, `#migracao-alert`)
 
-Três faixas fora de formulário e de aba, no início de `main` (aparecem acima do título em qualquer aba), todas com `role="alert"`, classe `form-warning` (âmbar; ver [css.md](css.md)) e `hidden` por padrão. O texto entra por `textContent`.
+Três faixas fora de formulário e de aba, no início de `main` (aparecem acima do título em qualquer aba), todas com `role="alert"`, classe `aviso-formulario` (âmbar; ver [css.md](css.md)) e `hidden` por padrão. O texto entra por `textContent`.
 
 - **`#storage-alert`** (`<p>`): só a falha de desenho, `AVISO_FALHA_TELA` ("Não foi possível exibir todos os dados na tela. Recarregue a página."), escrita por `comProtecao`. Fica até recarregar a página ou "Restaurar dados".
 - **`#server-alert`** (cartão 15): `#server-alert-titulo` ("Servidor indisponível" ou "Não foi possível carregar os dados"), `#server-alert-detalhe` (a orientação `Não foi possível falar com o servidor do StockLab. Rode "npm start" na pasta do projeto e abra http://127.0.0.1:3000 no navegador.` ou a mensagem da API) e o botão `#server-retry-btn` ("Tentar novamente"). Persistente: só some quando uma chamada à API recebe resposta. Escrita por `mostrarFalhaDeCarga` e apagada por `chamarApi`.
 - **`#migracao-alert`** (cartão 15): `#migracao-texto` ("Há dados salvos só neste navegador (versão 1.5|1.4): N produtos e M movimentações. Eles não estão no servidor." ou, se ilegíveis, "... mas não puderam ser lidos e não podem ser importados."), o botão `#migracao-importar-btn` ("Importar para o servidor", ausente quando ilegíveis) e `#migracao-descartar-btn` ("Descartar"). Escrita por `atualizarAvisoMigracao` (só com a permissão `restaurar`).
 
-Os indicadores "Carregando..." são `<p class="loading" role="status">`: `#carregando` (leitura inicial), `#product-carregando`, `#movement-carregando`, `#remove-carregando`, `#restaurar-carregando` e `#importar-carregando`. O `<dialog id="importar-dialog">` pede a confirmação da importação (`#importar-warning`: "Isto substitui os dados do servidor (...)."; botões `#importar-cancel-btn` e `#importar-confirm-btn`, "Substituir dados do servidor"). Os avisos da tela de entrada são outro elemento (`#login-aviso`, 6.5).
+Os indicadores "Carregando..." são `<p class="carregando" role="status">`: `#carregando` (leitura inicial), `#product-carregando`, `#movement-carregando`, `#remove-carregando`, `#restaurar-carregando` e `#importar-carregando`. O `<dialog id="importar-dialog">` pede a confirmação da importação (`#importar-warning`: "Isto substitui os dados do servidor (...)."; botões `#importar-cancel-btn` e `#importar-confirm-btn`, "Substituir dados do servidor"). Os avisos da tela de entrada são outro elemento (`#login-aviso`, 6.5).
 
 ### 6.3b Aviso de SKU repetido (`#sku-alert`, L60)
 
-Parágrafo logo abaixo de `#storage-alert`, também fora de formulário e de aba, com `role="alert"`, classe `form-warning` e `hidden` por padrão. É escrito por `atualizarAvisoSku` (`app.js` L560), chamada no início de `desenharPainel` (`app.js` L570), na linha `atualizarAvisoSku` (`app.js` L571), portanto a cada `render`. Com `skusDuplicados(data.products)` vazio, o texto fica vazio e o parágrafo, oculto. Com repetições, o texto é "Há produtos com o mesmo SKU: <SKU> (<quantidade>), .... Edite um deles para corrigir." e o parágrafo aparece. A função só reescreve o texto quando ele muda, para o leitor de tela não repetir o aviso. O aviso existe porque a carga não recusa SKU repetido vindo de dados antigos (só `validarProduto`, ao salvar, recusa).
+Parágrafo logo abaixo de `#storage-alert`, também fora de formulário e de aba, com `role="alert"`, classe `aviso-formulario` e `hidden` por padrão. É escrito por `atualizarAvisoSku` (`app.js` L560), chamada no início de `desenharPainel` (`app.js` L570), na linha `atualizarAvisoSku` (`app.js` L571), portanto a cada `render`. Com `skusDuplicados(data.products)` vazio, o texto fica vazio e o parágrafo, oculto. Com repetições, o texto é "Há produtos com o mesmo SKU: <SKU> (<quantidade>), .... Edite um deles para corrigir." e o parágrafo aparece. A função só reescreve o texto quando ele muda, para o leitor de tela não repetir o aviso. O aviso existe porque a carga não recusa SKU repetido vindo de dados antigos (só `validarProduto`, ao salvar, recusa).
 
 ### 6.4 Exclusão (`#remove-dialog`, L190)
 
 Diálogo de confirmação, sem `<form>`: não há campo, e todos os botões são `type="button"`, então Enter não submete nada. Fica depois do `#movement-dialog` e antes do `#senha-usuario-dialog`.
 
 ```html
-<dialog id="remove-dialog" class="dialog" role="alertdialog" aria-labelledby="remove-dialog-title" aria-describedby="remove-dialog-desc remove-warning">
-  <div class="dialog-inner">
-    <div class="dialog-top">
-      <div><span class="label-overline">CATÁLOGO</span><h2 id="remove-dialog-title">Excluir produto?</h2></div>
-      <button type="button" class="close-btn" data-close="remove-dialog" aria-label="Fechar">✕</button>
+<dialog id="remove-dialog" class="dialogo" role="alertdialog" aria-labelledby="remove-dialog-title" aria-describedby="remove-dialog-desc remove-warning">
+  <div class="dialogo__interno">
+    <div class="dialogo__topo">
+      <div><span class="rotulo-sobretitulo">CATÁLOGO</span><h2 id="remove-dialog-title">Excluir produto?</h2></div>
+      <button type="button" class="dialogo__fechar" data-close="remove-dialog" aria-label="Fechar">✕</button>
     </div>
-    <p id="remove-dialog-desc" class="dialog-text"></p>
-    <p id="remove-warning" class="form-warning" hidden></p>
-    <p id="remove-alert" class="form-alert" role="alert" hidden></p>
-    <div class="dialog-actions">
-      <button type="button" id="remove-cancel-btn" class="button ghost" data-close="remove-dialog">Cancelar</button>
-      <button type="button" id="remove-confirm-btn" class="button danger">Excluir produto</button>
-      <button type="button" id="remove-close-btn" class="button primary hidden" data-close="remove-dialog">Fechar</button>
+    <p id="remove-dialog-desc" class="dialogo__texto"></p>
+    <p id="remove-warning" class="aviso-formulario" hidden></p>
+    <p id="remove-alert" class="alerta-formulario" role="alert" hidden></p>
+    <div class="dialogo__acoes">
+      <button type="button" id="remove-cancel-btn" class="botao botao--fantasma" data-close="remove-dialog">Cancelar</button>
+      <button type="button" id="remove-confirm-btn" class="botao botao--perigo">Excluir produto</button>
+      <button type="button" id="remove-close-btn" class="botao botao--primario oculto" data-close="remove-dialog">Fechar</button>
     </div>
   </div>
 </dialog>
@@ -473,39 +473,39 @@ Diálogo de confirmação, sem `<form>`: não há campo, e todos os botões são
 
 ### 6.5 Login (`#login-form`, L21)
 
-Dentro de `#login-painel` (L18; `aria-labelledby="login-titulo"`). O formulário tem as classes `form-grid login-form` e `novalidate`. Quem decide se este painel ou o do primeiro acesso aparece é `mostrarEntrada` (`app.js` L1429): com acesso legível, `#login-painel`, com foco em `#login-usuario`; sem acesso (primeira vez ou dados ilegíveis), `#primeiro-acesso`, com foco em `#pa-senha`.
+Dentro de `#login-painel` (L18; `aria-labelledby="login-titulo"`). O formulário tem as classes `formulario login__formulario` e `novalidate`. Quem decide se este painel ou o do primeiro acesso aparece é `mostrarEntrada` (`app.js` L1429): com acesso legível, `#login-painel`, com foco em `#login-usuario`; sem acesso (primeira vez ou dados ilegíveis), `#primeiro-acesso`, com foco em `#pa-senha`.
 
 | id | Rótulo | Tipo | Atributos | Observação |
 |---|---|---|---|---|
-| `login-usuario` (L22) | Usuário (`label.full`) | texto | `name="usuario"`, `autocomplete="username"`, `autocapitalize="none"`, `spellcheck="false"`, `maxlength="32"`, `required` | normalizado por `normalizarUsuario` antes de procurar o usuário |
-| `login-senha` (L23) | Senha (`label.full`) | `password` | `name="senha"`, `autocomplete="current-password"`, `maxlength="128"`, `required` | limpa depois de uma tentativa |
-| `login-erro` (L24) | (parágrafo `p.form-alert.full`) | — | `role="alert"`, `hidden` | erro do formulário |
-| `login-enviar` (L25) | botão "Entrar" | `submit` | `button.primary.full` | desabilitado enquanto a senha é conferida |
+| `login-usuario` (L22) | Usuário (`label.formulario__linha-inteira`) | texto | `name="usuario"`, `autocomplete="username"`, `autocapitalize="none"`, `spellcheck="false"`, `maxlength="32"`, `required` | normalizado por `normalizarUsuario` antes de procurar o usuário |
+| `login-senha` (L23) | Senha (`label.formulario__linha-inteira`) | `password` | `name="senha"`, `autocomplete="current-password"`, `maxlength="128"`, `required` | limpa depois de uma tentativa |
+| `login-erro` (L24) | (parágrafo `p.alerta-formulario.formulario__linha-inteira`) | — | `role="alert"`, `hidden` | erro do formulário |
+| `login-enviar` (L25) | botão "Entrar" | `submit` | `button.botao--primario.formulario__linha-inteira` | desabilitado enquanto a senha é conferida |
 
 - `entrarComSenha` (`app.js` L1495), ligada ao `submit` (`app.js` L1620): verifica o atraso progressivo, confere a senha com PBKDF2 (a conta inexistente é conferida contra `CREDENCIAL_FICTICIA`, `app.js` L358, para não revelar se o usuário existe) e, se tudo confere, grava a sessão e chama `iniciarPainel(s, true)`.
 - Erros em `#login-erro` (por `mostrarErro`, `app.js` L1424): 'Usuário ou senha inválidos.' (`LOGIN_INVALIDO`, `app.js` L107; a mesma mensagem para usuário inexistente, inativo ou senha errada) e "Muitas tentativas seguidas. Aguarde N s e tente de novo." (`muitasTentativas`, `app.js` L121). O foco volta a `#login-senha`. Não há `aria-invalid` nos campos do login.
-- `#login-aviso` (L17, `role="status"`, `form-warning`) mostra o aviso de uso único que a aba deixou antes de recarregar (`mostrarAviso`, `app.js` L1419): "Você saiu do StockLab." (`AVISO_SAIU`, `app.js` L108), "Sua sessão foi encerrada porque o seu acesso foi alterado. Entre novamente." (`AVISO_SESSAO_ENCERRADA`, `app.js` L109), "Os dados de acesso salvos neste navegador não puderam ser lidos e foram guardados à parte. Crie de novo a senha do administrador." (`AVISO_ACESSO_CORROMPIDO`, `app.js` L111), "O administrador já foi criado em outra aba. Entre com usuário e senha." (`ADMIN_JA_CRIADO`, `app.js` L113), e os avisos de ambiente sem criptografia (`ERRO_SEM_CRIPTO`, `app.js` L117) e sem armazenamento (`ERRO_ARMAZENAMENTO`, `app.js` L119), que também desabilitam os campos (`desabilitarEntrada`, `app.js` L1414).
+- `#login-aviso` (L17, `role="status"`, `aviso-formulario`) mostra o aviso de uso único que a aba deixou antes de recarregar (`mostrarAviso`, `app.js` L1419): "Você saiu do StockLab." (`AVISO_SAIU`, `app.js` L108), "Sua sessão foi encerrada porque o seu acesso foi alterado. Entre novamente." (`AVISO_SESSAO_ENCERRADA`, `app.js` L109), "Os dados de acesso salvos neste navegador não puderam ser lidos e foram guardados à parte. Crie de novo a senha do administrador." (`AVISO_ACESSO_CORROMPIDO`, `app.js` L111), "O administrador já foi criado em outra aba. Entre com usuário e senha." (`ADMIN_JA_CRIADO`, `app.js` L113), e os avisos de ambiente sem criptografia (`ERRO_SEM_CRIPTO`, `app.js` L117) e sem armazenamento (`ERRO_ARMAZENAMENTO`, `app.js` L119), que também desabilitam os campos (`desabilitarEntrada`, `app.js` L1414).
 
 Ver UC-13 e o detalhamento do fluxo em [acesso-e-perfis.md](acesso-e-perfis.md).
 
 ### 6.6 Primeiro acesso (`#primeiro-acesso-form`, L31)
 
-Dentro de `#primeiro-acesso` (L28, com `aria-labelledby="pa-titulo"`), mostrado quando não há usuários. O parágrafo `.login-sub` (L30) explica que o usuário é **admin**.
+Dentro de `#primeiro-acesso` (L28, com `aria-labelledby="pa-titulo"`), mostrado quando não há usuários. O parágrafo `.login__subtitulo` (L30) explica que o usuário é **admin**.
 
 | id | Rótulo | Tipo | Atributos | Observação |
 |---|---|---|---|---|
 | `pa-usuario` (L32) | Usuário | texto | `value="admin"`, `readonly`, `autocomplete="username"` | fixo |
 | `pa-nome` (L33) | Nome de exibição | texto | `value="Administrador"`, `maxlength="60"`, `autocomplete="name"`, `required` | `validarNomeExibicao` |
-| `pa-senha` (L34) | Senha (`label[for]` em `div.field.full`) | `password` | `autocomplete="new-password"`, `maxlength="128"`, `required`, `aria-describedby="pa-regra"` | `#pa-regra` (`p.form-hint`): "Mínimo de 8 caracteres." |
+| `pa-senha` (L34) | Senha (`label[for]` em `div.formulario__campo.formulario__linha-inteira`) | `password` | `autocomplete="new-password"`, `maxlength="128"`, `required`, `aria-describedby="pa-regra"` | `#pa-regra` (`p.formulario__dica`): "Mínimo de 8 caracteres." |
 | `pa-confirmacao` (L35) | Confirmar senha | `password` | `autocomplete="new-password"`, `maxlength="128"`, `required` | `validarSenha` |
-| `pa-erro` (L36) | (parágrafo `p.form-alert.full`) | — | `role="alert"`, `hidden` | erro do formulário |
-| `pa-enviar` (L37) | botão "Criar administrador e entrar" | `submit` | `button.primary.full` | desabilitado durante o cálculo do hash |
+| `pa-erro` (L36) | (parágrafo `p.alerta-formulario.formulario__linha-inteira`) | — | `role="alert"`, `hidden` | erro do formulário |
+| `pa-enviar` (L37) | botão "Criar administrador e entrar" | `submit` | `button.botao--primario.formulario__linha-inteira` | desabilitado durante o cálculo do hash |
 
 `criarAdministrador` (`app.js` L1551), ligada ao `submit` (`app.js` L1621): valida o nome e a senha (erros por `marcarInvalido`, que marca o campo e dá foco), recusa se outra aba já criou o administrador (`ADMIN_JA_CRIADO`), gera a credencial, grava os dados de acesso e entra. Falha ao gravar: "O navegador não conseguiu salvar os dados de acesso." (`FALHA_GRAVAR_ACESSO`, `app.js` L115). A nota de segurança de L40 vale para as duas telas. Ver UC-14.
 
 ### 6.6a Configurações (cartão 30)
 
-`#tab-perfil` começa com `#config-abas` (`div.subtabs`, `role="tablist"`, `aria-label="Seções de Configurações"`) e tem um `div[role="tabpanel"]` por aba, com `aria-labelledby` na aba e `tabindex="0"` (o painel recebe o foco com Tab). Cada aba é um `button[type="button"][role="tab"]` com `data-config-aba`, `aria-controls`, `aria-selected` e `hidden` quando o perfil não a tem; só a aba ativa tem `tabindex="0"`. O contador `#cfg-contador-liberacao` (`span.contador`, `aria-hidden`) fica dentro da aba Liberação de acesso e só aparece com pedidos pendentes; o nome acessível vem do `aria-label` posto por `renderAbasConfig`.
+`#tab-perfil` começa com `#config-abas` (`div.subabas`, `role="tablist"`, `aria-label="Seções de Configurações"`) e tem um `div[role="tabpanel"]` por aba, com `aria-labelledby` na aba e `tabindex="0"` (o painel recebe o foco com Tab). Cada aba é um `button[type="button"][role="tab"]` com `data-config-aba`, `aria-controls`, `aria-selected` e `hidden` quando o perfil não a tem; só a aba ativa tem `tabindex="0"`. O contador `#cfg-contador-liberacao` (`span.contador`, `aria-hidden`) fica dentro da aba Liberação de acesso e só aparece com pedidos pendentes; o nome acessível vem do `aria-label` posto por `renderAbasConfig`.
 
 | Aba | `id` da aba | `id` do painel | Perfis |
 |---|---|---|---|
@@ -515,26 +515,26 @@ Dentro de `#primeiro-acesso` (L28, com `aria-labelledby="pa-titulo"`), mostrado 
 | Solicitar acesso | `cfg-aba-solicitar` | `cfg-painel-solicitar` (formulário `#sol-form`) | Gestor |
 | Minhas solicitações | `cfg-aba-minhas` | `cfg-painel-minhas` (lista `#minhas-solicitacoes`) | Gestor |
 
-Solicitar acesso (`#sol-form`, `novalidate`): `label` Nome da pessoa (`#sol-nome`), Usuário sugerido (`#sol-usuario`, dica `#sol-usuario-dica`) e Motivo (`textarea#sol-motivo`, `maxlength="200"`); cada campo tem um `p.field-error[role="alert"]` (`sol-nome-erro`, `sol-usuario-erro`, `sol-motivo-erro`) ligado por `aria-describedby`, e `aria-invalid` é posto pelo `app.js`. O nível é um `fieldset#sol-niveis[role="radiogroup"]` com `legend` "Nível de acesso" e três `label.sol-nivel` (cartões) com `input[type="radio"][name="sol-nivel"]` (`sol-nivel-igual_ao_meu`, `sol-nivel-gestor_personalizado`, `sol-nivel-funcionario`) e a descrição em `aria-describedby`; o erro fica em `#sol-nivel-erro`. As permissões ficam em `fieldset#sol-permissoes` (`tabindex="-1"`, `legend` "Permissões do pedido") com um `li.sol-permissao` por permissão: `input[type="checkbox"][name="sol-permissao"]` (`sol-perm-<id>`) e a nota `#sol-perm-<id>-nota` ("Indisponível — você não tem esta permissão" ou "Indisponível — nunca pode ser pedida"); o erro fica em `#sol-permissoes-erro`. `p#sol-resumo` (`aria-live="polite"`, `aria-atomic="true"`) traz o resumo e `#sol-enviar` ("Enviar para o administrador") envia. Minhas solicitações: `li.sol-item[data-solicitacao-id]` com `strong` (nome), `span.state-badge.sol-<situação>` (`data-situacao`) e `dl.sol-detalhes`; sem pedidos, `p#minhas-solicitacoes-vazio` aparece no lugar da lista.
+Solicitar acesso (`#sol-form`, `novalidate`): `label` Nome da pessoa (`#sol-nome`), Usuário sugerido (`#sol-usuario`, dica `#sol-usuario-dica`) e Motivo (`textarea#sol-motivo`, `maxlength="200"`); cada campo tem um `p.formulario__erro[role="alert"]` (`sol-nome-erro`, `sol-usuario-erro`, `sol-motivo-erro`) ligado por `aria-describedby`, e `aria-invalid` é posto pelo `app.js`. O nível é um `fieldset#sol-niveis[role="radiogroup"]` com `legend` "Nível de acesso" e três `label.solicitacao__nivel` (cartões) com `input[type="radio"][name="sol-nivel"]` (`sol-nivel-igual_ao_meu`, `sol-nivel-gestor_personalizado`, `sol-nivel-funcionario`) e a descrição em `aria-describedby`; o erro fica em `#sol-nivel-erro`. As permissões ficam em `fieldset#sol-permissoes` (`tabindex="-1"`, `legend` "Permissões do pedido") com um `li.solicitacao__permissao` por permissão: `input[type="checkbox"][name="sol-permissao"]` (`sol-perm-<id>`) e a nota `#sol-perm-<id>-nota` ("Indisponível — você não tem esta permissão" ou "Indisponível — nunca pode ser pedida"); o erro fica em `#sol-permissoes-erro`. `p#sol-resumo` (`aria-live="polite"`, `aria-atomic="true"`) traz o resumo e `#sol-enviar` ("Enviar para o administrador") envia. Minhas solicitações: `li.solicitacao__item[data-solicitacao-id]` com `strong` (nome), `span.selo.sol-<situação>` (`data-situacao`) e `dl.solicitacao__detalhes`; sem pedidos, `p#minhas-solicitacoes-vazio` aparece no lugar da lista.
 
-Liberação de acesso (`#painel-liberacao`, parte 3): `h2#lib-titulo` ("Liberação de acesso", `tabindex="-1"` para receber o foco depois de uma decisão), `ul#lib-fila.sol-lista` (`aria-label="Pedidos pendentes"`), `p#lib-vazio` ("Nenhum pedido pendente.") e `section#lib-ultimas-bloco` com `h3#lib-ultimas-titulo` ("Últimas decisões") e `ul#lib-ultimas`. Os itens são criados pelo `app.js` (`itemDaFila`, `itemDeDecisao`) com `createElement` e `textContent`: `li.sol-item[data-solicitacao-id]` com `dl.sol-detalhes` (Usuário, Pedido por, Nível, Permissões pedidas, Motivo, Enviado em) e `div.sol-acoes` com três `button[data-liberacao-acao]` (aprovar, ajustar, recusar; `aria-label` "Aprovar o pedido de <nome>" etc.). Antes de Meu perfil há o aviso `p#perfil-troca-aviso` (`role="alert"`, `hidden`), mostrado enquanto o usuário tem `trocarSenha`.
+Liberação de acesso (`#painel-liberacao`, parte 3): `h2#lib-titulo` ("Liberação de acesso", `tabindex="-1"` para receber o foco depois de uma decisão), `ul#lib-fila.solicitacao__lista` (`aria-label="Pedidos pendentes"`), `p#lib-vazio` ("Nenhum pedido pendente.") e `section#lib-ultimas-bloco` com `h3#lib-ultimas-titulo` ("Últimas decisões") e `ul#lib-ultimas`. Os itens são criados pelo `app.js` (`itemDaFila`, `itemDeDecisao`) com `createElement` e `textContent`: `li.solicitacao__item[data-solicitacao-id]` com `dl.solicitacao__detalhes` (Usuário, Pedido por, Nível, Permissões pedidas, Motivo, Enviado em) e `div.solicitacao__acoes` com três `button[data-liberacao-acao]` (aprovar, ajustar, recusar; `aria-label` "Aprovar o pedido de <nome>" etc.). Antes de Meu perfil há o aviso `p#perfil-troca-aviso` (`role="alert"`, `hidden`), mostrado enquanto o usuário tem `trocarSenha`.
 
-Preferências: `section.perfil-bloco` com `fieldset.tema-grupo` (`legend` "Tema") e três `input[type="radio"][name="tema"]` (`tema-claro`, `tema-escuro`, `tema-sistema`) em `label.tema-opcao`, mais a dica `#tema-dica`. Minhas permissões: `section.perfil-bloco` com a dica "Somente leitura. Ver o painel, os produtos e as movimentações é sempre permitido." e `ul#minhas-permissoes.permissoes-lista` (um `li` por permissão, com `data-minha-permissao`, o rótulo e o selo "Permitido" ou "Não permitido").
+Preferências: `section.perfil__bloco` com `fieldset.tema__grupo` (`legend` "Tema") e três `input[type="radio"][name="tema"]` (`tema-claro`, `tema-escuro`, `tema-sistema`) em `label.tema__opcao`, mais a dica `#tema-dica`. Minhas permissões: `section.perfil__bloco` com a dica "Somente leitura. Ver o painel, os produtos e as movimentações é sempre permitido." e `ul#minhas-permissoes.perfil__lista-permissoes` (um `li` por permissão, com `data-minha-permissao`, o rótulo e o selo "Permitido" ou "Não permitido").
 
-Tela de entrada (`#login-form`): o campo Senha usa `div.field` com `label[for="login-senha"]` e `aria-describedby="login-caps"`; seguem `#login-caps` (`p.form-hint`, `role="status"`, `hidden`, "O Caps Lock está ativado. Confira as letras da senha."), `div.login-links` com os botões `#login-senha-ver` ("Mostrar senha" / "Ocultar senha", `aria-pressed`) e `#login-esqueci` ("Esqueci a senha", `aria-expanded`, `aria-controls="login-esqueci-texto"`), e `#login-esqueci-texto` (`p.form-hint`, `hidden`). O botão `#login-enviar` mostra "Aguarde N s…" desabilitado durante a espera.
+Tela de entrada (`#login-form`): o campo Senha usa `div.formulario__campo` com `label[for="login-senha"]` e `aria-describedby="login-caps"`; seguem `#login-caps` (`p.formulario__dica`, `role="status"`, `hidden`, "O Caps Lock está ativado. Confira as letras da senha."), `div.login__links` com os botões `#login-senha-ver` ("Mostrar senha" / "Ocultar senha", `aria-pressed`) e `#login-esqueci` ("Esqueci a senha", `aria-expanded`, `aria-controls="login-esqueci-texto"`), e `#login-esqueci-texto` (`p.formulario__dica`, `hidden`). O botão `#login-enviar` mostra "Aguarde N s…" desabilitado durante a espera.
 
 ### 6.7 Meu perfil: dados pessoais e senha (aba Meu perfil)
 
-Painel `#painel-meu-perfil`, com `#perfil-usuario` e `#perfil-perfil` (agora `input` somente leitura, com os valores postos por `renderPerfil`; antes eram `strong`) e o campo editável `#perfil-nome`, dentro de `#perfil-nome-form` ("Dados pessoais"; botão "Salvar alterações"), mais o formulário de senha, em `div.perfil-grid`. A tabela a seguir e as referências `Lnn` são do HTML anterior.
+Painel `#painel-meu-perfil`, com `#perfil-usuario` e `#perfil-perfil` (agora `input` somente leitura, com os valores postos por `renderPerfil`; antes eram `strong`) e o campo editável `#perfil-nome`, dentro de `#perfil-nome-form` ("Dados pessoais"; botão "Salvar alterações"), mais o formulário de senha, em `div.perfil__grade`. A tabela a seguir e as referências `Lnn` são do HTML anterior.
 
 | Formulário | Campo | Atributos | Erro |
 |---|---|---|---|
-| `#perfil-nome-form` (L85) | `perfil-nome` (L87), "Nome" | `maxlength="60"`, `autocomplete="name"`, `required`, `aria-describedby="perfil-nome-erro"` | `#perfil-nome-erro` (L88, `p.field-error.full`, `role="alert"`) |
-| `#perfil-senha-form` (L91) | `senha-atual` (L93), "Senha atual" | `password`, `autocomplete="current-password"`, `maxlength="128"`, `required` | `#perfil-senha-erro` (L97, `p.field-error.full`, `role="alert"`) |
-| | `senha-nova` (L94), "Nova senha" (`label[for]` em `div.field`) | `password`, `autocomplete="new-password"`, `maxlength="128"`, `required`, `aria-describedby="senha-regra"` | idem |
+| `#perfil-nome-form` (L85) | `perfil-nome` (L87), "Nome" | `maxlength="60"`, `autocomplete="name"`, `required`, `aria-describedby="perfil-nome-erro"` | `#perfil-nome-erro` (L88, `p.formulario__erro.formulario__linha-inteira`, `role="alert"`) |
+| `#perfil-senha-form` (L91) | `senha-atual` (L93), "Senha atual" | `password`, `autocomplete="current-password"`, `maxlength="128"`, `required` | `#perfil-senha-erro` (L97, `p.formulario__erro.formulario__linha-inteira`, `role="alert"`) |
+| | `senha-nova` (L94), "Nova senha" (`label[for]` em `div.formulario__campo`) | `password`, `autocomplete="new-password"`, `maxlength="128"`, `required`, `aria-describedby="senha-regra"` | idem |
 | | `senha-confirmacao` (L95), "Confirmar nova senha" | `password`, `autocomplete="new-password"`, `maxlength="128"`, `required` | idem |
 
-`#senha-regra` (L96) é a dica "Mínimo de 8 caracteres.". Botões: "Salvar nome" (`#perfil-nome-salvar`, L89) e "Trocar senha" (`#perfil-senha-salvar`, L98), ambos `type="submit"` em `div.form-actions`.
+`#senha-regra` (L96) é a dica "Mínimo de 8 caracteres.". Botões: "Salvar nome" (`#perfil-nome-salvar`, L89) e "Trocar senha" (`#perfil-senha-salvar`, L98), ambos `type="submit"` em `div.formulario__acoes`.
 
 - `salvarNome` (`app.js` L1019), ligada ao `submit` do `#perfil-nome-form` (`app.js` L1273): `validarNomeExibicao`; sucesso "Perfil atualizado.".
 - `trocarSenha` (`app.js` L1040), chamada por `comTrava('perfil-senha-salvar', ...)` no `submit` (`app.js` L1274): confere a senha atual ('A senha atual não confere.'), valida a nova com `validarSenha`, grava a nova credencial, aumenta a geração e mostra "Senha alterada.". `comTrava` (`app.js` L971) impede duas execuções ao mesmo tempo e desabilita o botão enquanto roda.
@@ -543,7 +543,7 @@ Ver UC-16 e UC-17.
 
 ### 6.8 Novo usuário (`#novo-usuario-form`, L104)
 
-Dentro de `#painel-usuarios` (L102, `hidden` até a permissão `gerenciar_usuarios`). Os campos ficam em `form.form-grid.perfil-form`.
+Dentro de `#painel-usuarios` (L102, `hidden` até a permissão `gerenciar_usuarios`). Os campos ficam em `form.formulario.perfil__formulario`.
 
 | id | Rótulo | Tipo | Atributos |
 |---|---|---|---|
@@ -553,20 +553,20 @@ Dentro de `#painel-usuarios` (L102, `hidden` até a permissão `gerenciar_usuari
 | `novo-senha` (L109) | Senha inicial | `password` | `autocomplete="new-password"`, `maxlength="128"`, `required` |
 | `novo-confirmacao` (L110) | Confirmar senha | `password` | `autocomplete="new-password"`, `maxlength="128"`, `required` |
 
-`#novo-usuario-regra` (L108) é a dica "De 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.". O erro do formulário fica em `#novo-usuario-erro` (L111, `p.form-alert.full`, `role="alert"`) e o botão é "Criar usuário" (`#novo-usuario-criar`, L112).
+`#novo-usuario-regra` (L108) é a dica "De 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.". O erro do formulário fica em `#novo-usuario-erro` (L111, `p.alerta-formulario.formulario__linha-inteira`, `role="alert"`) e o botão é "Criar usuário" (`#novo-usuario-criar`, L112).
 
 `criarUsuario` (`app.js` L1093), chamada por `comTrava('novo-usuario-criar', ...)` no `submit` (`app.js` L1278): `exigir('gerenciar_usuarios')`; `validarNovoUsuario` e `validarSenha`; gera a credencial; confere de novo (outra aba pode ter mudado os usuários durante o cálculo do hash); grava e mostra "Usuário <nome> criado."; depois limpa o formulário. Ver UC-18.
 
-### 6.8a Permissões por integrante (`section.int`, cartão 30, parte 4)
+### 6.8a Permissões por integrante (`section.integrantes`, cartão 30, parte 4)
 
-Dentro de `#painel-usuarios`, depois do formulário de criar usuário (`h3#int-titulo`, "Permissões por integrante"). Duas colunas (`.int-grid`); até 1050 px o detalhe fica abaixo da lista.
+Dentro de `#painel-usuarios`, depois do formulário de criar usuário (`h3#int-titulo`, "Permissões por integrante"). Duas colunas (`.integrantes__grade`); até 1050 px o detalhe fica abaixo da lista.
 
 | id | O que é | Atributos |
 |---|---|---|
 | `int-busca` | "Buscar usuário" (`input type="search"`) | `maxlength="60"`, `autocomplete="off"`, `placeholder="Nome ou usuário"`, `aria-describedby="int-status"` |
 | `int-filtro` | "Perfil" (`select`) | Todos (vazio), Administrador, Gestor, Operador |
 | `int-status` | resultado da busca | `role="status"`, `aria-live="polite"` ("3 usuários na lista." ou "Nenhum usuário encontrado para 'x'.") |
-| `int-lista` | lista de usuários (`ul`) | `aria-label="Usuários"`; cada item é um `button.int-item` com `aria-pressed` (e `aria-current="true"` no selecionado) |
+| `int-lista` | lista de usuários (`ul`) | `aria-label="Usuários"`; cada item é um `button.integrantes__item` com `aria-pressed` (e `aria-current="true"` no selecionado) |
 | `int-vazio`, `int-limpar` | bloco com o botão "Limpar busca" | `hidden` enquanto houver resultado |
 | `int-detalhe` | coluna do usuário selecionado | contém `int-placeholder` ("Selecione um usuário na lista.") e `int-conteudo` (`hidden` sem seleção) |
 | `int-nome`, `int-usuario`, `int-situacao` | nome (`h4`, `tabindex="-1"`), "Usuário: x" e etiqueta Ativo/Inativo | preenchidos por `renderDetalheIntegrante` |
@@ -583,22 +583,22 @@ Dentro de `#painel-usuarios`, depois do formulário de criar usuário (`h3#int-t
 
 ### 6.9 Redefinir senha de outro usuário (`#senha-usuario-dialog`, L206)
 
-Diálogo com `aria-labelledby="senha-usuario-titulo"`; formulário `#senha-usuario-form` (L207, `method="dialog"`, `novalidate`). Overline "USUÁRIOS" e título `#senha-usuario-titulo` "Redefinir senha" (L209). `#senha-usuario-desc` (L212, `p.dialog-text`) recebe "Nova senha para <usuário>.".
+Diálogo com `aria-labelledby="senha-usuario-titulo"`; formulário `#senha-usuario-form` (L207, `method="dialog"`, `novalidate`). Overline "USUÁRIOS" e título `#senha-usuario-titulo` "Redefinir senha" (L209). `#senha-usuario-desc` (L212, `p.dialogo__texto`) recebe "Nova senha para <usuário>.".
 
 | id | Rótulo | Tipo | Atributos |
 |---|---|---|---|
 | `redef-id` (L213) | (sem rótulo) | `hidden` | id do usuário, preenchido ao abrir |
-| `redef-senha` (L215) | Nova senha (`label[for]` em `div.field`) | `password` | `autocomplete="new-password"`, `maxlength="128"`, `required`, `aria-describedby="redef-regra"` |
+| `redef-senha` (L215) | Nova senha (`label[for]` em `div.formulario__campo`) | `password` | `autocomplete="new-password"`, `maxlength="128"`, `required`, `aria-describedby="redef-regra"` |
 | `redef-confirmacao` (L216) | Confirmar senha | `password` | `autocomplete="new-password"`, `maxlength="128"`, `required` |
 
-`#redef-regra` (L217) diz "Mínimo de 8 caracteres. A pessoa usa esta senha no próximo login, e as abas abertas por ela são encerradas." O erro fica em `#redef-erro` (L218, `p.field-error.full`, `role="alert"`). Botões: "Cancelar" (`data-close`, L221) e "Redefinir senha" (`#redef-salvar`, L222, `type="submit"`).
+`#redef-regra` (L217) diz "Mínimo de 8 caracteres. A pessoa usa esta senha no próximo login, e as abas abertas por ela são encerradas." O erro fica em `#redef-erro` (L218, `p.formulario__erro.formulario__linha-inteira`, `role="alert"`). Botões: "Cancelar" (`data-close`, L221) e "Redefinir senha" (`#redef-salvar`, L222, `type="submit"`).
 
 - `abrirRedefinirSenha` (`app.js` L1194): `exigir('gerenciar_usuarios')`; para o próprio usuário recusa com "Para trocar a sua senha, use Meu perfil." (`USE_MEU_PERFIL`, `app.js` L131); senão limpa o formulário, grava o id, escreve a descrição, abre o diálogo e dá foco a `#redef-senha`.
 - `redefinirSenha` (`app.js` L1213), chamada por `comTrava('redef-salvar', ...)` no `submit` (`app.js` L1282): `exigirOuFechar`; `validarSenha`; credencial nova; aumenta a geração do usuário e mostra "Senha de <usuário> redefinida." antes de fechar o diálogo.
 
 ### 6.10 Decisão do pedido de acesso (`#decisao-dialog`, cartão 30, parte 3)
 
-Diálogo com `aria-labelledby="decisao-titulo"` e `aria-describedby="decisao-resumo"`; formulário `#decisao-form` (`method="dialog"`, `novalidate`). Overline "LIBERAÇÃO DE ACESSO"; o título `#decisao-titulo` e o rótulo do botão `#decisao-confirmar` mudam com a ação (Aprovar pedido, Ajustar e aprovar, Recusar pedido). `#decisao-resumo` repete a frase de `resumoSolicitacao`; `#decisao-aviso` (`p.form-hint.decisao-aviso`, `hidden`) avisa quando o gestor perdeu permissões. Três blocos, mostrados conforme a ação (atributo `hidden`):
+Diálogo com `aria-labelledby="decisao-titulo"` e `aria-describedby="decisao-resumo"`; formulário `#decisao-form` (`method="dialog"`, `novalidate`). Overline "LIBERAÇÃO DE ACESSO"; o título `#decisao-titulo` e o rótulo do botão `#decisao-confirmar` mudam com a ação (Aprovar pedido, Ajustar e aprovar, Recusar pedido). `#decisao-resumo` repete a frase de `resumoSolicitacao`; `#decisao-aviso` (`p.formulario__dica.decisao__aviso`, `hidden`) avisa quando o gestor perdeu permissões. Três blocos, mostrados conforme a ação (atributo `hidden`):
 
 | Bloco | Ação | Conteúdo |
 |---|---|---|
@@ -614,7 +614,7 @@ Os eventos ficam em `ligarEventosPainel` (`app.js` L1303), `ligarEventosPerfil` 
 
 | Texto visível | Seletor / id | Linha HTML | Evento e listener | Função | Permissão | UC |
 |---|---|---|---|---|---|---|
-| ▦ Visão geral, ▤ Produtos, ⇅ Movimentações, ⓘ Sobre o sistema, ◉ Configurações | `.nav-link[data-tab]` | L48–L52 | `click` (`app.js` L1307) | `tab` (`app.js` L526) | — | UC-02 |
+| ▦ Visão geral, ▤ Produtos, ⇅ Movimentações, ⓘ Sobre o sistema, ◉ Configurações | `.navegacao__link[data-tab]` | L48–L52 | `click` (`app.js` L1307) | `tab` (`app.js` L526) | — | UC-02 |
 | Ver todas → | `[data-open-tab]` | L71 | `click` (`app.js` L1311) | `tab` (`app.js` L526) | — | UC-02, UC-08 |
 | Sair | `#logout-btn` | L57 | `click` (`app.js` L1377) | `encerrarSessao` (`app.js` L453) | — | UC-15 |
 | ↻ Restaurar dados | `#reset-btn` | L61 | `click` (`app.js`, `ligarEventosPainel`) | `restaurarDados` (`confirm`, `apiRestaurarDados`, relê o servidor, limpa os filtros, `render`) | `restaurar` | UC-10 |
@@ -722,7 +722,7 @@ flowchart LR
 | `metric-value` | `money(...)` do resultado de `calcularValorEmEstoque` (`regras.js` L87), a soma de preço × quantidade | `desenharPainel` (`app.js` L570) |
 | `metric-alerts` | `number(produtosEmAlertaComMinimo(...).length)`, produtos sem estoque ou abaixo do estoque mínimo de cada um (padrão 5, `ESTOQUE_MINIMO_PADRAO`) | `desenharPainel` (`app.js` L570) |
 
-Estado vazio: com lista de produtos vazia, as métricas mostram `0` e `R$ 0,00` (`totaisDoPainel([])` devolve zeros e `calcularValorEmEstoque([])` devolve 0), não o `-` inicial do HTML (`.stat-number`, L65–L68). O `-` só aparece antes do primeiro `render`. Na demonstração: 8 produtos, 61 unidades, R$ 25.072,00 e 4 produtos em alerta (ver [modelo-de-dados.md](modelo-de-dados.md)).
+Estado vazio: com lista de produtos vazia, as métricas mostram `0` e `R$ 0,00` (`totaisDoPainel([])` devolve zeros e `calcularValorEmEstoque([])` devolve 0), não o `-` inicial do HTML (`.cartao-resumo__valor`, L65–L68). O `-` só aparece antes do primeiro `render`. Na demonstração: 8 produtos, 61 unidades, R$ 25.072,00 e 4 produtos em alerta (ver [modelo-de-dados.md](modelo-de-dados.md)).
 
 > [!NOTE]
 > **Corrigido na v1.5 (issue #2) — D3: "Valor em estoque" soma preço × quantidade.** O cartão usa `money(calcularValorEmEstoque(data.products))`. Itens com `price` ou `stock` inválidos são ignorados. Cobertura: `test/unit/regras.test.js` e `test/e2e/valor.e2e.test.js`.
@@ -732,37 +732,37 @@ Estado vazio: com lista de produtos vazia, as métricas mostram `0` e `R$ 0,00` 
 `produtosEmAlertaComMinimo` (`regras.js`) devolve os produtos em alerta pelo estoque mínimo, do menor para o maior saldo. Cada item (`desenharPainel`, `app.js` L570):
 
 ```html
-<div class="item-row">
+<div class="item-lista">
   <div>
-    <div class="item-name">{nome}</div>
-    <div class="item-sub">{sku} · {categoria}</div>
+    <div class="item-lista__nome">{nome}</div>
+    <div class="item-lista__subtitulo">{sku} · {categoria}</div>
   </div>
-  <span class="qty-tag">{estoque} unidade(s)</span>
+  <span class="selo selo--quantidade">{estoque} unidade(s)</span>
 </div>
 ```
 
-Estado vazio: `<div class="empty">Nenhum produto em atenção neste momento.</div>`
+Estado vazio: `<div class="estado-vazio">Nenhum produto em atenção neste momento.</div>`
 
 ### 8.3 `#recent-movements`
 
 `ultimasMovimentacoes(data.movements, RECENTES_NO_PAINEL)` (`regras.js` L425) devolve as 4 movimentações mais recentes (`RECENTES_NO_PAINEL` em `app.js` L99), na ordem de registro invertida. Cada item vem de `linhaMovimentoPainel` (`app.js` L543):
 
 ```html
-<div class="item-row">
-  <div class="movement-meta">
-    <span class="movement-type saida">↗</span>   <!-- tipo saida: classe "saida" e seta ↗; demais: sem classe e seta ↙ -->
+<div class="item-lista">
+  <div class="movimentacao__meta">
+    <span class="movimentacao__tipo movimentacao__tipo--saida">↗</span>   <!-- tipo saida: classe "saida" e seta ↗; demais: sem classe e seta ↙ -->
     <div>
-      <div class="item-name">{produto}</div>
-      <div class="item-sub">Saída · {data}</div>  <!-- "Entrada" para tipos diferentes de saida; data via toLocaleDateString('pt-BR') -->
-      <!-- sem produto vinculado: item-name = <span class="state-badge neutral">Produto removido</span>
-           e item-sub = <span class="removed-detail">id 2</span> · Saída · {data} -->
+      <div class="item-lista__nome">{produto}</div>
+      <div class="item-lista__subtitulo">Saída · {data}</div>  <!-- "Entrada" para tipos diferentes de saida; data via toLocaleDateString('pt-BR') -->
+      <!-- sem produto vinculado: item-name = <span class="selo selo--neutro">Produto removido</span>
+           e item-sub = <span class="item-lista__detalhe-removido">id 2</span> · Saída · {data} -->
     </div>
   </div>
   <strong>-{quantidade}</strong>                  <!-- "+" quando o tipo não é saida -->
 </div>
 ```
 
-O nome vem de `produtoDaMovimentacao` (`regras.js` L361), que acha o produto pelo `produtoId`. Estado vazio: `<div class="empty">Ainda não há movimentações registradas.</div>`
+O nome vem de `produtoDaMovimentacao` (`regras.js` L361), que acha o produto pelo `produtoId`. Estado vazio: `<div class="estado-vazio">Ainda não há movimentações registradas.</div>`
 
 ### 8.4 `#product-table` e `#table-summary`
 
@@ -774,17 +774,17 @@ O nome vem de `produtoDaMovimentacao` (`regras.js` L361), que acha o produto pel
   <td>{categoria}</td>
   <td>{preço em R$}</td>
   <td>{estoque}</td>
-  <td><span class="state-badge {good|low|zero}">{Disponível|Estoque baixo|Sem estoque}</span></td>
+  <td><span class="selo {good|low|zero}">{Disponível|Estoque baixo|Sem estoque}</span></td>
   <td>
-    <div class="table-actions">
+    <div class="acoes-tabela">
       <button type="button" data-edit="{id}">Editar</button>
-      <button type="button" class="danger" data-remove="{id}">Excluir</button>
+      <button type="button" class="acoes-tabela__perigo" data-remove="{id}">Excluir</button>
     </div>
   </td>
 </tr>
 ```
 
-A situação vem de `obterSituacao` (`regras.js`): estoque 0 -> "Sem estoque" (`zero`); no mínimo padrão, menor que 5 (`ESTOQUE_MINIMO_PADRAO`) -> "Estoque baixo" (`low`); senão "Disponível" (`good`). **Os botões dependem da permissão:** "Editar" só aparece com `pode('produto_editar')` e "Excluir" com `pode('produto_excluir')` (`pode`, `app.js` L433). Sem nenhuma das duas, a célula de ações mostra `<span class="muted-cell" aria-label="Sem ações disponíveis">—</span>` (classe `.muted-cell`, `styles.css` L45).
+A situação vem de `obterSituacao` (`regras.js`): estoque 0 -> "Sem estoque" (`zero`); no mínimo padrão, menor que 5 (`ESTOQUE_MINIMO_PADRAO`) -> "Estoque baixo" (`low`); senão "Disponível" (`good`). **Os botões dependem da permissão:** "Editar" só aparece com `pode('produto_editar')` e "Excluir" com `pode('produto_excluir')` (`pode`, `app.js` L433). Sem nenhuma das duas, a célula de ações mostra `<span class="celula-discreta" aria-label="Sem ações disponíveis">—</span>` (classe `.celula-discreta`).
 
 Estado vazio: `<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum produto encontrado.</td></tr>` (é o único estilo inline gerado pelo JS). Com busca (termo que não fica vazio depois de `normalizarTexto`), o texto é `Nenhum produto encontrado para '<termo>'.`, com o termo escapado (R28).
 
@@ -796,7 +796,7 @@ Estado vazio: `<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum
 <tr>
   <td>{data e hora via toLocaleString('pt-BR')}</td>
   <td><strong>{produto}</strong></td>  <!-- nome atual, achado pelo id -->
-  <td><span class="state-badge {good|low}">{Entrada|Saída}</span></td>
+  <td><span class="selo {good|low}">{Entrada|Saída}</span></td>
   <td>{quantidade}</td>
   <td>{observação ou —}</td>
 </tr>
@@ -804,7 +804,7 @@ Estado vazio: `<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum
 
 Estado vazio: `<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>`
 
-Para movimentação sem produto, a célula do produto é `<span class="state-badge neutral">Produto removido</span><small class="removed-detail">id 2</small>` (ou "Produto não identificado" com `nome registrado: <nome>`). Nome e detalhe passam por `escape`. O tipo ausente ou desconhecido aparece como "Saída" aqui e como "Entrada" no painel (D7, parcial; ver 6.2).
+Para movimentação sem produto, a célula do produto é `<span class="selo selo--neutro">Produto removido</span><small class="item-lista__detalhe-removido">id 2</small>` (ou "Produto não identificado" com `nome registrado: <nome>`). Nome e detalhe passam por `escape`. O tipo ausente ou desconhecido aparece como "Saída" aqui e como "Entrada" no painel (D7, parcial; ver 6.2).
 
 ### 8.6 `#int-lista` e `#int-detalhe` (antes `#usuarios-tabela`)
 
@@ -812,10 +812,10 @@ Na parte 4 do cartão 30 a tabela de usuários foi absorvida pela seção Permis
 
 ```html
 <li>
-  <button type="button" class="int-item" id="int-user-{id}" data-integrante="{id}" data-integrante-usuario="{usuário}"
+  <button type="button" class="integrantes__item" id="int-user-{id}" data-integrante="{id}" data-integrante-usuario="{usuário}"
           aria-pressed="{true|false}" aria-current="true"> <!-- aria-current só no selecionado -->
-    <span class="int-item-texto"><strong>{nome}</strong><small>{usuário} · {Perfil}[ · você]</small></span>
-    <span class="state-badge {good|neutral}">{Ativo|Inativo}</span>
+    <span class="integrantes__item-texto"><strong>{nome}</strong><small>{usuário} · {Perfil}[ · você]</small></span>
+    <span class="selo {good|neutral}">{Ativo|Inativo}</span>
   </button>
 </li>
 ```
@@ -824,7 +824,7 @@ A lista só é refeita quando a assinatura (selecionado, usuário logado e os da
 
 ### 8.7 `#permissoes-tabela`
 
-`renderPerfil` (`app.js` L935) desenha a matriz de permissões, um `tr` por permissão configurável (`PERMISSOES_CONFIGURAVEIS`, rótulos em `ROTULOS_PERMISSAO`) e um último `tr` para `gerenciar_usuarios`. A tabela tem a classe `perm-table` (L118) e as colunas Permissão, Administrador, Gestor e Operador:
+`renderPerfil` (`app.js` L935) desenha a matriz de permissões, um `tr` por permissão configurável (`PERMISSOES_CONFIGURAVEIS`, rótulos em `ROTULOS_PERMISSAO`) e um último `tr` para `gerenciar_usuarios`. A tabela tem a classe `tabela-permissoes` (L118) e as colunas Permissão, Administrador, Gestor e Operador:
 
 - Coluna Administrador: caixa marcada e `disabled`, com `aria-label="Administrador: <permissão> (fixo)"`.
 - Colunas Gestor e Operador: `input[type=checkbox]` com `id="perm-<perfil>-<permissão>"`, `data-perfil`, `data-permissao`, `aria-label="<Perfil>: <permissão>"` e `checked` conforme a configuração gravada.
@@ -848,26 +848,26 @@ No HTML (L57) o avatar traz "SL", `aria-label=""` e `title=""`, e `#user-name` e
 
 | Texto | Onde | Linha |
 |---|---|---|
-| "SISTEMA DE GESTÃO · VERSÃO 1.5" | `.eyebrow` do hero | L61 |
-| "● Demonstração" | `.pill` na topbar | L57 |
-| "Servidor local" / "Dados no servidor" | `.sidebar-bottom`, rodapé da sidebar | L54 |
-| "Gestão simplificada" | `.brand`, marca da sidebar | L45 |
-| "Gestão simplificada" | `.login-brand`, marca do cartão de entrada | L16 |
+| "SISTEMA DE GESTÃO · VERSÃO 1.5" | `.rotulo-sobretitulo.rotulo-sobretitulo--destaque` do hero | L61 |
+| "● Demonstração" | `.pilula` na topbar | L57 |
+| "Servidor local" / "Dados no servidor" | `.barra-lateral__rodape`, rodapé da sidebar | L54 |
+| "Gestão simplificada" | `.marca`, marca da sidebar | L45 |
+| "Gestão simplificada" | `.login__marca`, marca do cartão de entrada | L16 |
 | "Entrar no StockLab" | `#login-titulo` | L19 |
-| "Informe o seu usuário e a sua senha." | `.login-sub` do login | L20 |
+| "Informe o seu usuário e a sua senha." | `.login__subtitulo` do login | L20 |
 | "Primeiro acesso" | `#pa-titulo` | L29 |
-| "Nenhum usuário foi cadastrado neste navegador. Crie a senha do administrador para começar. O usuário é admin." | `.login-sub` do primeiro acesso | L30 |
-| "Os usuários e as senhas ficam só neste navegador. A API do servidor ainda não tem login nem confere perfil (autenticação planejada), então isto é um controle de uso, não uma proteção forte." | `.login-nota`, a nota de segurança (nas duas telas de entrada) | L40 |
-| "Versão: 1.5 (demonstração)" | `.info-grid`, aba Sobre | L80 |
-| "Armazenamento: Arquivo no servidor" | `.info-grid` | L94 |
-| "Público: Operadores e gestores" | `.info-grid` (base dos atores Operador e Gestor) | L80 |
-| "Manutenção: Nova equipe de projeto" | `.info-grid` | L80 |
+| "Nenhum usuário foi cadastrado neste navegador. Crie a senha do administrador para começar. O usuário é admin." | `.login__subtitulo` do primeiro acesso | L30 |
+| "Os usuários e as senhas ficam só neste navegador. A API do servidor ainda não tem login nem confere perfil (autenticação planejada), então isto é um controle de uso, não uma proteção forte." | `.login__nota`, a nota de segurança (nas duas telas de entrada) | L40 |
+| "Versão: 1.5 (demonstração)" | `.painel__grade-informacoes`, aba Sobre | L80 |
+| "Armazenamento: Arquivo no servidor" | `.painel__grade-informacoes` | L94 |
+| "Público: Operadores e gestores" | `.painel__grade-informacoes` (base dos atores Operador e Gestor) | L80 |
+| "Manutenção: Nova equipe de projeto" | `.painel__grade-informacoes` | L80 |
 | "Solicitação da empresa" (melhorar confiabilidade, reduzir dificuldades operacionais, planejar a próxima versão) | `h3` e `p` da aba Sobre | L80 |
-| "Esta aplicação é um cenário de aprendizagem. Nenhum dado é enviado para servidores externos." | `.note` | L80 |
-| "StockLab • catálogo local" | `.table-footer` da tabela de produtos | L77 |
+| "Esta aplicação é um cenário de aprendizagem. Nenhum dado é enviado para servidores externos." | `.nota` | L80 |
+| "StockLab • catálogo local" | `.tabela-rodape` da tabela de produtos | L77 |
 | "StockLab © 2026 · Software fictício para atividade educacional" | `footer` | L121 |
 
-Textos dos cartões de métrica (`.stat-card`, L65–L68): "Produtos cadastrados / Itens no catálogo", "Unidades em estoque / Somatório das quantidades", "Valor em estoque / Soma de preço × quantidade em estoque.", "Produtos com alerta / Itens abaixo do estoque mínimo". Painéis da visão geral (`.panel-head`, L70 e L71): "Estoque em atenção" e "Últimas movimentações".
+Textos dos cartões de métrica (`.cartao-resumo`, L65–L68): "Produtos cadastrados / Itens no catálogo", "Unidades em estoque / Somatório das quantidades", "Valor em estoque / Soma de preço × quantidade em estoque.", "Produtos com alerta / Itens abaixo do estoque mínimo". Painéis da visão geral (`.painel__cabecalho`, L70 e L71): "Estoque em atenção" e "Últimas movimentações".
 
 Textos de Configurações (`#tab-perfil`):
 
@@ -879,7 +879,7 @@ Textos de Configurações (`#tab-perfil`):
 
 Cabeçalhos de tabela: `#product-table` (L76) Produto, Categoria, Valor unitário, Em estoque, Situação, Ações; `#movement-table` (L79) Data, Produto, Operação, Quantidade, Observação; `#permissoes-tabela` (L118) Permissão, Administrador, Gestor, Operador.
 
-Textos preenchidos por JS: o alerta "Produto não encontrado; ..." e os erros por campo do produto, de `validarProduto` (`regras.js` L834): "Informe o nome do produto.", "O nome do produto pode ter no máximo 70 caracteres.", "Informe o SKU.", "O SKU pode ter no máximo 20 caracteres.", "SKU já cadastrado.", "Escolha uma categoria da lista.", "Informe uma quantidade inteira maior ou igual a zero." e, no preço, "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais." (de `validarPreco`, `regras.js` L113); o aviso de `#sku-alert` (6.3b); a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita." e o botão "Excluir mesmo assim" do diálogo de exclusão (6.4); a prévia "Saldo atual: X un. · Após a saída: Y un." (6.2); os textos de `#storage-alert` (6.3a) e de `#login-aviso` (6.5); e os avisos de cada ação (`notify(mensagem, tipo)` em `app.js`, que acrescenta um item `.toast-item` à fila `#toast` e liga a classe `visible` enquanto houver itens: `sucesso` some em 3,5 s, `aviso` em 7 s e `erro` fica até o usuário clicar em "Fechar"). Com um `<dialog>` modal aberto, a fila é movida para dentro do último diálogo aberto (o backdrop e a inércia da página escondem o `#toast` de `<main>`) e volta para `<main>` quando ele fecha; a mudança é feita por `posicionarFilaAvisos`, chamada por `notify` e por um `MutationObserver` no atributo `open`. A fila guarda no máximo 5 itens (sai o mais antigo que some sozinho; só com erros, o erro mais antigo). Ao fechar um erro com o foco nele, o foco vai ao próximo "Fechar", ao elemento que tinha o foco quando o erro apareceu ou, se ele sumiu, a `#page-title`. Textos em [guia-de-textos.md](../guia-de-textos.md).
+Textos preenchidos por JS: o alerta "Produto não encontrado; ..." e os erros por campo do produto, de `validarProduto` (`regras.js` L834): "Informe o nome do produto.", "O nome do produto pode ter no máximo 70 caracteres.", "Informe o SKU.", "O SKU pode ter no máximo 20 caracteres.", "SKU já cadastrado.", "Escolha uma categoria da lista.", "Informe uma quantidade inteira maior ou igual a zero." e, no preço, "Informe um preço maior que zero.", "Informe um preço de até R$ 1.000.000,00." e "Informe o preço com no máximo 2 casas decimais." (de `validarPreco`, `regras.js` L113); o aviso de `#sku-alert` (6.3b); a descrição "Excluir <nome> (<SKU>)? Esta ação não pode ser desfeita." e o botão "Excluir mesmo assim" do diálogo de exclusão (6.4); a prévia "Saldo atual: X un. · Após a saída: Y un." (6.2); os textos de `#storage-alert` (6.3a) e de `#login-aviso` (6.5); e os avisos de cada ação (`notify(mensagem, tipo)` em `app.js`, que acrescenta um item `.notificacao__item` à fila `#toast` e liga a classe `visible` enquanto houver itens: `sucesso` some em 3,5 s, `aviso` em 7 s e `erro` fica até o usuário clicar em "Fechar"). Com um `<dialog>` modal aberto, a fila é movida para dentro do último diálogo aberto (o backdrop e a inércia da página escondem o `#toast` de `<main>`) e volta para `<main>` quando ele fecha; a mudança é feita por `posicionarFilaAvisos`, chamada por `notify` e por um `MutationObserver` no atributo `open`. A fila guarda no máximo 5 itens (sai o mais antigo que some sozinho; só com erros, o erro mais antigo). Ao fechar um erro com o foco nele, o foco vai ao próximo "Fechar", ao elemento que tinha o foco quando o erro apareceu ou, se ele sumiu, a `#page-title`. Textos em [guia-de-textos.md](../guia-de-textos.md).
 
 O texto "Dados no servidor" da sidebar indica que produtos e movimentações vêm da API; só os usuários e permissões continuam no navegador (`KEY_ACESSO` em `app.js`); ver [modelo-de-dados.md](modelo-de-dados.md).
 
@@ -894,29 +894,29 @@ Presentes no HTML:
 - `role="alert"` nos avisos e erros: `#storage-alert` (L59), `#login-erro` (L24), `#pa-erro` (L36), `#perfil-nome-erro` (L88), `#perfil-senha-erro` (L97), `#novo-usuario-erro` (L111), `#redef-erro` (L218), `#sku-alert` (L60), `#product-form-alert` (L131), os cinco erros por campo do produto (`#input-name-error` L137, `#input-sku-error` L142, `#input-category-error` L147, `#input-price-error` L152 e `#input-stock-error` L157), `#move-quantity-error` (L179), `#remove-alert` (L198) e o parágrafo do `noscript` (L13). Os erros começam `hidden` e `mostrarErro` limpa o texto antes de escrever, para o leitor de tela anunciar de novo.
 - `aria-describedby` nos campos: `#pa-senha` (L34), `#perfil-nome` (L87), `#senha-nova` (L94), `#novo-usuario` (L105), `#redef-senha` (L215), os cinco campos do produto (`#input-name` L136, `#input-sku` L141, `#input-category` L146, `#input-price` L151 e `#input-stock` L156) e `#move-quantity` (L178). `aria-labelledby` nas seções `#login-painel` (L18) e `#primeiro-acesso` (L28) e nos diálogos `#remove-dialog` (L190) e `#senha-usuario-dialog` (L206).
 - `aria-invalid="true"` nos campos com erro, posto por `marcarInvalido` (`app.js` L989) e removido por `limparErros` (`app.js` L982); o foco vai para o campo com erro.
-- `tabindex="-1"` no `#page-title` (L61): depois de um login (`iniciarPainel` com `interativo` verdadeiro, `app.js` L1395) o foco vai para o título; ao recarregar com sessão válida o foco não é movido. O CSS tira o contorno desse foco (`#page-title:focus`, `styles.css` L46).
+- `tabindex="-1"` no `#page-title` (L61): depois de um login (`iniciarPainel` com `interativo` verdadeiro, `app.js` L1395) o foco vai para o título; ao recarregar com sessão válida o foco não é movido. O CSS tira o contorno desse foco (`#page-title:focus`).
 - `role="img"` no avatar (L57), com `aria-label` e `title` "Nome (Perfil)" definidos por `aplicarPermissoes`.
 - Permissões por integrante: lista de botões com `aria-pressed` e `aria-current`; `fieldset` com `legend` "Permissões" e uma `label` por caixa; a etiqueta "personalizada" e as notas entram em `aria-describedby` da caixa; `#int-status` é uma região `role="status"`.
 - Gerados: `aria-label` em cada caixa da matriz (o do Administrador termina em "(fixo)"), `aria-label="Não disponível"` nos traços da matriz e `aria-label="Sem ações disponíveis"` no traço da tabela de produtos.
 - `alertdialog` no diálogo de exclusão (L190): nome pelo `h2`, descrição pelo texto e pelo aviso (`aria-describedby="remove-dialog-desc remove-warning"`); foco inicial no "Cancelar", o botão seguro; Esc cancela sem excluir (comportamento nativo do `<dialog>`); ao fechar, `restoreRemoveFocus` devolve o foco ao "Excluir" da linha (ou da linha vizinha, ou à busca); anel de foco visível (`:focus-visible`, 3 px violeta) nos botões e no ✕ dos diálogos (ver [css.md](css.md)).
 - O chip "Produto removido" / "Produto não identificado" é **texto** (não só cor) e o detalhe ("id N") é texto comum.
-- Rótulos: cada `label` envolve o seu controle nos formulários; usam `label` com `for` explícito os cinco campos do produto (`for="input-name"` L135, `for="input-sku"` L140, `for="input-category"` L145, `for="input-price"` L150 e `for="input-stock"` L155), a quantidade da movimentação (`for="move-quantity"`, L177), a senha do primeiro acesso (`for="pa-senha"`, L34), a nova senha do perfil (`for="senha-nova"`, L94) e a nova senha da redefinição (`for="redef-senha"`, L215); o `.searchbox` envolve o campo de busca (L75).
+- Rótulos: cada `label` envolve o seu controle nos formulários; usam `label` com `for` explícito os cinco campos do produto (`for="input-name"` L135, `for="input-sku"` L140, `for="input-category"` L145, `for="input-price"` L150 e `for="input-stock"` L155), a quantidade da movimentação (`for="move-quantity"`, L177), a senha do primeiro acesso (`for="pa-senha"`, L34), a nova senha do perfil (`for="senha-nova"`, L94) e a nova senha da redefinição (`for="redef-senha"`, L215); o `.caixa-busca` envolve o campo de busca (L75).
 - `autocomplete` nos campos de acesso: `username`, `current-password`, `new-password` e `name` (6.5 a 6.9); `autocomplete="off"` no cadastro de usuário (L105, L106).
 - `title="Voltar aos dados iniciais"` em `#reset-btn` (L61).
 - Os diálogos são abertos com `showModal()` (`openProduct`, `openMovement`, `removeProduct` e `abrirRedefinirSenha`).
 
 Ausências observáveis (sem juízo adicional):
 
-- Os botões `.nav-link` (L48–L52), `#reset-btn` e `#add-btn` (L61), `.text-button` (L71), `#export-btn` (L74) e `#move-btn` (L79) não têm atributo `type`; como não estão dentro de um `form`, não submetem nada. `#logout-btn` (L57), os botões dos diálogos e os das tabelas geradas têm `type` explícito.
-- A aba ativa não recebe `aria-current` nem `aria-selected`; só a classe `active` (`tab`, `app.js` L526).
-- Os ícones tipográficos (`.searchbox`, L75; `.nav-link`, L48–L52; `.stat-icon`, L65–L68; `.pill`, L57; e ↻ ＋ ⇩ nos botões) estão em texto comum, sem `aria-hidden`.
+- Os botões `.navegacao__link` (L48–L52), `#reset-btn` e `#add-btn` (L61), `.botao-texto` (L71), `#export-btn` (L74) e `#move-btn` (L79) não têm atributo `type`; como não estão dentro de um `form`, não submetem nada. `#logout-btn` (L57), os botões dos diálogos e os das tabelas geradas têm `type` explícito.
+- A aba ativa não recebe `aria-current` nem `aria-selected`; só a classe `navegacao__link--ativo` (`tab`, `app.js` L526).
+- Os ícones tipográficos (`.caixa-busca`, L75; `.navegacao__link`, L48–L52; `.cartao-resumo__icone`, L65–L68; `.pilula`, L57; e ↻ ＋ ⇩ nos botões) estão em texto comum, sem `aria-hidden`.
 - Os diálogos `#product-dialog` (L125) e `#movement-dialog` (L167) não têm `aria-label` nem `aria-labelledby`; `#remove-dialog` (L190) e `#senha-usuario-dialog` (L206) têm.
 - As tabelas não usam `scope` nos `th` (L76, L79, L114, L118).
 - Os campos do produto não têm texto de ajuda permanente; cada um só tem o erro associado por `aria-describedby`.
 
 > [!NOTE]
 > **Comportamento atual**
-> O campo de busca tem `outline:none` no foco (`.searchbox input`, `styles.css` L1), sem indicador substituto; o foco dos campos dos formulários só ajusta `outline-color` (`.form-grid input`, `styles.css` L1). Registrado como D14 (ver [css.md](css.md)).
+> O campo de busca tem `outline:none` no foco (`.caixa-busca input`), sem indicador substituto; o foco dos campos dos formulários só ajusta `outline-color` (`.formulario input`). Registrado como D14 (ver [css.md](css.md)).
 
 ## Conferência dos números
 

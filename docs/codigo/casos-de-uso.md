@@ -233,8 +233,8 @@ Os casos de uso UC-10 a UC-20 não têm defeito aberto. D13 e D14 não pertencem
 
 - **Atores:** Administrador, Gestor e Operador.
 - **Objetivo:** ver indicadores do estoque, alertas de reposição e as últimas movimentações.
-- **Gatilho:** abertura da página com sessão válida, ou o fim do login (UC-13), ou clique em "Visão geral" (`nav-link`).
-- **Pré-condição:** sessão válida (UC-13). Na carga, a aba `inicio` é a única sem a classe `hidden` (`tab-inicio`; as outras seções têm `hidden`, de `tab-produtos` a `tab-perfil`).
+- **Gatilho:** abertura da página com sessão válida, ou o fim do login (UC-13), ou clique em "Visão geral" (`navegacao__link`).
+- **Pré-condição:** sessão válida (UC-13). Na carga, a aba `inicio` é a única sem a classe `oculto` (`tab-inicio`; as outras seções têm `oculto`, de `tab-produtos` a `tab-perfil`).
 - **Permissão:** nenhuma além da sessão.
 
 **Fluxo principal**
@@ -252,11 +252,11 @@ Os casos de uso UC-10 a UC-20 não têm defeito aberto. D13 e D14 não pertencem
 
 **Fluxos alternativos / de exceção**
 
-- A1. Nenhum produto em alerta: mostra "Nenhum produto em atenção neste momento." (`empty`).
-- A2. Nenhuma movimentação: mostra "Ainda não há movimentações registradas." (`empty`).
+- A1. Nenhum produto em alerta: mostra "Nenhum produto em atenção neste momento." (`estado-vazio`).
+- A2. Nenhuma movimentação: mostra "Ainda não há movimentações registradas." (`estado-vazio`).
 - A3. **Servidor indisponível ou falha na carga:** se `carregarDados` falha, `carregarInicial` chama `mostrarFalhaDeCarga`: a faixa `#server-alert` mostra "Servidor indisponível" com a orientação de rodar `npm start` e abrir <http://127.0.0.1:3000> (ou, para outro erro, "Não foi possível carregar os dados" com a mensagem da API); o painel fica sem dados (zeros e listas vazias), os botões de dados ficam desabilitados e "Tentar novamente" (`server-retry-btn`) repete a carga. A faixa some quando uma chamada dá certo. O `dados.js` ilegível não chega aqui: o servidor nem sobe (UC-12).
 - A3a. Primeira execução sem dados: o servidor cria o `dados.js` com os dados de exemplo (`dadosExemplo`) e a tela os exibe, sem aviso (UC-12).
-- A4. Movimentação cujo produto foi excluído (ou migrada sem vínculo): o nome é substituído pelo chip neutro "Produto removido" (ou "Produto não identificado") e a linha de detalhe mostra "id N" (ou "nome registrado: <nome>") (`removed-detail`). O nome de um produto existente é sempre o atual, achado pelo id.
+- A4. Movimentação cujo produto foi excluído (ou migrada sem vínculo): o nome é substituído pelo chip neutro "Produto removido" (ou "Produto não identificado") e a linha de detalhe mostra "id N" (ou "nome registrado: <nome>") (`item-lista__detalhe-removido`). O nome de um produto existente é sempre o atual, achado pelo id.
 - A5. Erro ao desenhar (por exemplo, um elemento ausente): `comProtecao` registra o erro e mostra `AVISO_FALHA_TELA` em vez de deixar a tela pela metade.
 - A6. Sem permissão: não se aplica (só sessão válida).
 - A7. Sessão encerrada em outra aba: o evento `storage` (da chave do acesso) chama `sessaoOuEncerrar` e, se a sessão não vale mais, a página recarrega para o login com o aviso.
@@ -282,17 +282,17 @@ Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exe
 
 - **Atores:** Administrador, Gestor e Operador.
 - **Objetivo:** alternar entre Visão geral, Produtos, Movimentações, Sobre o sistema e Configurações.
-- **Gatilho:** clique em um botão `.nav-link` ou em "Ver todas →" (`data-open-tab`).
+- **Gatilho:** clique em um botão `.navegacao__link` ou em "Ver todas →" (`data-open-tab`).
 - **Pré-condição:** sessão válida (UC-13) e painel iniciado.
 - **Permissão:** nenhuma além da sessão.
 
 **Fluxo principal**
 
-1. A pessoa clica em um item do menu lateral (`nav-link`).
+1. A pessoa clica em um item do menu lateral (`navegacao__link`).
 2. O listener chama `tab(b.dataset.tab)`; para "Ver todas →", o listener chama `tab(b.dataset.openTab)`.
 3. `tab` ignora um nome que não esteja em `TITULOS_ABAS` (`hasOwnProperty`).
-4. O sistema marca como `active` só o `.nav-link` da aba (`classList.toggle`).
-5. O sistema esconde (classe `hidden`) todos os `.tab-content` exceto `tab-<nome>` (`tab-${name}`).
+4. O sistema marca como `navegacao__link--ativo` só o `.navegacao__link` da aba (`classList.toggle`).
+5. O sistema esconde (classe `oculto`) todos os `.aba` exceto `tab-<nome>` (`tab-${name}`).
 6. O sistema lê `TITULOS_ABAS` e atualiza `#crumb`, `#page-title` e `#page-description`.
 7. Na aba Configurações, o sistema chama `renderPerfil`, que mostra os painéis de usuários e de permissões só a quem tem `gerenciar_usuarios` (`pode`).
 8. O sistema chama `render`, recalculando métricas e tabelas.
@@ -333,7 +333,7 @@ Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exe
 
 - A1. Nenhum resultado: linha única com `colspan="6"`: "Nenhum produto encontrado para '<termo>'." (termo escapado) quando há busca, ou "Nenhum produto encontrado." quando só o select de categoria filtra (`renderProducts`).
 - A2. Texto vazio ou só espaços: não filtra por texto (`busca`).
-- A3. Sem permissão de edição ou de exclusão: a coluna Ações mostra "—" no lugar dos botões (`muted-cell`).
+- A3. Sem permissão de edição ou de exclusão: a coluna Ações mostra "—" no lugar dos botões (`celula-discreta`).
 - A4. Sessão encerrada em outra aba: como no UC-01.
 
 **Pós-condições:** apenas a tabela de produtos e o resumo mudam. As métricas e os alertas do painel não usam os filtros. Os filtros não são gravados.
@@ -440,7 +440,7 @@ Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exe
 
 - **Atores:** Administrador e Gestor (por padrão).
 - **Objetivo:** remover um produto do catálogo, depois de confirmar.
-- **Gatilho:** botão "Excluir" (`class="danger"`, `data-remove`, gerado em `renderProducts`: `data-remove`), por delegação em `product-table`.
+- **Gatilho:** botão "Excluir" (`class="acoes-tabela__perigo"`, `data-remove`, gerado em `renderProducts`: `data-remove`), por delegação em `product-table`.
 - **Pré-condição:** sessão válida e produto exibido na tabela.
 - **Permissão:** `produto_excluir`.
 
@@ -540,7 +540,7 @@ Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exe
 
 - **Atores:** Administrador, Gestor e Operador.
 - **Objetivo:** ver todas as entradas e saídas registradas.
-- **Gatilho:** clique em "Movimentações" (`nav-link`) ou em "Ver todas →" (`data-open-tab`).
+- **Gatilho:** clique em "Movimentações" (`navegacao__link`) ou em "Ver todas →" (`data-open-tab`).
 - **Pré-condição:** sessão válida.
 - **Permissão:** nenhuma além da sessão.
 
@@ -555,7 +555,7 @@ Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exe
 **Fluxos alternativos / de exceção**
 
 - A1. Sem movimentações: linha "Nenhuma movimentação registrada." (`colspan="5"`).
-- A2. Produto excluído (`produtoId` sem produto): chip neutro "Produto removido" e, abaixo, "id N" (`removed-detail`). Movimentação migrada da v1.4 sem vínculo: "Produto removido" (nome inexistente) ou "Produto não identificado" (nome repetido) e, abaixo, "nome registrado: <nome>". Todo texto é escapado.
+- A2. Produto excluído (`produtoId` sem produto): chip neutro "Produto removido" e, abaixo, "id N" (`item-lista__detalhe-removido`). Movimentação migrada da v1.4 sem vínculo: "Produto removido" (nome inexistente) ou "Produto não identificado" (nome repetido) e, abaixo, "nome registrado: <nome>". Todo texto é escapado.
 - A3. Sem permissão: não se aplica (só sessão válida).
 - A4. Sessão encerrada em outra aba: como no UC-01.
 
@@ -1171,4 +1171,4 @@ Notas:
 | UC-19 Configurar permissões por perfil | `salvarPermissoes`, `validarPermissoes` | `gerenciar_usuarios` | R34 | - | #30 |
 | UC-20 Importar ou descartar dados antigos do navegador | `lerDadosAntigos`, `abrirImportacao`, `importarDadosAntigos`, `descartarDadosAntigos`, `guardarDadosAntigos`; servidor: `importarDados` | `restaurar` | R01, R27, R34 | - | #17 |
 
-Observação: D13 (dados de demonstração inconsistentes, `dadosExemplo`) e D14 (foco da busca sem indicador e variáveis CSS sem uso, `styles.css` `.searchbox input` e `:root`) não pertencem a um caso de uso específico; ver [app-js.md](app-js.md) e [css.md](css.md).
+Observação: D13 (dados de demonstração inconsistentes, `dadosExemplo`) e D14 (foco da busca sem indicador e variáveis CSS sem uso, `styles.css` `.caixa-busca input` e `:root`) não pertencem a um caso de uso específico; ver [app-js.md](app-js.md) e [css.md](css.md).

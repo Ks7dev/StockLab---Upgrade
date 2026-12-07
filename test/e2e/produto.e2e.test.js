@@ -23,7 +23,8 @@ async function comApp(fn, opts) {
   }
 }
 
-const irParaProdutos = (page) => page.click('.nav-link[data-tab="produtos"]');
+const irParaProdutos = (page) =>
+  page.click('.navegacao__link[data-tab="produtos"]');
 async function abrirEdicao(page, id) {
   await irParaProdutos(page);
   await page.click(`#product-table [data-edit="${id}"]`);
@@ -152,7 +153,7 @@ test('EP1 editar o preço grava no servidor e persiste (T3.1)', () =>
 test('EP2 valor em estoque reflete o novo preço (T3.2)', () =>
   comApp(async ({ page }) => {
     await editarMouse(page, '99.9');
-    await page.click('.nav-link[data-tab="inicio"]');
+    await page.click('.navegacao__link[data-tab="inicio"]');
     assert.equal(await valor(page), 'R$ 25.102,00');
     await h.recarregar(page);
     assert.equal(await valor(page), 'R$ 25.102,00');

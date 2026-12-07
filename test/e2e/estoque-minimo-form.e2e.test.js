@@ -22,7 +22,8 @@ async function comApp(fn, opts) {
 }
 
 const celular = { viewport: { width: 390, height: 844 } };
-const irParaProdutos = (page) => page.click('.nav-link[data-tab="produtos"]');
+const irParaProdutos = (page) =>
+  page.click('.navegacao__link[data-tab="produtos"]');
 const linhaDe = (page, texto) =>
   page.locator('#product-table tr', { hasText: texto }).first();
 const salvar = async (page) => {
@@ -30,7 +31,7 @@ const salvar = async (page) => {
   await h.esperarEnvio(page);
 };
 const minimoDe = async (page, nome) =>
-  (await linhaDe(page, nome).locator('.min-stock').textContent())
+  (await linhaDe(page, nome).locator('.estoque-minimo').textContent())
     .replace(/\s+/g, ' ')
     .trim();
 const gravadoPorSku = (sku) => h.estado().products.find((p) => p.sku === sku);

@@ -12,7 +12,7 @@ documentos de `docs/codigo/` apenas referenciam os IDs `R..` (regras) e `D..` (d
 ## 1. Como ler este documento
 
 "Regra" significa **a regra como o código a aplica hoje**, não o que deveria acontecer. Onde o comportamento
-esperado e o implementado divergem, a divergência aparece como defeito (`D..`). As referências ao código usam o nome da função ou da constante (por exemplo `saveProduct`, `validarProduto`, `atualizar`); números de linha só aparecem no código da v1.4, sempre marcados "(v1.4)"; para o CSS (78 linhas) usa-se o seletor, por exemplo `.searchbox input` ou `#page-title:focus`.
+esperado e o implementado divergem, a divergência aparece como defeito (`D..`). As referências ao código usam o nome da função ou da constante (por exemplo `saveProduct`, `validarProduto`, `atualizar`); números de linha só aparecem no código da v1.4, sempre marcados "(v1.4)"; para o CSS (78 linhas) usa-se o seletor, por exemplo `.caixa-busca input` ou `#page-title:focus`.
 
 **Status da regra**
 
@@ -1083,8 +1083,8 @@ const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 
 ### D14 — Foco da busca sem indicador e variáveis CSS sem uso
 
-- **Onde:** `.searchbox input` e os tokens em `:root`. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("reestruturação do CSS e acessibilidade").
-- **Situação:** parcialmente resolvido. Variáveis sem uso foram removidas no cartão 18 (issue #20): `--purple`, `--white` e `--green` não existem mais, e todo token declarado é usado. O foco sem indicador continua: `.searchbox input` mantém `outline: none`, a ser tratado no cartão 19 (acessibilidade do CSS, issue #21).
+- **Onde:** `.caixa-busca input` e os tokens em `:root`. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("reestruturação do CSS e acessibilidade").
+- **Situação:** parcialmente resolvido. Variáveis sem uso foram removidas no cartão 18 (issue #20): `--purple`, `--white` e `--green` não existem mais, e todo token declarado é usado. O foco sem indicador continua: `.caixa-busca input` mantém `outline: none`, a ser tratado no cartão 19 (acessibilidade do CSS, issue #21).
 - **Efeito restante:** usuários de teclado perdem a indicação de foco no campo de busca.
 - **Observação:** `#page-title:focus{outline:none}` é intencional: o título recebe foco programático depois do login (`iniciarPainel(s, true)` chama `focus()` em `page-title`) e não é um controle de teclado.
 

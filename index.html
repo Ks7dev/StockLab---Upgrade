@@ -22,261 +22,261 @@
   <script defer src="app.js"></script>
 </head>
 <body>
-  <noscript><p class="load-error" role="alert">O StockLab precisa do JavaScript habilitado no navegador.</p></noscript>
-  <main id="login-screen" class="login-screen" hidden>
-    <div class="login-card">
-      <div class="brand login-brand"><span class="brand-icon">S<span class="brand-dot">.</span></span><div><strong>StockLab</strong><small>Gestão simplificada</small></div></div>
-      <p id="login-aviso" class="form-warning" role="status" hidden></p>
+  <noscript><p class="erro-carregamento" role="alert">O StockLab precisa do JavaScript habilitado no navegador.</p></noscript>
+  <main id="login-screen" class="login" hidden>
+    <div class="login__cartao">
+      <div class="marca login__marca"><span class="marca__icone">S<span class="marca__ponto">.</span></span><div><strong>StockLab</strong><small>Gestão simplificada</small></div></div>
+      <p id="login-aviso" class="aviso-formulario" role="status" hidden></p>
       <section id="login-painel" aria-labelledby="login-titulo" hidden>
         <h1 id="login-titulo">Entrar no StockLab</h1>
-        <p class="login-sub">Informe o seu usuário e a sua senha.</p>
-        <form id="login-form" class="form-grid login-form" novalidate>
-          <label class="full">Usuário<input id="login-usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
-          <div class="field full"><label for="login-senha">Senha</label><input id="login-senha" name="senha" type="password" autocomplete="current-password" maxlength="128" required aria-describedby="login-caps"></div>
-          <p id="login-caps" class="form-hint login-caps full" role="status" hidden>O Caps Lock está ativado. Confira as letras da senha.</p>
-          <div class="login-links full">
-            <button type="button" id="login-senha-ver" class="link-btn" aria-controls="login-senha" aria-pressed="false">Mostrar senha</button>
-            <button type="button" id="login-esqueci" class="link-btn" aria-expanded="false" aria-controls="login-esqueci-texto">Esqueci a senha</button>
+        <p class="login__subtitulo">Informe o seu usuário e a sua senha.</p>
+        <form id="login-form" class="formulario login__formulario" novalidate>
+          <label class="formulario__linha-inteira">Usuário<input id="login-usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
+          <div class="formulario__campo formulario__linha-inteira"><label for="login-senha">Senha</label><input id="login-senha" name="senha" type="password" autocomplete="current-password" maxlength="128" required aria-describedby="login-caps"></div>
+          <p id="login-caps" class="formulario__dica login__maiusculas formulario__linha-inteira" role="status" hidden>O Caps Lock está ativado. Confira as letras da senha.</p>
+          <div class="login__links formulario__linha-inteira">
+            <button type="button" id="login-senha-ver" class="botao-link" aria-controls="login-senha" aria-pressed="false">Mostrar senha</button>
+            <button type="button" id="login-esqueci" class="botao-link" aria-expanded="false" aria-controls="login-esqueci-texto">Esqueci a senha</button>
           </div>
-          <p id="login-esqueci-texto" class="form-hint full" hidden>Peça ao administrador para redefinir a sua senha em Configurações, na aba Usuários e permissões. Não há recuperação automática, porque os usuários ficam só neste navegador.</p>
-          <p id="login-erro" class="form-alert full" role="alert" hidden></p>
-          <button id="login-enviar" class="button primary full" type="submit">Entrar</button>
+          <p id="login-esqueci-texto" class="formulario__dica formulario__linha-inteira" hidden>Peça ao administrador para redefinir a sua senha em Configurações, na aba Usuários e permissões. Não há recuperação automática, porque os usuários ficam só neste navegador.</p>
+          <p id="login-erro" class="alerta-formulario formulario__linha-inteira" role="alert" hidden></p>
+          <button id="login-enviar" class="botao botao--primario formulario__linha-inteira" type="submit">Entrar</button>
         </form>
       </section>
       <section id="primeiro-acesso" aria-labelledby="pa-titulo" hidden>
         <h1 id="pa-titulo">Primeiro acesso</h1>
-        <p class="login-sub">Nenhum usuário foi cadastrado neste navegador. Crie a senha do administrador para começar. O usuário é <strong>admin</strong>.</p>
-        <form id="primeiro-acesso-form" class="form-grid login-form" novalidate>
-          <label class="full">Usuário<input id="pa-usuario" value="admin" readonly autocomplete="username"></label>
-          <label class="full">Nome de exibição<input id="pa-nome" value="Administrador" maxlength="60" autocomplete="name" required></label>
-          <div class="field full"><label for="pa-senha">Senha</label><input id="pa-senha" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="pa-regra"><p id="pa-regra" class="form-hint">Mínimo de 8 caracteres.</p></div>
-          <label class="full">Confirmar senha<input id="pa-confirmacao" type="password" autocomplete="new-password" maxlength="128" required></label>
-          <p id="pa-erro" class="form-alert full" role="alert" hidden></p>
-          <button id="pa-enviar" class="button primary full" type="submit">Criar administrador e entrar</button>
+        <p class="login__subtitulo">Nenhum usuário foi cadastrado neste navegador. Crie a senha do administrador para começar. O usuário é <strong>admin</strong>.</p>
+        <form id="primeiro-acesso-form" class="formulario login__formulario" novalidate>
+          <label class="formulario__linha-inteira">Usuário<input id="pa-usuario" value="admin" readonly autocomplete="username"></label>
+          <label class="formulario__linha-inteira">Nome de exibição<input id="pa-nome" value="Administrador" maxlength="60" autocomplete="name" required></label>
+          <div class="formulario__campo formulario__linha-inteira"><label for="pa-senha">Senha</label><input id="pa-senha" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="pa-regra"><p id="pa-regra" class="formulario__dica">Mínimo de 8 caracteres.</p></div>
+          <label class="formulario__linha-inteira">Confirmar senha<input id="pa-confirmacao" type="password" autocomplete="new-password" maxlength="128" required></label>
+          <p id="pa-erro" class="alerta-formulario formulario__linha-inteira" role="alert" hidden></p>
+          <button id="pa-enviar" class="botao botao--primario formulario__linha-inteira" type="submit">Criar administrador e entrar</button>
         </form>
       </section>
-      <p class="login-nota">Os usuários e as senhas ficam só neste navegador. A API do servidor ainda não tem login nem confere perfil (autenticação planejada), então isto é um controle de uso, não uma proteção forte.</p>
+      <p class="login__nota">Os usuários e as senhas ficam só neste navegador. A API do servidor ainda não tem login nem confere perfil (autenticação planejada), então isto é um controle de uso, não uma proteção forte.</p>
     </div>
   </main>
-  <div class="layout" id="layout" hidden>
-    <aside class="sidebar">
-      <div class="brand"><span class="brand-icon">S<span class="brand-dot">.</span></span><div><strong>StockLab</strong><small>Gestão simplificada</small></div></div>
-      <p class="nav-caption">ESPAÇO DE TRABALHO</p>
-      <nav aria-label="Menu principal" class="navigation">
-        <button class="nav-link active" data-tab="inicio"><span>▦</span> Visão geral</button>
-        <button class="nav-link" data-tab="produtos"><span>▤</span> Produtos</button>
-        <button class="nav-link" data-tab="movimentacoes"><span>⇅</span> Movimentações</button>
-        <button class="nav-link" data-tab="sobre"><span>ⓘ</span> Sobre o sistema</button>
-        <button class="nav-link" data-tab="perfil"><span>◉</span> Configurações</button>
+  <div class="estrutura" id="layout" hidden>
+    <aside class="barra-lateral">
+      <div class="marca"><span class="marca__icone">S<span class="marca__ponto">.</span></span><div><strong>StockLab</strong><small>Gestão simplificada</small></div></div>
+      <p class="barra-lateral__legenda">ESPAÇO DE TRABALHO</p>
+      <nav aria-label="Menu principal" class="navegacao">
+        <button class="navegacao__link navegacao__link--ativo" data-tab="inicio"><span>▦</span> Visão geral</button>
+        <button class="navegacao__link" data-tab="produtos"><span>▤</span> Produtos</button>
+        <button class="navegacao__link" data-tab="movimentacoes"><span>⇅</span> Movimentações</button>
+        <button class="navegacao__link" data-tab="sobre"><span>ⓘ</span> Sobre o sistema</button>
+        <button class="navegacao__link" data-tab="perfil"><span>◉</span> Configurações</button>
       </nav>
-      <div class="sidebar-bottom"><div class="mini-pulse"></div><div><strong>Servidor local</strong><small>Dados no servidor</small></div></div>
+      <div class="barra-lateral__rodape"><div class="barra-lateral__pulso"></div><div><strong>Servidor local</strong><small>Dados no servidor</small></div></div>
     </aside>
-    <div class="page">
-      <header class="topbar"><div class="breadcrumbs">Workspace <span>/</span> <strong id="crumb">Visão geral</strong></div><div class="top-right"><span class="pill demo">● Demonstração</span><div class="user-chip"><span class="avatar" id="user-avatar" role="img" aria-label="" title="">SL</span><span class="user-info"><strong id="user-name"></strong><small id="user-role"></small></span></div><button type="button" class="button ghost compact" id="logout-btn">Sair</button></div></header>
-      <main class="main">
-        <div id="server-alert" class="form-warning server-alert" role="alert" hidden>
+    <div class="pagina">
+      <header class="barra-topo"><div class="barra-topo__trilha">Workspace <span>/</span> <strong id="crumb">Visão geral</strong></div><div class="barra-topo__direita"><span class="pilula pilula--demonstracao">● Demonstração</span><div class="usuario"><span class="avatar" id="user-avatar" role="img" aria-label="" title="">SL</span><span class="usuario__info"><strong id="user-name"></strong><small id="user-role"></small></span></div><button type="button" class="botao botao--fantasma botao--compacto" id="logout-btn">Sair</button></div></header>
+      <main class="principal">
+        <div id="server-alert" class="aviso-formulario alerta-servidor" role="alert" hidden>
           <div><strong id="server-alert-titulo">Servidor indisponível</strong> <span id="server-alert-detalhe"></span></div>
-          <button type="button" id="server-retry-btn" class="button ghost compact">Tentar novamente</button>
+          <button type="button" id="server-retry-btn" class="botao botao--fantasma botao--compacto">Tentar novamente</button>
         </div>
-        <div id="migracao-alert" class="form-warning server-alert" role="alert" hidden>
+        <div id="migracao-alert" class="aviso-formulario alerta-servidor" role="alert" hidden>
           <div><strong>Há dados salvos só neste navegador.</strong> <span id="migracao-texto"></span></div>
-          <div class="migracao-acoes">
-            <button type="button" id="migracao-importar-btn" class="button primary compact">Importar para o servidor</button>
-            <button type="button" id="migracao-descartar-btn" class="button ghost compact">Descartar</button>
+          <div class="alerta-servidor__acoes">
+            <button type="button" id="migracao-importar-btn" class="botao botao--primario botao--compacto">Importar para o servidor</button>
+            <button type="button" id="migracao-descartar-btn" class="botao botao--fantasma botao--compacto">Descartar</button>
           </div>
         </div>
-        <p id="storage-alert" class="form-warning" role="alert" hidden></p>
-        <p id="sku-alert" class="form-warning" role="alert" hidden></p>
-        <section class="hero"><div><div class="eyebrow">SISTEMA DE GESTÃO · VERSÃO 1.5</div><h1 id="page-title" tabindex="-1">Visão geral do estoque</h1><p id="page-description">Acompanhe os produtos, o saldo disponível e as últimas movimentações.</p></div><div class="hero-actions"><button class="button ghost" id="reset-btn" title="Voltar aos dados iniciais">↻ Restaurar dados</button><button class="button primary" id="add-btn">＋ Novo produto</button></div></section>
-        <p id="carregando" class="loading" role="status" hidden>Carregando...</p>
-        <p id="restaurar-carregando" class="loading" role="status" hidden>Carregando...</p>
-        <div id="toast" class="toast" aria-live="polite"></div>
-        <section class="tab-content" id="tab-inicio">
-          <div class="stat-grid">
-            <div class="stat-card"><div class="stat-heading">Produtos cadastrados <span class="stat-icon">▤</span></div><div class="stat-number" id="metric-products">-</div><div class="stat-caption">Itens no catálogo</div></div>
-            <div class="stat-card"><div class="stat-heading">Unidades em estoque <span class="stat-icon">◈</span></div><div class="stat-number" id="metric-units">-</div><div class="stat-caption">Somatório das quantidades</div></div>
-            <div class="stat-card"><div class="stat-heading">Valor em estoque <span class="stat-icon">R$</span></div><div class="stat-number" id="metric-value">-</div><div class="stat-caption">Soma de preço × quantidade em estoque.</div></div>
-            <div class="stat-card"><div class="stat-heading">Produtos com alerta <span class="stat-icon warn">!</span></div><div class="stat-number" id="metric-alerts">-</div><div class="stat-caption">Itens abaixo do estoque mínimo</div></div>
+        <p id="storage-alert" class="aviso-formulario" role="alert" hidden></p>
+        <p id="sku-alert" class="aviso-formulario" role="alert" hidden></p>
+        <section class="destaque"><div><div class="rotulo-sobretitulo rotulo-sobretitulo--destaque">SISTEMA DE GESTÃO · VERSÃO 1.5</div><h1 id="page-title" tabindex="-1">Visão geral do estoque</h1><p id="page-description">Acompanhe os produtos, o saldo disponível e as últimas movimentações.</p></div><div class="destaque__acoes"><button class="botao botao--fantasma" id="reset-btn" title="Voltar aos dados iniciais">↻ Restaurar dados</button><button class="botao botao--primario" id="add-btn">＋ Novo produto</button></div></section>
+        <p id="carregando" class="carregando" role="status" hidden>Carregando...</p>
+        <p id="restaurar-carregando" class="carregando" role="status" hidden>Carregando...</p>
+        <div id="toast" class="notificacao" aria-live="polite"></div>
+        <section class="aba" id="tab-inicio">
+          <div class="grade-resumo">
+            <div class="cartao-resumo"><div class="cartao-resumo__titulo">Produtos cadastrados <span class="cartao-resumo__icone">▤</span></div><div class="cartao-resumo__valor" id="metric-products">-</div><div class="cartao-resumo__legenda">Itens no catálogo</div></div>
+            <div class="cartao-resumo"><div class="cartao-resumo__titulo">Unidades em estoque <span class="cartao-resumo__icone">◈</span></div><div class="cartao-resumo__valor" id="metric-units">-</div><div class="cartao-resumo__legenda">Somatório das quantidades</div></div>
+            <div class="cartao-resumo"><div class="cartao-resumo__titulo">Valor em estoque <span class="cartao-resumo__icone">R$</span></div><div class="cartao-resumo__valor" id="metric-value">-</div><div class="cartao-resumo__legenda">Soma de preço × quantidade em estoque.</div></div>
+            <div class="cartao-resumo"><div class="cartao-resumo__titulo">Produtos com alerta <span class="cartao-resumo__icone cartao-resumo__icone--alerta">!</span></div><div class="cartao-resumo__valor" id="metric-alerts">-</div><div class="cartao-resumo__legenda">Itens abaixo do estoque mínimo</div></div>
           </div>
-          <div class="two-cols"><div class="panel"><div class="panel-head"><div><h2>Estoque em atenção</h2><p>Produtos que podem exigir reposição.</p></div><span class="tag blue">Acompanhamento</span></div><div id="low-stock-list" class="low-list"></div></div>
-          <div class="panel"><div class="panel-head"><div><h2>Últimas movimentações</h2><p>Atividades recentes registradas.</p></div><button class="text-button" data-open-tab="movimentacoes">Ver todas →</button></div><div id="recent-movements" class="movement-list"></div></div></div>
+          <div class="duas-colunas"><div class="painel"><div class="painel__cabecalho"><div><h2>Estoque em atenção</h2><p>Produtos que podem exigir reposição.</p></div><span class="etiqueta etiqueta--azul">Acompanhamento</span></div><div id="low-stock-list" class="lista-estoque-baixo"></div></div>
+          <div class="painel"><div class="painel__cabecalho"><div><h2>Últimas movimentações</h2><p>Atividades recentes registradas.</p></div><button class="botao-texto" data-open-tab="movimentacoes">Ver todas →</button></div><div id="recent-movements" class="lista-movimentacoes"></div></div></div>
         </section>
-        <section class="tab-content hidden" id="tab-produtos">
-          <div class="panel"><div class="panel-head spaced"><div><h2>Catálogo de produtos</h2><p>Gerencie os itens disponíveis.</p></div><button class="button ghost compact" id="export-btn">⇩ Exportar CSV (filtro atual)</button></div>
-          <div class="filters"><label class="searchbox"><span>⌕</span><input id="search-input" type="search" placeholder="Buscar produto ou código" aria-label="Buscar produto ou código"></label><select id="category-filter" aria-label="Filtrar categoria"><option value="">Todas as categorias</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Valor unitário</th><th>Em estoque</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="product-table"></tbody></table></div>
-          <div class="table-footer"><span id="table-summary"></span><span>StockLab • dados no servidor</span></div></div>
+        <section class="aba oculto" id="tab-produtos">
+          <div class="painel"><div class="painel__cabecalho painel__cabecalho--espacado"><div><h2>Catálogo de produtos</h2><p>Gerencie os itens disponíveis.</p></div><button class="botao botao--fantasma botao--compacto" id="export-btn">⇩ Exportar CSV (filtro atual)</button></div>
+          <div class="filtros"><label class="caixa-busca"><span>⌕</span><input id="search-input" type="search" placeholder="Buscar produto ou código" aria-label="Buscar produto ou código"></label><select id="category-filter" aria-label="Filtrar categoria"><option value="">Todas as categorias</option></select></div>
+          <div class="tabela-rolavel"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Valor unitário</th><th>Em estoque</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="product-table"></tbody></table></div>
+          <div class="tabela-rodape"><span id="table-summary"></span><span>StockLab • dados no servidor</span></div></div>
         </section>
-        <section class="tab-content hidden" id="tab-movimentacoes"><div class="panel"><div class="panel-head"><div><h2>Histórico de movimentações</h2><p>Entradas e saídas registradas na aplicação.</p></div><button class="button primary compact" id="move-btn">＋ Registrar movimentação</button></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Operação</th><th>Quantidade</th><th>Observação</th></tr></thead><tbody id="movement-table"></tbody></table></div></div></section>
-        <section class="tab-content hidden" id="tab-sobre"><div class="panel info-panel"><div class="label-overline">SOBRE O STOCKLAB</div><h2>Uma solução simples para pequenos estoques</h2><p>O StockLab é um sistema fictício de controle de produtos para um comércio de bairro. Esta versão foi disponibilizada à equipe que assumirá a continuidade do projeto.</p><div class="info-grid"><div><b>Versão</b><span>1.5 (demonstração)</span></div><div><b>Armazenamento</b><span>Arquivo no servidor</span></div><div><b>Público</b><span>Operadores e gestores</span></div><div><b>Manutenção</b><span>Nova equipe de projeto</span></div></div><h3>Solicitação da empresa</h3><p>A empresa deseja melhorar a confiabilidade das informações, reduzir dificuldades operacionais e planejar a próxima versão. A equipe precisa conhecer o produto antes de propor alterações.</p><div class="note">Esta aplicação é um cenário de aprendizagem. Nenhum dado é enviado para servidores externos.</div></div></section>
-        <section class="tab-content hidden" id="tab-perfil">
-          <div class="subtabs" id="config-abas" role="tablist" aria-label="Seções de Configurações">
-            <button type="button" role="tab" class="subtab" id="cfg-aba-meu-perfil" data-config-aba="meu-perfil" aria-controls="cfg-painel-meu-perfil" aria-selected="true">Meu perfil</button>
-            <button type="button" role="tab" class="subtab" id="cfg-aba-usuarios" data-config-aba="usuarios" aria-controls="cfg-painel-usuarios" aria-selected="false" tabindex="-1" hidden>Usuários e permissões</button>
-            <button type="button" role="tab" class="subtab" id="cfg-aba-liberacao" data-config-aba="liberacao" aria-controls="cfg-painel-liberacao" aria-selected="false" tabindex="-1" hidden>Liberação de acesso <span class="contador" id="cfg-contador-liberacao" aria-hidden="true" hidden></span></button>
-            <button type="button" role="tab" class="subtab" id="cfg-aba-solicitar" data-config-aba="solicitar" aria-controls="cfg-painel-solicitar" aria-selected="false" tabindex="-1" hidden>Solicitar acesso</button>
-            <button type="button" role="tab" class="subtab" id="cfg-aba-minhas" data-config-aba="minhas" aria-controls="cfg-painel-minhas" aria-selected="false" tabindex="-1" hidden>Minhas solicitações</button>
+        <section class="aba oculto" id="tab-movimentacoes"><div class="painel"><div class="painel__cabecalho"><div><h2>Histórico de movimentações</h2><p>Entradas e saídas registradas na aplicação.</p></div><button class="botao botao--primario botao--compacto" id="move-btn">＋ Registrar movimentação</button></div><div class="tabela-rolavel"><table><thead><tr><th>Data</th><th>Produto</th><th>Operação</th><th>Quantidade</th><th>Observação</th></tr></thead><tbody id="movement-table"></tbody></table></div></div></section>
+        <section class="aba oculto" id="tab-sobre"><div class="painel painel--informacoes"><div class="rotulo-sobretitulo">SOBRE O STOCKLAB</div><h2>Uma solução simples para pequenos estoques</h2><p>O StockLab é um sistema fictício de controle de produtos para um comércio de bairro. Esta versão foi disponibilizada à equipe que assumirá a continuidade do projeto.</p><div class="painel__grade-informacoes"><div><b>Versão</b><span>1.5 (demonstração)</span></div><div><b>Armazenamento</b><span>Arquivo no servidor</span></div><div><b>Público</b><span>Operadores e gestores</span></div><div><b>Manutenção</b><span>Nova equipe de projeto</span></div></div><h3>Solicitação da empresa</h3><p>A empresa deseja melhorar a confiabilidade das informações, reduzir dificuldades operacionais e planejar a próxima versão. A equipe precisa conhecer o produto antes de propor alterações.</p><div class="nota">Esta aplicação é um cenário de aprendizagem. Nenhum dado é enviado para servidores externos.</div></div></section>
+        <section class="aba oculto" id="tab-perfil">
+          <div class="subabas" id="config-abas" role="tablist" aria-label="Seções de Configurações">
+            <button type="button" role="tab" class="subabas__aba" id="cfg-aba-meu-perfil" data-config-aba="meu-perfil" aria-controls="cfg-painel-meu-perfil" aria-selected="true">Meu perfil</button>
+            <button type="button" role="tab" class="subabas__aba" id="cfg-aba-usuarios" data-config-aba="usuarios" aria-controls="cfg-painel-usuarios" aria-selected="false" tabindex="-1" hidden>Usuários e permissões</button>
+            <button type="button" role="tab" class="subabas__aba" id="cfg-aba-liberacao" data-config-aba="liberacao" aria-controls="cfg-painel-liberacao" aria-selected="false" tabindex="-1" hidden>Liberação de acesso <span class="contador" id="cfg-contador-liberacao" aria-hidden="true" hidden></span></button>
+            <button type="button" role="tab" class="subabas__aba" id="cfg-aba-solicitar" data-config-aba="solicitar" aria-controls="cfg-painel-solicitar" aria-selected="false" tabindex="-1" hidden>Solicitar acesso</button>
+            <button type="button" role="tab" class="subabas__aba" id="cfg-aba-minhas" data-config-aba="minhas" aria-controls="cfg-painel-minhas" aria-selected="false" tabindex="-1" hidden>Minhas solicitações</button>
           </div>
           <div role="tabpanel" id="cfg-painel-meu-perfil" aria-labelledby="cfg-aba-meu-perfil" tabindex="0">
-            <div class="panel" id="painel-meu-perfil">
-              <div class="panel-head"><div><h2>Meu perfil</h2><p>Os seus dados, a sua senha, as suas preferências e o que você pode fazer no StockLab.</p></div></div>
-              <p id="perfil-troca-aviso" class="form-alert perfil-troca" role="alert" hidden>Defina uma nova senha para continuar usando o StockLab. Em Senha atual, digite a senha inicial que o administrador definiu para você.</p>
-              <div class="perfil-grid">
-                <form id="perfil-nome-form" class="form-grid" novalidate>
-                  <h3 class="full">Dados pessoais</h3>
-                  <label class="full">Usuário<input id="perfil-usuario" readonly aria-describedby="perfil-leitura"></label>
-                  <label class="full">Perfil<input id="perfil-perfil" readonly aria-describedby="perfil-leitura"></label>
-                  <p id="perfil-leitura" class="form-hint full">O usuário e o perfil só o administrador altera.</p>
-                  <label class="full">Nome de exibição<input id="perfil-nome" maxlength="60" autocomplete="name" required aria-describedby="perfil-nome-erro"></label>
-                  <p id="perfil-nome-erro" class="field-error full" role="alert" hidden></p>
-                  <div class="full form-actions"><button type="submit" class="button primary compact" id="perfil-nome-salvar">Salvar alterações</button></div>
+            <div class="painel" id="painel-meu-perfil">
+              <div class="painel__cabecalho"><div><h2>Meu perfil</h2><p>Os seus dados, a sua senha, as suas preferências e o que você pode fazer no StockLab.</p></div></div>
+              <p id="perfil-troca-aviso" class="alerta-formulario alerta-formulario--troca-senha" role="alert" hidden>Defina uma nova senha para continuar usando o StockLab. Em Senha atual, digite a senha inicial que o administrador definiu para você.</p>
+              <div class="perfil__grade">
+                <form id="perfil-nome-form" class="formulario" novalidate>
+                  <h3 class="formulario__linha-inteira">Dados pessoais</h3>
+                  <label class="formulario__linha-inteira">Usuário<input id="perfil-usuario" readonly aria-describedby="perfil-leitura"></label>
+                  <label class="formulario__linha-inteira">Perfil<input id="perfil-perfil" readonly aria-describedby="perfil-leitura"></label>
+                  <p id="perfil-leitura" class="formulario__dica formulario__linha-inteira">O usuário e o perfil só o administrador altera.</p>
+                  <label class="formulario__linha-inteira">Nome de exibição<input id="perfil-nome" maxlength="60" autocomplete="name" required aria-describedby="perfil-nome-erro"></label>
+                  <p id="perfil-nome-erro" class="formulario__erro formulario__linha-inteira" role="alert" hidden></p>
+                  <div class="formulario__linha-inteira formulario__acoes"><button type="submit" class="botao botao--primario botao--compacto" id="perfil-nome-salvar">Salvar alterações</button></div>
                 </form>
-                <form id="perfil-senha-form" class="form-grid" novalidate>
-                  <h3 class="full">Trocar senha</h3>
-                  <label class="full">Senha atual<input id="senha-atual" type="password" autocomplete="current-password" maxlength="128" required></label>
-                  <div class="field"><label for="senha-nova">Nova senha</label><input id="senha-nova" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="senha-regra"></div>
+                <form id="perfil-senha-form" class="formulario" novalidate>
+                  <h3 class="formulario__linha-inteira">Trocar senha</h3>
+                  <label class="formulario__linha-inteira">Senha atual<input id="senha-atual" type="password" autocomplete="current-password" maxlength="128" required></label>
+                  <div class="formulario__campo"><label for="senha-nova">Nova senha</label><input id="senha-nova" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="senha-regra"></div>
                   <label>Confirmar nova senha<input id="senha-confirmacao" type="password" autocomplete="new-password" maxlength="128" required></label>
-                  <p id="senha-regra" class="form-hint full">Mínimo de 8 caracteres.</p>
-                  <p id="perfil-senha-erro" class="field-error full" role="alert" hidden></p>
-                  <div class="full form-actions"><button type="submit" class="button primary compact" id="perfil-senha-salvar">Trocar senha</button></div>
+                  <p id="senha-regra" class="formulario__dica formulario__linha-inteira">Mínimo de 8 caracteres.</p>
+                  <p id="perfil-senha-erro" class="formulario__erro formulario__linha-inteira" role="alert" hidden></p>
+                  <div class="formulario__linha-inteira formulario__acoes"><button type="submit" class="botao botao--primario botao--compacto" id="perfil-senha-salvar">Trocar senha</button></div>
                 </form>
-                <section class="perfil-bloco" aria-labelledby="preferencias-titulo">
+                <section class="perfil__bloco" aria-labelledby="preferencias-titulo">
                   <h3 id="preferencias-titulo">Preferências</h3>
-                  <fieldset class="tema-grupo" aria-describedby="tema-dica">
+                  <fieldset class="tema__grupo" aria-describedby="tema-dica">
                     <legend>Tema</legend>
-                    <label class="tema-opcao"><input type="radio" name="tema" id="tema-claro" value="claro">Claro</label>
-                    <label class="tema-opcao"><input type="radio" name="tema" id="tema-escuro" value="escuro">Escuro</label>
-                    <label class="tema-opcao"><input type="radio" name="tema" id="tema-sistema" value="sistema">Sistema</label>
+                    <label class="tema__opcao"><input type="radio" name="tema" id="tema-claro" value="claro">Claro</label>
+                    <label class="tema__opcao"><input type="radio" name="tema" id="tema-escuro" value="escuro">Escuro</label>
+                    <label class="tema__opcao"><input type="radio" name="tema" id="tema-sistema" value="sistema">Sistema</label>
                   </fieldset>
-                  <p id="tema-dica" class="form-hint">Vale na hora e fica salvo neste navegador. Sistema segue a configuração do seu aparelho.</p>
+                  <p id="tema-dica" class="formulario__dica">Vale na hora e fica salvo neste navegador. Sistema segue a configuração do seu aparelho.</p>
                 </section>
-                <section class="perfil-bloco" aria-labelledby="minhas-permissoes-titulo">
+                <section class="perfil__bloco" aria-labelledby="minhas-permissoes-titulo">
                   <h3 id="minhas-permissoes-titulo">Minhas permissões</h3>
-                  <p class="form-hint">Somente leitura. Ver o painel, os produtos e as movimentações é sempre permitido.</p>
-                  <ul id="minhas-permissoes" class="permissoes-lista"></ul>
+                  <p class="formulario__dica">Somente leitura. Ver o painel, os produtos e as movimentações é sempre permitido.</p>
+                  <ul id="minhas-permissoes" class="perfil__lista-permissoes"></ul>
                 </section>
               </div>
             </div>
           </div>
           <div role="tabpanel" id="cfg-painel-usuarios" aria-labelledby="cfg-aba-usuarios" tabindex="0" hidden>
-            <div class="panel" id="painel-usuarios" hidden>
-              <div class="panel-head"><div><h2>Usuários</h2><p>Crie contas e defina o perfil de cada pessoa. Só o administrador vê esta seção.</p></div></div>
-              <form id="novo-usuario-form" class="form-grid perfil-form" novalidate>
+            <div class="painel" id="painel-usuarios" hidden>
+              <div class="painel__cabecalho"><div><h2>Usuários</h2><p>Crie contas e defina o perfil de cada pessoa. Só o administrador vê esta seção.</p></div></div>
+              <form id="novo-usuario-form" class="formulario perfil__formulario" novalidate>
                 <label>Usuário<input id="novo-usuario" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="novo-usuario-regra"></label>
                 <label>Nome de exibição<input id="novo-nome" maxlength="60" autocomplete="off" required></label>
                 <label>Perfil<select id="novo-perfil"><option value="administrador">Administrador</option><option value="gestor">Gestor</option><option value="operador" selected>Operador</option></select></label>
-                <p id="novo-usuario-regra" class="form-hint">De 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.</p>
+                <p id="novo-usuario-regra" class="formulario__dica">De 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.</p>
                 <label>Senha inicial<input id="novo-senha" type="password" autocomplete="new-password" maxlength="128" required></label>
                 <label>Confirmar senha<input id="novo-confirmacao" type="password" autocomplete="new-password" maxlength="128" required></label>
-                <p id="novo-usuario-erro" class="form-alert full" role="alert" hidden></p>
-                <div class="full form-actions"><button type="submit" class="button primary compact" id="novo-usuario-criar">Criar usuário</button></div>
+                <p id="novo-usuario-erro" class="alerta-formulario formulario__linha-inteira" role="alert" hidden></p>
+                <div class="formulario__linha-inteira formulario__acoes"><button type="submit" class="botao botao--primario botao--compacto" id="novo-usuario-criar">Criar usuário</button></div>
               </form>
-              <section class="int" aria-labelledby="int-titulo">
+              <section class="integrantes" aria-labelledby="int-titulo">
                 <h3 id="int-titulo">Permissões por integrante</h3>
-                <p class="form-hint int-intro">Escolha um usuário na lista para ver e ajustar o que ele pode fazer, mudar o perfil, desativar ou redefinir a senha.</p>
-                <div class="int-grid">
-                  <div class="int-col-lista">
-                    <div class="form-grid int-filtros">
+                <p class="formulario__dica integrantes__introducao">Escolha um usuário na lista para ver e ajustar o que ele pode fazer, mudar o perfil, desativar ou redefinir a senha.</p>
+                <div class="integrantes__grade">
+                  <div class="integrantes__coluna-lista">
+                    <div class="formulario integrantes__filtros">
                       <label>Buscar usuário<input id="int-busca" type="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Nome ou usuário" aria-describedby="int-status"></label>
                       <label>Perfil<select id="int-filtro"><option value="">Todos</option><option value="administrador">Administrador</option><option value="gestor">Gestor</option><option value="operador">Operador</option></select></label>
                     </div>
-                    <p id="int-status" class="form-hint int-status" role="status" aria-live="polite"></p>
-                    <ul id="int-lista" class="int-lista" aria-label="Usuários"></ul>
-                    <div id="int-vazio" class="int-vazio" hidden><button type="button" id="int-limpar" class="button ghost compact">Limpar busca</button></div>
+                    <p id="int-status" class="formulario__dica integrantes__status" role="status" aria-live="polite"></p>
+                    <ul id="int-lista" class="integrantes__lista" aria-label="Usuários"></ul>
+                    <div id="int-vazio" class="integrantes__vazio" hidden><button type="button" id="int-limpar" class="botao botao--fantasma botao--compacto">Limpar busca</button></div>
                   </div>
-                  <div class="int-col-detalhe" id="int-detalhe">
-                    <p id="int-placeholder" class="sol-vazio int-placeholder">Selecione um usuário na lista.</p>
+                  <div class="integrantes__coluna-detalhe" id="int-detalhe">
+                    <p id="int-placeholder" class="solicitacao__vazio integrantes__marcador">Selecione um usuário na lista.</p>
                     <div id="int-conteudo" hidden>
-                      <div class="int-cab">
-                        <div class="int-quem"><h4 id="int-nome" tabindex="-1"></h4><p id="int-usuario" class="form-hint"></p></div>
-                        <span id="int-situacao" class="state-badge"></span>
+                      <div class="integrantes__cabecalho">
+                        <div class="integrantes__quem"><h4 id="int-nome" tabindex="-1"></h4><p id="int-usuario" class="formulario__dica"></p></div>
+                        <span id="int-situacao" class="selo"></span>
                       </div>
-                      <p id="int-aviso" class="int-aviso" role="status"></p>
-                      <div class="form-grid int-dados">
+                      <p id="int-aviso" class="integrantes__aviso" role="status"></p>
+                      <div class="formulario integrantes__dados">
                         <label>Perfil<select id="int-perfil" data-perfil-de=""><option value="administrador">Administrador</option><option value="gestor">Gestor</option><option value="operador">Operador</option></select></label>
-                        <div class="int-acoes"><button type="button" id="int-alternar" class="button ghost compact" data-alternar-ativo=""></button><button type="button" id="int-redefinir" class="button ghost compact" data-redefinir-senha="">Redefinir senha</button></div>
+                        <div class="integrantes__acoes"><button type="button" id="int-alternar" class="botao botao--fantasma botao--compacto" data-alternar-ativo=""></button><button type="button" id="int-redefinir" class="botao botao--fantasma botao--compacto" data-redefinir-senha="">Redefinir senha</button></div>
                       </div>
-                      <fieldset class="int-permissoes" id="int-permissoes" aria-describedby="int-nota-fixa">
+                      <fieldset class="integrantes__permissoes" id="int-permissoes" aria-describedby="int-nota-fixa">
                         <legend>Permissões</legend>
-                        <p id="int-nota-fixa" class="form-hint" hidden>Fixa — o administrador tem todas as permissões</p>
-                        <ul class="int-perm-lista">
-                      <li class="int-perm" data-int-item="movimentar"><label><input type="checkbox" name="int-permissao" value="movimentar" id="int-perm-movimentar"><span class="int-perm-nome">Registrar movimentação</span></label><span class="int-tag" id="int-perm-movimentar-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-movimentar-nota"></span></li>
-                      <li class="int-perm" data-int-item="produto_editar"><label><input type="checkbox" name="int-permissao" value="produto_editar" id="int-perm-produto_editar"><span class="int-perm-nome">Cadastrar e editar produtos</span></label><span class="int-tag" id="int-perm-produto_editar-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-produto_editar-nota"></span></li>
-                      <li class="int-perm" data-int-item="produto_excluir"><label><input type="checkbox" name="int-permissao" value="produto_excluir" id="int-perm-produto_excluir"><span class="int-perm-nome">Excluir produtos</span></label><span class="int-tag" id="int-perm-produto_excluir-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-produto_excluir-nota"></span></li>
-                      <li class="int-perm" data-int-item="exportar"><label><input type="checkbox" name="int-permissao" value="exportar" id="int-perm-exportar"><span class="int-perm-nome">Exportar CSV</span></label><span class="int-tag" id="int-perm-exportar-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-exportar-nota"></span></li>
-                      <li class="int-perm" data-int-item="restaurar"><label><input type="checkbox" name="int-permissao" value="restaurar" id="int-perm-restaurar"><span class="int-perm-nome">Restaurar dados</span></label><span class="int-tag" id="int-perm-restaurar-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-restaurar-nota"></span></li>
-                      <li class="int-perm" data-int-item="gerenciar_usuarios"><label><input type="checkbox" name="int-permissao" value="gerenciar_usuarios" id="int-perm-gerenciar_usuarios"><span class="int-perm-nome">Gerenciar usuários e permissões</span></label><span class="int-tag" id="int-perm-gerenciar_usuarios-tag" hidden>personalizada</span><span class="int-perm-nota form-hint" id="int-perm-gerenciar_usuarios-nota"></span></li>
+                        <p id="int-nota-fixa" class="formulario__dica" hidden>Fixa — o administrador tem todas as permissões</p>
+                        <ul class="integrantes__permissoes-lista">
+                      <li class="integrantes__permissao" data-int-item="movimentar"><label><input type="checkbox" name="int-permissao" value="movimentar" id="int-perm-movimentar"><span class="integrantes__permissao-nome">Registrar movimentação</span></label><span class="integrantes__tag" id="int-perm-movimentar-tag" hidden>personalizada</span><span class="integrantes__permissao-nota formulario__dica" id="int-perm-movimentar-nota"></span></li>
+                      <li class="integrantes__permissao" data-int-item="produto_editar"><label><input type="checkbox" name="int-permissao" value="produto_editar" id="int-perm-produto_editar"><span class="integrantes__permissao-nome">Cadastrar e editar produtos</span></label><span class="integrantes__tag" id="int-perm-produto_editar-tag" hidden>personalizada</span><span class="integrantes__permissao-nota formulario__dica" id="int-perm-produto_editar-nota"></span></li>
+                      <li class="integrantes__permissao" data-int-item="produto_excluir"><label><input type="checkbox" name="int-permissao" value="produto_excluir" id="int-perm-produto_excluir"><span class="integrantes__permissao-nome">Excluir produtos</span></label><span class="integrantes__tag" id="int-perm-produto_excluir-tag" hidden>personalizada</span><span class="integrantes__permissao-nota formulario__dica" id="int-perm-produto_excluir-nota"></span></li>
+                      <li class="integrantes__permissao" data-int-item="exportar"><label><input type="checkbox" name="int-permissao" value="exportar" id="int-perm-exportar"><span class="integrantes__permissao-nome">Exportar CSV</span></label><span class="integrantes__tag" id="int-perm-exportar-tag" hidden>personalizada</span><span class="integrantes__permissao-nota formulario__dica" id="int-perm-exportar-nota"></span></li>
+                      <li class="integrantes__permissao" data-int-item="restaurar"><label><input type="checkbox" name="int-permissao" value="restaurar" id="int-perm-restaurar"><span class="integrantes__permissao-nome">Restaurar dados</span></label><span class="integrantes__tag" id="int-perm-restaurar-tag" hidden>personalizada</span><span class="integrantes__permissao-nota formulario__dica" id="int-perm-restaurar-nota"></span></li>
+                      <li class="integrantes__permissao" data-int-item="gerenciar_usuarios"><label><input type="checkbox" name="int-permissao" value="gerenciar_usuarios" id="int-perm-gerenciar_usuarios"><span class="integrantes__permissao-nome">Gerenciar usuários e permissões</span></label><span class="integrantes__tag" id="int-perm-gerenciar_usuarios-tag" hidden>personalizada</span><span class="integrantes__permissao-nota formulario__dica" id="int-perm-gerenciar_usuarios-nota"></span></li>
                         </ul>
                       </fieldset>
-                      <div class="int-rodape form-actions">
-                        <button type="button" id="int-voltar" class="button ghost compact" hidden>Voltar ao padrão do perfil</button>
-                        <button type="button" id="int-salvar" class="button primary compact">Salvar permissões do integrante</button>
+                      <div class="integrantes__rodape formulario__acoes">
+                        <button type="button" id="int-voltar" class="botao botao--fantasma botao--compacto" hidden>Voltar ao padrão do perfil</button>
+                        <button type="button" id="int-salvar" class="botao botao--primario botao--compacto">Salvar permissões do integrante</button>
                       </div>
                     </div>
                   </div>
                 </div>
               </section>
             </div>
-            <div class="panel" id="painel-permissoes" hidden>
-              <div class="panel-head"><div><h2>Padrões por perfil</h2><p>As permissões do Administrador são fixas. Marque o que o Gestor e o Operador podem fazer. Ver o painel, os produtos e as movimentações é sempre permitido.</p></div><button type="button" class="button primary compact" id="permissoes-salvar">Salvar permissões</button></div>
-              <div class="table-wrap"><table class="perm-table"><thead><tr><th>Permissão</th><th>Administrador</th><th>Gestor</th><th>Operador</th></tr></thead><tbody id="permissoes-tabela"></tbody></table></div>
+            <div class="painel" id="painel-permissoes" hidden>
+              <div class="painel__cabecalho"><div><h2>Padrões por perfil</h2><p>As permissões do Administrador são fixas. Marque o que o Gestor e o Operador podem fazer. Ver o painel, os produtos e as movimentações é sempre permitido.</p></div><button type="button" class="botao botao--primario botao--compacto" id="permissoes-salvar">Salvar permissões</button></div>
+              <div class="tabela-rolavel"><table class="tabela-permissoes"><thead><tr><th>Permissão</th><th>Administrador</th><th>Gestor</th><th>Operador</th></tr></thead><tbody id="permissoes-tabela"></tbody></table></div>
             </div>
           </div>
           <div role="tabpanel" id="cfg-painel-liberacao" aria-labelledby="cfg-aba-liberacao" tabindex="0" hidden>
-            <div class="panel" id="painel-liberacao">
-              <div class="panel-head"><div><h2 id="lib-titulo" tabindex="-1">Liberação de acesso</h2><p>Pedidos de acesso enviados pelos gestores, dos mais antigos aos mais novos. Você aprova, ajusta ou recusa cada um.</p></div></div>
-              <ul id="lib-fila" class="sol-lista" aria-label="Pedidos pendentes"></ul>
-              <p id="lib-vazio" class="sol-vazio" hidden>Nenhum pedido pendente.</p>
-              <section id="lib-ultimas-bloco" class="lib-ultimas" aria-labelledby="lib-ultimas-titulo" hidden>
+            <div class="painel" id="painel-liberacao">
+              <div class="painel__cabecalho"><div><h2 id="lib-titulo" tabindex="-1">Liberação de acesso</h2><p>Pedidos de acesso enviados pelos gestores, dos mais antigos aos mais novos. Você aprova, ajusta ou recusa cada um.</p></div></div>
+              <ul id="lib-fila" class="solicitacao__lista" aria-label="Pedidos pendentes"></ul>
+              <p id="lib-vazio" class="solicitacao__vazio" hidden>Nenhum pedido pendente.</p>
+              <section id="lib-ultimas-bloco" class="liberacao__ultimas" aria-labelledby="lib-ultimas-titulo" hidden>
                 <h3 id="lib-ultimas-titulo">Últimas decisões</h3>
-                <ul id="lib-ultimas" class="lib-decisoes"></ul>
+                <ul id="lib-ultimas" class="liberacao__decisoes"></ul>
               </section>
             </div>
           </div>
           <div role="tabpanel" id="cfg-painel-solicitar" aria-labelledby="cfg-aba-solicitar" tabindex="0" hidden>
-            <form class="panel" id="sol-form" novalidate>
-              <div class="panel-head"><div><h2>Solicitar acesso</h2><p>Peça ao administrador acesso para uma pessoa da equipe. Você não cria usuários, e um pedido nunca passa das suas permissões.</p></div></div>
-              <div class="form-grid sol-grid">
+            <form class="painel" id="sol-form" novalidate>
+              <div class="painel__cabecalho"><div><h2>Solicitar acesso</h2><p>Peça ao administrador acesso para uma pessoa da equipe. Você não cria usuários, e um pedido nunca passa das suas permissões.</p></div></div>
+              <div class="formulario solicitacao__grade">
                 <label>Nome da pessoa<input id="sol-nome" maxlength="60" autocomplete="off" required aria-describedby="sol-nome-erro"></label>
                 <label>Usuário sugerido<input id="sol-usuario" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="sol-usuario-dica sol-usuario-erro"></label>
-                <p id="sol-usuario-dica" class="form-hint full">De 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.</p>
-                <p id="sol-nome-erro" class="field-error full" role="alert" hidden></p>
-                <p id="sol-usuario-erro" class="field-error full" role="alert" hidden></p>
-                <label class="full">Motivo<textarea id="sol-motivo" rows="3" maxlength="200" required aria-describedby="sol-motivo-dica sol-motivo-erro"></textarea></label>
-                <p id="sol-motivo-dica" class="form-hint full">Explique por que a pessoa precisa deste acesso (até 200 caracteres).</p>
-                <p id="sol-motivo-erro" class="field-error full" role="alert" hidden></p>
-                <fieldset class="sol-grupo full" id="sol-niveis" role="radiogroup" aria-describedby="sol-nivel-erro">
+                <p id="sol-usuario-dica" class="formulario__dica formulario__linha-inteira">De 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.</p>
+                <p id="sol-nome-erro" class="formulario__erro formulario__linha-inteira" role="alert" hidden></p>
+                <p id="sol-usuario-erro" class="formulario__erro formulario__linha-inteira" role="alert" hidden></p>
+                <label class="formulario__linha-inteira">Motivo<textarea id="sol-motivo" rows="3" maxlength="200" required aria-describedby="sol-motivo-dica sol-motivo-erro"></textarea></label>
+                <p id="sol-motivo-dica" class="formulario__dica formulario__linha-inteira">Explique por que a pessoa precisa deste acesso (até 200 caracteres).</p>
+                <p id="sol-motivo-erro" class="formulario__erro formulario__linha-inteira" role="alert" hidden></p>
+                <fieldset class="solicitacao__grupo formulario__linha-inteira" id="sol-niveis" role="radiogroup" aria-describedby="sol-nivel-erro">
                   <legend>Nível de acesso</legend>
-                  <div class="sol-niveis">
-                    <label class="sol-nivel"><input type="radio" name="sol-nivel" value="igual_ao_meu" id="sol-nivel-igual_ao_meu" aria-describedby="sol-nivel-igual_ao_meu-desc"><span class="sol-nivel-texto"><strong>Igual ao meu</strong><span id="sol-nivel-igual_ao_meu-desc">Todas as permissões que você tem hoje.</span></span></label>
-                    <label class="sol-nivel"><input type="radio" name="sol-nivel" value="gestor_personalizado" id="sol-nivel-gestor_personalizado" aria-describedby="sol-nivel-gestor_personalizado-desc"><span class="sol-nivel-texto"><strong>Gestor personalizado</strong><span id="sol-nivel-gestor_personalizado-desc">Você marca algumas das suas permissões.</span></span></label>
-                    <label class="sol-nivel"><input type="radio" name="sol-nivel" value="funcionario" id="sol-nivel-funcionario" aria-describedby="sol-nivel-funcionario-desc"><span class="sol-nivel-texto"><strong>Funcionário</strong><span id="sol-nivel-funcionario-desc">O padrão do Operador, limitado às suas permissões.</span></span></label>
+                  <div class="solicitacao__niveis">
+                    <label class="solicitacao__nivel"><input type="radio" name="sol-nivel" value="igual_ao_meu" id="sol-nivel-igual_ao_meu" aria-describedby="sol-nivel-igual_ao_meu-desc"><span class="solicitacao__nivel-texto"><strong>Igual ao meu</strong><span id="sol-nivel-igual_ao_meu-desc">Todas as permissões que você tem hoje.</span></span></label>
+                    <label class="solicitacao__nivel"><input type="radio" name="sol-nivel" value="gestor_personalizado" id="sol-nivel-gestor_personalizado" aria-describedby="sol-nivel-gestor_personalizado-desc"><span class="solicitacao__nivel-texto"><strong>Gestor personalizado</strong><span id="sol-nivel-gestor_personalizado-desc">Você marca algumas das suas permissões.</span></span></label>
+                    <label class="solicitacao__nivel"><input type="radio" name="sol-nivel" value="funcionario" id="sol-nivel-funcionario" aria-describedby="sol-nivel-funcionario-desc"><span class="solicitacao__nivel-texto"><strong>Funcionário</strong><span id="sol-nivel-funcionario-desc">O padrão do Operador, limitado às suas permissões.</span></span></label>
                   </div>
                 </fieldset>
-                <p id="sol-nivel-erro" class="field-error full" role="alert" hidden></p>
-                <fieldset class="sol-grupo full" id="sol-permissoes" aria-describedby="sol-permissoes-dica sol-permissoes-erro" tabindex="-1">
+                <p id="sol-nivel-erro" class="formulario__erro formulario__linha-inteira" role="alert" hidden></p>
+                <fieldset class="solicitacao__grupo formulario__linha-inteira" id="sol-permissoes" aria-describedby="sol-permissoes-dica sol-permissoes-erro" tabindex="-1">
                   <legend>Permissões do pedido</legend>
-                  <p id="sol-permissoes-dica" class="form-hint"></p>
-                  <ul class="sol-permissoes-lista">
-                    <li class="sol-permissao" data-sol-item="movimentar"><label><input type="checkbox" name="sol-permissao" value="movimentar" id="sol-perm-movimentar" aria-describedby="sol-perm-movimentar-nota"><span class="sol-perm-nome">Registrar movimentação</span></label><span class="sol-perm-nota form-hint" id="sol-perm-movimentar-nota"></span></li>
-                    <li class="sol-permissao" data-sol-item="produto_editar"><label><input type="checkbox" name="sol-permissao" value="produto_editar" id="sol-perm-produto_editar" aria-describedby="sol-perm-produto_editar-nota"><span class="sol-perm-nome">Cadastrar e editar produtos</span></label><span class="sol-perm-nota form-hint" id="sol-perm-produto_editar-nota"></span></li>
-                    <li class="sol-permissao" data-sol-item="produto_excluir"><label><input type="checkbox" name="sol-permissao" value="produto_excluir" id="sol-perm-produto_excluir" aria-describedby="sol-perm-produto_excluir-nota"><span class="sol-perm-nome">Excluir produtos</span></label><span class="sol-perm-nota form-hint" id="sol-perm-produto_excluir-nota"></span></li>
-                    <li class="sol-permissao" data-sol-item="exportar"><label><input type="checkbox" name="sol-permissao" value="exportar" id="sol-perm-exportar" aria-describedby="sol-perm-exportar-nota"><span class="sol-perm-nome">Exportar CSV</span></label><span class="sol-perm-nota form-hint" id="sol-perm-exportar-nota"></span></li>
-                    <li class="sol-permissao" data-sol-item="restaurar"><label><input type="checkbox" name="sol-permissao" value="restaurar" id="sol-perm-restaurar" aria-describedby="sol-perm-restaurar-nota"><span class="sol-perm-nome">Restaurar dados</span></label><span class="sol-perm-nota form-hint" id="sol-perm-restaurar-nota"></span></li>
-                    <li class="sol-permissao" data-sol-item="gerenciar_usuarios"><label><input type="checkbox" name="sol-permissao" value="gerenciar_usuarios" id="sol-perm-gerenciar_usuarios" aria-describedby="sol-perm-gerenciar_usuarios-nota"><span class="sol-perm-nome">Gerenciar usuários e permissões</span></label><span class="sol-perm-nota form-hint" id="sol-perm-gerenciar_usuarios-nota"></span></li>
+                  <p id="sol-permissoes-dica" class="formulario__dica"></p>
+                  <ul class="solicitacao__permissoes-lista">
+                    <li class="solicitacao__permissao" data-sol-item="movimentar"><label><input type="checkbox" name="sol-permissao" value="movimentar" id="sol-perm-movimentar" aria-describedby="sol-perm-movimentar-nota"><span class="solicitacao__permissao-nome">Registrar movimentação</span></label><span class="solicitacao__permissao-nota formulario__dica" id="sol-perm-movimentar-nota"></span></li>
+                    <li class="solicitacao__permissao" data-sol-item="produto_editar"><label><input type="checkbox" name="sol-permissao" value="produto_editar" id="sol-perm-produto_editar" aria-describedby="sol-perm-produto_editar-nota"><span class="solicitacao__permissao-nome">Cadastrar e editar produtos</span></label><span class="solicitacao__permissao-nota formulario__dica" id="sol-perm-produto_editar-nota"></span></li>
+                    <li class="solicitacao__permissao" data-sol-item="produto_excluir"><label><input type="checkbox" name="sol-permissao" value="produto_excluir" id="sol-perm-produto_excluir" aria-describedby="sol-perm-produto_excluir-nota"><span class="solicitacao__permissao-nome">Excluir produtos</span></label><span class="solicitacao__permissao-nota formulario__dica" id="sol-perm-produto_excluir-nota"></span></li>
+                    <li class="solicitacao__permissao" data-sol-item="exportar"><label><input type="checkbox" name="sol-permissao" value="exportar" id="sol-perm-exportar" aria-describedby="sol-perm-exportar-nota"><span class="solicitacao__permissao-nome">Exportar CSV</span></label><span class="solicitacao__permissao-nota formulario__dica" id="sol-perm-exportar-nota"></span></li>
+                    <li class="solicitacao__permissao" data-sol-item="restaurar"><label><input type="checkbox" name="sol-permissao" value="restaurar" id="sol-perm-restaurar" aria-describedby="sol-perm-restaurar-nota"><span class="solicitacao__permissao-nome">Restaurar dados</span></label><span class="solicitacao__permissao-nota formulario__dica" id="sol-perm-restaurar-nota"></span></li>
+                    <li class="solicitacao__permissao" data-sol-item="gerenciar_usuarios"><label><input type="checkbox" name="sol-permissao" value="gerenciar_usuarios" id="sol-perm-gerenciar_usuarios" aria-describedby="sol-perm-gerenciar_usuarios-nota"><span class="solicitacao__permissao-nome">Gerenciar usuários e permissões</span></label><span class="solicitacao__permissao-nota formulario__dica" id="sol-perm-gerenciar_usuarios-nota"></span></li>
                   </ul>
                 </fieldset>
-                <p id="sol-permissoes-erro" class="field-error full" role="alert" hidden></p>
-                <p id="sol-resumo" class="sol-resumo full" aria-live="polite" aria-atomic="true"></p>
-                <div class="full form-actions"><button type="submit" class="button primary compact" id="sol-enviar">Enviar para o administrador</button></div>
+                <p id="sol-permissoes-erro" class="formulario__erro formulario__linha-inteira" role="alert" hidden></p>
+                <p id="sol-resumo" class="solicitacao__resumo formulario__linha-inteira" aria-live="polite" aria-atomic="true"></p>
+                <div class="formulario__linha-inteira formulario__acoes"><button type="submit" class="botao botao--primario botao--compacto" id="sol-enviar">Enviar para o administrador</button></div>
               </div>
             </form>
           </div>
           <div role="tabpanel" id="cfg-painel-minhas" aria-labelledby="cfg-aba-minhas" tabindex="0" hidden>
-            <div class="panel">
-              <div class="panel-head"><div><h2>Minhas solicitações</h2><p>Os pedidos de acesso que você enviou, do mais recente ao mais antigo.</p></div></div>
-              <ul id="minhas-solicitacoes" class="sol-lista" aria-label="Minhas solicitações"></ul>
-              <p id="minhas-solicitacoes-vazio" class="sol-vazio" hidden>Você ainda não enviou nenhum pedido. Use a aba Solicitar acesso para pedir acesso a uma pessoa da equipe.</p>
+            <div class="painel">
+              <div class="painel__cabecalho"><div><h2>Minhas solicitações</h2><p>Os pedidos de acesso que você enviou, do mais recente ao mais antigo.</p></div></div>
+              <ul id="minhas-solicitacoes" class="solicitacao__lista" aria-label="Minhas solicitações"></ul>
+              <p id="minhas-solicitacoes-vazio" class="solicitacao__vazio" hidden>Você ainda não enviou nenhum pedido. Use a aba Solicitar acesso para pedir acesso a uma pessoa da equipe.</p>
             </div>
           </div>
         </section>
@@ -284,251 +284,251 @@
       </main>
     </div>
   </div>
-  <dialog id="product-dialog" class="dialog">
-    <form id="product-form" method="dialog" class="dialog-inner" novalidate>
-      <div class="dialog-top">
-        <div><span class="label-overline">CATÁLOGO</span><h2 id="product-dialog-title">Novo produto</h2></div>
-        <button type="button" class="close-btn" data-close="product-dialog" aria-label="Fechar">✕</button>
+  <dialog id="product-dialog" class="dialogo">
+    <form id="product-form" method="dialog" class="dialogo__interno" novalidate>
+      <div class="dialogo__topo">
+        <div><span class="rotulo-sobretitulo">CATÁLOGO</span><h2 id="product-dialog-title">Novo produto</h2></div>
+        <button type="button" class="dialogo__fechar" data-close="product-dialog" aria-label="Fechar">✕</button>
       </div>
-      <p id="product-form-alert" class="form-alert" role="alert" hidden></p>
+      <p id="product-form-alert" class="alerta-formulario" role="alert" hidden></p>
       <input type="hidden" id="product-id">
-      <div id="product-fields" class="form-grid">
-        <div class="field full">
+      <div id="product-fields" class="formulario">
+        <div class="formulario__campo formulario__linha-inteira">
           <label for="input-name">Nome do produto</label>
           <input id="input-name" required maxlength="70" placeholder="Ex.: Mouse sem fio" aria-describedby="input-name-error">
-          <p id="input-name-error" class="field-error" role="alert" hidden></p>
+          <p id="input-name-error" class="formulario__erro" role="alert" hidden></p>
         </div>
-        <div class="field">
+        <div class="formulario__campo">
           <label for="input-sku">Código (SKU)</label>
           <input id="input-sku" required maxlength="20" placeholder="Ex.: ACE-015" aria-describedby="input-sku-error">
-          <p id="input-sku-error" class="field-error" role="alert" hidden></p>
+          <p id="input-sku-error" class="formulario__erro" role="alert" hidden></p>
         </div>
-        <div class="field">
+        <div class="formulario__campo">
           <label for="input-category">Categoria</label>
           <select id="input-category" aria-describedby="input-category-error"></select>
-          <p id="input-category-error" class="field-error" role="alert" hidden></p>
+          <p id="input-category-error" class="formulario__erro" role="alert" hidden></p>
         </div>
-        <div class="field">
+        <div class="formulario__campo">
           <label for="input-price">Preço unitário (R$)</label>
           <input id="input-price" type="number" min="0.01" max="1000000" step="0.01" required inputmode="decimal" aria-describedby="input-price-error">
-          <p id="input-price-error" class="field-error" role="alert" hidden></p>
+          <p id="input-price-error" class="formulario__erro" role="alert" hidden></p>
         </div>
-        <div class="field">
+        <div class="formulario__campo">
           <label for="input-stock">Quantidade</label>
           <input id="input-stock" type="number" step="1" min="0" required aria-describedby="input-stock-hint input-stock-error">
-          <p id="input-stock-hint" class="form-hint" hidden>O saldo não muda aqui. Para entradas e saídas, use Movimentações. Para corrigir o saldo, use Ajuste de inventário.</p>
-          <button type="button" id="product-ajustar-btn" class="link-btn" hidden>Ajustar estoque</button>
-          <p id="input-stock-error" class="field-error" role="alert" hidden></p>
+          <p id="input-stock-hint" class="formulario__dica" hidden>O saldo não muda aqui. Para entradas e saídas, use Movimentações. Para corrigir o saldo, use Ajuste de inventário.</p>
+          <button type="button" id="product-ajustar-btn" class="botao-link" hidden>Ajustar estoque</button>
+          <p id="input-stock-error" class="formulario__erro" role="alert" hidden></p>
         </div>
-        <div class="full min-group" role="group" aria-labelledby="min-group-titulo" aria-describedby="min-group-dica">
+        <div class="formulario__linha-inteira formulario__grupo-minimo" role="group" aria-labelledby="min-group-titulo" aria-describedby="min-group-dica">
           <h3 id="min-group-titulo">Estoque mínimo (opcional)</h3>
-          <p id="min-group-dica" class="form-hint"></p>
-          <div class="form-grid">
-            <div class="field">
+          <p id="min-group-dica" class="formulario__dica"></p>
+          <div class="formulario">
+            <div class="formulario__campo">
               <label for="input-lead-time">Prazo de reposição (dias)</label>
               <input id="input-lead-time" type="number" min="1" max="365" step="1" inputmode="numeric" aria-describedby="input-lead-time-hint input-lead-time-error">
-              <p id="input-lead-time-hint" class="form-hint"></p>
-              <p id="input-lead-time-error" class="field-error" role="alert" hidden></p>
+              <p id="input-lead-time-hint" class="formulario__dica"></p>
+              <p id="input-lead-time-error" class="formulario__erro" role="alert" hidden></p>
             </div>
-            <div class="field">
+            <div class="formulario__campo">
               <label for="input-safety">Estoque de segurança (un.)</label>
               <input id="input-safety" type="number" step="1" min="0" inputmode="numeric" aria-describedby="input-safety-hint input-safety-error">
-              <p id="input-safety-hint" class="form-hint"></p>
-              <p id="input-safety-error" class="field-error" role="alert" hidden></p>
+              <p id="input-safety-hint" class="formulario__dica"></p>
+              <p id="input-safety-error" class="formulario__erro" role="alert" hidden></p>
             </div>
-            <div class="field full">
+            <div class="formulario__campo formulario__linha-inteira">
               <label for="input-min-manual">Estoque mínimo manual (un.)</label>
               <input id="input-min-manual" type="number" step="1" min="0" inputmode="numeric" aria-describedby="input-min-manual-hint input-min-manual-error">
-              <p id="input-min-manual-hint" class="form-hint"></p>
-              <p id="input-min-manual-error" class="field-error" role="alert" hidden></p>
+              <p id="input-min-manual-hint" class="formulario__dica"></p>
+              <p id="input-min-manual-error" class="formulario__erro" role="alert" hidden></p>
             </div>
           </div>
         </div>
       </div>
-      <p id="product-carregando" class="loading" role="status" hidden>Carregando...</p>
-      <div class="dialog-actions">
-        <button type="button" id="product-cancel-btn" class="button ghost" data-close="product-dialog">Cancelar</button>
-        <button type="submit" id="product-save-btn" class="button primary">Salvar produto</button>
-        <button type="button" id="product-close-btn" class="button primary hidden" data-close="product-dialog">Fechar</button>
+      <p id="product-carregando" class="carregando" role="status" hidden>Carregando...</p>
+      <div class="dialogo__acoes">
+        <button type="button" id="product-cancel-btn" class="botao botao--fantasma" data-close="product-dialog">Cancelar</button>
+        <button type="submit" id="product-save-btn" class="botao botao--primario">Salvar produto</button>
+        <button type="button" id="product-close-btn" class="botao botao--primario oculto" data-close="product-dialog">Fechar</button>
       </div>
     </form>
   </dialog>
-  <dialog id="movement-dialog" class="dialog">
-    <form id="movement-form" method="dialog" class="dialog-inner" novalidate>
-      <div class="dialog-top">
-        <div><span class="label-overline">OPERAÇÃO</span><h2>Nova movimentação</h2></div>
-        <button type="button" class="close-btn" data-close="movement-dialog" aria-label="Fechar">✕</button>
+  <dialog id="movement-dialog" class="dialogo">
+    <form id="movement-form" method="dialog" class="dialogo__interno" novalidate>
+      <div class="dialogo__topo">
+        <div><span class="rotulo-sobretitulo">OPERAÇÃO</span><h2>Nova movimentação</h2></div>
+        <button type="button" class="dialogo__fechar" data-close="movement-dialog" aria-label="Fechar">✕</button>
       </div>
-      <div class="form-grid">
-        <div class="field full">
+      <div class="formulario">
+        <div class="formulario__campo formulario__linha-inteira">
           <label for="move-product">Produto</label>
           <select id="move-product" required aria-describedby="move-product-error"></select>
-          <p id="move-product-error" class="field-error" role="alert" hidden></p>
+          <p id="move-product-error" class="formulario__erro" role="alert" hidden></p>
         </div>
-        <div class="field">
+        <div class="formulario__campo">
           <label for="move-type">Tipo de operação</label>
           <select id="move-type" aria-describedby="move-type-error"><option value="entrada">Entrada</option><option value="saida">Saída</option></select>
-          <p id="move-type-error" class="field-error" role="alert" hidden></p>
+          <p id="move-type-error" class="formulario__erro" role="alert" hidden></p>
         </div>
-        <div class="field">
+        <div class="formulario__campo">
           <label for="move-quantity">Quantidade</label>
           <input id="move-quantity" type="number" min="1" step="1" required value="1" inputmode="numeric" aria-describedby="move-balance move-quantity-error">
-          <p id="move-quantity-error" class="field-error" role="alert" hidden></p>
+          <p id="move-quantity-error" class="formulario__erro" role="alert" hidden></p>
         </div>
-        <p id="move-balance" class="full form-hint" aria-live="polite"></p>
-        <label class="full">Observação<input id="move-note" maxlength="80" placeholder="Ex.: Reposição do fornecedor"></label>
+        <p id="move-balance" class="formulario__linha-inteira formulario__dica" aria-live="polite"></p>
+        <label class="formulario__linha-inteira">Observação<input id="move-note" maxlength="80" placeholder="Ex.: Reposição do fornecedor"></label>
       </div>
-      <p id="movement-carregando" class="loading" role="status" hidden>Carregando...</p>
-      <div class="dialog-actions">
-        <button type="button" class="button ghost" data-close="movement-dialog">Cancelar</button>
-        <button type="submit" id="movement-save-btn" class="button primary">Registrar movimentação</button>
+      <p id="movement-carregando" class="carregando" role="status" hidden>Carregando...</p>
+      <div class="dialogo__acoes">
+        <button type="button" class="botao botao--fantasma" data-close="movement-dialog">Cancelar</button>
+        <button type="submit" id="movement-save-btn" class="botao botao--primario">Registrar movimentação</button>
       </div>
     </form>
   </dialog>
-  <dialog id="ajuste-dialog" class="dialog" aria-labelledby="ajuste-titulo">
-    <form id="ajuste-form" method="dialog" class="dialog-inner" novalidate>
-      <div class="dialog-top">
-        <div><span class="label-overline">ESTOQUE</span><h2 id="ajuste-titulo">Ajuste de inventário</h2></div>
-        <button type="button" class="close-btn" data-close="ajuste-dialog" aria-label="Fechar">✕</button>
+  <dialog id="ajuste-dialog" class="dialogo" aria-labelledby="ajuste-titulo">
+    <form id="ajuste-form" method="dialog" class="dialogo__interno" novalidate>
+      <div class="dialogo__topo">
+        <div><span class="rotulo-sobretitulo">ESTOQUE</span><h2 id="ajuste-titulo">Ajuste de inventário</h2></div>
+        <button type="button" class="dialogo__fechar" data-close="ajuste-dialog" aria-label="Fechar">✕</button>
       </div>
-      <p id="ajuste-alert" class="form-alert" role="alert" hidden></p>
+      <p id="ajuste-alert" class="alerta-formulario" role="alert" hidden></p>
       <input type="hidden" id="ajuste-id">
-      <div id="ajuste-fields" class="form-grid">
-        <div class="field full">
+      <div id="ajuste-fields" class="formulario">
+        <div class="formulario__campo formulario__linha-inteira">
           <label for="ajuste-produto">Produto</label>
           <input id="ajuste-produto" readonly>
         </div>
-        <div class="field">
+        <div class="formulario__campo">
           <label for="ajuste-atual">Saldo atual</label>
           <input id="ajuste-atual" readonly>
         </div>
-        <div class="field">
+        <div class="formulario__campo">
           <label for="ajuste-saldo">Contagem (saldo novo)</label>
           <input id="ajuste-saldo" type="number" min="0" step="1" required inputmode="numeric" aria-describedby="ajuste-previa ajuste-saldo-error">
-          <p id="ajuste-saldo-error" class="field-error" role="alert" hidden></p>
+          <p id="ajuste-saldo-error" class="formulario__erro" role="alert" hidden></p>
         </div>
-        <p id="ajuste-previa" class="full form-hint ajuste-previa" aria-live="polite"></p>
-        <div class="field full">
+        <p id="ajuste-previa" class="formulario__linha-inteira formulario__dica formulario__previa-ajuste" aria-live="polite"></p>
+        <div class="formulario__campo formulario__linha-inteira">
           <label for="ajuste-motivo">Motivo</label>
           <input id="ajuste-motivo" required autocomplete="off" placeholder="Ex.: Contagem mensal" aria-describedby="ajuste-motivo-hint ajuste-motivo-error">
-          <p id="ajuste-motivo-hint" class="form-hint">Obrigatório, de 3 a 200 caracteres.</p>
-          <p id="ajuste-motivo-error" class="field-error" role="alert" hidden></p>
+          <p id="ajuste-motivo-hint" class="formulario__dica">Obrigatório, de 3 a 200 caracteres.</p>
+          <p id="ajuste-motivo-error" class="formulario__erro" role="alert" hidden></p>
         </div>
-        <p class="full form-hint">O ajuste não entra no consumo médio usado no estoque mínimo.</p>
+        <p class="formulario__linha-inteira formulario__dica">O ajuste não entra no consumo médio usado no estoque mínimo.</p>
       </div>
-      <p id="ajuste-carregando" class="loading" role="status" hidden>Carregando...</p>
-      <div class="dialog-actions">
-        <button type="button" id="ajuste-cancel-btn" class="button ghost" data-close="ajuste-dialog">Cancelar</button>
-        <button type="submit" id="ajuste-save-btn" class="button primary">Registrar ajuste</button>
-        <button type="button" id="ajuste-close-btn" class="button primary hidden" data-close="ajuste-dialog">Fechar</button>
+      <p id="ajuste-carregando" class="carregando" role="status" hidden>Carregando...</p>
+      <div class="dialogo__acoes">
+        <button type="button" id="ajuste-cancel-btn" class="botao botao--fantasma" data-close="ajuste-dialog">Cancelar</button>
+        <button type="submit" id="ajuste-save-btn" class="botao botao--primario">Registrar ajuste</button>
+        <button type="button" id="ajuste-close-btn" class="botao botao--primario oculto" data-close="ajuste-dialog">Fechar</button>
       </div>
     </form>
   </dialog>
-  <dialog id="remove-dialog" class="dialog" role="alertdialog" aria-labelledby="remove-dialog-title" aria-describedby="remove-dialog-desc remove-warning">
-    <div class="dialog-inner">
-      <div class="dialog-top">
-        <div><span class="label-overline">CATÁLOGO</span><h2 id="remove-dialog-title">Excluir produto?</h2></div>
-        <button type="button" class="close-btn" data-close="remove-dialog" aria-label="Fechar">✕</button>
+  <dialog id="remove-dialog" class="dialogo" role="alertdialog" aria-labelledby="remove-dialog-title" aria-describedby="remove-dialog-desc remove-warning">
+    <div class="dialogo__interno">
+      <div class="dialogo__topo">
+        <div><span class="rotulo-sobretitulo">CATÁLOGO</span><h2 id="remove-dialog-title">Excluir produto?</h2></div>
+        <button type="button" class="dialogo__fechar" data-close="remove-dialog" aria-label="Fechar">✕</button>
       </div>
-      <p id="remove-dialog-desc" class="dialog-text"></p>
-      <p id="remove-warning" class="form-warning" hidden></p>
-      <p id="remove-alert" class="form-alert" role="alert" hidden></p>
-      <p id="remove-carregando" class="loading" role="status" hidden>Carregando...</p>
-      <div class="dialog-actions">
-        <button type="button" id="remove-cancel-btn" class="button ghost" data-close="remove-dialog">Cancelar</button>
-        <button type="button" id="remove-confirm-btn" class="button danger">Excluir produto</button>
-        <button type="button" id="remove-close-btn" class="button primary hidden" data-close="remove-dialog">Fechar</button>
-      </div>
-    </div>
-  </dialog>
-  <dialog id="perfil-dialog" class="dialog" role="alertdialog" aria-labelledby="perfil-dialog-titulo" aria-describedby="perfil-dialog-desc">
-    <div class="dialog-inner">
-      <div class="dialog-top">
-        <div><span class="label-overline">USUÁRIOS</span><h2 id="perfil-dialog-titulo">Mudar o perfil?</h2></div>
-        <button type="button" class="close-btn" data-close="perfil-dialog" aria-label="Fechar">✕</button>
-      </div>
-      <p id="perfil-dialog-desc" class="dialog-text"></p>
-      <div class="dialog-actions">
-        <button type="button" id="perfil-dialog-cancelar" class="button ghost" data-close="perfil-dialog">Cancelar</button>
-        <button type="button" id="perfil-dialog-confirmar" class="button danger">Mudar perfil</button>
+      <p id="remove-dialog-desc" class="dialogo__texto"></p>
+      <p id="remove-warning" class="aviso-formulario" hidden></p>
+      <p id="remove-alert" class="alerta-formulario" role="alert" hidden></p>
+      <p id="remove-carregando" class="carregando" role="status" hidden>Carregando...</p>
+      <div class="dialogo__acoes">
+        <button type="button" id="remove-cancel-btn" class="botao botao--fantasma" data-close="remove-dialog">Cancelar</button>
+        <button type="button" id="remove-confirm-btn" class="botao botao--perigo">Excluir produto</button>
+        <button type="button" id="remove-close-btn" class="botao botao--primario oculto" data-close="remove-dialog">Fechar</button>
       </div>
     </div>
   </dialog>
-  <dialog id="importar-dialog" class="dialog" role="alertdialog" aria-labelledby="importar-titulo" aria-describedby="importar-desc importar-warning">
-    <div class="dialog-inner">
-      <div class="dialog-top">
-        <div><span class="label-overline">MIGRAÇÃO</span><h2 id="importar-titulo">Importar os dados deste navegador?</h2></div>
-        <button type="button" class="close-btn" data-close="importar-dialog" aria-label="Fechar">✕</button>
+  <dialog id="perfil-dialog" class="dialogo" role="alertdialog" aria-labelledby="perfil-dialog-titulo" aria-describedby="perfil-dialog-desc">
+    <div class="dialogo__interno">
+      <div class="dialogo__topo">
+        <div><span class="rotulo-sobretitulo">USUÁRIOS</span><h2 id="perfil-dialog-titulo">Mudar o perfil?</h2></div>
+        <button type="button" class="dialogo__fechar" data-close="perfil-dialog" aria-label="Fechar">✕</button>
       </div>
-      <p id="importar-desc" class="dialog-text"></p>
-      <p id="importar-warning" class="form-warning"></p>
-      <p id="importar-carregando" class="loading" role="status" hidden>Carregando...</p>
-      <div class="dialog-actions">
-        <button type="button" id="importar-cancel-btn" class="button ghost" data-close="importar-dialog">Cancelar</button>
-        <button type="button" id="importar-confirm-btn" class="button danger">Substituir dados do servidor</button>
+      <p id="perfil-dialog-desc" class="dialogo__texto"></p>
+      <div class="dialogo__acoes">
+        <button type="button" id="perfil-dialog-cancelar" class="botao botao--fantasma" data-close="perfil-dialog">Cancelar</button>
+        <button type="button" id="perfil-dialog-confirmar" class="botao botao--perigo">Mudar perfil</button>
       </div>
     </div>
   </dialog>
-  <dialog id="senha-usuario-dialog" class="dialog" aria-labelledby="senha-usuario-titulo">
-    <form id="senha-usuario-form" method="dialog" class="dialog-inner" novalidate>
-      <div class="dialog-top">
-        <div><span class="label-overline">USUÁRIOS</span><h2 id="senha-usuario-titulo">Redefinir senha</h2></div>
-        <button type="button" class="close-btn" data-close="senha-usuario-dialog" aria-label="Fechar">✕</button>
+  <dialog id="importar-dialog" class="dialogo" role="alertdialog" aria-labelledby="importar-titulo" aria-describedby="importar-desc importar-warning">
+    <div class="dialogo__interno">
+      <div class="dialogo__topo">
+        <div><span class="rotulo-sobretitulo">MIGRAÇÃO</span><h2 id="importar-titulo">Importar os dados deste navegador?</h2></div>
+        <button type="button" class="dialogo__fechar" data-close="importar-dialog" aria-label="Fechar">✕</button>
       </div>
-      <p id="senha-usuario-desc" class="dialog-text"></p>
+      <p id="importar-desc" class="dialogo__texto"></p>
+      <p id="importar-warning" class="aviso-formulario"></p>
+      <p id="importar-carregando" class="carregando" role="status" hidden>Carregando...</p>
+      <div class="dialogo__acoes">
+        <button type="button" id="importar-cancel-btn" class="botao botao--fantasma" data-close="importar-dialog">Cancelar</button>
+        <button type="button" id="importar-confirm-btn" class="botao botao--perigo">Substituir dados do servidor</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="senha-usuario-dialog" class="dialogo" aria-labelledby="senha-usuario-titulo">
+    <form id="senha-usuario-form" method="dialog" class="dialogo__interno" novalidate>
+      <div class="dialogo__topo">
+        <div><span class="rotulo-sobretitulo">USUÁRIOS</span><h2 id="senha-usuario-titulo">Redefinir senha</h2></div>
+        <button type="button" class="dialogo__fechar" data-close="senha-usuario-dialog" aria-label="Fechar">✕</button>
+      </div>
+      <p id="senha-usuario-desc" class="dialogo__texto"></p>
       <input type="hidden" id="redef-id">
-      <div class="form-grid">
-        <div class="field"><label for="redef-senha">Nova senha</label><input id="redef-senha" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="redef-regra"></div>
+      <div class="formulario">
+        <div class="formulario__campo"><label for="redef-senha">Nova senha</label><input id="redef-senha" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="redef-regra"></div>
         <label>Confirmar senha<input id="redef-confirmacao" type="password" autocomplete="new-password" maxlength="128" required></label>
-        <p id="redef-regra" class="form-hint full">Mínimo de 8 caracteres. A pessoa usa esta senha no próximo login, e as abas abertas por ela são encerradas.</p>
-        <p id="redef-erro" class="field-error full" role="alert" hidden></p>
+        <p id="redef-regra" class="formulario__dica formulario__linha-inteira">Mínimo de 8 caracteres. A pessoa usa esta senha no próximo login, e as abas abertas por ela são encerradas.</p>
+        <p id="redef-erro" class="formulario__erro formulario__linha-inteira" role="alert" hidden></p>
       </div>
-      <div class="dialog-actions">
-        <button type="button" class="button ghost" data-close="senha-usuario-dialog">Cancelar</button>
-        <button type="submit" class="button primary" id="redef-salvar">Redefinir senha</button>
+      <div class="dialogo__acoes">
+        <button type="button" class="botao botao--fantasma" data-close="senha-usuario-dialog">Cancelar</button>
+        <button type="submit" class="botao botao--primario" id="redef-salvar">Redefinir senha</button>
       </div>
     </form>
   </dialog>
-  <dialog id="decisao-dialog" class="dialog" aria-labelledby="decisao-titulo" aria-describedby="decisao-resumo">
-    <form id="decisao-form" method="dialog" class="dialog-inner" novalidate>
-      <div class="dialog-top">
-        <div><span class="label-overline">LIBERAÇÃO DE ACESSO</span><h2 id="decisao-titulo"></h2></div>
-        <button type="button" class="close-btn" data-close="decisao-dialog" aria-label="Fechar">✕</button>
+  <dialog id="decisao-dialog" class="dialogo" aria-labelledby="decisao-titulo" aria-describedby="decisao-resumo">
+    <form id="decisao-form" method="dialog" class="dialogo__interno" novalidate>
+      <div class="dialogo__topo">
+        <div><span class="rotulo-sobretitulo">LIBERAÇÃO DE ACESSO</span><h2 id="decisao-titulo"></h2></div>
+        <button type="button" class="dialogo__fechar" data-close="decisao-dialog" aria-label="Fechar">✕</button>
       </div>
-      <p id="decisao-resumo" class="dialog-text"></p>
-      <p id="decisao-aviso" class="form-hint decisao-aviso" hidden></p>
-      <div class="form-grid">
-        <div id="decisao-bloco-permissoes" class="decisao-bloco full">
-          <fieldset class="sol-grupo full" id="decisao-permissoes" tabindex="-1" aria-describedby="decisao-permissoes-dica decisao-permissoes-erro">
+      <p id="decisao-resumo" class="dialogo__texto"></p>
+      <p id="decisao-aviso" class="formulario__dica decisao__aviso" hidden></p>
+      <div class="formulario">
+        <div id="decisao-bloco-permissoes" class="decisao__bloco formulario__linha-inteira">
+          <fieldset class="solicitacao__grupo formulario__linha-inteira" id="decisao-permissoes" tabindex="-1" aria-describedby="decisao-permissoes-dica decisao-permissoes-erro">
             <legend>Permissões concedidas</legend>
-            <p id="decisao-permissoes-dica" class="form-hint"></p>
-            <ul class="sol-permissoes-lista">
-              <li class="sol-permissao" data-decisao-item="movimentar"><label><input type="checkbox" name="decisao-permissao" value="movimentar" id="decisao-perm-movimentar" aria-describedby="decisao-perm-movimentar-nota"><span class="sol-perm-nome">Registrar movimentação</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-movimentar-nota"></span></li>
-              <li class="sol-permissao" data-decisao-item="produto_editar"><label><input type="checkbox" name="decisao-permissao" value="produto_editar" id="decisao-perm-produto_editar" aria-describedby="decisao-perm-produto_editar-nota"><span class="sol-perm-nome">Cadastrar e editar produtos</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-produto_editar-nota"></span></li>
-              <li class="sol-permissao" data-decisao-item="produto_excluir"><label><input type="checkbox" name="decisao-permissao" value="produto_excluir" id="decisao-perm-produto_excluir" aria-describedby="decisao-perm-produto_excluir-nota"><span class="sol-perm-nome">Excluir produtos</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-produto_excluir-nota"></span></li>
-              <li class="sol-permissao" data-decisao-item="exportar"><label><input type="checkbox" name="decisao-permissao" value="exportar" id="decisao-perm-exportar" aria-describedby="decisao-perm-exportar-nota"><span class="sol-perm-nome">Exportar CSV</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-exportar-nota"></span></li>
-              <li class="sol-permissao" data-decisao-item="restaurar"><label><input type="checkbox" name="decisao-permissao" value="restaurar" id="decisao-perm-restaurar" aria-describedby="decisao-perm-restaurar-nota"><span class="sol-perm-nome">Restaurar dados</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-restaurar-nota"></span></li>
-              <li class="sol-permissao" data-decisao-item="gerenciar_usuarios"><label><input type="checkbox" name="decisao-permissao" value="gerenciar_usuarios" id="decisao-perm-gerenciar_usuarios" aria-describedby="decisao-perm-gerenciar_usuarios-nota"><span class="sol-perm-nome">Gerenciar usuários e permissões</span></label><span class="sol-perm-nota form-hint" id="decisao-perm-gerenciar_usuarios-nota"></span></li>
+            <p id="decisao-permissoes-dica" class="formulario__dica"></p>
+            <ul class="solicitacao__permissoes-lista">
+              <li class="solicitacao__permissao" data-decisao-item="movimentar"><label><input type="checkbox" name="decisao-permissao" value="movimentar" id="decisao-perm-movimentar" aria-describedby="decisao-perm-movimentar-nota"><span class="solicitacao__permissao-nome">Registrar movimentação</span></label><span class="solicitacao__permissao-nota formulario__dica" id="decisao-perm-movimentar-nota"></span></li>
+              <li class="solicitacao__permissao" data-decisao-item="produto_editar"><label><input type="checkbox" name="decisao-permissao" value="produto_editar" id="decisao-perm-produto_editar" aria-describedby="decisao-perm-produto_editar-nota"><span class="solicitacao__permissao-nome">Cadastrar e editar produtos</span></label><span class="solicitacao__permissao-nota formulario__dica" id="decisao-perm-produto_editar-nota"></span></li>
+              <li class="solicitacao__permissao" data-decisao-item="produto_excluir"><label><input type="checkbox" name="decisao-permissao" value="produto_excluir" id="decisao-perm-produto_excluir" aria-describedby="decisao-perm-produto_excluir-nota"><span class="solicitacao__permissao-nome">Excluir produtos</span></label><span class="solicitacao__permissao-nota formulario__dica" id="decisao-perm-produto_excluir-nota"></span></li>
+              <li class="solicitacao__permissao" data-decisao-item="exportar"><label><input type="checkbox" name="decisao-permissao" value="exportar" id="decisao-perm-exportar" aria-describedby="decisao-perm-exportar-nota"><span class="solicitacao__permissao-nome">Exportar CSV</span></label><span class="solicitacao__permissao-nota formulario__dica" id="decisao-perm-exportar-nota"></span></li>
+              <li class="solicitacao__permissao" data-decisao-item="restaurar"><label><input type="checkbox" name="decisao-permissao" value="restaurar" id="decisao-perm-restaurar" aria-describedby="decisao-perm-restaurar-nota"><span class="solicitacao__permissao-nome">Restaurar dados</span></label><span class="solicitacao__permissao-nota formulario__dica" id="decisao-perm-restaurar-nota"></span></li>
+              <li class="solicitacao__permissao" data-decisao-item="gerenciar_usuarios"><label><input type="checkbox" name="decisao-permissao" value="gerenciar_usuarios" id="decisao-perm-gerenciar_usuarios" aria-describedby="decisao-perm-gerenciar_usuarios-nota"><span class="solicitacao__permissao-nome">Gerenciar usuários e permissões</span></label><span class="solicitacao__permissao-nota formulario__dica" id="decisao-perm-gerenciar_usuarios-nota"></span></li>
             </ul>
           </fieldset>
-          <p id="decisao-permissoes-erro" class="field-error full" role="alert" hidden></p>
+          <p id="decisao-permissoes-erro" class="formulario__erro formulario__linha-inteira" role="alert" hidden></p>
         </div>
-        <div id="decisao-bloco-senha" class="decisao-bloco full">
-          <div class="field"><label for="decisao-senha">Senha inicial da pessoa</label><input id="decisao-senha" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="decisao-senha-regra"></div>
-          <div class="field"><label for="decisao-confirmacao">Repetir a senha inicial</label><input id="decisao-confirmacao" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="decisao-senha-regra"></div>
-          <p id="decisao-senha-regra" class="form-hint full">Mínimo de 8 caracteres. Combine a senha com a pessoa por um canal seguro: ela precisa trocá-la no primeiro login.</p>
-          <p id="decisao-senha-erro" class="field-error full" role="alert" hidden></p>
+        <div id="decisao-bloco-senha" class="decisao__bloco formulario__linha-inteira">
+          <div class="formulario__campo"><label for="decisao-senha">Senha inicial da pessoa</label><input id="decisao-senha" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="decisao-senha-regra"></div>
+          <div class="formulario__campo"><label for="decisao-confirmacao">Repetir a senha inicial</label><input id="decisao-confirmacao" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="decisao-senha-regra"></div>
+          <p id="decisao-senha-regra" class="formulario__dica formulario__linha-inteira">Mínimo de 8 caracteres. Combine a senha com a pessoa por um canal seguro: ela precisa trocá-la no primeiro login.</p>
+          <p id="decisao-senha-erro" class="formulario__erro formulario__linha-inteira" role="alert" hidden></p>
         </div>
-        <div id="decisao-bloco-motivo" class="decisao-bloco full">
-          <label class="full" for="decisao-motivo">Motivo da recusa</label>
+        <div id="decisao-bloco-motivo" class="decisao__bloco formulario__linha-inteira">
+          <label class="formulario__linha-inteira" for="decisao-motivo">Motivo da recusa</label>
           <textarea id="decisao-motivo" rows="3" maxlength="200" required aria-describedby="decisao-motivo-dica decisao-motivo-erro"></textarea>
-          <p id="decisao-motivo-dica" class="form-hint full">O gestor vê este motivo em Minhas solicitações (até 200 caracteres).</p>
-          <p id="decisao-motivo-erro" class="field-error full" role="alert" hidden></p>
+          <p id="decisao-motivo-dica" class="formulario__dica formulario__linha-inteira">O gestor vê este motivo em Minhas solicitações (até 200 caracteres).</p>
+          <p id="decisao-motivo-erro" class="formulario__erro formulario__linha-inteira" role="alert" hidden></p>
         </div>
       </div>
-      <div class="dialog-actions">
-        <button type="button" class="button ghost" data-close="decisao-dialog">Cancelar</button>
-        <button type="submit" class="button primary" id="decisao-confirmar"></button>
+      <div class="dialogo__acoes">
+        <button type="button" class="botao botao--fantasma" data-close="decisao-dialog">Cancelar</button>
+        <button type="submit" class="botao botao--primario" id="decisao-confirmar"></button>
       </div>
     </form>
   </dialog>

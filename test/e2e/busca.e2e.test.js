@@ -16,7 +16,7 @@ after(async () => {
 async function comApp(fn) {
   const app = await h.abrirApp(browser);
   try {
-    await app.page.click('.nav-link[data-tab="produtos"]');
+    await app.page.click('.navegacao__link[data-tab="produtos"]');
     await fn(app);
     assert.equal(app.erros.length, 0, `pageerror: ${app.erros.join('; ')}`);
   } finally {

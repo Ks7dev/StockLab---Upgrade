@@ -182,7 +182,7 @@ const idFocado = (page) => page.evaluate(() => document.activeElement.id);
 test('CF4: o menu é Configurações e as abas mudam por perfil', () =>
   comApp(async (app) => {
     const { page } = app;
-    const menu = page.locator('.nav-link[data-tab="perfil"]');
+    const menu = page.locator('.navegacao__link[data-tab="perfil"]');
     assert.equal(
       (await menu.textContent()).trim().replace(/^\S+\s/, ''),
       'Configurações',
@@ -406,9 +406,9 @@ test('CF8: as permissões individuais valem nos botões e nas ações', () =>
 
     const g = await abaComo(app, 'gestor1', SENHA_GESTOR);
     assert.equal(await visivel(g, '#add-btn'), false);
-    await g.click('.nav-link[data-tab="movimentacoes"]');
+    await g.click('.navegacao__link[data-tab="movimentacoes"]');
     assert.equal(await visivel(g, '#move-btn'), true);
-    await g.click('.nav-link[data-tab="produtos"]');
+    await g.click('.navegacao__link[data-tab="produtos"]');
     assert.equal(await visivel(g, '#export-btn'), false);
     assert.equal(await g.locator('[data-edit]').count(), 0);
     assert.equal(await g.locator('[data-remove]').count(), 0);
@@ -420,7 +420,7 @@ test('CF8: as permissões individuais valem nos botões e nas ações', () =>
     await h.esperarToast(g, 'Seu perfil não tem permissão para exportar CSV.');
 
     const o = await abaComo(app, 'oper1', SENHA_OPERADOR);
-    await o.click('.nav-link[data-tab="produtos"]');
+    await o.click('.navegacao__link[data-tab="produtos"]');
     assert.equal(await visivel(o, '#export-btn'), true);
     assert.equal(await visivel(o, '#add-btn'), false);
     const [download] = await Promise.all([
@@ -636,10 +636,10 @@ test('CF15: o tema escuro mantém contraste AA nas telas e diálogos', () =>
     const conferir = async (nome) =>
       assert.deepEqual(await h.falhasDeContraste(page), [], nome);
     for (const aba of ['inicio', 'produtos', 'movimentacoes', 'sobre']) {
-      await page.click(`.nav-link[data-tab="${aba}"]`);
+      await page.click(`.navegacao__link[data-tab="${aba}"]`);
       await conferir(aba);
     }
-    await page.click('.nav-link[data-tab="produtos"]');
+    await page.click('.navegacao__link[data-tab="produtos"]');
     await page.click('[data-edit]');
     await conferir('diálogo de produto');
     await page.keyboard.press('Escape');

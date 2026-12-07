@@ -1,6 +1,6 @@
 # app.js — Referência do código JavaScript
 
-Versão documentada: StockLab v1.5 com o cartão 15 (issue #17, branch `feat/15-front-api`): `app.js` 2070 linhas, `api.js` novo, `regras.js`, `index.html` e `styles.css`. As referências `Lnnn` sem nome de arquivo são do `app.js` desta versão; as de `regras.js` e `index.html` levam o nome do arquivo e podem estar defasadas (use o nome da função ou do id). As partes que o cartão 15 reescreveu (dados, API, migração) citam funções e, quando útil, a linha atual.
+Versão documentada: StockLab v1.5 com o cartão 15 (issue #17, branch `feat/15-front-api`): `app.js` 2070 linhas, `api.js` novo, `regras.js`, `index.html` e `styles.css`. As referências `Lnnn` sem nome de arquivo são do `app.js` desta versão; as de `regras.js` e `index.html` levam o nome do arquivo e podem estar defasadas (use o nome da função ou do id). As partes que o cartão 15 reescreveu (dados, API, migração) citam funções e, quando útil, a linha atual. Os nomes de classe CSS são os do padrão BEM em português (cartão 18, parte 2); o mapa dos nomes antigos está em [css.md](css.md), seção 9. O `styles.css` é citado por seletor, sem número de linha.
 
 [Voltar ao README](README.md)
 
@@ -9,7 +9,7 @@ Este documento descreve o que o `app.js` faz **hoje** na develop, função por f
 ## 1. Visão geral
 
 - Todo o código está numa IIFE (função anônima autoinvocada) com `'use strict'` (L3), fechada por `})();` (L1625). Nada é exportado e nada é escrito em `window`: o arquivo só lê `window.StockLabRegras` (L30), `window.crypto` (L316) e registra listeners em `window` (L1347, L1444).
-- **Guarda de carga.** `NECESSARIAS` (L4) lista as 24 funções de `regras.js` de que o app precisa. Se `window.StockLabRegras` não existir ou faltar alguma, o código cria um aviso com a classe `load-error` (L33), o coloca no início do `body` (`prepend`, L37) e termina. Nada mais é registrado.
+- **Guarda de carga.** `NECESSARIAS` (L4) lista as 24 funções de `regras.js` de que o app precisa. Se `window.StockLabRegras` não existir ou faltar alguma, o código cria um aviso com a classe `erro-carregamento` (L33), o coloca no início do `body` (`prepend`, L37) e termina. Nada mais é registrado.
 - **Dois estágios.** A tela de entrada (login ou primeiro acesso) e o painel. O painel só nasce em `iniciarPainel` (L1842), chamado com uma sessão válida: ao abrir a página (`iniciarPainel(inicial, false)`) ou depois do login (`entrarComSenha`) ou do primeiro acesso (`criarAdministrador`). Os dados do estoque só são pedidos ao servidor por `carregarInicial`, chamada na primeira vez que o painel nasce; até lá `data` é `{products: [], movements: []}` e `carregado` é `false`, e os botões que dependem dos dados ficam desabilitados.
 - **Assíncrono na criptografia e na API.** `derivarHash`, `novaCredencial` e `senhaConfere` usam a Web Crypto; as ações que gravam (`saveProduct`, `confirmRemoveProduct`, `saveMovement`, `restaurarDados`, `importarDadosAntigos`) esperam a API por `enviar`. Todas devolvem promessa.
 - **HTML por template.** As listas e tabelas são montadas por template string e injetadas com `innerHTML`. Todo texto digitado pelo usuário que volta ao HTML passa por `escape` (L233): nome, SKU e categoria do produto (L583, L633), nome e usuário na tabela de usuários (L956). Entram sem `escape` apenas valores gerados pelo próprio código (ids numéricos, classes e rótulos fixos de `regras.js`, números formatados).
@@ -59,7 +59,7 @@ O arquivo tem 89 funções de módulo (70 declarações `function` ou `async fun
 
 | Linhas | Conteúdo |
 |---|---|
-| L1–L102 | Cabeçalho, `NECESSARIAS`, guarda de carga (aviso `load-error`, inclusive para `api.js`) e desestruturação de `regras` e de `StockLabApi` |
+| L1–L102 | Cabeçalho, `NECESSARIAS`, guarda de carga (aviso `erro-carregamento`, inclusive para `api.js`) e desestruturação de `regras` e de `StockLabApi` |
 | L103–L156 | Mensagens e constantes: `PRODUTO_NAO_ENCONTRADO`, textos do servidor (`SERVIDOR_INDISPONIVEL`, `ORIENTACAO_SERVIDOR`, `NADA_SALVO`, `AVISO_SALVO_SEM_TELA`), `CAMPOS_PRODUTO`, chaves de acesso e de sessão, `ACOES` |
 | L157–L181 | Helpers (`money`, `number`, `escape`, `listaOuVazio`) e o estado `data`/`carregado` |
 | L182–L361 | Bloco `Issue #30: login, sessão e permissões`: criptografia, `lerAcesso`, `gravarAcesso`, sessão, `exigir`, `aplicarPermissoes` |
@@ -85,7 +85,7 @@ Os textos longos de aviso e de erro não são copiados aqui: a coluna "Valor / p
 
 | Nome | Linha | Valor / papel |
 |---|---|---|
-| `NECESSARIAS` | L4–L29 | As 24 funções de `regras.js` que precisam existir (inclui `validarPreco`, que o app não usa direto); se faltar alguma, a guarda de L31 mostra o aviso `load-error` |
+| `NECESSARIAS` | L4–L29 | As 24 funções de `regras.js` que precisam existir (inclui `validarPreco`, que o app não usa direto); se faltar alguma, a guarda de L31 mostra o aviso `erro-carregamento` |
 | `regras` | L30 | `window.StockLabRegras`, desestruturado em `} = regras` (L71) |
 | `SERVIDOR_INDISPONIVEL`, `ORIENTACAO_SERVIDOR`, `NADA_SALVO`, `AVISO_SALVO_SEM_TELA` | L106–L111 | Textos do estado da conexão: título da faixa, orientação (`npm start` e http://127.0.0.1:3000), `Servidor indisponível. Nada foi salvo.` e o aviso de salvo sem atualização da tela |
 | `DADOS_ANTIGOS` | L1621 | `[{chave: 'stocklab.demo.v15', versao: '1.5'}, {chave: 'stocklab.demo.v14', versao: '1.4'}]`: as chaves antigas do estoque, só no bloco de migração |
@@ -346,11 +346,11 @@ Painel e histórico desenham a mesma movimentação de formas diferentes **de pr
 
 | Aspecto | `linhaMovimentoPainel` (L543) | `linhaMovimentoTabela` (L552) |
 |---|---|---|
-| Forma | `div.item-row` numa lista | `tr` com 5 células |
+| Forma | `div.item-lista` numa lista | `tr` com 5 células |
 | Data | só o dia, `toLocaleDateString` (L546) | dia e hora, `toLocaleString` (L557) |
-| Rótulo do tipo | `m.type === 'saida'` dá "Saída", qualquer outro valor dá "Entrada" (L545) | `m.type === 'entrada'` dá "Entrada" e badge `good`; qualquer outro valor dá "Saída" e badge `low` (L557) |
+| Rótulo do tipo | `m.type === 'saida'` dá "Saída", qualquer outro valor dá "Entrada" (L545) | `m.type === 'entrada'` dá "Entrada" e selo `selo--sucesso`; qualquer outro valor dá "Saída" e selo `selo--estoque-baixo` (L557) |
 | Sinal e quantidade | ícone ↗ ou ↙, `-` ou `+` e `number(m.quantity)` (L550) | só `number(m.quantity)` (L557) |
-| Produto sem vínculo | chip `state-badge neutral` em `item-name` e `removed-detail` em `item-sub` (L549) | chip `state-badge neutral` e `<small class="removed-detail">` (L556) |
+| Produto sem vínculo | chip `selo selo--neutro` em `item-lista__nome` e `item-lista__detalhe-removido` em `item-lista__subtitulo` (L549) | chip `selo selo--neutro` e `<small class="item-lista__detalhe-removido">` (L556) |
 | Observação | não mostra | `escape(m.note \|\| '—')` (L557) |
 
 > [!NOTE]
@@ -365,7 +365,7 @@ Painel e histórico desenham a mesma movimentação de formas diferentes **de pr
   - `atualizarAvisoSku()` (L571) é a primeira chamada: escreve em `#sku-alert` o aviso "Há produtos com o mesmo SKU: <SKU> (<quantidade>), .... Edite um deles para corrigir." quando `skusDuplicados(data.products)` devolve itens, e esconde o parágrafo quando não devolve (L560–L568). Só reescreve o texto quando ele muda, para o leitor de tela não repetir o aviso. É só informação: a carga não recusa nem apaga SKU repetido de dados antigos;
   - `#metric-products` (L573) e `#metric-units` (L574) recebem `produtos` e `unidades` de `totaisDoPainel`;
   - `#metric-value` recebe `money(calcularValorEmEstoque(data.products))` (L575–L577);
-  - `#metric-alerts` (L579) recebe a contagem de `produtosEmAlertaComMinimo` e `#low-stock-list` (L580) recebe uma linha por produto em alerta, com nome, "SKU · categoria" e a tag `qty-tag` "N unidade(s)" (L583); lista vazia: `Nenhum produto em atenção neste momento.` (L584);
+  - `#metric-alerts` (L579) recebe a contagem de `produtosEmAlertaComMinimo` e `#low-stock-list` (L580) recebe uma linha por produto em alerta, com nome, "SKU · categoria" e o selo `selo selo--quantidade` "N unidade(s)" (L583); lista vazia: `Nenhum produto em atenção neste momento.` (L584);
   - `#recent-movements` recebe as `RECENTES_NO_PAINEL` movimentações mais recentes, por `ultimasMovimentacoes` e `linhaMovimentoPainel` (L586–L590); lista vazia: `Ainda não há movimentações registradas.` (L589);
   - por fim chama `renderProducts` (L591) e `renderMovements` (L592).
 - **`comProtecao`:** executa `desenhar()` em `try`; no `catch`, `console.error` (L599) e, em outro `try`, escreve `AVISO_FALHA_TELA` em `#storage-alert` e o mostra (L601–L602). `render` é só `comProtecao(desenharPainel)`; os listeners de `search-input` e `category-filter` usam `comProtecao(renderProducts)` (L1334, L1337).
@@ -379,12 +379,12 @@ Com os dados de demonstração: 8 produtos, 61 unidades, valor em estoque R$ 25.
 - **Assinatura:** `tab(name: 'inicio' | 'produtos' | 'movimentacoes' | 'sobre' | 'perfil'): void`
 - **Escreve / efeitos, na ordem do código:**
   1. Nome desconhecido: `Object.prototype.hasOwnProperty.call(TITULOS_ABAS, name)` (L528) é falso e a função termina **sem nenhum efeito** (D11 corrigido).
-  2. Cada `.nav-link` recebe ou perde `active` conforme `b.dataset.tab === name` (L529–L530).
-  3. Cada `.tab-content` recebe ou perde `hidden` conforme o id da seção seja diferente de `tab-<nome>`, montado por template (`s.id`, L531–L532).
+  2. Cada `.navegacao__link` recebe ou perde `navegacao__link--ativo` conforme `b.dataset.tab === name` (L529–L530).
+  3. Cada `.aba` recebe ou perde `oculto` conforme o id da seção seja diferente de `tab-<nome>`, montado por template (`s.id`, L531–L532).
   4. Desestrutura `TITULOS_ABAS[name]` em `[crumb, title, desc]` e escreve `#crumb`, `#page-title` e `#page-description` (L533–L536).
   5. Na aba `perfil`, chama `renderPerfil` (L537).
   6. Chama `render` (L538).
-- **Chamada por:** os listeners de `.nav-link` e de `[data-open-tab]` (`tab(b.dataset.tab)` em L1307 e `tab(b.dataset.openTab)` em L1311). Não é chamada na carga: a aba exibida ao abrir é a do HTML (`nav-link active` em `index.html` L48 e, sem a classe `hidden`, `tab-inicio` em `index.html` L63; as outras quatro seções têm a classe, de `tab-produtos` em `index.html` L73 a `tab-perfil` em `index.html` L81).
+- **Chamada por:** os listeners de `.navegacao__link` e de `[data-open-tab]` (`tab(b.dataset.tab)` em L1307 e `tab(b.dataset.openTab)` em L1311). Não é chamada na carga: a aba exibida ao abrir é a do HTML (`navegacao__link navegacao__link--ativo` em `index.html` L48 e, sem a classe `oculto`, `tab-inicio` em `index.html` L63; as outras quatro seções têm a classe, de `tab-produtos` em `index.html` L73 a `tab-perfil` em `index.html` L81).
 - `tab` não altera `#search-input` nem `#category-filter`: os filtros sobrevivem à troca de aba.
 
 Textos de `TITULOS_ABAS` (L499–L525), no formato `[crumb, título, descrição]`:
@@ -648,7 +648,7 @@ Os listeners do painel são registrados uma única vez, em `ligarEventosPainel` 
 | — | `perfil-dialog-confirmar` | `click` | `confirmarMudancaPerfil` | `gerenciar_usuarios` |
 | — | `perfil-dialog` | `close` | `aoFecharPerfil` | — |
 | L1296 | `permissoes-salvar` | `click` | `salvarPermissoes` | `gerenciar_usuarios` |
-| L1305–L1307 | `.nav-link` (todos) | `click` | `tab(b.dataset.tab)` | nenhuma |
+| L1305–L1307 | `.navegacao__link` (todos) | `click` | `tab(b.dataset.tab)` | nenhuma |
 | L1308–L1311 | `[data-open-tab]` (hoje só "Ver todas") | `click` | `tab(b.dataset.openTab)` | nenhuma |
 | L1313–L1316 | `[data-close]` (botões de Cancelar, ✕ e Fechar) | `click` | `$(b.dataset.close).close()` | nenhuma |
 | L1318 | `add-btn` | `click` | `openProduct()` | `produto_editar` |
@@ -815,7 +815,7 @@ Os dois gatilhos (menu lateral, L1307, e o botão "Ver todas", L1311) chamam `ta
 ```mermaid
 sequenceDiagram
   actor U as Usuário
-  participant NL as nav-link
+  participant NL as navegacao__link
   participant T as tab
   participant R as render
   U->>NL: clique
@@ -857,14 +857,16 @@ A tabela completa de ids, atributos `data-*` e elementos esperados pelo JS está
 - **Ids acoplados.** O JS usa os ids literais (`toast`, `crumb`, `page-title`, `metric-*`, `product-table`, `movement-table`, `*-dialog`, `*-form`, `input-*`, `move-*`, `login-*`, `pa-*`, `perfil-*`, `novo-*`, `redef-*`, entre outros) e monta os ids `tab-<nome>` por template (`tab-${name}`, L532). Renomear um id no HTML exige alterar o JS.
 - **Atributos `data-*` do HTML:** `data-tab` (`index.html` L48 a `index.html` L52), lido como `dataset.tab` (L530), `data-open-tab` (L1309, `index.html` L71) e `data-close` (L1314, nos botões dos quatro diálogos).
 - **Atributos `data-*` gerados pelo JS:** `data-edit` (L625) e `data-remove` (L628) na tabela de produtos; `data-integrante` e `data-integrante-usuario` nos botões da lista de integrantes (`itemDeIntegrante`); `data-perfil-de`, `data-alternar-ativo` e `data-redefinir-senha` ficam no detalhe do integrante (HTML estático, valores postos por `renderDetalheIntegrante`); `data-perfil` e `data-permissao` nas caixas da matriz (L963). A delegação da tabela de produtos lê `data-edit` (L1326) e `data-remove` (L1327); a do detalhe do integrante (`#int-detalhe`) lê `data-perfil-de`, `data-alternar-ativo` e `data-redefinir-senha`; `salvarPermissoes` lê `data-perfil` e `data-permissao` em L1258.
-- **Atributo `hidden` × classe `hidden`.** Elementos que o JS esconde com `.hidden = true` usam o atributo (`[hidden]` em `styles.css` L29, `display: none !important`): botões do cabeçalho (`add-btn` em L476 até `move-btn` em L479), painéis, blocos de erro. Botões de diálogo e `product-fields` usam a **classe** `hidden` (`classList.add('hidden')`, L674): `.button` e `.form-grid` definem `display` e o atributo não os esconderia (`.hidden` em `styles.css` L1). As seções de aba também usam a classe (L532).
-- **Classes que o JS alterna:** `active` (L530, em `.nav-link`), `hidden` (L532, em `.tab-content`) e `visible` (em `#toast`, quando a fila tem itens).
+- **Atributo `hidden` × classe `oculto`.** Elementos que o JS esconde com `.hidden = true` usam o atributo (regra `[hidden]` do `styles.css`, `display: none !important`): botões do cabeçalho (`add-btn` em L476 até `move-btn` em L479), painéis, blocos de erro. Botões de diálogo e `product-fields` usam a **classe** `oculto` (`classList.add('oculto')`, L674): `.botao` e `.formulario` definem `display` e o atributo não os esconderia (regra `.oculto`, utilitário no fim do `styles.css`). As seções de aba também usam a classe (L532).
+- **Classes de estado que o JS alterna** (modificadores e utilitários; ver [css.md](css.md), seção 8): `navegacao__link--ativo` (L530, em `.navegacao__link`), `oculto` (L532, em `.aba`) e `notificacao--visivel` (em `#toast`, quando a fila tem itens); `solicitacao__permissao--indisponivel` marca o item de permissão que o pedido não pode ter.
 - **Classes geradas nos templates:**
-  - painel: `item-row` (L550), `item-name` (L548), `item-sub` (L548), `movement-meta` (L550), `movement-type` (L550, com `saida` quando a movimentação é saída), `qty-tag` (L583), `empty` (L584), `removed-detail` (L549) e `state-badge neutral` (L549, produto sem vínculo);
-  - tabela de produtos: `state-badge` (L633) com `good`, `low` ou `zero`, `table-actions` (L631), `danger` no botão Excluir (L628) e `muted-cell` quando não há ação disponível (L632);
-  - histórico (L557): `state-badge` com `good` (entrada) ou `low` (demais) e `removed-detail` (L556);
-  - tabela de usuários (L956): `usuarios-acoes`, `state-badge` com `good` (ativo) ou `neutral` (inativo) e `table-actions`;
-  - aviso de carga: `load-error` (L33).
+  - painel: `item-lista` (L550), `item-lista__nome` (L548), `item-lista__subtitulo` (L548), `movimentacao__meta` (L550), `movimentacao__tipo` (L550, com `movimentacao__tipo--saida` quando a movimentação é saída), `selo selo--quantidade` (L583), `estado-vazio` (L584), `item-lista__detalhe-removido` (L549) e `selo selo--neutro` (L549, produto sem vínculo);
+  - tabela de produtos: `selo` (L633) com `selo--sucesso`, `selo--estoque-baixo` ou `selo--estoque-zerado` (a constante `MODIFICADOR_SITUACAO` traduz `good`, `low` e `zero`, valores de `obterSituacao`, que não mudaram), `acoes-tabela` (L631), `acoes-tabela__perigo` no botão Excluir (L628) e `celula-discreta` quando não há ação disponível (L632);
+  - histórico (L557): `selo` com `selo--sucesso` (entrada) ou `selo--estoque-baixo` (demais) e `item-lista__detalhe-removido` (L556);
+  - lista de integrantes: `integrantes__item` e `integrantes__item-texto` (botão de cada usuário) e `selo` com `selo--sucesso` (ativo) ou `selo--neutro` (inativo);
+  - pedidos e decisões: `solicitacao__item`, `solicitacao__topo`, `solicitacao__detalhes`, `solicitacao__acoes`, `liberacao__decisao`, `liberacao__decisao-info` e `selo selo--<situação>` (`pendente`, `aprovado`, `ajustado` ou `recusado`);
+  - avisos (toast): `notificacao__item`, `notificacao__item--aviso` ou `--erro`, `notificacao__texto` e `notificacao__fechar`;
+  - aviso de carga: `erro-carregamento` (L33).
 - **Estilo inline gerado pelo JS:** só na linha de lista vazia da tabela de produtos (`style="text-align:center;padding:35px"`, L635).
 - **`$(id)` sem o elemento:** `document.getElementById` devolve `null` e o acesso seguinte lança `TypeError`. O desenho está protegido por `comProtecao` (L595), mas os listeners e as ações **não**: um id ausente dentro de `ligarEventosPainel` (L1303) interrompe o registro dos listeners seguintes.
 - Os significados visuais das classes estão em [css.md](css.md).

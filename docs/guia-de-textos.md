@@ -8,7 +8,7 @@ O glossário de botões e textos por aba é o cartão 26 (issue #28) e fica fora
 
 | Tipo | Quando usar | Onde aparece | Some sozinho? | Leitor de tela |
 |---|---|---|---|---|
-| Erro de campo | Um dado digitado é inválido | Sob o campo (`<p class="field-error">`), com `aria-invalid` e foco no primeiro campo inválido | Não; some ao digitar no campo | `role="alert"` |
+| Erro de campo | Um dado digitado é inválido | Sob o campo (`<p class="formulario__erro">`), com `aria-invalid` e foco no primeiro campo inválido | Não; some ao digitar no campo | `role="alert"` |
 | Erro (toast) | Algo falhou e o usuário precisa saber (falha de gravação, falta de permissão) | Fila de avisos no canto da tela, com botão "Fechar" | **Não.** Fica até o usuário fechar e nunca é substituído por outro aviso | `role="alert"` |
 | Aviso (toast) | Informação que não é falha nem sucesso | Fila de avisos | Sim, em 7 s | `role="status"`, dentro da região `aria-live="polite"` (`#toast`) |
 | Sucesso (toast) | A ação terminou **e a gravação foi confirmada** | Fila de avisos | Sim, em 3,5 s | `role="status"`, dentro da região `aria-live="polite"` (`#toast`) |

@@ -323,10 +323,7 @@ test('SL6: Minhas solicitações: vazio, pendente e situações, sem innerHTML',
     assert.equal(await visivel(g, '#minhas-solicitacoes-vazio'), false);
     let itens = g.locator('#minhas-solicitacoes > li');
     assert.equal(await itens.count(), 1);
-    assert.equal(
-      await h.texto(g, '#minhas-solicitacoes .state-badge'),
-      'Pendente',
-    );
+    assert.equal(await h.texto(g, '#minhas-solicitacoes .selo'), 'Pendente');
     const t = await itens.first().innerText();
     assert.match(t, /<img src=x onerror="window.xss=1">/);
     assert.match(t, /<b>negrito<\/b> & mais/);
@@ -402,7 +399,7 @@ test('SL6: Minhas solicitações: vazio, pendente e situações, sem innerHTML',
       ),
       ['4', '3', '2', '1'],
     );
-    const selos = await g.$$eval('#minhas-solicitacoes .state-badge', (els) =>
+    const selos = await g.$$eval('#minhas-solicitacoes .selo', (els) =>
       els.map((e) => e.textContent),
     );
     assert.deepEqual(selos, ['Recusado', 'Ajustado', 'Aprovado', 'Pendente']);
@@ -601,7 +598,7 @@ test('SL10: tema escuro e claro com contraste AA nas etiquetas e no resumo', () 
         tema,
       );
       await h.abrirConfiguracoes(g, 'minhas');
-      const cores = await g.$$eval('#minhas-solicitacoes .state-badge', (els) =>
+      const cores = await g.$$eval('#minhas-solicitacoes .selo', (els) =>
         els.map((e) => {
           const s = getComputedStyle(e);
           return [e.textContent, s.color, s.backgroundColor];

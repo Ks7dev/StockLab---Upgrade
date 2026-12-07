@@ -32,7 +32,7 @@ test('R1 navegação pelas quatro abas', () =>
       sobre: 'Conheça o StockLab',
     };
     for (const [aba, titulo] of Object.entries(titulos)) {
-      await page.click(`.nav-link[data-tab="${aba}"]`);
+      await page.click(`.navegacao__link[data-tab="${aba}"]`);
       assert.equal(await h.texto(page, '#page-title'), titulo);
     }
   }));
@@ -53,7 +53,7 @@ test('R2 cadastro de produto', () =>
 
 test('R3 busca e filtro de categoria', () =>
   comApp(async ({ page }) => {
-    await page.click('.nav-link[data-tab="produtos"]');
+    await page.click('.navegacao__link[data-tab="produtos"]');
     await page.fill('#search-input', 'ACE');
     assert.equal(
       await h.texto(page, '#table-summary'),
@@ -69,7 +69,7 @@ test('R3 busca e filtro de categoria', () =>
 
 test('R4 exportação CSV respeita o filtro', () =>
   comApp(async ({ page }) => {
-    await page.click('.nav-link[data-tab="produtos"]');
+    await page.click('.navegacao__link[data-tab="produtos"]');
     await page.fill('#search-input', 'ACE');
     assert.match(
       await page.textContent('#export-btn'),

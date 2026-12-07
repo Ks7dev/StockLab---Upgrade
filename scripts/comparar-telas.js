@@ -136,7 +136,9 @@ async function subirServidor() {
   };
 }
 
-// Estilo computado de todo elemento visível, indexado pelo caminho do elemento.
+// Estilo computado de todo elemento visível, indexado pelo caminho do elemento
+// (etiqueta, id e posição entre irmãos de mesma etiqueta; nunca a classe). Assim
+// renomear classes não gera falsa diferença: o mesmo elemento casa antes e depois.
 function lerEstilos([props, marcar]) {
   const caminho = (el) => {
     const partes = [];
@@ -353,7 +355,7 @@ async function capturarCombinacao(browser, servidor, pasta, tema, larg) {
     }
     fs.writeFileSync(`${base}.json`, JSON.stringify(estilos, null, 1));
   };
-  const aba = (nome) => page.click(`.nav-link[data-tab="${nome}"]`);
+  const aba = (nome) => page.click(`.navegacao__link[data-tab="${nome}"]`);
   const config = (nome) => page.click(`#cfg-aba-${nome}`);
   const entrar = async (usuario, senha) => {
     await page.fill('#login-usuario', usuario);
@@ -368,7 +370,7 @@ async function capturarCombinacao(browser, servidor, pasta, tema, larg) {
   const limparAvisos = () =>
     page.evaluate(() => {
       document.getElementById('toast').replaceChildren();
-      document.getElementById('toast').classList.remove('visible');
+      document.getElementById('toast').classList.remove('notificacao--visivel');
     });
   const fecharDialogo = async (id) => {
     await page.click(`#${id} [data-close="${id}"]`);
@@ -564,7 +566,7 @@ async function capturarCombinacao(browser, servidor, pasta, tema, larg) {
   await limparAvisos();
 
   // Estados de hover e foco (as regras :hover e :focus-visible).
-  await page.hover('.nav-link[data-tab="produtos"]');
+  await page.hover('.navegacao__link[data-tab="produtos"]');
   await foto('hover-menu');
   await aba('produtos');
   await page.hover('#add-btn');

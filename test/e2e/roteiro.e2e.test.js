@@ -43,7 +43,7 @@ async function comApp(fn, opts) {
 }
 
 // ---------- auxiliares ----------
-const irPara = (page, aba) => page.click(`.nav-link[data-tab="${aba}"]`);
+const irPara = (page, aba) => page.click(`.navegacao__link[data-tab="${aba}"]`);
 const bruto = (page, k) =>
   page.evaluate((chave) => localStorage.getItem(chave), k);
 const gravado = async () => h.estado();
@@ -54,7 +54,9 @@ const normaliza = (s) => s.replace(/\s/g, ' ').trim();
 const valor = async (page) => normaliza(await h.texto(page, '#metric-value'));
 const esperaToast = (page, esperado) => h.esperarToast(page, esperado);
 const esperaToastSumir = (page) =>
-  page.waitForSelector('#toast:not(.visible)', { state: 'attached' });
+  page.waitForSelector('#toast:not(.notificacao--visivel)', {
+    state: 'attached',
+  });
 const dialogoFechado = (page, id) =>
   page.waitForSelector(`#${id}:not([open])`, { state: 'attached' });
 const focoEm = (page, sel) =>
@@ -77,7 +79,7 @@ async function moverInvalida(page, produtoId, tipo, quantidade, esperado) {
   assert.equal(await h.dialogoAberto(page), true, 'diálogo continua aberto');
 }
 async function fecharMovimentacao(page) {
-  await page.click('#movement-dialog .button.ghost[data-close]');
+  await page.click('#movement-dialog .botao.botao--fantasma[data-close]');
   await dialogoFechado(page, 'movement-dialog');
 }
 async function abrirEdicao(page, id) {
@@ -174,7 +176,7 @@ for (const [perfil, opts] of PERFIS) {
       assert.equal(await h.situacaoDe(page, MOUSE), 'Sem estoque');
       assert.equal(await h.linhasHistorico(page), 6);
       await irPara(page, 'inicio');
-      const atencao = page.locator('#low-stock-list .item-row', {
+      const atencao = page.locator('#low-stock-list .item-lista', {
         hasText: MOUSE,
       });
       assert.equal(await atencao.count(), 1, 'Mouse em "Estoque em atenção"');
@@ -209,8 +211,8 @@ for (const [perfil, opts] of PERFIS) {
     comApp(async ({ page }) => {
       assert.equal(await valor(page), 'R$ 25.072,00'); // T2.1
       const legenda = page
-        .locator('.stat-card', { has: page.locator('#metric-value') })
-        .locator('.stat-caption');
+        .locator('.cartao-resumo', { has: page.locator('#metric-value') })
+        .locator('.cartao-resumo__legenda');
       assert.equal(
         (await legenda.textContent()).trim(),
         'Soma de preço × quantidade em estoque.',
@@ -662,12 +664,12 @@ for (const [perfil, opts] of PERFIS) {
 
       // Menu
       const menu = await page.evaluate(() => {
-        const nav = document.querySelector('.navigation');
+        const nav = document.querySelector('.navegacao');
         const cs = getComputedStyle(nav);
         return {
           direcao: cs.flexDirection,
           overflowX: cs.overflowX,
-          links: [...nav.querySelectorAll('.nav-link')].map((a) => {
+          links: [...nav.querySelectorAll('.navegacao__link')].map((a) => {
             const r = a.getBoundingClientRect();
             return { top: r.top, left: r.left };
           }),
@@ -716,8 +718,8 @@ for (const [perfil, opts] of PERFIS) {
           `aba ${aba}: scrollWidth=${medida.sw} innerWidth=${medida.iw}`,
         );
         if (aba !== 'produtos' && aba !== 'movimentacoes') continue;
-        const wrap = page.locator(`#tab-${aba} .table-wrap`);
-        assert.equal(await wrap.isVisible(), true, `${aba}: .table-wrap`);
+        const wrap = page.locator(`#tab-${aba} .tabela-rolavel`);
+        assert.equal(await wrap.isVisible(), true, `${aba}: .tabela-rolavel`);
         const t = await wrap.evaluate((el) => {
           const overflowX = getComputedStyle(el).overflowX;
           el.scrollLeft = 60;

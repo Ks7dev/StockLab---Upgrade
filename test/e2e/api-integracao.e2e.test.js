@@ -24,7 +24,8 @@ async function comApp(fn, opts) {
   }
 }
 
-const irParaProdutos = (page) => page.click('.nav-link[data-tab="produtos"]');
+const irParaProdutos = (page) =>
+  page.click('.navegacao__link[data-tab="produtos"]');
 async function cadastrar(page, { nome, sku, preco = '10', qtd = '5', obs }) {
   await irParaProdutos(page);
   await page.click('#add-btn');
@@ -99,7 +100,10 @@ test('API2 SKU duplicado (cadastrado por outro navegador) mostra a mensagem da A
       9,
       'só o produto do outro navegador',
     );
-    assert.equal(await page.locator('#toast .toast-sucesso').count(), 0);
+    assert.equal(
+      await page.locator('#toast .notificacao__item--sucesso').count(),
+      0,
+    );
   }));
 
 test('API3 "Carregando..." aparece durante o envio, o botão fica desabilitado e não há envio duplo', () =>
@@ -181,7 +185,7 @@ test('API5 <script> no nome e na observação aparece como texto, nunca executa'
     await h.recarregar(page);
     await irParaProdutos(page);
     assert.ok((await nomesNaTabela(page)).some((n) => n.includes(nome)));
-    await page.click('.nav-link[data-tab="movimentacoes"]');
+    await page.click('.navegacao__link[data-tab="movimentacoes"]');
     assert.match(
       await h.texto(page, '#movement-table'),
       /<img src=x onerror="window\.__xss=2">/,
@@ -243,7 +247,10 @@ test('API8 falha de rede no envio: "Servidor indisponível", nada salvo e sem av
     await cadastrar(page, { nome: 'Sem rede', sku: 'NET-1' });
     await h.esperarEnvio(page);
     await h.esperarToast(page, 'Servidor indisponível. Nada foi salvo.');
-    assert.equal(await page.locator('#toast .toast-sucesso').count(), 0);
+    assert.equal(
+      await page.locator('#toast .notificacao__item--sucesso').count(),
+      0,
+    );
     assert.equal(await h.dialogoDeProdutoAberto(page), true);
     assert.equal(h.estado().products.length, 8);
     assert.equal(await page.locator('#product-save-btn').isEnabled(), true);
@@ -288,7 +295,10 @@ test('API10 servidor parado depois de aberto: ler e salvar mostram "Servidor ind
     await cadastrar(page, { nome: 'Sem servidor', sku: 'OFF-1' });
     await h.esperarEnvio(page);
     await h.esperarToast(page, 'Servidor indisponível. Nada foi salvo.');
-    assert.equal(await page.locator('#toast .toast-sucesso').count(), 0);
+    assert.equal(
+      await page.locator('#toast .notificacao__item--sucesso').count(),
+      0,
+    );
     assert.equal(await h.dialogoDeProdutoAberto(page), true);
     await page.click('#product-cancel-btn');
     await page.evaluate(() =>
@@ -473,7 +483,7 @@ test('API15 salvou mas a releitura falhou: avisa que foi salvo e pede para recar
 
 test('API16 a restauração não esconde o "Carregando..." da leitura inicial (elementos separados)', () =>
   comApp(async ({ page }) => {
-    const ids = await page.$$eval('.loading', (els) => els.map((e) => e.id));
+    const ids = await page.$$eval('.carregando', (els) => els.map((e) => e.id));
     assert.equal(new Set(ids).size, ids.length);
     assert.ok(
       ids.includes('carregando') && ids.includes('restaurar-carregando'),

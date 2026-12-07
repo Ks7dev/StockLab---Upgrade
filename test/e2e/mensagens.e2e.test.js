@@ -55,7 +55,7 @@ const nadaGravado = () => assert.deepStrictEqual(h.estado(), h.exemplo());
 // Com falha, o diálogo de movimentação continua aberto: fecha antes de tentar de novo.
 const entrada = async (page, quantidade = 1) => {
   if (await h.dialogoAberto(page))
-    await page.click('[data-close="movement-dialog"].ghost');
+    await page.click('[data-close="movement-dialog"].botao.botao--fantasma');
   await h.registrarMovimentacao(page, {
     produtoId: 2,
     tipo: 'entrada',
@@ -71,8 +71,14 @@ test('MS1 movimentação com gravação falhando: só o erro, que fica até fech
     await falharGravacao(page);
     await entrada(page, 5);
     assert.deepEqual(await h.avisos(page), [FALHA_GRAVAR]);
-    assert.equal(await page.locator('#toast .toast-erro').count(), 1);
-    assert.equal(await page.locator('#toast .toast-sucesso').count(), 0);
+    assert.equal(
+      await page.locator('#toast .notificacao__item--erro').count(),
+      1,
+    );
+    assert.equal(
+      await page.locator('#toast .notificacao__item--sucesso').count(),
+      0,
+    );
     // A tela volta ao que está gravado: saldo e histórico não mudam.
     assert.equal(await h.saldoDe(page, MOUSE), '3');
     assert.equal(await h.linhasHistorico(page), 3);
@@ -82,11 +88,11 @@ test('MS1 movimentação com gravação falhando: só o erro, que fica até fech
     // Muito tempo depois, o erro continua.
     await passar(page, 60000);
     assert.deepEqual(await h.avisos(page), [FALHA_GRAVAR]);
-    assert.equal(await page.locator('#toast.visible').count(), 1);
+    assert.equal(await page.locator('#toast.notificacao--visivel').count(), 1);
     // Só some quando o usuário fecha.
-    await page.click('#toast .toast-fechar');
+    await page.click('#toast .notificacao__fechar');
     assert.deepEqual(await h.avisos(page), []);
-    assert.equal(await page.locator('#toast.visible').count(), 0);
+    assert.equal(await page.locator('#toast.notificacao--visivel').count(), 0);
   }));
 
 test('MS2 cadastro e restauração com gravação falhando não dizem sucesso', () =>
@@ -103,14 +109,17 @@ test('MS2 cadastro e restauração com gravação falhando não dizem sucesso', 
     assert.deepEqual(await h.avisos(page), [FALHA_GRAVAR]);
     assert.equal(await h.texto(page, '#metric-products'), '8');
     assert.equal(await h.dialogoDeProdutoAberto(page), true);
-    await page.click('#toast .toast-fechar');
+    await page.click('#toast .notificacao__fechar');
     await page.click('#product-cancel-btn');
 
     page.once('dialog', (d) => d.accept());
     await page.click('#reset-btn');
     await h.esperarToast(page, FALHA_GRAVAR);
     assert.deepEqual(await h.avisos(page), [FALHA_GRAVAR]);
-    assert.equal(await page.locator('#toast .toast-sucesso').count(), 0);
+    assert.equal(
+      await page.locator('#toast .notificacao__item--sucesso').count(),
+      0,
+    );
     nadaGravado();
   }));
 
@@ -125,7 +134,7 @@ test('MS3 erro seguido de sucesso: os dois ficam em fila e o erro não é substi
     // O sucesso some sozinho; o erro continua.
     await passar(page, 4000);
     assert.deepEqual(await h.avisos(page), [FALHA_GRAVAR]);
-    await page.click('#toast .toast-fechar');
+    await page.click('#toast .notificacao__fechar');
     assert.deepEqual(await h.avisos(page), []);
   }));
 
@@ -146,7 +155,9 @@ test('MS5 acessibilidade: erro é role="alert" com botão Fechar; os demais, ari
       await page.locator('#toast').getAttribute('aria-live'),
       'polite',
     );
-    const sucesso = page.locator('#toast[aria-live="polite"] .toast-sucesso');
+    const sucesso = page.locator(
+      '#toast[aria-live="polite"] .notificacao__item--sucesso',
+    );
     assert.equal(await sucesso.count(), 1);
     assert.equal(await sucesso.getAttribute('role'), 'status');
     assert.equal(await sucesso.locator('button').count(), 0);
@@ -157,7 +168,7 @@ test('MS5 acessibilidade: erro é role="alert" com botão Fechar; os demais, ari
     await page.fill('#input-price', '0');
     await page.fill('#input-stock', '4');
     await page.click('#product-save-btn');
-    const aviso = page.locator('#toast .toast-aviso');
+    const aviso = page.locator('#toast .notificacao__item--aviso');
     assert.equal(await aviso.count(), 0, 'erro só no preço: sem aviso resumo');
     await page.fill('#input-price', '10');
     await page.fill('#input-sku', '');
@@ -172,10 +183,10 @@ test('MS5 acessibilidade: erro é role="alert" com botão Fechar; os demais, ari
     await page.keyboard.press('Escape');
     await falharGravacao(page);
     await entrada(page);
-    const erro = page.locator('#toast .toast-erro');
+    const erro = page.locator('#toast .notificacao__item--erro');
     assert.equal(await erro.getAttribute('role'), 'alert');
     assert.equal(await erro.getAttribute('aria-live'), null);
-    const fechar = erro.locator('button.toast-fechar');
+    const fechar = erro.locator('button.notificacao__fechar');
     assert.equal(await fechar.textContent(), 'Fechar');
     assert.equal(
       await fechar.getAttribute('aria-label'),
@@ -228,12 +239,12 @@ const falharReset = async (page) => {
   await falharGravacao(page);
   page.once('dialog', (d) => d.accept());
   await page.click('#reset-btn');
-  await page.waitForSelector('#toast .toast-erro');
+  await page.waitForSelector('#toast .notificacao__item--erro');
   await h.esperarEnvio(page);
 };
 
 const fecharComEnter = async (page) => {
-  await page.focus('#toast .toast-fechar');
+  await page.focus('#toast .notificacao__fechar');
   await page.keyboard.press('Enter');
 };
 
@@ -259,8 +270,8 @@ test('MS8 a fila nunca passa de 5 itens: com só erros, sai o mais antigo', () =
       const fila = document.getElementById('toast');
       for (let i = 1; i <= 5; i++) {
         const d = document.createElement('div');
-        d.className = 'toast-item toast-erro';
-        d.innerHTML = `<span class="toast-texto">Erro antigo ${i}</span>`;
+        d.className = 'notificacao__item notificacao__item--erro';
+        d.innerHTML = `<span class="notificacao__texto">Erro antigo ${i}</span>`;
         fila.appendChild(d);
       }
     });
@@ -293,9 +304,9 @@ test('MS9 erro com diálogo modal aberto fica visível dentro do diálogo', () =
     await page.fill('#redef-confirmacao', 'Redefinida-123');
     await falharArmazenamentoLocal(page);
     await page.click('#redef-salvar');
-    await page.waitForSelector('#toast .toast-erro');
+    await page.waitForSelector('#toast .notificacao__item--erro');
 
-    const erro = page.locator('#toast .toast-erro');
+    const erro = page.locator('#toast .notificacao__item--erro');
     assert.equal(await erro.isVisible(), true);
     assert.equal(
       await page.evaluate(
@@ -318,13 +329,18 @@ test('MS9 erro com diálogo modal aberto fica visível dentro do diálogo', () =
     assert.deepEqual(await h.avisos(page), [
       'O navegador não conseguiu salvar os dados de acesso.',
     ]);
-    assert.equal(await page.locator('#toast .toast-sucesso').count(), 0);
+    assert.equal(
+      await page.locator('#toast .notificacao__item--sucesso').count(),
+      0,
+    );
     assert.equal(
       await page.locator('#senha-usuario-dialog').getAttribute('open'),
       '',
     );
     // Fechar o diálogo devolve a fila ao lugar de origem; o erro continua.
-    await page.click('#senha-usuario-dialog [data-close]:not(.close-btn)');
+    await page.click(
+      '#senha-usuario-dialog [data-close]:not(.dialogo__fechar)',
+    );
     await page.waitForSelector('#senha-usuario-dialog:not([open])', {
       state: 'attached',
     });
@@ -342,7 +358,7 @@ test('MS10 aviso do cadastro de produto aparece dentro do diálogo aberto', () =
     await page.fill('#input-price', '10');
     await page.fill('#input-stock', '1');
     await page.click('#product-save-btn');
-    const aviso = page.locator('#toast .toast-aviso');
+    const aviso = page.locator('#toast .notificacao__item--aviso');
     await aviso.waitFor();
     assert.equal(await aviso.isVisible(), true);
     assert.equal(

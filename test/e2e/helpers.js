@@ -195,7 +195,7 @@ async function sair(page) {
 // Abre Configurações (menu) e, se informada, uma das abas: meu-perfil, usuarios,
 // liberacao, solicitar ou minhas.
 async function abrirConfiguracoes(page, aba) {
-  await page.click('.nav-link[data-tab="perfil"]');
+  await page.click('.navegacao__link[data-tab="perfil"]');
   if (aba) await page.click(`#cfg-aba-${aba}`);
 }
 
@@ -249,7 +249,7 @@ function falhasDeContraste(page) {
     while (andador.nextNode()) {
       const texto = andador.currentNode.textContent.trim();
       const el = andador.currentNode.parentElement;
-      if (!texto || !el || el.closest('[hidden], .hidden, .brand-icon'))
+      if (!texto || !el || el.closest('[hidden], .oculto, .marca__icone'))
         continue;
       if (!el.getClientRects().length || el.closest('dialog:not([open])'))
         continue;
@@ -271,7 +271,7 @@ function falhasDeContraste(page) {
 }
 
 async function abrirDialogoMovimentacao(page) {
-  await page.click('.nav-link[data-tab="movimentacoes"]');
+  await page.click('.navegacao__link[data-tab="movimentacoes"]');
   await page.click('#move-btn');
 }
 
@@ -279,7 +279,7 @@ async function abrirDialogoMovimentacao(page) {
 // depois de clicar em salvar/excluir/restaurar: o clique já disparou a requisição.
 function esperarEnvio(page) {
   return page.waitForFunction(() =>
-    [...document.querySelectorAll('.loading')].every((el) => el.hidden),
+    [...document.querySelectorAll('.carregando')].every((el) => el.hidden),
   );
 }
 
@@ -298,7 +298,7 @@ async function texto(page, seletor) {
 
 // Fila de avisos (issue #27): textos dos itens de #toast, do mais antigo ao mais novo.
 function avisos(page) {
-  return page.$$eval('#toast .toast-texto', (els) =>
+  return page.$$eval('#toast .notificacao__texto', (els) =>
     els.map((e) => e.textContent.trim()),
   );
 }
@@ -310,7 +310,7 @@ async function toast(page) {
 // Espera o aviso mais recente ter exatamente este texto.
 function esperarToast(page, esperado) {
   return page.waitForFunction((t) => {
-    const itens = document.querySelectorAll('#toast .toast-texto');
+    const itens = document.querySelectorAll('#toast .notificacao__texto');
     return itens.length > 0 && itens[itens.length - 1].textContent.trim() === t;
   }, esperado);
 }
@@ -318,7 +318,7 @@ function esperarToast(page, esperado) {
 function limparToasts(page) {
   return page.evaluate(() => {
     document.getElementById('toast').replaceChildren();
-    document.getElementById('toast').classList.remove('visible');
+    document.getElementById('toast').classList.remove('notificacao--visivel');
   });
 }
 
@@ -332,7 +332,7 @@ async function saldoDe(page, nome) {
 }
 
 async function situacaoDe(page, nome) {
-  const selo = linhaDoProduto(page, nome).locator('.state-badge');
+  const selo = linhaDoProduto(page, nome).locator('.selo');
   return (await selo.textContent()).trim();
 }
 

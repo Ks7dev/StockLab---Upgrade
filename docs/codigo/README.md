@@ -48,7 +48,7 @@ O sistema tem cinco camadas:
 
 - **Entrada e acesso:** tela de login ou de primeiro acesso, sessão por aba e verificação de permissões (`mostrarEntrada`, `exigir`; ver [acesso-e-perfis.md](acesso-e-perfis.md)). Tudo local, no navegador.
 - **Apresentação:** `index.html` (estrutura) e `styles.css` (aparência).
-- **Lógica da tela:** `app.js` (eventos, telas e chamadas à API) e `regras.js` (regras puras: movimentação, produto com SKU único e categorias fixas, preço, situação do estoque, validação de usuários e permissões). O `app.js` confere no início que as funções de `NECESSARIAS` existem em `window.StockLabRegras` e que `window.StockLabApi` existe; se faltar `regras.js` ou `api.js`, mostra um aviso `.load-error` em vez de quebrar em silêncio.
+- **Lógica da tela:** `app.js` (eventos, telas e chamadas à API) e `regras.js` (regras puras: movimentação, produto com SKU único e categorias fixas, preço, situação do estoque, validação de usuários e permissões). O `app.js` confere no início que as funções de `NECESSARIAS` existem em `window.StockLabRegras` e que `window.StockLabApi` existe; se faltar `regras.js` ou `api.js`, mostra um aviso `.erro-carregamento` em vez de quebrar em silêncio.
 - **Cliente da API:** `api.js`. Uma só porta de entrada (`pedir`) para as chamadas `fetch`; qualquer falha vira `ErroApi` (com `status`, `mensagem`, `campo`, `erros` e `indisponivel`), e rede fora do ar, 502, 503, 504 ou resposta que não é JSON da API vira "Servidor indisponível".
 - **Servidor e dados:** `server/` (Express). As rotas chamam os serviços (`produtos.service.js`, `movimentacoes.service.js`, `estoque.service.js`), que aplicam as **mesmas** regras de `regras.js` e gravam pelo repositório (`dados.repository.js`) em `server/data/dados.js`, a fonte da verdade do estoque (ver [modelo-de-dados.md](modelo-de-dados.md)). Só `localStorage` e `sessionStorage` do navegador guardam o acesso (usuários, permissões, sessão) e, até a importação, os dados antigos do estoque.
 
@@ -92,7 +92,7 @@ Os scripts rodam depois do HTML. O `app.js` confere `NECESSARIAS` e a guarda de 
 ```mermaid
 flowchart TD
     A["Início do script"] --> B{"regras.js e api.js carregaram (NECESSARIAS)"}
-    B -->|"não"| X["Aviso load-error e fim"]
+    B -->|"não"| X["Aviso erro-carregamento e fim"]
     B -->|"sim"| C["Listeners de entrada"]
     C --> D{"sessaoValida"}
     D -->|"sim"| P["iniciarPainel(s, false)"]
@@ -171,7 +171,7 @@ Situação dos 14 defeitos catalogados na develop. Lista completa D1 a D14 em [r
 | D11 | `tab()` com nome inexistente lança `TypeError` | Corrigido (issue #29) | `tab` |
 | D12 | CSV exporta preço bruto com ponto decimal | Corrigido (cartão 24) | `montarCsvProdutos`, `exportCsv` (tela), `exportarCsv` (servidor) |
 | D13 | Dados de demonstração inconsistentes | Aberto (informativo) | `dadosExemplo` (`server/src/dados-exemplo.js`) |
-| D14 | Foco da busca sem indicador e variáveis CSS sem uso | Aberto | `styles.css`, seletor `.searchbox input`; sem uso: `--purple`, `--white` e `--green` |
+| D14 | Foco da busca sem indicador e variáveis CSS sem uso | Aberto | `styles.css`, seletor `.caixa-busca input`; sem uso: `--purple`, `--white` e `--green` |
 
 ## Atores
 

@@ -64,7 +64,7 @@ const marcadas = (page) =>
     els.filter((e) => e.checked).map((e) => e.value),
   );
 const etiquetas = (page) =>
-  page.$$eval('#int-permissoes .int-tag', (els) =>
+  page.$$eval('#int-permissoes .integrantes__tag', (els) =>
     els.filter((e) => !e.hidden).map((e) => e.id),
   );
 const itensDaLista = (page) =>
@@ -135,7 +135,7 @@ test('PI1: marcar e desmarcar uma permissão do gestor mostra "personalizada" e 
     // Efeito real: ao entrar, o gestor perdeu Excluir e ganhou Restaurar.
     const g = await abaComo(app, 'gestor1', SENHA_GESTOR);
     assert.equal(await visivel(g, '#reset-btn'), true);
-    await g.click('.nav-link[data-tab="produtos"]');
+    await g.click('.navegacao__link[data-tab="produtos"]');
     assert.ok((await g.locator('[data-edit]').count()) > 0);
     assert.equal(await g.locator('[data-remove]').count(), 0);
     await h.abrirConfiguracoes(g, 'meu-perfil');
@@ -549,7 +549,7 @@ test('PI12: o usuário editado, logado em outra aba, passa a ter as novas permis
     const { page } = app;
     await comEquipe(app);
     const g = await abaComo(app, 'gestor1', SENHA_GESTOR);
-    await g.click('.nav-link[data-tab="produtos"]');
+    await g.click('.navegacao__link[data-tab="produtos"]');
     assert.ok((await g.locator('[data-remove]').count()) > 0);
     assert.equal(await visivel(g, '#export-btn'), true);
     await h.abrirIntegrante(page, 'gestor1');
@@ -577,18 +577,18 @@ test('PI13: ativar, desativar e redefinir senha continuam no detalhe do usuário
     const { page } = app;
     await comEquipe(app);
     const detalhe = await h.abrirIntegrante(page, 'oper1');
-    assert.equal(await detalhe.locator('.state-badge').innerText(), 'Ativo');
+    assert.equal(await detalhe.locator('.selo').innerText(), 'Ativo');
     assert.equal(
       await detalhe.locator('#int-alternar').innerText(),
       'Desativar',
     );
     await detalhe.locator('[data-alternar-ativo]').click();
     await h.esperarToast(page, 'Usuário oper1 desativado.');
-    assert.equal(await detalhe.locator('.state-badge').innerText(), 'Inativo');
+    assert.equal(await detalhe.locator('.selo').innerText(), 'Inativo');
     assert.equal(await detalhe.locator('#int-alternar').innerText(), 'Ativar');
     assert.equal(
       await page
-        .locator('#int-lista [data-integrante-usuario="oper1"] .state-badge')
+        .locator('#int-lista [data-integrante-usuario="oper1"] .selo')
         .innerText(),
       'Inativo',
     );

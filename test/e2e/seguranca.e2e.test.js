@@ -124,7 +124,7 @@ test('S4 regras.js não carregou: mostra aviso claro em vez de quebrar em silên
     await page.route('**/regras.js', (rota) => rota.abort());
     await h.servidorDeTeste();
     await page.goto(h.URL_APP);
-    const aviso = page.locator('.load-error[role="alert"]');
+    const aviso = page.locator('.erro-carregamento[role="alert"]');
     await aviso.waitFor({ state: 'visible' });
     assert.match(await aviso.textContent(), /regras\.js/);
     assert.equal(erros.length, 0, `pageerror: ${erros.join('; ')}`);
@@ -144,7 +144,7 @@ test('S5 api.js não carregou: mostra aviso claro em vez de quebrar em silêncio
     await page.route('**/api.js', (rota) => rota.abort());
     await h.servidorDeTeste();
     await page.goto(h.URL_APP);
-    const aviso = page.locator('.load-error[role="alert"]');
+    const aviso = page.locator('.erro-carregamento[role="alert"]');
     await aviso.waitFor({ state: 'visible' });
     assert.match(await aviso.textContent(), /api\.js/);
     assert.equal(erros.length, 0, `pageerror: ${erros.join('; ')}`);

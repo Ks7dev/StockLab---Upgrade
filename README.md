@@ -7,7 +7,7 @@ O projeto tem duas partes:
 - **Navegador (front):** `index.html`, `api.js`, `app.js`, `regras.js` e `styles.css`. Desde o cartão 15 a tela **precisa do servidor**: produtos e movimentações são lidos e gravados pela API (nada disso fica no `localStorage`). Abrir o `index.html` direto pelo arquivo (`file://`) mostra "Servidor indisponível". Rode `npm start` e abra <http://127.0.0.1:3000>. O login, os perfis e a escolha de tema (Configurações) ficam só no navegador (`localStorage`), e a API ainda não tem autenticação.
 - **Servidor Node.js (back-end):** API REST em JSON (Express), em `server/`, com os dados em arquivo, e que também entrega a tela.
 
-Este arquivo explica a parte técnica. Para usar o sistema pelo navegador (login, perfis, regras de estoque), veja o [LEIA-ME.txt](LEIA-ME.txt).
+Este arquivo explica a parte técnica. Para usar o sistema pelo navegador (login, perfis, regras de estoque), veja o [LEIA-ME.txt](LEIA-ME.txt) e o [tutorial de uso por cargo](docs/tutorial-de-uso.md).
 
 ## Requisitos
 
@@ -190,6 +190,7 @@ Os testes de navegador (`npm run test:e2e`) não fazem parte desta verificação
 ## Links
 
 - [LEIA-ME.txt](LEIA-ME.txt): uso do sistema no navegador, login, regras de estoque
+- [docs/tutorial-de-uso.md](docs/tutorial-de-uso.md): tutorial passo a passo para quem usa o sistema, por cargo (Operador, Gestor e Administrador), com capturas de tela (regeradas por `node scripts/capturas-tutorial.js`)
 - [CHANGELOG.md](CHANGELOG.md): o que mudou em cada versão
 - [docs/api.md](docs/api.md): API REST
 - [docs/decisoes/001-dados-em-arquivo.md](docs/decisoes/001-dados-em-arquivo.md): por que os dados ficam em arquivo

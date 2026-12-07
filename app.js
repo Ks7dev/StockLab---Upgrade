@@ -3542,7 +3542,8 @@
     if (s) iniciarPainel(s, true);
     else mostrarErro('pa-erro', FALHA_GRAVAR_ACESSO);
   }
-  // Aviso de Caps Lock no campo Senha (só some ao desligar ou sair do campo).
+  // Aviso de Caps Lock no campo Senha (some ao desligar o Caps Lock ou quando o
+  // foco sai do campo para fora dos botões do formulário).
   const avisarCapsLock = (e) => {
     if (typeof e.getModifierState !== 'function') return;
     $('login-caps').hidden = !e.getModifierState('CapsLock');
@@ -3553,6 +3554,11 @@
     // Indo para um botão do próprio formulário (Entrar, Mostrar senha...), o
     // aviso fica: escondê-lo no meio do clique sobe o botão e o clique se perde.
     if (e.relatedTarget?.closest?.('#login-painel button')) return;
+    $('login-caps').hidden = true;
+  });
+  // Saindo do formulário a partir de um desses botões, o aviso some também.
+  $('login-painel').addEventListener('focusout', (e) => {
+    if (e.relatedTarget?.closest?.('#login-painel')) return;
     $('login-caps').hidden = true;
   });
   $('login-senha-ver').addEventListener('click', () => {

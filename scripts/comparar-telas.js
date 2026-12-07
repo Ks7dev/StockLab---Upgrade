@@ -15,7 +15,7 @@
  * código 1 se houver qualquer pixel diferente, estilo computado diferente ou
  * arquivo faltando.
  *
- * Cada estado gera dois arquivos: `<tema>-<largura>-<estado>.png` (imagem) e
+ * Cada estado gera dois arquivos: `<tema>-<largura>-<n>-<estado>.png` (imagem) e
  * `.json` (estilo computado de todo elemento visível: cor, fundo, borda,
  * sombra, fonte, espaçamentos e tamanho). São 4 combinações (claro/escuro em
  * 1280 px e 390 px), cada uma com todos os estados abaixo.
@@ -255,7 +255,9 @@ async function lerEstilosForcados(page) {
 async function capturar(pastaSaida) {
   fs.mkdirSync(pastaSaida, { recursive: true });
   for (const f of fs.readdirSync(pastaSaida)) {
-    if (/\.(png|json)$/.test(f)) fs.rmSync(path.join(pastaSaida, f));
+    // Só apaga capturas anteriores deste script (nunca outras imagens da pasta).
+    if (/^(claro|escuro)-\d+-\d+-.+\.(png|json)$/.test(f))
+      fs.rmSync(path.join(pastaSaida, f));
   }
   const { chromium } = carregarPlaywright();
   const browser = await chromium.launch({ args: ARGS_NAVEGADOR });

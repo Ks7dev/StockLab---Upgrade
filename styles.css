@@ -1,13 +1,13 @@
 /* ==========================================================================
    1. Tokens
-   Cores, raios, sombras e fonte. Os valores do tema escuro ficam no segundo bloco :root.
+   Cores, raios, sombras e fonte. Os valores do tema escuro ficam no bloco :root[data-tema-ativo="escuro"].
    ========================================================================== */
 /*
    Breakpoints (variáveis CSS não funcionam em @media, por isso só documentados):
      --bp-tablet: 1050px  ->  @media (max-width: 1050px)
      --bp-celular: 700px  ->  @media (max-width: 700px)
    Escala de espaçamento em uso (não virou variável: os valores atuais não seguem
-   uma escala regular e trocar mudaria o layout): 4, 6, 8, 10, 12, 14, 15, 16, 18, 20, 24, 28, 30 px.
+   uma escala regular e trocar mudaria o layout): 4, 6, 8, 10, 12, 14, 15, 16, 18, 20, 22, 24, 28, 30 px.
 */
 :root {
   color-scheme: light;

@@ -31,7 +31,7 @@ Para voltar ao estado inicial dos dados de estoque: botão **Restaurar dados** (
 | Arquivo | Tamanho | Papel |
 |---|---|---|
 | `index.html` | 268 linhas | Estrutura da interface: 147 ids, 5 elementos `<dialog>`, 5 seções de aba, a tela de entrada, a aba Perfil e as faixas de servidor indisponível e de migração. Carrega `styles.css` por `href="styles.css"` e, com `defer`, `regras.js`, `api.js` e `app.js`, nessa ordem. |
-| `styles.css` | 78 linhas, cerca de 16 KB | Aparência: 15 variáveis CSS, 2 breakpoints (`@media(max-width:1050px)` e `@media(max-width:700px)`). |
+| `styles.css` | 2267 linhas (formatado) | Aparência, em seções comentadas (tokens, base, layout, componentes, utilitários, tema escuro): 137 variáveis CSS (tokens em português; o tema escuro redefine os tokens em `:root[data-tema-ativo="escuro"]`), 2 breakpoints (`@media (max-width: 1050px)` e `@media (max-width: 700px)`). Ver [css.md](css.md). |
 | `regras.js` | 1421 linhas | Regras de negócio puras, sem DOM; 52 exports (37 funções e 15 constantes). É um UMD: `window.StockLabRegras` no navegador e `module.exports` no Node, onde o servidor o reaproveita. |
 | `api.js` | 125 linhas | Cliente HTTP da API (`fetch`): `apiListarProdutos`, `apiSalvarProduto`, `apiExcluirProduto`, `apiListarMovimentacoes`, `apiRegistrarMovimentacao`, `apiObterResumo`, `apiRestaurarDados`, `apiImportarDados` e a classe `ErroApi`. UMD: `window.StockLabApi`. Não usa armazenamento do navegador. |
 | `app.js` | 2070 linhas | Interface, chamadas à API e acesso. IIFE com `'use strict'` que lê `window.StockLabRegras` e `window.StockLabApi` e não expõe nada. |
@@ -183,6 +183,6 @@ Situação dos 14 defeitos catalogados na develop. Lista completa D1 a D14 em [r
 ## Limites desta documentação
 
 - Não cobre o PDF `Roteiro_Alunos_StockLab.pdf`.
-- O CSS é citado por seletor e, quando útil, por linha (`styles.css`, 78 linhas).
+- O CSS é citado por seletor (`styles.css`, formatado no cartão 18; números de linha antigos citados em outros documentos podem estar defasados: procure pelo seletor).
 - Os números (linhas, contagens de ids, variáveis e exports) foram conferidos por comando no código da develop com o cartão 15 integrado (PR #55). Os valores da demonstração (8 produtos, 61 unidades, R$ 25.072,00) foram calculados a partir de `dadosExemplo`; o número de alertas depende da data (ver [modelo-de-dados.md](modelo-de-dados.md), seção 7).
 - A API é descrita em [docs/api.md](../api.md); aqui ela aparece só onde muda o comportamento da tela.

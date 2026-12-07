@@ -28,7 +28,7 @@ O arquivo segue esta ordem. Cada seção começa por um comentário de cabeçalh
 | 5. Utilitários | `.hidden`                                                                                                                                                                                            |
 | 6. Tema escuro | as poucas regras do tema escuro que não viraram token                                                                                                                                                |
 
-**As media queries ficam junto de cada subseção**, no fim dela, e não em uma seção só no fim do arquivo. É de propósito: uma `@media` tem a mesma especificidade da regra comum, então quem vem depois vence. Juntar todas no fim mudaria o resultado, por exemplo no `.stat-number`, cuja fonte a 700 px (`24px`) é vencida pelo `clamp()` que vem depois dela. A ordem relativa de duas regras que podem valer para o mesmo elemento, com a mesma especificidade e propriedades em comum, foi preservada (conferida por script e pela comparação de telas, seção 6).
+**As media queries ficam junto de cada subseção**, no fim dela, e não em uma seção só no fim do arquivo. É de propósito: uma `@media` tem a mesma especificidade da regra comum, então quem vem depois vence. Juntar todas no fim mudaria o resultado, por exemplo no `.stat-number`, cuja fonte a 700 px (`24px`) é vencida pelo `clamp()` que vem depois dela. A ordem relativa de duas regras que podem valer para o mesmo elemento, com a mesma especificidade e propriedades em comum, foi preservada (conferida pela comparação de telas e de estilos computados, seção 6).
 
 ### 2.1 Regras que não seguem a ordem das seções
 
@@ -281,6 +281,8 @@ O comando `comparar` sai com código 1 se algum estado diferir. Ele compara de d
 2. **Estilo computado**, exato e sem tolerância: para cada elemento visível, `getComputedStyle` com cor, fundo, bordas, raio, sombra, contorno, fonte, espaçamentos, tamanho e outras propriedades; nos estados principais também com `:hover`/`:active` e `:focus`/`:focus-visible` forçados em cada elemento interativo. Uma cor trocada por engano em um estado que a imagem não mostra aparece aqui.
 
 Cada estado gera um `.png` e um `.json`, nomeados `<tema>-<largura>-<n>-<estado>`. O script sobe um servidor próprio com os dados de exemplo numa pasta temporária (como os testes e2e) e usa data fixa; não toca em `server/data`.
+
+**Instabilidade conhecida:** a 390 px, os estados com a tabela de produtos rolada na horizontal (diálogo de exclusão e os de hover e foco logo depois) podem sair com a tabela pintada em outra posição, com milhares de pixels diferentes e **0 estilos diferentes**, mesmo comparando o CSS antigo com ele mesmo. Se só esses estados acusarem diferença, capture a linha de base duas vezes e compare uma com a outra: se a diferença também aparecer ali, é ruído da captura, não do CSS.
 
 ## 7. Pontos de atenção
 

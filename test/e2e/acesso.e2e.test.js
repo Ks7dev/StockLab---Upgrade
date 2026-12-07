@@ -259,12 +259,24 @@ test('AC7: da 5ª falha seguida em diante há espera antes de tentar de novo', (
         await tentar(page, 'admin', 'senha-errada-1'),
         LOGIN_INVALIDO,
       );
-    assert.equal(
-      await tentar(page, 'admin', h.SENHA_ADMIN),
-      'Muitas tentativas seguidas. Aguarde 1 s e tente de novo.',
+    // O botão fica desabilitado, com a contagem, durante a espera.
+    assert.equal(await page.isDisabled('#login-enviar'), true);
+    assert.equal(await h.texto(page, '#login-enviar'), 'Aguarde 1 s…');
+    // Forçar o envio durante a espera também é recusado, sem calcular a senha.
+    await page.fill('#login-senha', h.SENHA_ADMIN);
+    await page.evaluate(() =>
+      document.getElementById('login-form').requestSubmit(),
+    );
+    await page.waitForFunction(
+      () =>
+        document.getElementById('login-erro').textContent ===
+        'Muitas tentativas seguidas. Aguarde 1 s e tente de novo.',
     );
     assert.equal(await visivel(page, '#layout'), false);
-    await page.waitForTimeout(1100);
+    await page.waitForFunction(
+      () => !document.getElementById('login-enviar').disabled,
+    );
+    assert.equal(await h.texto(page, '#login-enviar'), 'Entrar');
     await page.click('#login-enviar');
     await page.locator('#layout').waitFor();
     assert.equal(await h.texto(page, '#user-name'), 'Administrador');

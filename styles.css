@@ -156,3 +156,8 @@
 [data-tema-ativo="escuro"] .form-grid input{outline-color:#a9a3ff}
 [data-tema-ativo="escuro"] .button.danger{background:#b3382f}
 [data-tema-ativo="escuro"] .button.danger:hover{background:#c4443a}
+/* Cartão 30 - login: aviso de Caps Lock, mostrar senha, "Esqueci a senha" e espera entre tentativas */
+.login-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-top:-6px}
+.login-links .link-btn{padding:6px 0}
+.login-caps{font-weight:700;color:var(--amber)}
+.login-form .button:disabled{cursor:not-allowed}

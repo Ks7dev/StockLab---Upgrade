@@ -207,6 +207,8 @@
     'O navegador bloqueou o armazenamento local, e o StockLab não consegue guardar os usuários. Libere o armazenamento do site e recarregue a página.';
   const muitasTentativas = (s) =>
     `Muitas tentativas seguidas. Aguarde ${s} s e tente de novo.`;
+  // Texto do botão Entrar durante a espera entre tentativas.
+  const aguardeBotao = (s) => `Aguarde ${s} s…`;
   const ACOES = {
     movimentar: 'registrar movimentações',
     produto_editar: 'cadastrar ou editar produtos',
@@ -2222,7 +2224,27 @@
   let ocupado = false;
   let ouvindoEntrada = false;
   const FORMS_ENTRADA = ['login-form', 'primeiro-acesso-form'];
+  let entradaBloqueada = false; // sem Web Crypto ou sem armazenamento: nada reabilita
+  let relogioEspera = null;
+  // Botão Entrar: desabilitado durante a espera do atraso progressivo, com a
+  // contagem "Aguarde N s…"; volta sozinho ao fim. Retoma a contagem ao recarregar
+  // (o contador fica no sessionStorage da aba).
+  function atualizarEsperaLogin() {
+    clearInterval(relogioEspera);
+    relogioEspera = null;
+    const botao = $('login-enviar');
+    const falta = lerTentativas().liberarEm - Date.now();
+    if (falta > 0 && !entradaBloqueada) {
+      botao.disabled = true;
+      botao.textContent = aguardeBotao(Math.ceil(falta / 1000));
+      relogioEspera = setInterval(atualizarEsperaLogin, 250);
+      return;
+    }
+    botao.textContent = 'Entrar';
+    botao.disabled = ocupado || entradaBloqueada;
+  }
   function desabilitarEntrada() {
+    entradaBloqueada = true;
     for (const f of FORMS_ENTRADA)
       for (const el of $(f).querySelectorAll('input, button'))
         el.disabled = true;
@@ -2284,6 +2306,7 @@
     mostrarAviso(aviso);
     if (r.estado === 'ok') {
       $('login-painel').hidden = false;
+      atualizarEsperaLogin();
       $('login-usuario').focus();
     } else {
       $('primeiro-acesso').hidden = false;
@@ -2344,8 +2367,8 @@
       $('login-senha').value = '';
       mostrarErro('login-erro', LOGIN_INVALIDO);
       $('login-senha').focus();
-      $('login-enviar').disabled = false;
       ocupado = false;
+      atualizarEsperaLogin();
       return;
     }
     try {
@@ -2356,8 +2379,8 @@
     const s = sessaoValida();
     if (!s) mostrarErro('login-erro', LOGIN_INVALIDO);
     else iniciarPainel(s, true);
-    $('login-enviar').disabled = false;
     ocupado = false;
+    atualizarEsperaLogin();
   }
   async function criarAdministrador(event) {
     event.preventDefault();
@@ -2430,6 +2453,30 @@
     if (s) iniciarPainel(s, true);
     else mostrarErro('pa-erro', FALHA_GRAVAR_ACESSO);
   }
+  // Aviso de Caps Lock no campo Senha (só some ao desligar ou sair do campo).
+  const avisarCapsLock = (e) => {
+    if (typeof e.getModifierState !== 'function') return;
+    $('login-caps').hidden = !e.getModifierState('CapsLock');
+  };
+  $('login-senha').addEventListener('keydown', avisarCapsLock);
+  $('login-senha').addEventListener('keyup', avisarCapsLock);
+  $('login-senha').addEventListener('blur', () => {
+    $('login-caps').hidden = true;
+  });
+  $('login-senha-ver').addEventListener('click', () => {
+    const mostrar = $('login-senha').type === 'password';
+    $('login-senha').type = mostrar ? 'text' : 'password';
+    $('login-senha-ver').setAttribute('aria-pressed', String(mostrar));
+    $('login-senha-ver').textContent = mostrar
+      ? 'Ocultar senha'
+      : 'Mostrar senha';
+  });
+  // "Esqueci a senha" só orienta: não há recuperação automática.
+  $('login-esqueci').addEventListener('click', () => {
+    const abrir = $('login-esqueci-texto').hidden;
+    $('login-esqueci-texto').hidden = !abrir;
+    $('login-esqueci').setAttribute('aria-expanded', String(abrir));
+  });
   $('login-form').addEventListener('submit', entrarComSenha);
   $('primeiro-acesso-form').addEventListener('submit', criarAdministrador);
   const inicial = sessaoValida();

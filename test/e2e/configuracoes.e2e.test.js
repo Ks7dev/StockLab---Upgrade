@@ -699,6 +699,10 @@ test('CF15: o tema escuro mantém contraste AA nas telas e diálogos', () =>
     await conferir('erro no campo');
     await h.sair(page);
     await conferir('tela de entrada');
+    await page.focus('#login-senha');
+    await teclaNaSenha(page, 'keydown', true);
+    await page.click('#login-esqueci');
+    await conferir('tela de entrada com avisos');
   }));
 
 test('CF16: Minhas permissões lista as permissões efetivas e acompanha mudanças', () =>
@@ -814,4 +818,165 @@ test('CF18: Meu perfil cabe em 390 px nos dois temas', () =>
       }
     },
     { viewport: { width: 390, height: 844 } },
+  ));
+
+// ---- Login: Caps Lock, mostrar senha, Esqueci a senha e espera (LG1-LG5) ----
+const KEY_TENTATIVAS = 'stocklab.tentativas.v15';
+const AVISO_CAPS = 'O Caps Lock está ativado. Confira as letras da senha.';
+
+// Dispara uma tecla no campo com o estado do Caps Lock informado.
+const teclaNaSenha = (page, tipo, capsLock) =>
+  page.evaluate(
+    ([t, c]) =>
+      document.getElementById('login-senha').dispatchEvent(
+        new KeyboardEvent(t, {
+          key: 'a',
+          modifierCapsLock: c,
+          bubbles: true,
+        }),
+      ),
+    [tipo, capsLock],
+  );
+
+test('LG1: o campo Senha avisa quando o Caps Lock está ativado', () =>
+  comApp(
+    async ({ page }) => {
+      await h.primeiroAcesso(page);
+      await h.sair(page);
+      assert.equal(await visivel(page, '#login-caps'), false);
+      await page.focus('#login-senha');
+      await teclaNaSenha(page, 'keydown', true);
+      assert.equal(await visivel(page, '#login-caps'), true);
+      assert.equal(await h.texto(page, '#login-caps'), AVISO_CAPS);
+      assert.equal(await page.getAttribute('#login-caps', 'role'), 'status');
+      assert.match(
+        await page.getAttribute('#login-senha', 'aria-describedby'),
+        /login-caps/,
+      );
+      // Desligar o Caps Lock tira o aviso.
+      await teclaNaSenha(page, 'keyup', false);
+      assert.equal(await visivel(page, '#login-caps'), false);
+      // Sair do campo com o aviso aceso também o tira.
+      await teclaNaSenha(page, 'keydown', true);
+      assert.equal(await visivel(page, '#login-caps'), true);
+      await page.focus('#login-usuario');
+      assert.equal(await visivel(page, '#login-caps'), false);
+      // O aviso não impede o login nem fica no usuário.
+      await teclaNaSenha(page, 'keydown', true);
+      await page.fill('#login-usuario', 'admin');
+      await page.fill('#login-senha', h.SENHA_ADMIN);
+      await page.click('#login-enviar');
+      await page.locator('#layout').waitFor();
+    },
+    { semLogin: true },
+  ));
+
+test('LG2: "Esqueci a senha" só orienta e não muda nenhum dado', () =>
+  comApp(async ({ page }) => {
+    await h.sair(page);
+    const antes = await local(page, KEY_ACESSO);
+    assert.equal(await visivel(page, '#login-esqueci-texto'), false);
+    assert.equal(
+      await page.getAttribute('#login-esqueci', 'aria-expanded'),
+      'false',
+    );
+    await page.click('#login-esqueci');
+    assert.equal(await visivel(page, '#login-esqueci-texto'), true);
+    assert.equal(
+      await page.getAttribute('#login-esqueci', 'aria-expanded'),
+      'true',
+    );
+    const texto = await h.texto(page, '#login-esqueci-texto');
+    assert.match(texto, /administrador/);
+    assert.match(texto, /Não há recuperação automática/);
+    assert.equal(await local(page, KEY_ACESSO), antes);
+    assert.equal(await visivel(page, '#login-painel'), true);
+    // Pelo teclado: Enter no botão fecha de novo.
+    await page.focus('#login-esqueci');
+    await page.keyboard.press('Enter');
+    assert.equal(await visivel(page, '#login-esqueci-texto'), false);
+    assert.equal(
+      await page.getAttribute('#login-esqueci', 'aria-expanded'),
+      'false',
+    );
+  }));
+
+test('LG3: Mostrar senha alterna o campo sem mudar o valor', () =>
+  comApp(async ({ page }) => {
+    await h.sair(page);
+    await page.fill('#login-senha', 'abc12345');
+    assert.equal(await page.getAttribute('#login-senha', 'type'), 'password');
+    assert.equal(await h.texto(page, '#login-senha-ver'), 'Mostrar senha');
+    await page.click('#login-senha-ver');
+    assert.equal(await page.getAttribute('#login-senha', 'type'), 'text');
+    assert.equal(
+      await page.getAttribute('#login-senha-ver', 'aria-pressed'),
+      'true',
+    );
+    assert.equal(await h.texto(page, '#login-senha-ver'), 'Ocultar senha');
+    assert.equal(await page.inputValue('#login-senha'), 'abc12345');
+    await page.click('#login-senha-ver');
+    assert.equal(await page.getAttribute('#login-senha', 'type'), 'password');
+  }));
+
+test('LG4: depois da 5ª falha o botão fica desabilitado com "Aguarde N s…" e volta sozinho', () =>
+  comApp(async ({ page }) => {
+    await h.sair(page);
+    // Estado da aba: 8 falhas, 8 s de espera (o relógio do teste é falso, igual ao da página).
+    await page.evaluate((chave) => {
+      sessionStorage.setItem(
+        chave,
+        JSON.stringify({ falhas: 8, liberarEm: Date.now() + 8000 }),
+      );
+    }, KEY_TENTATIVAS);
+    await page.reload();
+    await page.locator('#login-painel').waitFor();
+    assert.equal(await page.isDisabled('#login-enviar'), true);
+    assert.match(await h.texto(page, '#login-enviar'), /^Aguarde [78] s…$/);
+    await page.clock.fastForward(5000);
+    await page.waitForFunction(() =>
+      /^Aguarde [23] s…$/.test(
+        document.getElementById('login-enviar').textContent,
+      ),
+    );
+    assert.equal(await page.isDisabled('#login-enviar'), true);
+    await page.clock.fastForward(4000);
+    await page.waitForFunction(
+      () => !document.getElementById('login-enviar').disabled,
+    );
+    assert.equal(await h.texto(page, '#login-enviar'), 'Entrar');
+    // A mensagem de erro continua sendo uma só.
+    assert.equal(
+      await (async () => {
+        await page.fill('#login-usuario', 'ninguem');
+        await page.fill('#login-senha', 'qualquer-coisa');
+        await page.click('#login-enviar');
+        await page.locator('#login-erro').waitFor({ state: 'visible' });
+        return h.texto(page, '#login-erro');
+      })(),
+      'Usuário ou senha inválidos.',
+    );
+  }));
+
+test('LG5: a tela de entrada cabe em 390 px com os novos itens', () =>
+  comApp(
+    async ({ page }) => {
+      await h.primeiroAcesso(page);
+      await h.sair(page);
+      await teclaNaSenha(page, 'keydown', true);
+      await page.click('#login-esqueci');
+      assert.ok(
+        (await page.evaluate(() => document.documentElement.scrollWidth)) <=
+          390,
+      );
+      for (const id of [
+        'login-caps',
+        'login-esqueci-texto',
+        'login-senha-ver',
+      ]) {
+        const caixa = await page.locator(`#${id}`).boundingBox();
+        assert.ok(caixa.x >= 0 && caixa.x + caixa.width <= 390, id);
+      }
+    },
+    { viewport: { width: 390, height: 844 }, semLogin: true },
   ));

@@ -21,7 +21,13 @@
         <p class="login-sub">Informe o seu usuário e a sua senha.</p>
         <form id="login-form" class="form-grid login-form" novalidate>
           <label class="full">Usuário<input id="login-usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
-          <label class="full">Senha<input id="login-senha" name="senha" type="password" autocomplete="current-password" maxlength="128" required></label>
+          <div class="field full"><label for="login-senha">Senha</label><input id="login-senha" name="senha" type="password" autocomplete="current-password" maxlength="128" required aria-describedby="login-caps"></div>
+          <p id="login-caps" class="form-hint login-caps full" role="status" hidden>O Caps Lock está ativado. Confira as letras da senha.</p>
+          <div class="login-links full">
+            <button type="button" id="login-senha-ver" class="link-btn" aria-controls="login-senha" aria-pressed="false">Mostrar senha</button>
+            <button type="button" id="login-esqueci" class="link-btn" aria-expanded="false" aria-controls="login-esqueci-texto">Esqueci a senha</button>
+          </div>
+          <p id="login-esqueci-texto" class="form-hint full" hidden>Peça ao administrador para redefinir a sua senha em Configurações, na aba Usuários e permissões. Não há recuperação automática, porque os usuários ficam só neste navegador.</p>
           <p id="login-erro" class="form-alert full" role="alert" hidden></p>
           <button id="login-enviar" class="button primary full" type="submit">Entrar</button>
         </form>

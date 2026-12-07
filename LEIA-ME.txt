@@ -8,6 +8,9 @@ e nao lancada: servidor Node.js e tela ligada a ele; o que mudou esta em
 CHANGELOG mostram continua 1.5 ate a 2.0 ser lancada. Os trechos marcados
 como "historico" abaixo descrevem a v1.4 ou a v1.5 e nao o estado atual.
 
+TUTORIAL PASSO A PASSO (para quem usa o sistema, por cargo: Operador,
+Gestor e Administrador): docs/tutorial-de-uso.md
+
 PARA QUEM E
 Operadores e gestores de um pequeno comercio de bairro que controlam
 produtos, saldos e movimentacoes de estoque, e quem mantem o sistema.
@@ -191,8 +194,9 @@ REGRAS DE ESTOQUE (valem na versao atual)
   reposicao de 7 dias + estoque de seguranca de 3 dias de consumo). Sem
   saidas na janela, ou com historico menor que 7 dias, vale o minimo
   manual do produto e, se nao houver, o padrao 5. Os campos de prazo,
-  seguranca e minimo manual ainda nao tem tela; a API aceita (docs/api.md)
-  e GET /api/produtos/:id/estoque-minimo mostra o calculo.
+  seguranca e minimo manual ficam no formulario do produto, no grupo
+  "Estoque minimo (opcional)"; a API tambem os aceita (docs/api.md) e
+  GET /api/produtos/:id/estoque-minimo mostra o calculo.
 - Situacao de cada produto: 0 = "Sem estoque"; saldo abaixo do minimo =
   "Estoque baixo"; senao "Disponivel". Com o minimo padrao (5) vale a regra
   de antes: de 1 a 4 e "Estoque baixo", 5 ou mais e "Disponivel"; com
@@ -340,7 +344,8 @@ regras.js - regras de negocio puras (movimentacao, valor, preco, contagem, migra
   usuarios e permissoes)
 server/ - servidor Node.js (Express): API, repositorio de dados e servicos
 CHANGELOG.md - historico de mudancas por versao
-docs/ - plano da versao, roteiro de testes e documentacao do codigo
+docs/ - tutorial de uso (tutorial-de-uso.md), plano da versao, roteiro de testes e
+  documentacao do codigo
 test/ - testes automatizados (unitarios e de navegador)
 package.json - comandos dos testes e da formatacao
 Roteiro_Alunos_StockLab.pdf - orientacoes da atividade

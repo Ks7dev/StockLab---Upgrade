@@ -25,14 +25,24 @@ Componentes novos ficam na seção "Aula 5 · Componentes de acesso": `Sidebar`,
 
 ## Situação da implementação (cartão 30, issue #63)
 
-O cartão 30 é implementado em 4 partes. Situação em 07/12/2026 (partes 1, 2 e 3 feitas):
+O cartão 30 é implementado em 4 partes. Situação em 07/12/2026 (as 4 partes feitas; as 5 telas estão implementadas):
 
 | Parte | O que entrega | Situação |
 |---|---|---|
 | 1 | Modelo de dados do acesso na versão 2 (`permissoesIndividuais` e `solicitacoes`, com migração da versão 1); menu **Configurações** com as abas por perfil; tela 2 (Meu perfil completo, com Preferências e Minhas permissões); tela 1 (Login: Caps Lock, "Esqueci a senha" e espera visível) | **Feita** |
 | 2 | Tela 5: aba Solicitar acesso e Minhas solicitações (gestor) | **Feita** |
 | 3 | Tela 4: aba Liberação de acesso (administrador) | **Feita** |
-| 4 | Tela 3: permissões por integrante (administrador) | Pendente. A aba Usuários e permissões reúne a lista de usuários e a matriz por perfil que já existiam; o modelo já aceita `permissoesIndividuais` |
+| 4 | Tela 3: permissões por integrante (administrador) | **Feita** |
+
+Decisões da parte 4:
+
+- **Uma tela só.** A tabela de usuários da aba Usuários e permissões foi absorvida pela nova seção "Permissões por integrante" (nada foi removido): a lista à esquerda (`int-lista`, botões com `aria-pressed` e `aria-current` no selecionado) e, à direita, o detalhe do selecionado com **Perfil**, situação, **Desativar/Ativar**, **Redefinir senha** (ausente para o próprio administrador) e as permissões. Em telas estreitas (até 1050 px) o detalhe fica abaixo da lista. Criar usuário continua no formulário acima; a matriz passou a se chamar **Padrões por perfil** e fica logo abaixo, na mesma aba.
+- **Busca e filtro.** A busca compara nome e usuário sem acento nem maiúsculas (`filtrarUsuarios`, que usa `normalizarTexto`) e o filtro é por perfil (Todos, Administrador, Gestor, Operador). O resultado é anunciado numa região `role="status"` (`aria-live="polite"`): "3 usuários na lista." ou "Nenhum usuário encontrado para 'x'.", e então aparece **Limpar busca** (limpa busca e filtro e devolve o foco ao campo de busca). Sem usuário aberto, o detalhe mostra "Selecione um usuário na lista.".
+- **Permissões.** Um `fieldset` com `legend` "Permissões" e uma caixa por permissão (rótulos de `ROTULOS_PERMISSAO`). A que difere do padrão do perfil ganha a etiqueta **personalizada** na hora em que é marcada ou desmarcada (antes de salvar), com as cores `--int-tag-fg` e `--int-tag-bg` nos dois temas (contraste AA); a etiqueta entra na descrição da caixa (`aria-describedby`). **Voltar ao padrão do perfil** só aparece quando o usuário tem permissões personalizadas gravadas e apaga `permissoesIndividuais`. Administrador: todas as caixas marcadas e bloqueadas, com a nota "Fixa — o administrador tem todas as permissões", sem botão de salvar. "Gerenciar usuários e permissões" nunca se configura (nota "Só o administrador tem").
+- **Salvar.** "Salvar permissões do integrante" lê as marcas, exige a permissão, relê o acesso e chama `aplicarPermissoesIndividuais` (que usa `validarPermissoesIndividuais`: administrador fixo, só permissões configuráveis). `permissoesIndividuais` só é gravada quando difere do padrão do perfil; igual ao padrão, o campo é apagado. Avisos: "Permissões atualizadas." e, em Voltar ao padrão, "Permissões do integrante voltaram ao padrão do perfil.". Forçar o DOM (liberar a caixa do administrador ou de Gerenciar usuários) não adianta: a regra recusa e nada é gravado.
+- **Mudar o perfil.** Se o usuário tem permissões personalizadas, o app pede confirmação antes ("As permissões personalizadas de ana serão descartadas. Ele passará a ter os padrões do perfil Operador. Deseja mudar o perfil?", botões Cancelar e Mudar perfil, foco em Cancelar). Cancelar ou Esc devolve o seletor ao perfil gravado; confirmar relê o acesso e aplica `validarAlteracaoUsuario`, que apaga `permissoesIndividuais`. Sem personalização, o perfil muda direto, como antes.
+- **Outra aba.** O usuário editado, logado em outra aba, recebe as novas permissões pelo evento `storage` (a mesma reaplicação do acesso). Na aba do administrador, o redesenho por `storage` preserva o foco da lista, o texto da busca e as marcas ainda não salvas (o detalhe só se refaz quando os dados gravados daquele usuário mudam).
+- **`trocarSenha`** continua só para quem nasce da liberação de acesso; não foi estendido a usuários criados pela aba nem a senhas redefinidas.
 
 Decisões da parte 3:
 
@@ -86,7 +96,7 @@ O item de menu "Perfil e acesso" passa a se chamar **Configurações**, e a tela
 
 ## 3. Permissões por integrante (administrador)
 
-- À esquerda, a lista de usuários com busca e filtro por perfil.
+- À esquerda, a lista de usuários com busca e filtro por perfil (implementada na parte 4; ver as decisões acima).
 - À direita, o usuário selecionado: perfil (Gestor ou Operador), situação (ativo ou inativo) e uma caixa de seleção para cada permissão.
 - Quando uma permissão difere do padrão do perfil, ela aparece marcada como "personalizada", com a opção "Voltar ao padrão do perfil".
 - As permissões do administrador continuam fixas (caixa no estado Bloqueado).
@@ -118,13 +128,15 @@ O gestor pede acesso para uma pessoa da equipe. O pedido vai para o administrado
 
 ## Regras já prontas (`regras.js`)
 
-As regras das telas 3, 4 e 5 já estão em `regras.js`, com testes em `test/unit/solicitacoes.test.js`. A gravação no armazenamento e a migração estão prontas (parte 1 do cartão 30), e as telas 5 (parte 2) e 4 (parte 3) também; falta a tela 3.
+As regras das telas 3, 4 e 5 estão em `regras.js`, com testes em `test/unit/solicitacoes.test.js` (e `test/unit/integrantes.test.js`, para a parte 4). A gravação no armazenamento e a migração (parte 1) e as telas 5 (parte 2), 4 (parte 3) e 3 (parte 4) estão prontas.
 
 | Regra                                                                                              | Função                                                                         |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | Permissões efetivas do integrante (individuais ou, sem elas, as do perfil)                         | `permissoesDoUsuario`                                                          |
 | Marcar "personalizada" e "Voltar ao padrão do perfil"                                              | `permissoesPersonalizadas` (voltar ao padrão = apagar `permissoesIndividuais`) |
 | Salvar permissões de um integrante; administrador fixo                                             | `validarPermissoesIndividuais`                                                 |
+| Gravar só o que difere do padrão do perfil (parte 4)                                               | `aplicarPermissoesIndividuais`                                                 |
+| Busca e filtro da lista de usuários (parte 4)                                                      | `filtrarUsuarios`                                                              |
 | Níveis Igual ao meu, Gestor personalizado e Funcionário                                            | `permissoesDoNivel`, `NIVEIS_SOLICITACAO`, `ROTULOS_NIVEL`                     |
 | Validar e montar o pedido (usuário único, sem pedido pendente repetido, motivo até 200 caracteres) | `validarSolicitacao`                                                           |
 | Frase de resumo do pedido                                                                          | `resumoSolicitacao`                                                            |
@@ -143,4 +155,4 @@ Decisões tomadas nas regras:
 
 - **Figma concluído em 04/12/2026.** As telas 3, 4 e 5 e os 3 ajustes da tela 2 foram montados com os componentes e variáveis existentes, uma tela por vez, sem atingir o limite do plano Starter. Antes disso, a cota tinha acabado em 01/12 e nas tentativas de 02/12 e 03/12 (histórico no cartão 30). As telas já podem ser implementadas.
 - **Sem servidor, as solicitações e as permissões individuais ficam no `localStorage`.** Continua sendo um controle de uso, não uma proteção forte.
-- **Modelo de dados na versão 2 (parte 1 do cartão 30).** `stocklab.acesso.v15` guarda `permissoesIndividuais` (opcional, por usuário) e a lista `solicitacoes` (com `proximoIdSolicitacao`). `validarDadosAcesso` valida a versão 2 e `migrarDadosAcesso` converte a versão 1 sem perda (o texto antigo fica em `stocklab.acesso.v15.v1`). O pedido gravado é o que `validarSolicitacao` monta mais `id` e `criadaEm`; ao decidir, ganha `decididaPor`, `decididaEm` e `concedidas` (aprovado e ajustado) ou `motivoRecusa` (recusado). As telas que gravam pedidos (Solicitar acesso, parte 2) e que os decidem (Liberação de acesso, parte 3) estão prontas; a que grava permissões individuais é a parte 4. O usuário também pode ter `trocarSenha: true` (parte 3).
+- **Modelo de dados na versão 2 (parte 1 do cartão 30).** `stocklab.acesso.v15` guarda `permissoesIndividuais` (opcional, por usuário) e a lista `solicitacoes` (com `proximoIdSolicitacao`). `validarDadosAcesso` valida a versão 2 e `migrarDadosAcesso` converte a versão 1 sem perda (o texto antigo fica em `stocklab.acesso.v15.v1`). O pedido gravado é o que `validarSolicitacao` monta mais `id` e `criadaEm`; ao decidir, ganha `decididaPor`, `decididaEm` e `concedidas` (aprovado e ajustado) ou `motivoRecusa` (recusado). As telas que gravam pedidos (Solicitar acesso, parte 2), que os decidem (Liberação de acesso, parte 3) e que gravam permissões individuais (Permissões por integrante, parte 4) estão prontas. O usuário também pode ter `trocarSenha: true` (parte 3).

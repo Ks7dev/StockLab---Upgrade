@@ -16,7 +16,7 @@ O que existe:
 - **Login local:** usuário e senha, conferidos no navegador. Não há servidor.
 - **Três perfis** (`PERFIS`, `regras.js` L493): Administrador, Gestor e Operador (`ROTULOS_PERFIL`, `regras.js` L494).
 - **Seis permissões** (`PERMISSOES`, `regras.js` L499). Cinco são configuráveis para Gestor e Operador (`PERMISSOES_CONFIGURAVEIS`, `regras.js` L509); `gerenciar_usuarios` é exclusiva do Administrador.
-- **Configurações (menu, `data-tab="perfil"`):** abas por perfil. Todos têm **Meu perfil** (nome, senha, tema e a lista das próprias permissões). O Administrador também tem **Usuários e permissões** (criar usuários, mudar perfis, ativar e desativar, redefinir senhas e editar a matriz por perfil) e **Liberação de acesso** (com o número de pedidos pendentes); o Gestor tem **Solicitar acesso** e **Minhas solicitações**; o Operador só tem Meu perfil.
+- **Configurações (menu, `data-tab="perfil"`):** abas por perfil. Todos têm **Meu perfil** (nome, senha, tema e a lista das próprias permissões). O Administrador também tem **Usuários e permissões** (criar usuários; a seção **Permissões por integrante**, com a lista de usuários, a busca, o filtro por perfil e o detalhe com mudar perfil, ativar e desativar, redefinir senha e as permissões de cada pessoa; e os **Padrões por perfil**, a matriz por perfil) e **Liberação de acesso** (com o número de pedidos pendentes); o Gestor tem **Solicitar acesso** e **Minhas solicitações**; o Operador só tem Meu perfil.
 - **Permissões individuais (modelo, sem tela ainda):** `usuarios[].permissoesIndividuais` substitui as permissões do perfil para um usuário. As permissões efetivas vêm sempre de `permissoesDoUsuario`.
 
 Onde está no código:
@@ -239,7 +239,10 @@ Ver o painel, os produtos, as movimentações, a aba Sobre e a própria aba Perf
 - `permissoesDoPerfil` (`regras.js` L639): Administrador recebe todas, fixas (`[...PERMISSOES]`). Gestor e Operador recebem as da configuração que sejam configuráveis. Perfil desconhecido ou configuração inválida: nenhuma (falha fechada).
 - `permissoesDoUsuario`: as **permissões efetivas** de um usuário. Administrador: todas. Gestor e Operador: as de `permissoesIndividuais`, se o campo existir; senão, as do perfil (`permissoesDoPerfil`). Usuário inativo ou inválido: nenhuma. É a fonte única: o app a usa em `pode`, `exigir` e na lista "Minhas permissões".
 - `temPermissao` (`regras.js`): verdadeiro só para usuário **ativo** (`ativo === true`) que tenha a permissão segundo `permissoesDoUsuario` (individuais ou do perfil).
-- `permissoesPersonalizadas`: diz se as individuais diferem do padrão do perfil (uso na tela de permissões por integrante, parte 4).
+- `permissoesPersonalizadas`: diz se as individuais diferem do padrão do perfil; a tela de permissões por integrante a usa para mostrar "Voltar ao padrão do perfil" e para decidir se mudar o perfil pede confirmação.
+- `validarPermissoesIndividuais`: valida a lista escolhida para um integrante (administrador é fixo; só permissões configuráveis).
+- `aplicarPermissoesIndividuais` (parte 4): chama `validarPermissoesIndividuais` e devolve o usuário com `permissoesIndividuais` **só quando a lista difere do padrão do perfil** (igual ao padrão, o campo sai). Não altera a entrada.
+- `filtrarUsuarios` (parte 4): a lista da tela de permissões por integrante; busca em nome e usuário sem acento nem maiúsculas (`normalizarTexto`) e filtro por perfil.
 - `pode` (`app.js`): usa a última leitura (`atual`) e serve **só para desenhar** (esconder botões, decidir o que mostrar).
 - `exigir` (`app.js`): é a entrada de toda ação. Relê a sessão e o acesso (`sessaoOuEncerrar`), atualiza `atual`, reaplica as permissões na tela e, sem a permissão, avisa com `semPermissao` (`app.js` L132: `Seu perfil não tem permissão para ${ACOES[p]}.`, com os textos de `ACOES`, `app.js` L123) e devolve falso.
 - `exigirOuFechar` (`app.js` L448): o mesmo, para ações vindas de um diálogo; sem permissão, fecha o diálogo.
@@ -265,7 +268,7 @@ O item de menu continua com `data-tab="perfil"` (e `#tab-perfil`), mas o texto �
 | Aba (id) | Painel | Quem vê | Conteúdo hoje |
 |---|---|---|---|
 | Meu perfil (`cfg-aba-meu-perfil`) | `cfg-painel-meu-perfil` | todos | Dados pessoais, Trocar senha, Preferências, Minhas permissões |
-| Usuários e permissões (`cfg-aba-usuarios`) | `cfg-painel-usuarios` | Administrador | criar usuários e tabela de usuários (`painel-usuarios`); matriz por perfil (`painel-permissoes`) |
+| Usuários e permissões (`cfg-aba-usuarios`) | `cfg-painel-usuarios` | Administrador | criar usuário e Permissões por integrante (`painel-usuarios`, parte 4; ver abaixo); Padrões por perfil, a matriz (`painel-permissoes`) |
 | Liberação de acesso (`cfg-aba-liberacao`) | `cfg-painel-liberacao` | Administrador | Fila de pedidos pendentes e Últimas decisões (parte 3; ver abaixo); a aba mostra o número de pedidos `pendente` |
 | Solicitar acesso (`cfg-aba-solicitar`) | `cfg-painel-solicitar` | Gestor | Formulário de pedido de acesso (parte 2; ver abaixo) |
 | Minhas solicitações (`cfg-aba-minhas`) | `cfg-painel-minhas` | Gestor | Lista dos pedidos do próprio gestor (parte 2; ver abaixo) |
@@ -291,11 +294,20 @@ O item de menu continua com `data-tab="perfil"` (e `#tab-perfil`), mas o texto �
 
 O diálogo não fecha por Esc, Cancelar nem Fechar (botões desabilitados) enquanto a senha está sendo preparada; se mesmo assim ele fechar, ou trocar de pedido, `decidirPedido` aborta sem gravar depois do cálculo do hash. Em Aprovar e em Ajustar e aprovar, se o que o gestor pode conceder mudou desde que o diálogo abriu, nada é gravado: a lista é refeita (mantendo as marcas ainda possíveis) e o administrador confirma de novo. Ao fechar, `aoFecharDecisao` limpa os campos (a senha não sobra no DOM) e devolve o foco ao botão do mesmo cartão, ao primeiro botão da fila ou ao título da aba.
 
-`renderPerfil` desenha a tela. Mostra a todos o usuário, o perfil, o campo de nome e as permissões; só para quem tem `gerenciar_usuarios` preenche os painéis de usuários e de permissões (`painel-usuarios` e `painel-permissoes`).
+**Permissões por integrante (parte 4, Administrador).** Seção dentro de `painel-usuarios`, depois do formulário de criar usuário. Substitui a antiga tabela de usuários (nenhuma ação foi removida: perfil, Ativar/Desativar e Redefinir senha agora ficam no detalhe).
+
+- **Lista (`int-lista`).** `renderIntegrantes` monta, com `createElement` e `textContent`, um botão por usuário (`int-item`, `aria-pressed`; o selecionado também tem `aria-current="true"`), na ordem do `id`, a partir de `filtrarUsuarios` com a busca (`int-busca`, `type="search"`) e o filtro de perfil (`int-filtro`). A lista só é refeita quando a assinatura dos dados muda e, se o foco estava num item, ele volta ao mesmo item. O texto de resultado fica em `int-status` (`role="status"`, `aria-live="polite"`) e só muda quando o texto muda. Sem resultado, `int-vazio` mostra **Limpar busca** (`limparBuscaIntegrantes`: limpa busca e filtro e foca a busca).
+- **Detalhe (`int-detalhe`).** `renderDetalheIntegrante` atualiza **no lugar** (sem recriar nós, para não perder o foco) nome, usuário, situação, o seletor de perfil (`int-perfil`, com `data-perfil-de`), `int-alternar` (`data-alternar-ativo`), `int-redefinir` (`data-redefinir-senha`, oculto no próprio administrador) e as seis caixas (`int-perm-<id>`, num `fieldset` com `legend` "Permissões"). Só refaz quando mudam os dados gravados do usuário aberto (`assinaturaDetalhe`), o que preserva as marcas ainda não salvas quando outra aba grava algo sem relação. As caixas mostram as efetivas (`permissoesDoUsuario` como se o usuário estivesse ativo). Administrador: todas marcadas e bloqueadas, nota "Fixa — o administrador tem todas as permissões" e sem Salvar. Gerenciar usuários e permissões: sempre bloqueada (nota "Só o administrador tem").
+- **Etiqueta "personalizada".** `atualizarMarcasIntegrante` mostra a etiqueta (`int-perm-<id>-tag`) em cada caixa cujo estado difere do padrão do perfil (`data-padrao` do `fieldset`), já ao marcar, e a põe em `aria-describedby`. **Voltar ao padrão do perfil** (`int-voltar`) só aparece se `permissoesPersonalizadas` for verdadeiro para o que está gravado.
+- **Salvar.** `salvarIntegrante` lê as marcas **antes** de `exigir` (que redesenha a aba) e chama `gravarPermissoesDoIntegrante`: `exigir('gerenciar_usuarios')`, relê o acesso (`acessoAtual`), acha o usuário, calcula com `aplicarPermissoesIndividuais` e grava com `salvarAcesso` e "Permissões atualizadas.". `voltarAoPadraoDoIntegrante` usa o mesmo caminho com as permissões do padrão (o campo é apagado) e avisa "Permissões do integrante voltaram ao padrão do perfil.". Erros da regra ("As permissões do administrador são fixas.", "Permissões inválidas.") viram aviso e nada é gravado.
+- **Mudar o perfil.** `mudarPerfil` exige a permissão, relê o acesso e, se o usuário tem permissões personalizadas e o perfil muda de fato, abre `perfil-dialog` (alertdialog; foco em Cancelar) em vez de gravar. `confirmarMudancaPerfil` relê tudo e chama `aplicarMudancaPerfil` (`validarAlteracaoUsuario`, que apaga `permissoesIndividuais`); `aoFecharPerfil` (Cancelar, Esc, Fechar ou depois de confirmar) devolve o seletor ao valor gravado (`redesenharIntegrantes`) e o foco ao seletor. Sem personalização, `aplicarMudancaPerfil` roda direto.
+- **Outra aba.** O evento `storage` já reaplicava o acesso na aba do usuário editado (`sessaoOuEncerrar`, `aplicarPermissoes`, `render`); a parte 4 não precisou mudar isso.
+
+`renderPerfil` desenha a tela. Mostra a todos o usuário, o perfil, o campo de nome e as permissões; só para quem tem `gerenciar_usuarios` preenche a seção Permissões por integrante (`renderIntegrantes`) e a matriz (`painel-usuarios` e `painel-permissoes`). Sem a permissão, `limparIntegrantes` esvazia a lista e o estado.
 
 | Função                | Linha          | O que faz                                                                                                | Mensagem de sucesso                                                       |
 | --------------------- | -------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `renderPerfil`        | `app.js` L935  | Desenha usuário, perfil, tabela de usuários e matriz. Preserva marcas não salvas da matriz (ver abaixo). |                                                                           |
+| `renderPerfil`        | `app.js` L935  | Desenha usuário, perfil, Permissões por integrante e matriz. Preserva marcas não salvas da matriz (ver abaixo). |                                                                           |
 | `comTrava`            | `app.js` L971  | Um envio por vez (`gestaoOcupada`); desabilita o botão enquanto roda.                                    |                                                                           |
 | `limparErros`         | `app.js` L982  | Esvazia e esconde os blocos de erro e tira `aria-invalid`.                                               |                                                                           |
 | `marcarInvalido`      | `app.js` L989  | Mostra o erro, marca `aria-invalid` e foca o campo.                                                      |                                                                           |
@@ -304,12 +316,15 @@ O diálogo não fecha por Esc, Cancelar nem Fechar (botões desabilitados) enqua
 | `salvarNome`          | `app.js` L1019 | Valida (`validarNomeExibicao`) e grava o nome do próprio usuário.                                        | `Perfil atualizado.`                                                      |
 | `trocarSenha`         | `app.js` L1040 | Exige a senha atual ('A senha atual não confere.'), valida a nova, grava e sobe a geração.               | `Senha alterada.`                                                         |
 | `criarUsuario`        | `app.js` L1093 | Valida usuário, nome, perfil e senha; confere de novo depois do hash; grava com `proximoIdUsuario`.      | `Usuário ${n.usuario} criado.`                                            |
-| `mudarPerfil`         | `app.js` L1157 | Valida com `validarAlteracaoUsuario` e troca o perfil.                                                   | `Perfil de ${v.usuario.usuario} alterado para ${ROTULOS_PERFIL[perfil]}.` |
+| `mudarPerfil`         | `app.js` L1157 | Pede confirmação se há permissões personalizadas; senão, `aplicarMudancaPerfil` valida com `validarAlteracaoUsuario` e troca o perfil. | `Perfil de ${v.usuario.usuario} alterado para ${ROTULOS_PERFIL[perfil]}.` |
+| `confirmarMudancaPerfil` | `app.js` | Confirma no `perfil-dialog` e aplica a mudança (descarta `permissoesIndividuais`). | a mesma de `mudarPerfil` |
+| `salvarIntegrante` | `app.js` | Lê as marcas do integrante aberto e grava com `aplicarPermissoesIndividuais` (só o que difere do padrão). | `Permissões atualizadas.` |
+| `voltarAoPadraoDoIntegrante` | `app.js` | Apaga `permissoesIndividuais` do integrante aberto. | `Permissões do integrante voltaram ao padrão do perfil.` |
 | `alternarAtivo`       | `app.js` L1175 | Ativa ou desativa (com a mesma validação).                                                               | `Usuário ${v.usuario.usuario} ativado.` ou `... desativado.`              |
 | `abrirRedefinirSenha` | `app.js` L1194 | Abre o diálogo de nova senha para outro usuário.                                                         |                                                                           |
 | `redefinirSenha`      | `app.js` L1213 | Valida a senha, grava e sobe a geração do alvo.                                                          | `Senha de ${alvo.usuario} redefinida.`                                    |
 | `salvarPermissoes`    | `app.js` L1254 | Lê as marcas, valida com `validarPermissoes` e grava a matriz.                                           | `Permissões salvas.`                                                      |
-| `ligarEventosPerfil`  | `app.js` L1272 | Liga formulários, tabela de usuários e botão de permissões.                                              |                                                                           |
+| `ligarEventosPerfil`  | `app.js` L1272 | Liga formulários, lista e detalhe de integrantes, diálogo de perfil e botão de permissões.               |                                                                           |
 
 Detalhes:
 
@@ -327,7 +342,7 @@ Sempre há pelo menos um administrador ativo, em duas camadas:
 - `validarAlteracaoUsuario` (`regras.js` L664) simula a mudança de perfil ou de situação sobre a lista relida do armazenamento. Se a lista ficar sem administrador ativo, recusa com `'É preciso manter pelo menos um administrador ativo.'` (`regras.js` L694). Também recusa usuário inexistente, perfil inválido e situação que não seja booleana. Não altera a entrada.
 - `validarDadosAcesso` (`regras.js` L748) recusa, na leitura, um acesso sem administrador ativo (`'Nenhum administrador ativo.'`, `regras.js` L766); nesse caso o acesso é tratado como corrompido (seção 3).
 
-O administrador **não redefine a própria senha** pela tabela de usuários: a linha do próprio usuário não tem o botão "Redefinir senha" e `abrirRedefinirSenha` e `redefinirSenha` respondem com `USE_MEU_PERFIL` (`app.js` L131: 'Para trocar a sua senha, use Meu perfil.'). A troca da própria senha é feita na seção de senha da aba, que exige a senha atual.
+O administrador **não redefine a própria senha** pelo detalhe do usuário: o detalhe do próprio usuário não mostra o botão "Redefinir senha" e `abrirRedefinirSenha` e `redefinirSenha` respondem com `USE_MEU_PERFIL` (`app.js` L131: 'Para trocar a sua senha, use Meu perfil.'). A troca da própria senha é feita na seção de senha da aba, que exige a senha atual.
 
 ## 11. Validações
 

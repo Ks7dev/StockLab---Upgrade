@@ -133,6 +133,8 @@ O app desestrutura de `regras` só o que usa; a antiga `LIMITE_ESTOQUE_BAIXO` (s
 | `migracao` | L1625 | objeto ou `null` | Dados antigos do navegador pendentes de decisão |
 | `painelIniciado` | L1840 | boolean | O painel já foi montado e a carga inicial pedida |
 | `removeTarget` | L362 | `{id, index}` ou `null` | Produto do diálogo de exclusão |
+| `integranteSel`, `assinaturaLista`, `assinaturaDetalhe` | — | número ou `null`, texto ou `null` | Usuário aberto em Permissões por integrante e as assinaturas do que a lista e o detalhe já desenharam (evitam refazer e perder foco ou marcas) |
+| `pendentePerfil` | — | `{id, perfil}` ou `null` | Mudança de perfil à espera da confirmação |
 
 ## 4. Funções de módulo
 
@@ -278,7 +280,7 @@ As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna 
 | `abrirDecisao`, `desenharPermissoesDecisao`, `limparErrosDecisao` | bloco Liberação de acesso | Abre o diálogo único de decisão (Aprovar, Ajustar e aprovar, Recusar). Uma prévia com `decidirSolicitacao` (aprovar) dá o teto de permissões; sem prévia válida (gestor inativo, usuário já existe, nenhuma permissão pedida sobrou) o diálogo nem abre e o aviso da regra é mostrado. A lista marca só o que o gestor ainda tem e explica cada permissão indisponível |
 | `decidirPedido` (async), `mostrarErroDecisao`, `aoFecharDecisao` | bloco Liberação de acesso | Reavalia com `decidirSolicitacao` antes e depois do PBKDF2 da senha inicial, grava o pedido (`solicitacaoDecidida`) e o usuário (`usuarioDaSolicitacao` + credencial) e avisa ("Pedido aprovado: usuário … criado.", "Pedido ajustado e aprovado: …", "Pedido de … recusado."). Erro de campo fica no campo; erro de estado fecha o diálogo. `aoFecharDecisao` limpa os campos e devolve o foco |
 | `renderMinhasPermissoes` | bloco Configurações | Desenha a lista somente leitura das seis permissões com "Permitido" ou "Não permitido" |
-| `renderPerfil` | L935 | Desenha as abas, usuário, perfil, nome e permissões próprias; para quem gerencia usuários, também a tabela de usuários e a matriz de permissões |
+| `renderPerfil` | L935 | Desenha as abas, usuário, perfil, nome e permissões próprias; para quem gerencia usuários, também a seção Permissões por integrante (`renderIntegrantes`) e a matriz Padrões por perfil |
 | `comTrava` (async) | L971 | Um envio por vez (`gestaoOcupada`): desabilita o botão enquanto a ação roda |
 | `limparErros` | L982 | Esvazia e esconde os blocos de erro e tira `aria-invalid` dos campos indicados |
 | `marcarInvalido` | L989 | Mostra o erro, marca `aria-invalid` no campo e dá foco a ele |
@@ -287,11 +289,18 @@ As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna 
 | `salvarNome` | L1019 | Valida e grava o nome de exibição do próprio usuário ("Perfil atualizado.") |
 | `trocarSenha` (async) | L1040 | Exige a senha atual, valida a nova, grava e sobe a `geracao`; com `trocarSenha: true` (senha inicial da Liberação de acesso) exige uma senha diferente da inicial e apaga a flag |
 | `criarUsuario` (async) | L1093 | Valida e cria um usuário com `proximoIdUsuario` |
-| `mudarPerfil` | L1157 | Troca o perfil de um usuário, com `validarAlteracaoUsuario` |
+| `aplicarMudancaPerfil` | — | Troca o perfil sobre o acesso relido, com `validarAlteracaoUsuario` (apaga `permissoesIndividuais`) |
+| `mudarPerfil` | L1157 | Lê o select `data-perfil-de`; com permissões personalizadas, abre `perfil-dialog` em vez de gravar; senão chama `aplicarMudancaPerfil` |
+| `confirmarMudancaPerfil`, `aoFecharPerfil` | — | Confirmam no diálogo de perfil; ao fechar (Cancelar, Esc ou confirmar) devolvem o seletor ao valor gravado e o foco a ele |
 | `alternarAtivo` | L1175 | Ativa ou desativa um usuário, com a mesma validação |
 | `abrirRedefinirSenha` | L1194 | Abre o diálogo de nova senha para outro usuário |
 | `redefinirSenha` (async) | L1213 | Valida a senha, grava e sobe a `geracao` do usuário alvo |
 | `salvarPermissoes` | L1254 | Lê as marcas da matriz, valida com `validarPermissoes` e grava |
+| `limparIntegrantes`, `redesenharIntegrantes` | — | Esvaziam a seção Permissões por integrante (sem permissão) ou a refazem com o que está gravado |
+| `itemDeIntegrante`, `renderIntegrantes` | — | Montam a lista de usuários (busca e filtro com `filtrarUsuarios`; resultado em `int-status`; foco preservado) |
+| `renderDetalheIntegrante`, `atualizarMarcasIntegrante` | — | Atualizam no lugar o detalhe do selecionado e a etiqueta "personalizada" de cada caixa |
+| `selecionarIntegrante`, `limparBuscaIntegrantes` | — | Abrem o usuário clicado; "Limpar busca" |
+| `salvarIntegrante`, `voltarAoPadraoDoIntegrante`, `gravarPermissoesDoIntegrante` | — | Gravam `permissoesIndividuais` (só o que difere do padrão) ou a apagam; `Permissões atualizadas.` e `Permissões do integrante voltaram ao padrão do perfil.` |
 | `ligarEventosPerfil` | L1272 | Liga os formulários de Meu perfil, o de Solicitar acesso, a fila e o diálogo da Liberação de acesso, a escolha do tema, as abas, a tabela de usuários e o botão de permissões |
 
 ### 4.12 Painel: eventos e início
@@ -493,7 +502,7 @@ Todas as ações abaixo começam por `exigir` ou `exigirOuFechar` e, quando grav
 | `Dados da demonstração restaurados.` | `restaurarDados` |
 | `Dados do navegador importados para o servidor: N produtos e M movimentações.` | `importarDadosAntigos` |
 | `Dados do navegador descartados. Uma cópia ficou guardada neste navegador (<chave>.descartado).` | `descartarDadosAntigos` |
-| `Perfil atualizado.` (antes `Nome atualizado.`), `Senha alterada.`, `Usuário ${n.usuario} criado.`, `Perfil de ... alterado para ...`, `Usuário ... ativado|desativado.`, `Senha de ... redefinida.`, `Permissões salvas.` | Configurações |
+| `Perfil atualizado.` (antes `Nome atualizado.`), `Senha alterada.`, `Usuário ${n.usuario} criado.`, `Perfil de ... alterado para ...`, `Usuário ... ativado|desativado.`, `Senha de ... redefinida.`, `Permissões salvas.`, `Permissões atualizadas.`, `Permissões do integrante voltaram ao padrão do perfil.` | Configurações |
 
 Sem `notify`: as mensagens de `validarProduto` e de `aplicarMovimentacao` (e as de `campo` devolvidas pela API) aparecem sob o campo.
 
@@ -518,7 +527,8 @@ O resumo de cada função está na seção 4.11 e as mensagens de sucesso na se�
 | `salvarNome` (L1019) | sessão válida (`sessaoOuEncerrar`) | `validarNomeExibicao` | Não derruba nenhuma sessão |
 | `trocarSenha` (L1040) | sessão válida (`sessaoOuEncerrar`) | `senhaConfere` (senha atual) e `validarSenha` | `u.geracao += 1` (L1089) derruba as **outras** abas do usuário; esta aba recebe a sessão nova (`salvarAcesso(…, u)`, L1090) |
 | `criarUsuario` (L1093) | `gerenciar_usuarios`, conferida antes (L1109) e depois (L1131) do hash | `validarNovoUsuario` e `validarSenha`, de novo depois do hash | Cria o usuário com `ativo: true` (L1149) e `geracao: 0` (L1150) |
-| `mudarPerfil` (L1157) | `gerenciar_usuarios` | `validarAlteracaoUsuario` com `{perfil}` | Não derruba sessões; a aba é atualizada por `aplicarPermissoes` |
+| `mudarPerfil` (L1157) | `gerenciar_usuarios` | `validarAlteracaoUsuario` com `{perfil}` (em `aplicarMudancaPerfil`); com permissões personalizadas, antes pede confirmação em `perfil-dialog` | Não derruba sessões; a aba é atualizada por `aplicarPermissoes`; apaga `permissoesIndividuais` |
+| `salvarIntegrante`, `voltarAoPadraoDoIntegrante` | `gerenciar_usuarios` | `aplicarPermissoesIndividuais` (administrador fixo; só configuráveis) | Lê as marcas **antes** de `exigir`; grava `permissoesIndividuais` só se difere do padrão; a outra aba recebe pelo `storage` |
 | `alternarAtivo` (L1175) | `gerenciar_usuarios` | `validarAlteracaoUsuario` com `{ativo}` | Desativar derruba as sessões do usuário (`sessaoValida` exige `ativo === true`) |
 | `abrirRedefinirSenha` (L1194) | `gerenciar_usuarios` | recusa o próprio usuário (`USE_MEU_PERFIL`, L1197) e o alvo inexistente | Só abre o diálogo |
 | `redefinirSenha` (L1213) | `gerenciar_usuarios`, conferida antes (L1215) e depois (L1235) do hash | `validarSenha` | `alvo.geracao += 1` (L1250) derruba as sessões do alvo |
@@ -569,6 +579,10 @@ O resumo de cada função está na seção 4.11 e as mensagens de sucesso na se�
 | `permissoesDoUsuario` | `regras.js` | função | Permissões efetivas do usuário (individuais ou do perfil; administrador todas; inativo nenhuma) | `pode`, `exigir`, `renderMinhasPermissoes` |
 | `validarAlteracaoUsuario` | `regras.js` L664 | função | Simula mudança de perfil ou de situação e recusa deixar a lista sem administrador ativo | `mudarPerfil`, `alternarAtivo`, `abrirRedefinirSenha`, `redefinirSenha` |
 | `validarPermissoes` | `regras.js` L704 | função | Valida a configuração `{gestor, operador}` e a devolve em ordem canônica | `salvarPermissoes` |
+| `permissoesDoPerfil` | `regras.js` | função | Padrão do perfil (falha fechada) | `renderDetalheIntegrante`, `voltarAoPadraoDoIntegrante` |
+| `permissoesPersonalizadas` | `regras.js` | função | Diz se as individuais diferem do padrão | `renderDetalheIntegrante` (Voltar ao padrão), `mudarPerfil` (confirmação) |
+| `aplicarPermissoesIndividuais` | `regras.js` | função | Valida (`validarPermissoesIndividuais`) e devolve o usuário com `permissoesIndividuais` só quando difere do padrão | `salvarIntegrante`, `voltarAoPadraoDoIntegrante` |
+| `filtrarUsuarios` | `regras.js` | função | Filtra por nome ou usuário (sem acento) e perfil | `renderIntegrantes` |
 | `validarDadosAcesso` | `regras.js` | função | Valida o conteúdo de `stocklab.acesso.v15` na versão 2 (usuários, permissões individuais, solicitações) | `gravarAcesso`, `migrarDadosAcesso` |
 | `migrarDadosAcesso` | `regras.js` | função | Lê a versão 2 ou converte a 1 sem perda (`migrado: true`) | `lerAcesso` |
 | `atrasoLogin` | `regras.js` L800 | função | Espera, em ms, antes da próxima tentativa de login | `entrarComSenha` |
@@ -624,8 +638,15 @@ Os listeners do painel são registrados uma única vez, em `ligarEventosPainel` 
 | L1274 | `perfil-senha-form` | `submit` | `comTrava` com `trocarSenha` | sessão válida |
 | L1278 | `novo-usuario-form` | `submit` | `comTrava` com `criarUsuario` | `gerenciar_usuarios` |
 | L1282 | `senha-usuario-form` | `submit` | `comTrava` com `redefinirSenha` | `gerenciar_usuarios` |
-| L1286 | `usuarios-tabela` | `change` | `mudarPerfil` (select `data-perfil-de`) | `gerenciar_usuarios` |
-| L1290 | `usuarios-tabela` | `click` | `alternarAtivo` (`data-alternar-ativo`) ou `abrirRedefinirSenha` (`data-redefinir-senha`) | `gerenciar_usuarios` |
+| — | `int-busca` | `input` | `renderIntegrantes` | — |
+| — | `int-filtro` | `change` | `renderIntegrantes` | — |
+| — | `int-limpar` | `click` | `limparBuscaIntegrantes` | — |
+| — | `int-lista` | `click` | `selecionarIntegrante` (`data-integrante`) | `gerenciar_usuarios` (a lista só existe para quem tem) |
+| — | `int-detalhe` | `change` | `mudarPerfil` (select `data-perfil-de`) ou `atualizarMarcasIntegrante` (caixa `int-permissao`) | `gerenciar_usuarios` |
+| — | `int-detalhe` | `click` | `alternarAtivo` (`data-alternar-ativo`) ou `abrirRedefinirSenha` (`data-redefinir-senha`) | `gerenciar_usuarios` |
+| — | `int-salvar`, `int-voltar` | `click` | `salvarIntegrante`, `voltarAoPadraoDoIntegrante` | `gerenciar_usuarios` |
+| — | `perfil-dialog-confirmar` | `click` | `confirmarMudancaPerfil` | `gerenciar_usuarios` |
+| — | `perfil-dialog` | `close` | `aoFecharPerfil` | — |
 | L1296 | `permissoes-salvar` | `click` | `salvarPermissoes` | `gerenciar_usuarios` |
 | L1305–L1307 | `.nav-link` (todos) | `click` | `tab(b.dataset.tab)` | nenhuma |
 | L1308–L1311 | `[data-open-tab]` (hoje só "Ver todas") | `click` | `tab(b.dataset.openTab)` | nenhuma |
@@ -835,7 +856,7 @@ A tabela completa de ids, atributos `data-*` e elementos esperados pelo JS está
 
 - **Ids acoplados.** O JS usa os ids literais (`toast`, `crumb`, `page-title`, `metric-*`, `product-table`, `movement-table`, `*-dialog`, `*-form`, `input-*`, `move-*`, `login-*`, `pa-*`, `perfil-*`, `novo-*`, `redef-*`, entre outros) e monta os ids `tab-<nome>` por template (`tab-${name}`, L532). Renomear um id no HTML exige alterar o JS.
 - **Atributos `data-*` do HTML:** `data-tab` (`index.html` L48 a `index.html` L52), lido como `dataset.tab` (L530), `data-open-tab` (L1309, `index.html` L71) e `data-close` (L1314, nos botões dos quatro diálogos).
-- **Atributos `data-*` gerados pelo JS:** `data-edit` (L625) e `data-remove` (L628) na tabela de produtos; `data-usuario-id`, `data-perfil-de`, `data-alternar-ativo` e `data-redefinir-senha` na tabela de usuários (L956); `data-perfil` e `data-permissao` nas caixas da matriz (L963). A delegação da tabela de produtos lê `data-edit` (L1326) e `data-remove` (L1327); a da tabela de usuários lê `data-perfil-de` (L1287), `data-alternar-ativo` (L1291) e `data-redefinir-senha` (L1292); `salvarPermissoes` lê `data-perfil` e `data-permissao` em L1258.
+- **Atributos `data-*` gerados pelo JS:** `data-edit` (L625) e `data-remove` (L628) na tabela de produtos; `data-integrante` e `data-integrante-usuario` nos botões da lista de integrantes (`itemDeIntegrante`); `data-perfil-de`, `data-alternar-ativo` e `data-redefinir-senha` ficam no detalhe do integrante (HTML estático, valores postos por `renderDetalheIntegrante`); `data-perfil` e `data-permissao` nas caixas da matriz (L963). A delegação da tabela de produtos lê `data-edit` (L1326) e `data-remove` (L1327); a do detalhe do integrante (`#int-detalhe`) lê `data-perfil-de`, `data-alternar-ativo` e `data-redefinir-senha`; `salvarPermissoes` lê `data-perfil` e `data-permissao` em L1258.
 - **Atributo `hidden` × classe `hidden`.** Elementos que o JS esconde com `.hidden = true` usam o atributo (`[hidden]` em `styles.css` L29, `display: none !important`): botões do cabeçalho (`add-btn` em L476 até `move-btn` em L479), painéis, blocos de erro. Botões de diálogo e `product-fields` usam a **classe** `hidden` (`classList.add('hidden')`, L674): `.button` e `.form-grid` definem `display` e o atributo não os esconderia (`.hidden` em `styles.css` L1). As seções de aba também usam a classe (L532).
 - **Classes que o JS alterna:** `active` (L530, em `.nav-link`), `hidden` (L532, em `.tab-content`) e `visible` (em `#toast`, quando a fila tem itens).
 - **Classes geradas nos templates:**

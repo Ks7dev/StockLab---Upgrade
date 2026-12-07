@@ -883,7 +883,7 @@ Observação: o texto do `confirm` fala nos dados "do servidor", pois o que se p
 
 - **Atores:** Administrador.
 - **Objetivo:** criar usuários, mudar o perfil, ativar e desativar e redefinir a senha de outras pessoas.
-- **Gatilho:** a seção "Usuários" da aba Configurações (`painel-usuarios`), visível só com a permissão (`painel-usuarios`).
+- **Gatilho:** a seção "Usuários" da aba Configurações (`painel-usuarios`), visível só com a permissão (`painel-usuarios`). Desde a parte 4 do cartão 30, perfil, ativar ou desativar e redefinir senha ficam no detalhe do usuário escolhido na lista "Permissões por integrante" (`int-lista`, `int-detalhe`); a tabela de usuários deixou de existir.
 - **Pré-condição:** sessão válida de um usuário com `gerenciar_usuarios` (só o Administrador, fixa).
 - **Permissão:** `gerenciar_usuarios`, conferida por `exigir` ou `exigirOuFechar` em cada sub-fluxo.
 
@@ -899,13 +899,13 @@ Observação: o texto do `confirm` fala nos dados "do servidor", pois o que se p
 
 *Mudar o perfil*
 
-6. A pessoa escolhe outro perfil no seletor da linha (`data-perfil-de`); o evento `change` chama `mudarPerfil` (`usuarios-tabela`).
+6. A pessoa escolhe outro perfil no seletor do detalhe (`int-perfil`, `data-perfil-de`); o evento `change` chama `mudarPerfil` (`int-detalhe`). Se o usuário tem permissões personalizadas, o app abre antes um diálogo de confirmação (`perfil-dialog`) avisando que elas serão descartadas; Cancelar ou Esc mantém tudo.
 7. `mudarPerfil` confere a permissão (`exigir`), relê o acesso (`acessoAtual`) e valida com `validarAlteracaoUsuario`, que recusa deixar a lista sem administrador ativo.
 8. O sistema troca o perfil e grava com "Perfil de <usuário> alterado para <perfil>." (`salvarAcesso`). O perfil novo vale na próxima ação do usuário; nenhuma sessão é derrubada.
 
 *Ativar ou desativar*
 
-9. A pessoa clica em "Desativar" ou "Ativar" (`data-alternar-ativo`); o listener chama `alternarAtivo` (`usuarios-tabela`).
+9. A pessoa clica em "Desativar" ou "Ativar" (`data-alternar-ativo`); o listener chama `alternarAtivo` (`int-detalhe`).
 10. `alternarAtivo` confere a permissão (`exigir`), valida a mudança com `validarAlteracaoUsuario` e grava com "Usuário <usuário> ativado." ou "desativado." (`salvarAcesso`). Desativar derruba as sessões do usuário, porque `sessaoValida` devolve `null` quando `u.ativo !== true`.
 
 *Redefinir a senha de outra pessoa*
@@ -937,7 +937,7 @@ Observação: o texto do `confirm` fala nos dados "do servidor", pois o que se p
 
 - **Atores:** Administrador.
 - **Objetivo:** escolher quais das cinco permissões configuráveis o Gestor e o Operador têm.
-- **Gatilho:** botão "Salvar permissões" (`permissoes-salvar`), na seção "Permissões por perfil" (`painel-permissoes`).
+- **Gatilho:** botão "Salvar permissões" (`permissoes-salvar`), na seção "Padrões por perfil" (`painel-permissoes`, antes "Permissões por perfil"). As permissões de uma pessoa em particular são ajustadas em "Permissões por integrante" (`int-salvar`, `permissoesIndividuais`; ver `acesso-e-perfis.md`, seção 9).
 - **Pré-condição:** sessão válida de um usuário com `gerenciar_usuarios`.
 - **Permissão:** `gerenciar_usuarios` (`exigir`).
 
@@ -954,7 +954,7 @@ Observação: o texto do `confirm` fala nos dados "do servidor", pois o que se p
 
 - A1. Configuração inválida (dados alterados por fora): toast "Permissões inválidas." (`notify`).
 - A2. Falha ao gravar: toast `FALHA_GRAVAR_ACESSO`; a matriz volta ao que está gravado (`assinaturaMatriz`).
-- A3. Sem permissão: a seção "Permissões por perfil" não aparece (`painel-permissoes`); se a ação for disparada, `exigir` mostra o toast de falta de permissão (`semPermissao`).
+- A3. Sem permissão: a seção "Padrões por perfil" não aparece (`painel-permissoes`); se a ação for disparada, `exigir` mostra o toast de falta de permissão (`semPermissao`).
 - A4. Sessão encerrada em outra aba: a página recarrega para o login (`sessaoOuEncerrar`).
 
 **Pós-condições:** as permissões de Gestor e Operador foram gravadas. Nenhuma sessão é derrubada: o efeito vale na **próxima ação** de cada usuário, porque `exigir` relê a configuração a cada ação, e as outras abas atualizam os botões pelo evento `storage` (`storage`).

@@ -1171,3 +1171,168 @@ test('LB13: temas claro e escuro com contraste AA na fila, no histórico e no di
       await esperarFechado(app.page);
     }
   }));
+
+test('LB14: com a senha inicial por trocar, nada além de Meu perfil, nem forçando o DOM', () =>
+  comApp(async (app) => {
+    await criarUsuario(app.page, {
+      usuario: 'gabriela',
+      nome: 'Gabriela Lima',
+      perfil: 'gestor',
+      senha: SENHA_GESTOR,
+    });
+    await mudarUsuario(app, 'gabriela', { trocarSenha: true });
+    const g = await abaComo(app, 'gabriela', SENHA_GESTOR);
+    assert.equal(await g.locator('#perfil-troca-aviso').isVisible(), true);
+    await g.click('#cfg-aba-solicitar');
+    await h.esperarToast(g, AVISO_TROCAR);
+    assert.equal(await g.locator('#cfg-painel-solicitar').isHidden(), true);
+    assert.equal(await g.locator('#cfg-painel-meu-perfil').isVisible(), true);
+    // Forçando o DOM: o envio do pedido é recusado e nada é gravado.
+    await h.limparToasts(g);
+    await g.evaluate(() => {
+      document.getElementById('cfg-painel-solicitar').hidden = false;
+      document.getElementById('sol-nome').value = 'Ana Souza';
+      document.getElementById('sol-usuario').value = 'ana';
+      document.getElementById('sol-motivo').value = 'Teste';
+      document.getElementById('sol-nivel-igual_ao_meu').checked = true;
+      document.getElementById('sol-form').requestSubmit();
+    });
+    await h.esperarToast(g, AVISO_TROCAR);
+    assert.equal((await acesso(g)).solicitacoes.length, 0);
+    // Ações com permissão também são recusadas (produtos, movimentações).
+    await h.limparToasts(g);
+    await g.evaluate(() => document.getElementById('move-btn').click());
+    await h.esperarToast(g, AVISO_TROCAR);
+    assert.equal(await g.locator('#movement-dialog[open]').count(), 0);
+  }));
+
+// Deixa a derivação da senha esperando até window.__liberar() (determinístico).
+function atrasarDerivacao(page) {
+  return page.evaluate(() => {
+    window.__deriveOriginal ??= crypto.subtle.deriveBits.bind(crypto.subtle);
+    const original = window.__deriveOriginal;
+    window.__liberar = null;
+    crypto.subtle.deriveBits = (...args) =>
+      new Promise((resolve, reject) => {
+        window.__liberar = () => original(...args).then(resolve, reject);
+      });
+  });
+}
+
+test('LB15: Cancelar, Fechar e Esc não fecham o diálogo durante a derivação da senha, e nada é gravado se ele fechar', () =>
+  comApp(async (app) => {
+    await comGestora(app);
+    await semearPedidos(app, [
+      { ...ana, permissoes: ['movimentar', 'produto_editar'] },
+      { nome: 'Bia Costa', usuario: 'bia' },
+    ]);
+    await cartao(app.page, 'Bia Costa').waitFor();
+    await atrasarDerivacao(app.page);
+    for (const [nome, acao, usuario] of [
+      [ana.nome, 'ajustar', 'ana'],
+      ['Bia Costa', 'aprovar', 'bia'],
+    ]) {
+      await abrirDecisao(app.page, nome, acao);
+      if (acao === 'ajustar')
+        await app.page.uncheck('#decisao-perm-movimentar');
+      await confirmarSenha(app.page);
+      await app.page.waitForFunction(() => window.__liberar !== null);
+      // Fechar e Cancelar ficam desabilitados; mesmo forçando, o diálogo não fecha.
+      for (const b of await app.page
+        .locator('#decisao-dialog [data-close]')
+        .all()) {
+        assert.equal(await b.isDisabled(), true);
+        await b.evaluate((e) => {
+          e.disabled = false;
+          e.click();
+        });
+      }
+      await app.page.keyboard.press('Escape');
+      assert.equal(await dialogoAberto(app.page), true, 'segue aberto');
+      // Se o diálogo fechar mesmo assim, ao terminar a derivação nada é gravado.
+      await app.page.evaluate(() => {
+        document.getElementById('decisao-dialog').close();
+        window.__liberar();
+        window.__liberar = null;
+      });
+      await app.page.waitForFunction(
+        () => !document.getElementById('decisao-confirmar').disabled,
+      );
+      const a = await acesso(app.page);
+      assert.equal(
+        a.usuarios.some((u) => u.usuario === usuario),
+        false,
+      );
+      assert.equal(
+        a.solicitacoes.every((s) => s.situacao === 'pendente'),
+        true,
+      );
+      await atrasarDerivacao(app.page);
+    }
+  }));
+
+test('LB16: o foco continua no mesmo botão quando a fila é redesenhada por outra aba', () =>
+  comApp(async (app) => {
+    await comGestora(app);
+    await semearPedidos(app, [ana, { nome: 'Bia Costa', usuario: 'bia' }]);
+    await cartao(app.page, 'Bia Costa').waitFor();
+    await botao(app.page, 'Bia Costa', 'ajustar').focus();
+    await semearPedidos(app, [{ nome: 'Carla Dias', usuario: 'carla' }]);
+    await cartao(app.page, 'Carla Dias').waitFor();
+    const focoEm = () =>
+      app.page.evaluate(() => {
+        const e = document.activeElement;
+        return `${e.closest('li')?.querySelector('strong')?.textContent}/${e.dataset.liberacaoAcao}`;
+      });
+    assert.equal(await focoEm(), 'Bia Costa/ajustar');
+    // O pedido com o foco some (decidido em outra aba): o foco vai ao primeiro botão da fila.
+    await noArmazenamento(app, ([k]) => {
+      const a = JSON.parse(localStorage.getItem(k));
+      a.solicitacoes = a.solicitacoes.filter((s) => s.usuario !== 'bia');
+      localStorage.setItem(k, JSON.stringify(a));
+    });
+    await app.page.waitForFunction(
+      () => document.querySelectorAll('#lib-fila > li').length === 2,
+    );
+    assert.equal(await focoEm(), 'Ana Souza/aprovar');
+  }));
+
+test('LB17: ajustar com o gestor que perdeu permissões pede nova confirmação', () =>
+  comApp(async (app) => {
+    await comGestora(app);
+    await semearPedidos(app, [
+      {
+        ...ana,
+        permissoes: ['movimentar', 'produto_editar', 'produto_excluir'],
+      },
+    ]);
+    await cartao(app.page, ana.nome).waitFor();
+    await abrirDecisao(app.page, ana.nome, 'ajustar');
+    await app.page.uncheck('#decisao-perm-movimentar');
+    // O gestor perde "Excluir produtos" com o diálogo aberto.
+    await mudarUsuario(app, 'gabriela', {
+      permissoesIndividuais: ['movimentar', 'produto_editar', 'exportar'],
+    });
+    await confirmarSenha(app.page);
+    await app.page.waitForFunction(
+      () =>
+        document.getElementById('decisao-permissoes-erro').textContent ===
+        'As permissões do gestor mudaram. Confira o que será concedido e confirme de novo.',
+    );
+    assert.equal(await dialogoAberto(app.page), true);
+    assert.deepEqual(await marcadas(app.page), ['produto_editar']);
+    assert.equal(
+      await notaDe(app.page, 'produto_excluir'),
+      'Indisponível — o gestor não tem esta permissão',
+    );
+    assert.equal(await app.page.locator('#decisao-aviso').isVisible(), true);
+    assert.equal((await acesso(app.page)).solicitacoes[0].situacao, 'pendente');
+    await app.page.click('#decisao-confirmar');
+    await h.esperarToast(
+      app.page,
+      'Pedido ajustado e aprovado: usuário ana criado.',
+    );
+    const a = await acesso(app.page);
+    assert.equal(a.solicitacoes[0].situacao, 'ajustado');
+    assert.deepEqual(a.solicitacoes[0].concedidas, ['produto_editar']);
+  }));

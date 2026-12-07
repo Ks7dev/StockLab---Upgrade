@@ -1521,7 +1521,8 @@
   function renderAbasConfig() {
     const { usuario, acesso } = atual;
     const disponiveis = abasDoPerfil(usuario);
-    if (!disponiveis.includes(abaConfig)) abaConfig = 'meu-perfil';
+    if (!disponiveis.includes(abaConfig) || usuario.trocarSenha === true)
+      abaConfig = 'meu-perfil';
     for (const nome of TODAS_ABAS_CONFIG) {
       const aba = $(`cfg-aba-${nome}`);
       const ativa = nome === abaConfig;
@@ -1542,6 +1543,11 @@
   }
   function selecionarAbaConfig(nome, focar) {
     if (!atual || !abasDoPerfil(atual.usuario).includes(nome)) return;
+    // Senha inicial ainda não trocada: só Meu perfil.
+    if (atual.usuario.trocarSenha === true && nome !== 'meu-perfil') {
+      notify(AVISO_TROCAR_SENHA, 'erro');
+      return;
+    }
     abaConfig = nome;
     renderAbasConfig();
     if (focar) $(`cfg-aba-${nome}`).focus();
@@ -2082,6 +2088,10 @@
     const s = sessaoOuEncerrar();
     if (!s) return;
     atual = s;
+    if (s.usuario.trocarSenha === true) {
+      notify(AVISO_TROCAR_SENHA, 'erro');
+      return;
+    }
     const acesso = acessoAtual();
     if (!acesso) return;
     const gestor = acesso.usuarios.find((u) => u.id === s.usuario.id);
@@ -2314,9 +2324,25 @@
     assinaturaLiberacao = assinatura;
     $('lib-fila').hidden = pendentes.length === 0;
     $('lib-vazio').hidden = pendentes.length > 0;
+    // O redesenho recria os botões: o foco volta ao mesmo pedido e ação ou, se o
+    // pedido sumiu, ao primeiro botão da fila (ou ao título da aba).
+    const foco = document.activeElement;
+    const tinhaFoco =
+      $('lib-fila').contains(foco) && foco.dataset.liberacaoAcao;
+    const focoId = foco.closest?.('[data-solicitacao-id]')?.dataset
+      .solicitacaoId;
+    const focoAcao = foco.dataset?.liberacaoAcao;
     $('lib-fila').replaceChildren(
       ...pendentes.map((x) => itemDaFila(x, acesso)),
     );
+    if (tinhaFoco)
+      (
+        $('lib-fila').querySelector(
+          `[data-solicitacao-id="${focoId}"] [data-liberacao-acao="${focoAcao}"]`,
+        ) ??
+        $('lib-fila').querySelector('[data-liberacao-acao]') ??
+        $('lib-titulo')
+      ).focus();
     $('lib-ultimas-bloco').hidden = decididas.length === 0;
     $('lib-ultimas').replaceChildren(
       ...decididas.map((x) => itemDeDecisao(x, acesso)),
@@ -2436,6 +2462,17 @@
     if (!decisaoEmCurso) return;
     if (!exigirOuFechar('gerenciar_usuarios', 'decisao-dialog')) return;
     const { id, acao } = decisaoEmCurso;
+    const fechadores = [
+      ...$('decisao-dialog').querySelectorAll('[data-close]'),
+    ];
+    for (const b of fechadores) b.disabled = true;
+    try {
+      await decidirPedidoComTrava(id, acao);
+    } finally {
+      for (const b of fechadores) b.disabled = false;
+    }
+  }
+  async function decidirPedidoComTrava(id, acao) {
     const decisao =
       acao === 'recusar'
         ? { acao, motivo: $('decisao-motivo').value }
@@ -2453,6 +2490,30 @@
         $('decisao-dialog').close();
         notify(PEDIDO_JA_DECIDIDO, 'erro');
         return null;
+      }
+      // O que o gestor pode conceder hoje mudou desde que o diálogo abriu: o
+      // administrador confirma de novo o que está vendo (Aprovar e Ajustar).
+      if (acao !== 'recusar') {
+        const previa = decidirSolicitacao(
+          pedido,
+          { acao: 'aprovar' },
+          contextoDaDecisao(acesso, pedido),
+        );
+        if (
+          previa.ok &&
+          !mesmaLista(previa.permissoes, decisaoEmCurso.esperadas)
+        ) {
+          decisaoEmCurso.esperadas = previa.permissoes;
+          desenharPermissoesDecisao(
+            pedido,
+            previa.permissoes,
+            acao,
+            acao === 'ajustar' ? decisao.permissoes : undefined,
+          );
+          mostrarErro('decisao-permissoes-erro', PERMISSOES_MUDARAM);
+          $('decisao-permissoes').focus();
+          return null;
+        }
       }
       const r = decidirSolicitacao(
         pedido,
@@ -2481,6 +2542,8 @@
       try {
         cred = await novaCredencial(senha);
       } catch {}
+      // O diálogo pode ter sido fechado (ou trocado de pedido) durante o cálculo.
+      if (!$('decisao-dialog').open || decisaoEmCurso?.id !== id) return;
       // Outra aba pode ter mudado o acesso durante o cálculo do hash.
       if (!exigirOuFechar('gerenciar_usuarios', 'decisao-dialog')) return;
     }
@@ -2489,16 +2552,6 @@
     const dados = avaliar();
     if (!dados) return;
     const { acesso, pedido, r } = dados;
-    if (
-      acao === 'aprovar' &&
-      !mesmaLista(r.permissoes, decisaoEmCurso.esperadas)
-    ) {
-      decisaoEmCurso.esperadas = r.permissoes;
-      desenharPermissoesDecisao(pedido, r.permissoes, acao);
-      mostrarErro('decisao-permissoes-erro', PERMISSOES_MUDARAM);
-      $('decisao-permissoes').focus();
-      return;
-    }
     if (acao !== 'recusar' && !cred) {
       notify(FALHA_GRAVAR_ACESSO, 'erro');
       return;
@@ -2796,11 +2849,13 @@
       .forEach((b) =>
         b.addEventListener('click', () => tab(b.dataset.openTab)),
       );
-    document
-      .querySelectorAll('[data-close]')
-      .forEach((b) =>
-        b.addEventListener('click', () => $(b.dataset.close).close()),
-      );
+    document.querySelectorAll('[data-close]').forEach((b) =>
+      b.addEventListener('click', () => {
+        // Com a senha sendo preparada o diálogo de decisão não fecha.
+        if (b.dataset.close === 'decisao-dialog' && gestaoOcupada) return;
+        $(b.dataset.close).close();
+      }),
+    );
     $('add-btn').addEventListener('click', () => openProduct());
     $('product-form').addEventListener('submit', saveProduct);
     $('min-group-dica').textContent = DICA_GRUPO_MINIMO;

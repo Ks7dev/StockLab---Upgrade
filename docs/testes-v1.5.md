@@ -93,7 +93,7 @@ Resumo do que mudou em relação ao texto anterior (o texto antigo dos resultado
 
 | ID | O que conferir | Esperado |
 |---|---|---|
-| R1 | Navegar pelas 4 abas | Títulos e conteúdo corretos ("Visão geral do estoque", "Catálogo de produtos", "Entradas e saídas", "Conheça o StockLab"); só a seção da aba aberta fica visível |
+| R1 | Navegar pelas 4 abas principais (Configurações, a quinta, tem casos próprios em `acesso.e2e.test.js`) | Títulos e conteúdo corretos ("Visão geral do estoque", "Catálogo de produtos", "Entradas e saídas", "Conheça o StockLab"); só a seção da aba aberta fica visível |
 | R2 | Cadastrar produto novo válido | Aviso "Produto cadastrado."; aparece na lista; contadores sobem |
 | R3 | Buscar por "ACE" e filtrar por categoria | Lista filtrada |
 | R4 | Exportar CSV com filtro ativo | Arquivo com só os itens filtrados |
@@ -188,7 +188,7 @@ Execução feita em Chromium headless do Playwright (não é o Chrome instalado 
 | Regressão (R1–R5) | ok | ok | RT7 |
 | Layout em celular (R6) | ok | ok | RT8 |
 
-Rodapé da execução (atual): 2026-12-04; código do commit `9564461` (os commits seguintes só mudam documentação) da branch `docs/32-revisao-pos-integracao` (sobre a `develop` em `66df8f1`); Chromium 158.0.8127.36 headless (Playwright 1.63.0); Node v22.23.5; Linux. `npm test` inteiro: 214 unitários (214/214 passando, 0,20 s), 76 da API (76/76, 1,04 s) e 199 e2e (199/199, 165,7 s), 0 falhas, 0 cancelados, 0 ignorados, 0 todo. Os e2e sobem o servidor real (`criarApp`) por arquivo de teste, com dados temporários, e incluem os 16 testes do roteiro (RT1–RT8 × 2 perfis). O comando antigo `node --test test/e2e/roteiro.e2e.test.js` continua válido para rodar só o roteiro. Nenhum defeito do aplicativo foi encontrado nesta execução. Registro anterior (2026-11-30, `e66b1f9`, 103 unitários e 112 e2e, antes da API e da integração): histórico.
+Rodapé da execução registrada em 2026-12-04 (desde então a suíte cresceu: na `develop` de 2026-12-07, depois dos cartões 19 e 20, são 248 unitários, 76 da API e 311 e2e, todos passando): código do commit `9564461` (os commits seguintes só mudam documentação) da branch `docs/32-revisao-pos-integracao` (sobre a `develop` em `66df8f1`); Chromium 158.0.8127.36 headless (Playwright 1.63.0); Node v22.23.5; Linux. `npm test` inteiro: 214 unitários (214/214 passando, 0,20 s), 76 da API (76/76, 1,04 s) e 199 e2e (199/199, 165,7 s), 0 falhas, 0 cancelados, 0 ignorados, 0 todo. Os e2e sobem o servidor real (`criarApp`) por arquivo de teste, com dados temporários, e incluem os 16 testes do roteiro (RT1–RT8 × 2 perfis). O comando antigo `node --test test/e2e/roteiro.e2e.test.js` continua válido para rodar só o roteiro. Nenhum defeito do aplicativo foi encontrado nesta execução. Registro anterior (2026-11-30, `e66b1f9`, 103 unitários e 112 e2e, antes da API e da integração): histórico.
 
 ## Registro manual (pendente)
 

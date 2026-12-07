@@ -1,6 +1,6 @@
 # Casos de uso do StockLab
 
-Versão documentada: StockLab v1.5 com o front integrado à API (cartões 15 e 31): `app.js` 2070 linhas, `api.js` 125, `regras.js` 1421, `index.html` 268, `styles.css` 78 e o servidor em `server/`. Os passos citam funções e constantes, não números de linha; números de linha só aparecem em referências da v1.4, marcadas com "(v1.4)".
+Versão documentada: StockLab v1.5 na `develop` de 2026-12-07 (front integrado à API desde os cartões 15 e 31; revisado até o cartão 20): `app.js` 3585 linhas, `api.js` 132, `regras.js` 2018, `index.html` 536, `styles.css` 2405 e o servidor em `server/`. Os passos citam funções e constantes, não números de linha; números de linha só aparecem em referências da v1.4, marcadas com "(v1.4)".
 
 [Voltar ao README](README.md)
 
@@ -15,7 +15,7 @@ Documentos relacionados: regras em [regras-de-negocio.md](regras-de-negocio.md);
 
 Convenções dos casos de uso:
 
-- "Toast" é a mensagem de `#toast`, escrita por `notify` e visível por `3500` ms nos avisos de sucesso (`TIPOS_TOAST`, em `notify`).
+- "Toast" é a mensagem de `#toast`, escrita por `notify` e visível por `3500` ms nos avisos de sucesso (`AVISOS`, em `notify`).
 - `data` é a cópia do estoque que a tela mantém em memória: `products` e `movements`, lidos do servidor por `carregarDados` (`GET /api/produtos` e `GET /api/movimentacoes`) e relidos depois de cada alteração (`releituraAposAlteracao`). Os contadores de id (`proximoIdProduto`, `proximoIdMovimentacao`) ficam só no servidor.
 - **"Carregando..."**: durante cada envio ao servidor (`enviar`), o botão fica desabilitado e o diálogo mostra "Carregando..." (`product-carregando`, `movement-carregando`, `remove-carregando`, `importar-carregando`, `restaurar-carregando`); a carga inicial usa `#carregando`. Um segundo envio igual é ignorado enquanto o primeiro não termina (`emTrabalho`).
 - **Servidor indisponível:** se a requisição não obtém resposta, a faixa `#server-alert` ("Servidor indisponível" + orientação para rodar `npm start`) fica visível até uma chamada dar certo ou "Tentar novamente" (`server-retry-btn`, que repete `carregarInicial`); a alteração em curso mostra o toast "Servidor indisponível. Nada foi salvo." (`NADA_SALVO`). Respostas de erro da API (400, 404, 409, 422, 500) provam que o servidor está no ar e apagam a faixa.
@@ -827,7 +827,7 @@ Observação: o texto do `confirm` fala nos dados "do servidor", pois o que se p
 3. `salvarNome` executa `preventDefault()`, limpa o erro (`limparErros`) e confere a sessão (`sessaoOuEncerrar`).
 4. O sistema valida o nome (`validarNomeExibicao`): 1 a 60 caracteres depois do `trim`, sem caracteres de controle.
 5. O sistema relê o acesso (`acessoAtual`), localiza o usuário (`find`) e altera `u.nome`.
-6. O sistema grava com `salvarAcesso(acesso, 'Nome atualizado.')` (`salvarAcesso`): grava, revalida a sessão, reaplica as permissões e atualiza o nome e o avatar na barra (`aplicarPermissoes`), e exibe "Nome atualizado.".
+6. O sistema grava com `salvarAcesso(acesso, 'Perfil atualizado.')`: grava, revalida a sessão, reaplica as permissões e atualiza o nome e o avatar na barra (`aplicarPermissoes`), e exibe "Perfil atualizado.".
 
 **Fluxos alternativos / de exceção**
 

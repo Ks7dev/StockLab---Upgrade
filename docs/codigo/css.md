@@ -13,7 +13,7 @@ Voltar ao [README](README.md).
 - Cores, raios, sombras e fonte vêm de **tokens** (variáveis CSS) declarados no `:root`. Nenhuma cor hexadecimal ou `rgb()` fica fora dos dois blocos de tokens (`:root` e `:root[data-tema-ativo="escuro"]`).
 - O tema é escolhido pelo atributo `data-tema-ativo` do `<html>` (`claro` ou `escuro`), definido por um script no `<head>` do `index.html` e pelo `app.js` (função `aplicarTema`). Escolher o tema escuro só troca o valor dos tokens: quase nenhuma regra de componente conhece o tema.
 - **Mobile-first** (cartão 20): o estilo base é o do celular e duas larguras de quebra somam regras, sempre `min-width`: 640 px (tablet) e 960 px (desktop). Ver seção 4.
-- Não há `transition`, `animation` nem `@keyframes`. Há um `@supports (width: 1cqw)` para a fonte dos números dos cartões.
+- Não há `transition`, `animation` nem `@keyframes` (só o reset de `prefers-reduced-motion`, que zera durações, cartão 19). Há um `@supports (width: 1cqw)` para a fonte dos números dos cartões.
 
 ## 2. Estrutura do arquivo
 

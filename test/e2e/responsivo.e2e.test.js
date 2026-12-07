@@ -84,7 +84,13 @@ test('RS2 (360 px): produtos e histórico viram cartões com o rótulo de cada c
         const linhas = [...tabela.querySelectorAll('tbody tr')];
         const largura = document.documentElement.clientWidth;
         return {
-          thead: getComputedStyle(tabela.querySelector('thead')).display,
+          thead: tabela.querySelector('thead').getBoundingClientRect().height,
+          papeis: [
+            tabela.getAttribute('role'),
+            tabela.querySelector('tbody tr').getAttribute('role'),
+            tabela.querySelector('tbody td').getAttribute('role'),
+            tabela.querySelector('th').getAttribute('role'),
+          ],
           linhas: linhas.map((tr) => {
             const caixa = tr.getBoundingClientRect();
             return {
@@ -97,7 +103,14 @@ test('RS2 (360 px): produtos e histórico viram cartões com o rótulo de cada c
           }),
         };
       }, nome);
-      assert.equal(r.thead, 'none', `${nome}: cabeçalho escondido`);
+      // Cabeçalho fora da vista (1 px), mas ainda lido pelo leitor de tela,
+      // com os papéis de tabela explícitos.
+      assert.ok(r.thead <= 1, `${nome}: cabeçalho com ${r.thead} px`);
+      assert.deepEqual(
+        r.papeis,
+        ['table', 'row', 'cell', 'columnheader'],
+        `${nome}: papéis`,
+      );
       assert.ok(r.linhas.length > 0, `${nome}: tem linhas`);
       for (const [i, l] of r.linhas.entries()) {
         assert.equal(l.display, 'block', `${nome} linha ${i}: cartão`);
@@ -160,6 +173,12 @@ async function dialogoCabe(page, id, botoes) {
       `${b}: x=${r.x} largura=${r.width}`,
     );
     assert.ok(r.y >= 0 && r.y + r.height <= 740, `${b}: y=${r.y}`);
+    // E dentro da caixa do diálogo (o diálogo rola por dentro, não corta).
+    const d = await page.locator(`#${id}`).boundingBox();
+    assert.ok(
+      r.y >= d.y && r.y + r.height <= d.y + d.height,
+      `${b}: y=${r.y} fora do diálogo (${d.y}–${d.y + d.height})`,
+    );
   }
   assert.equal(await sobra(page), 0, `${id}: sem rolagem horizontal`);
 }

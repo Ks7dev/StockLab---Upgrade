@@ -802,7 +802,7 @@ Estado vazio: `<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum
 </tr>
 ```
 
-O `data-label` de cada célula (nas duas tabelas, cartão 20) repete o cabeçalho da coluna: abaixo de 640 px a tabela (`<table class="tabela-cartoes">`) vira uma lista de cartões e o CSS mostra esse rótulo ao lado do valor (`css.md`, seção 4).
+O `data-label` de cada célula (nas duas tabelas, cartão 20) repete o cabeçalho da coluna, e cada `tr`/`td` gerado leva `role="row"`/`role="cell"` (no `index.html`, `table`, `thead`, `tbody` e `th` têm `role="table"`, `rowgroup` e `columnheader`): abaixo de 640 px a tabela (`<table class="tabela-cartoes">`) vira uma lista de cartões e o CSS mostra esse rótulo ao lado do valor (`css.md`, seção 4).
 
 Estado vazio: `<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>`
 

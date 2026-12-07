@@ -733,12 +733,18 @@ for (const [perfil, opts] of PERFIS) {
           const td = tabela.querySelector('tbody td[data-label]');
           return {
             cabecalho: getComputedStyle(tabela.querySelector('thead')).display,
+            alturaCabecalho: tabela
+              .querySelector('thead')
+              .getBoundingClientRect().height,
             rotulo: getComputedStyle(td, '::before').content,
             dataLabel: td.dataset.label,
           };
         }, aba);
         if (celular) {
-          assert.equal(cartoes.cabecalho, 'none', `${aba}: thead`);
+          assert.ok(
+            cartoes.alturaCabecalho <= 1,
+            `${aba}: thead fora da vista`,
+          );
           assert.equal(
             cartoes.rotulo,
             `"${cartoes.dataLabel}"`,

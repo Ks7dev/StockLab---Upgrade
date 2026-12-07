@@ -559,7 +559,7 @@ Dentro de `#painel-usuarios` (L102, `hidden` até a permissão `gerenciar_usuari
 
 ### 6.8a Permissões por integrante (`section.integrantes`, cartão 30, parte 4)
 
-Dentro de `#painel-usuarios`, depois do formulário de criar usuário (`h3#int-titulo`, "Permissões por integrante"). Duas colunas (`.integrantes__grade`); até 1050 px o detalhe fica abaixo da lista.
+Dentro de `#painel-usuarios`, depois do formulário de criar usuário (`h3#int-titulo`, "Permissões por integrante"). Duas colunas (`.integrantes__grade`) a partir de 960 px; abaixo disso o detalhe fica abaixo da lista.
 
 | id | O que é | Atributos |
 |---|---|---|
@@ -770,12 +770,12 @@ O nome vem de `produtoDaMovimentacao` (`regras.js` L361), que acha o produto pel
 
 ```html
 <tr>
-  <td><strong>{nome}</strong><small>{sku}</small></td>
-  <td>{categoria}</td>
-  <td>{preço em R$}</td>
-  <td>{estoque}</td>
-  <td><span class="selo {good|low|zero}">{Disponível|Estoque baixo|Sem estoque}</span></td>
-  <td>
+  <td data-label="Produto"><strong>{nome}</strong><small>{sku}</small></td>
+  <td data-label="Categoria">{categoria}</td>
+  <td data-label="Valor unitário">{preço em R$}</td>
+  <td data-label="Em estoque">{estoque}</td>
+  <td data-label="Situação"><span class="selo {good|low|zero}">{Disponível|Estoque baixo|Sem estoque}</span></td>
+  <td data-label="Ações">
     <div class="acoes-tabela">
       <button type="button" data-edit="{id}">Editar</button>
       <button type="button" class="acoes-tabela__perigo" data-remove="{id}">Excluir</button>
@@ -794,13 +794,15 @@ Estado vazio: `<tr><td colspan="6" style="text-align:center;padding:35px">Nenhum
 
 ```html
 <tr>
-  <td>{data e hora via toLocaleString('pt-BR')}</td>
-  <td><strong>{produto}</strong></td>  <!-- nome atual, achado pelo id -->
-  <td><span class="selo {good|low}">{Entrada|Saída}</span></td>
-  <td>{quantidade}</td>
-  <td>{observação ou —}</td>
+  <td data-label="Data">{data e hora via toLocaleString('pt-BR')}</td>
+  <td data-label="Produto"><strong>{produto}</strong></td>  <!-- nome atual, achado pelo id -->
+  <td data-label="Operação"><span class="selo {good|low}">{Entrada|Saída}</span></td>
+  <td data-label="Quantidade">{quantidade}</td>
+  <td data-label="Observação">{observação ou —}</td>
 </tr>
 ```
+
+O `data-label` de cada célula (nas duas tabelas, cartão 20) repete o cabeçalho da coluna: abaixo de 640 px a tabela (`<table class="tabela-cartoes">`) vira uma lista de cartões e o CSS mostra esse rótulo ao lado do valor (`css.md`, seção 4).
 
 Estado vazio: `<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>`
 

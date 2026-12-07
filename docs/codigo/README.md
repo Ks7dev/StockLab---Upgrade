@@ -9,7 +9,7 @@ O StockLab é um sistema fictício de controle de estoque para um comércio de b
 | Arquivo | Conteúdo |
 |---|---|
 | [README.md](README.md) | Esta visão geral: como executar, mapa dos arquivos, arquitetura, glossário e resumo de defeitos. |
-| [Acesso e perfis](acesso-e-perfis.md) | Login, primeiro acesso, PBKDF2, sessão por aba, perfis, permissões e a aba Perfil e acesso. |
+| [Acesso e perfis](acesso-e-perfis.md) | Login, primeiro acesso, PBKDF2, sessão por aba, perfis, permissões e a tela Configurações (abas por perfil, Meu perfil e tema). |
 | [app.js — referência](app-js.md) | Funções, estado, chamadas à API e eventos do `app.js`. |
 | [Modelo de dados](modelo-de-dados.md) | Estruturas `products`, `movements` e do acesso, o arquivo `server/data/dados.js`, os formatos de importação v1.5 e v1.4 e os dados de demonstração. |
 | [Interface HTML](interface-html.md) | Estrutura do `index.html`: seções, ids, formulários e diálogos. |
@@ -142,7 +142,7 @@ Na prática a validação local não existe em todas: `saveProduct` e `saveMovem
 | Alerta | Produto sem estoque ou com estoque baixo em relação ao seu estoque mínimo (`produtosEmAlertaComMinimo`; sem consumo recente vale o padrão 5, `ESTOQUE_MINIMO_PADRAO`), incluindo os zerados; alimenta o card "Produtos com alerta" e a lista "Estoque em atenção". |
 | Situação | Rótulo do produto na tabela: Sem estoque (0), Estoque baixo (menor que o estoque mínimo do produto, padrão 5) ou Disponível, devolvido por `obterSituacao`. |
 | Toast | Aviso flutuante no canto inferior direito (`toast`), exibido por `notify`: sucesso 3500 ms, aviso 7000 ms e erro até o usuário fechar. |
-| Aba | Cada uma das 5 seções: Visão geral, Produtos, Movimentações, Sobre o sistema e Perfil e acesso; alternadas por `tab` a partir de `TITULOS_ABAS`. |
+| Aba | Cada uma das 5 seções: Visão geral, Produtos, Movimentações, Sobre o sistema e Configurações; alternadas por `tab` a partir de `TITULOS_ABAS`. |
 | Usuário | Conta de acesso com `usuario`, `nome`, `perfil`, `ativo`, `geracao` e a credencial (`salt`, `hash`, `iteracoes`); formato em `USUARIO_FORMATO`. |
 | Perfil | Um de `PERFIS`: administrador, gestor ou operador. |
 | Permissão | Um de `PERMISSOES`; o perfil define quais o usuário tem (`permissoesDoPerfil`). |

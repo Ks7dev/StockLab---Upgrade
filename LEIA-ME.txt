@@ -21,8 +21,8 @@ COMO USAR
    no servidor, nao mais no navegador.
    No primeiro acesso, crie a senha do administrador; depois entre com
    usuario e senha (veja LOGIN E PERFIS).
-3) Explore as paginas Visao geral, Produtos, Movimentacoes, Perfil e acesso
-   e Sobre o sistema.
+3) Explore as paginas Visao geral, Produtos, Movimentacoes, Sobre o sistema
+   e Configuracoes.
 4) Em Produtos: "Novo produto" cadastra; "Editar", "Ajustar estoque" e
    "Excluir" ficam em cada linha; a busca e o filtro de categoria limitam a lista; "Exportar CSV"
    baixa a lista filtrada. A edicao muda nome, SKU, categoria e preco; o
@@ -56,15 +56,35 @@ LOGIN E PERFIS (v1.5; continua valendo so na tela)
   "Usuario ou senha invalidos.". Depois de 5 erros seguidos, a aba pede
   uma espera (de 1 a 30 segundos) antes da proxima tentativa.
 - Perfis: Administrador, Gestor e Operador.
-- Aba "Perfil e acesso":
-  Meu perfil - todo usuario troca o nome de exibicao e a senha (a troca
-    de senha exige a senha atual).
-  Usuarios (so administrador) - criar usuario (usuario, nome, perfil e
-    senha inicial), mudar o perfil, ativar ou desativar e redefinir a
-    senha de outra pessoa. O ultimo administrador ativo nao pode ser
-    desativado nem rebaixado.
-  Permissoes por perfil (so administrador) - marca o que o Gestor e o
-    Operador podem fazer.
+- Pagina "Configuracoes" (antes "Perfil e acesso"), com abas conforme o
+  perfil:
+  Administrador - Meu perfil, Usuarios e permissoes e Liberacao de acesso
+    (com o numero de pedidos pendentes).
+  Gestor - Meu perfil, Solicitar acesso e Minhas solicitacoes.
+  Operador - so Meu perfil.
+  As abas Liberacao de acesso, Solicitar acesso e Minhas solicitacoes
+  ainda mostram "Em construcao" (proximas partes do cartao 30). Use as
+  setas, Home e End do teclado para trocar de aba.
+- Meu perfil (todos): Dados pessoais (so o nome de exibicao muda; usuario
+  e perfil sao so leitura; aviso "Perfil atualizado."), Trocar senha (exige
+  a senha atual), Preferencias (tema Claro, Escuro ou Sistema, salvo no
+  navegador e aplicado na hora, tambem na tela de entrada) e Minhas
+  permissoes (lista so de leitura do que voce pode fazer).
+- Usuarios e permissoes (so administrador): criar usuario (usuario, nome,
+  perfil e senha inicial), mudar o perfil, ativar ou desativar e redefinir
+  a senha de outra pessoa. O ultimo administrador ativo nao pode ser
+  desativado nem rebaixado. Tambem a matriz "Permissoes por perfil": marca
+  o que o Gestor e o Operador podem fazer. Cada usuario pode ter permissoes
+  individuais no lugar das do perfil (os dados ja suportam; a tela chega na
+  parte 4 do cartao 30).
+- Tela de entrada: aviso quando o Caps Lock esta ativado, "Mostrar senha"
+  e "Esqueci a senha" (orienta a pedir ao administrador; nao ha
+  recuperacao automatica). Depois da 5a falha, o botao Entrar fica
+  desabilitado com "Aguarde N s..." ate acabar a espera.
+- Dados de acesso: a chave stocklab.acesso.v15 passou para a versao 2
+  (permissoes individuais e pedidos de acesso). Os dados da versao 1 sao
+  convertidos sozinhos, sem perda, e o texto antigo fica em
+  stocklab.acesso.v15.v1. O tema escolhido fica em stocklab.tema.v15.
 - Botoes sem permissao ficam escondidos, e a acao tambem e recusada na
   tela ("Seu perfil nao tem permissao para ..."). Quem chamar a API
   diretamente nao passa por essa conferencia.
@@ -85,7 +105,8 @@ Gestor e Operador: valores padrao, que o administrador pode mudar.
 As permissoes acima sao conferidas so na tela (a API nao as conhece).
 
 ESQUECI A SENHA
-- Outro administrador redefine a senha em "Perfil e acesso" > Usuarios.
+- Outro administrador redefine a senha em Configuracoes > Usuarios e
+  permissoes.
 - Se o unico administrador esqueceu a senha: abra as ferramentas do
   desenvolvedor do navegador (F12) > Application > Local Storage e apague
   a chave stocklab.acesso.v15. O sistema volta ao primeiro acesso. Os

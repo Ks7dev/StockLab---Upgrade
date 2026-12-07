@@ -187,13 +187,13 @@ As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna 
 
 | Função | Linha | Papel |
 |---|---|---|
-| `lerAcesso` | L370 | Lê `KEY_ACESSO` e valida com `validarDadosAcesso`; devolve o estado `vazio`, `ok` (com o acesso), `corrompido` (com o texto bruto) ou `indisponivel` |
+| `lerAcesso` | L370 | Lê `KEY_ACESSO` com `migrarDadosAcesso` (versão 2; a versão 1 é migrada e a cópia fica em `KEY_ACESSO_V1`); devolve o estado `vazio`, `ok` (com o acesso), `corrompido` (com o texto bruto) ou `indisponivel` |
 | `gravarAcesso` | L385 | Valida com `validarDadosAcesso` e só então grava; estrutura inválida ou falha do `localStorage`: `false` |
 | `lerSessao` | L395 | Lê `KEY_SESSAO` do `sessionStorage`; só aceita `usuarioId` e `geracao` inteiros seguros, senão `null` |
 | `gravarSessao` | L408 | Grava `{usuarioId, geracao}` do usuário em `KEY_SESSAO` |
 | `sessaoValida` | L417 | Relê a sessão e o acesso; vale se o usuário existe, está ativo e a `geracao` é igual; devolve `{usuario, acesso}` ou `null`; não grava nada |
 | `sessaoOuEncerrar` | L427 | Devolve a sessão válida ou chama `encerrarSessao(AVISO_SESSAO_ENCERRADA)` |
-| `pode` | L433 | Usa a última leitura (`atual`) e `temPermissao`; serve só para desenhar |
+| `pode` | L433 | Usa a última leitura (`atual`) e `permissoesDoUsuario` (via `permitido`); serve só para desenhar |
 | `exigir` | L436 | Entrada de toda ação: relê a sessão, atualiza `atual`, reaplica as permissões na tela e, sem a permissão, avisa com `semPermissao` e devolve `false` |
 | `exigirOuFechar` | L448 | `exigir` para ações vindas de um diálogo: se negar, fecha o diálogo |
 | `encerrarSessao` | L453 | Remove a sessão, guarda o aviso em `KEY_AVISO_LOGIN` e recarrega a página |
@@ -260,17 +260,25 @@ As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna 
 |---|---|---|
 | `exportCsv` | L920 | Exporta os produtos do recorte atual em CSV, depois de `exigir('exportar')` |
 
-### 4.11 Aba Perfil e acesso (issue #30)
+### 4.11 Configurações (antes aba Perfil e acesso; issue #30 e cartão 30)
+
+> [!NOTE]
+> **Cartão 30, parte 1 (issue #63).** As linhas `Lnnn` desta seção, das seções 5.6 e 4.12 são do `app.js` anterior; as funções novas abaixo não têm linha: procure pelo nome. O arquivo também ganhou, no começo, o bloco do tema (`KEY_TEMA`, `lerTema`, `aplicarTema`, `gravarTema`), e na tela de entrada `atualizarEsperaLogin`, o aviso de Caps Lock, "Mostrar senha" e "Esqueci a senha".
 
 | Função | Linha | Papel |
 |---|---|---|
-| `renderPerfil` | L935 | Desenha usuário, perfil e nome; para quem gerencia usuários, também a tabela de usuários e a matriz de permissões |
+| `lerTema`, `aplicarTema`, `gravarTema` | início do arquivo | Tema Claro, Escuro ou Sistema: `lerTema` lê `stocklab.tema.v15` (valor desconhecido vale `sistema`); `aplicarTema` põe `data-tema` (escolha) e `data-tema-ativo` (`claro` ou `escuro`, o que o CSS usa) em `<html>`; `gravarTema` aplica e guarda (devolve falso se o navegador não deixou). Roda antes de qualquer tela e acompanha `prefers-color-scheme` com "Sistema" |
+| `lerAcesso`, `guardarMigracaoAcesso`, `gravarAcesso` | bloco de acesso | `lerAcesso` usa `migrarDadosAcesso` (aceita a versão 2 e converte a 1); na migração, `guardarMigracaoAcesso` guarda a cópia em `KEY_ACESSO_V1` e só então grava a versão 2. `gravarAcesso` só grava a versão 2 validada |
+| `permitido`, `pode`, `exigir` | bloco de acesso | `permitido(s, p)` confere `p` em `permissoesDoUsuario(s.usuario, s.acesso.permissoes)` (permissões individuais ou do perfil); `pode` e `exigir` usam `permitido` (antes usavam `temPermissao` com a matriz do perfil) |
+| `ABAS_CONFIG`, `abasDoPerfil`, `renderAbasConfig`, `selecionarAbaConfig`, `teclaNasAbasConfig` | bloco Configurações | Abas por perfil: mostram só as do perfil, marcam a ativa (`aria-selected`, `tabindex`), atualizam o contador de pendentes (`pedidosPendentes`) e tratam setas, Home e End. A aba ativa é guardada em `abaConfig` (volta a Meu perfil se deixar de existir para o perfil) |
+| `renderMinhasPermissoes` | bloco Configurações | Desenha a lista somente leitura das seis permissões com "Permitido" ou "Não permitido" |
+| `renderPerfil` | L935 | Desenha as abas, usuário, perfil, nome e permissões próprias; para quem gerencia usuários, também a tabela de usuários e a matriz de permissões |
 | `comTrava` (async) | L971 | Um envio por vez (`gestaoOcupada`): desabilita o botão enquanto a ação roda |
 | `limparErros` | L982 | Esvazia e esconde os blocos de erro e tira `aria-invalid` dos campos indicados |
 | `marcarInvalido` | L989 | Mostra o erro, marca `aria-invalid` no campo e dá foco a ele |
 | `acessoAtual` | L995 | Relê o acesso; se não estiver `ok`, encerra a sessão e devolve `null` |
 | `salvarAcesso` | L1004 | Grava o acesso, reaplica a sessão e a tela e avisa; falha de gravação: `FALHA_GRAVAR_ACESSO` |
-| `salvarNome` | L1019 | Valida e grava o nome de exibição do próprio usuário |
+| `salvarNome` | L1019 | Valida e grava o nome de exibição do próprio usuário ("Perfil atualizado.") |
 | `trocarSenha` (async) | L1040 | Exige a senha atual, valida a nova, grava e sobe a `geracao` |
 | `criarUsuario` (async) | L1093 | Valida e cria um usuário com `proximoIdUsuario` |
 | `mudarPerfil` | L1157 | Troca o perfil de um usuário, com `validarAlteracaoUsuario` |
@@ -278,7 +286,7 @@ As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna 
 | `abrirRedefinirSenha` | L1194 | Abre o diálogo de nova senha para outro usuário |
 | `redefinirSenha` (async) | L1213 | Valida a senha, grava e sobe a `geracao` do usuário alvo |
 | `salvarPermissoes` | L1254 | Lê as marcas da matriz, valida com `validarPermissoes` e grava |
-| `ligarEventosPerfil` | L1272 | Liga os formulários da aba Perfil, a tabela de usuários e o botão de permissões |
+| `ligarEventosPerfil` | L1272 | Liga os formulários de Meu perfil, a escolha do tema, as abas, a tabela de usuários e o botão de permissões |
 
 ### 4.12 Painel: eventos e início
 
@@ -299,6 +307,7 @@ As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna 
 | `mostrarEntrada` | L1429 | Decide o que a tela de entrada mostra: sem criptografia, armazenamento bloqueado, acesso ilegível, login ou primeiro acesso |
 | `lerTentativas` | L1482 | Lê `{falhas, liberarEm}` de `KEY_TENTATIVAS`; inválido: zerado |
 | `entrarComSenha` (async) | L1495 | Login: confere usuário e senha com atraso progressivo e abre o painel |
+| `atualizarEsperaLogin` | tela de entrada | Cartão 30: desabilita o botão Entrar com "Aguarde N s…" durante a espera do atraso progressivo e o reabilita ao fim (retoma a contagem ao recarregar). O aviso de Caps Lock (`login-caps`), "Mostrar senha" e "Esqueci a senha" são listeners registrados no fim do arquivo |
 | `criarAdministrador` (async) | L1551 | Primeiro acesso: cria o administrador `admin` e abre o painel |
 
 ## 5. Funções novas ou alteradas desde a v1.4 (detalhe)
@@ -371,7 +380,7 @@ Textos de `TITULOS_ABAS` (L499–L525), no formato `[crumb, título, descrição
 | `produtos` | L505–L509 | Produtos | Catálogo de produtos | Cadastre e mantenha as informações dos itens comercializados. |
 | `movimentacoes` | L510–L514 | Movimentações | Entradas e saídas | Consulte o histórico de movimentações e registre novas operações. |
 | `sobre` | L515–L519 | Sobre o sistema | Conheça o StockLab | Informações para a equipe responsável pela evolução desta solução. |
-| `perfil` | L520–L524 | Perfil e acesso | Perfil e acesso | Altere o seu nome e a sua senha. O administrador também gerencia usuários e permissões. |
+| `perfil` | | Configurações | Configurações | Cuide do seu perfil. Administrador e gestor também cuidam do acesso da equipe. |
 
 > [!NOTE]
 > **Corrigido na v1.5 (issue #29) — D11.** O comentário `D11: nome de aba desconhecido é ignorado, sem efeito colateral.` está em L527. Antes, `tab` desestruturava o objeto de títulos sem checar e lançava `TypeError` depois de já ter alterado as classes (v1.4). Com o HTML atual todos os `data-tab` e `data-open-tab` usam nomes válidos.
@@ -478,7 +487,7 @@ Todas as ações abaixo começam por `exigir` ou `exigirOuFechar` e, quando grav
 | `Dados da demonstração restaurados.` | `restaurarDados` |
 | `Dados do navegador importados para o servidor: N produtos e M movimentações.` | `importarDadosAntigos` |
 | `Dados do navegador descartados. Uma cópia ficou guardada neste navegador (<chave>.descartado).` | `descartarDadosAntigos` |
-| `Nome atualizado.`, `Senha alterada.`, `Usuário ${n.usuario} criado.`, `Perfil de ... alterado para ...`, `Usuário ... ativado|desativado.`, `Senha de ... redefinida.`, `Permissões salvas.` | aba Perfil e acesso |
+| `Perfil atualizado.` (antes `Nome atualizado.`), `Senha alterada.`, `Usuário ${n.usuario} criado.`, `Perfil de ... alterado para ...`, `Usuário ... ativado|desativado.`, `Senha de ... redefinida.`, `Permissões salvas.` | Configurações |
 
 Sem `notify`: as mensagens de `validarProduto` e de `aplicarMovimentacao` (e as de `campo` devolvidas pela API) aparecem sob o campo.
 
@@ -493,7 +502,7 @@ Outras mensagens, fora do `notify` ou repassadas de uma função de `regras.js`:
 - Erro da quantidade, no campo `move-quantity-error`: `Informe uma quantidade inteira maior que zero.` (`regras.js` L53) e `maior que o saldo atual` (`regras.js` L73), com o texto `Saída de X un. maior que o saldo atual (Y un.) de <produto>.`
 - Alerta de produto não encontrado: `PRODUTO_NAO_ENCONTRADO` (L85), em `product-form-alert` e `remove-alert`.
 
-### 5.6 Aba Perfil e acesso: o que cada função exige e valida
+### 5.6 Configurações: o que cada função exige e valida
 
 O resumo de cada função está na seção 4.11 e as mensagens de sucesso na seção 5.5; a descrição funcional completa está em [acesso-e-perfis.md](acesso-e-perfis.md) (seção 9). A tabela mostra como cada uma se protege no `app.js`.
 
@@ -547,10 +556,12 @@ O resumo de cada função está na seção 4.11 e as mensagens de sucesso na se�
 | `validarNovoUsuario` | `regras.js` L579 | função | Novo usuário: formato, unicidade, nome e perfil | `criarUsuario` |
 | `validarSenha` | `regras.js` L605 | função | Senha de 8 a 128 caracteres, não só espaços, com confirmação | `trocarSenha`, `criarUsuario`, `redefinirSenha`, `criarAdministrador` |
 | `permissoesDoPerfil` | `regras.js` L639 | função | Permissões efetivas de um perfil (falha fechada) | nenhum uso direto (é usada por `temPermissao`) |
-| `temPermissao` | `regras.js` L650 | função | Verdadeiro só para usuário ativo cujo perfil tem a permissão | `pode`, `exigir` |
+| `temPermissao` | `regras.js` | função | Verdadeiro só para usuário ativo que tenha a permissão em `permissoesDoUsuario` (individuais ou do perfil) | `decidirSolicitacao` (o app usa `permissoesDoUsuario` direto) |
+| `permissoesDoUsuario` | `regras.js` | função | Permissões efetivas do usuário (individuais ou do perfil; administrador todas; inativo nenhuma) | `pode`, `exigir`, `renderMinhasPermissoes` |
 | `validarAlteracaoUsuario` | `regras.js` L664 | função | Simula mudança de perfil ou de situação e recusa deixar a lista sem administrador ativo | `mudarPerfil`, `alternarAtivo`, `abrirRedefinirSenha`, `redefinirSenha` |
 | `validarPermissoes` | `regras.js` L704 | função | Valida a configuração `{gestor, operador}` e a devolve em ordem canônica | `salvarPermissoes` |
-| `validarDadosAcesso` | `regras.js` L748 | função | Valida o conteúdo de `stocklab.acesso.v15` | `lerAcesso`, `gravarAcesso` |
+| `validarDadosAcesso` | `regras.js` | função | Valida o conteúdo de `stocklab.acesso.v15` na versão 2 (usuários, permissões individuais, solicitações) | `gravarAcesso`, `migrarDadosAcesso` |
+| `migrarDadosAcesso` | `regras.js` | função | Lê a versão 2 ou converte a 1 sem perda (`migrado: true`) | `lerAcesso` |
 | `atrasoLogin` | `regras.js` L800 | função | Espera, em ms, antes da próxima tentativa de login | `entrarComSenha` |
 | `CATEGORIAS` | `regras.js` L808 | constante | `['Informática', 'Escritório', 'Acessórios']`, congelada: as categorias do cadastro e do filtro, nesta ordem | `preencherCategorias`, `openProduct` |
 | `validarProduto` | `regras.js` L834 | função | Valida e normaliza o produto do formulário (nome, SKU único, categoria, preço, estoque) e agrega os erros por campo | `saveProduct` |
@@ -801,7 +812,7 @@ flowchart TD
   A["ação disparada: clique ou envio"] --> S["sessaoOuEncerrar: sessaoValida()"]
   S -->|"sessão inválida"| E["encerrarSessao(AVISO_SESSAO_ENCERRADA): recarrega para o login"]
   S -->|"válida"| AT["atual = sessão e aplicarPermissoes"]
-  AT --> P{"temPermissao"}
+  AT --> P{"permissoesDoUsuario"}
   P -->|"não"| N["notify Seu perfil não tem permissão para ... e devolve false"]
   N --> D{"veio de um diálogo?"}
   D -->|"sim, exigirOuFechar"| C["fecha o diálogo"]

@@ -109,7 +109,7 @@ Cada erro aparece sob o seu campo: o do saldo sob "Contagem (saldo novo)" e os d
 | Registrar movimentação | `Movimentação registrada com sucesso.` |
 | Exportar CSV | `Exportação concluída.` |
 | Restaurar dados | `Dados da demonstração restaurados.` |
-| Nome de exibição | `Nome atualizado.` |
+| Salvar Meu perfil (nome de exibição) | `Perfil atualizado.` (cartão 30; antes `Nome atualizado.`) |
 | Trocar a própria senha | `Senha alterada.` |
 | Criar usuário | `Usuário <usuário> criado.` |
 | Mudar perfil | `Perfil de <usuário> alterado para <perfil>.` |
@@ -119,7 +119,7 @@ Cada erro aparece sob o seu campo: o do saldo sob "Contagem (saldo novo)" e os d
 
 ### 3.5 Aviso (toast `aviso`)
 
-`Revise os campos do produto.` e `Cadastre um produto antes de movimentar.`
+`Revise os campos do produto.`, `Cadastre um produto antes de movimentar.` e, quando o navegador não deixa guardar o tema (Meu perfil > Preferências, cartão 30), `O navegador não conseguiu salvar o tema. Ele vale só até recarregar a página.`
 
 ### 3.6 Erro (toast `erro`, fica até fechar)
 
@@ -141,7 +141,9 @@ Cada erro aparece sob o seu campo: o do saldo sob "Contagem (saldo novo)" e os d
 | Usuário | `O usuário deve ter de 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.`; `Este usuário já existe.` |
 | Perfil | `Selecione um perfil válido.` |
 | Senha | `A senha precisa ter pelo menos 8 caracteres.`; `A senha pode ter no máximo 128 caracteres.`; `A senha não pode ter só espaços.`; `A confirmação não confere com a senha.`; `A senha atual não confere.` |
-| Login | `Usuário ou senha inválidos.`; `Muitas tentativas seguidas. Aguarde N s e tente de novo.` |
+| Login | `Usuário ou senha inválidos.` (a mesma para usuário inexistente, inativo e senha errada); `Muitas tentativas seguidas. Aguarde N s e tente de novo.` (só se o envio for forçado durante a espera) |
+| Login (cartão 30) | Botão durante a espera depois da 5ª falha: `Aguarde N s…` (volta a `Entrar` sozinho). Aviso no campo Senha com o Caps Lock ligado: `O Caps Lock está ativado. Confira as letras da senha.`. Botões `Mostrar senha` / `Ocultar senha` e `Esqueci a senha`; orientação do último: `Peça ao administrador para redefinir a sua senha em Configurações, na aba Usuários e permissões. Não há recuperação automática, porque os usuários ficam só neste navegador.` |
+| Configurações (cartão 30) | Abas: `Meu perfil`, `Usuários e permissões`, `Liberação de acesso` (nome acessível com pendentes: `Liberação de acesso, N pedidos pendentes`), `Solicitar acesso`, `Minhas solicitações`. Painel ainda sem conteúdo: `Em construção. Esta seção ainda não está disponível.`. Meu perfil: `Dados pessoais`, `Trocar senha`, `Preferências` (tema `Claro`, `Escuro`, `Sistema`), `Minhas permissões` (`Permitido` / `Não permitido`; dica `Somente leitura. Ver o painel, os produtos e as movimentações é sempre permitido.`) |
 | Primeiro acesso | `O administrador já foi criado em outra aba. Entre com usuário e senha.` |
 | Navegador | `Este navegador não oferece a criptografia necessária para o login. Abra o index.html no Google Chrome ou no Microsoft Edge, direto do arquivo ou por http://localhost.`; `O navegador bloqueou o armazenamento local, e o StockLab não consegue guardar os usuários. Libere o armazenamento do site e recarregue a página.` |
 | Sessão | `Você saiu do StockLab.`; `Sua sessão foi encerrada porque o seu acesso foi alterado. Entre novamente.`; `Os dados de acesso salvos neste navegador não puderam ser lidos e foram guardados à parte. Crie de novo a senha do administrador.` |

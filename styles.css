@@ -579,7 +579,7 @@ footer {
   padding: 8px 11px;
   font-weight: 700;
 }
-.pilula--demo {
+.pilula--demonstracao {
   background: var(--cor-demo-fundo);
   color: var(--cor-demo-texto);
 }
@@ -618,7 +618,7 @@ footer {
   .barra-topo__direita {
     gap: 10px;
   }
-  .pilula.pilula--demo,
+  .pilula.pilula--demonstracao,
   .usuario__info {
     display: none;
   }
@@ -1503,7 +1503,7 @@ footer {
 .login__links .botao-link {
   padding: 6px 0;
 }
-.login__caps {
+.login__maiusculas {
   font-weight: 700;
   color: var(--cor-alerta);
 }

@@ -114,12 +114,12 @@ A coluna "Onde é usado" mostra até três seletores; os demais aparecem como "e
 | `--cor-breadcrumb-atual`       | `#424e65`               | `#a9b3ca`              | `.barra-topo__trilha strong`                                                                                              |
 | `--cor-avatar-fundo`           | `#eae8fd`               | `#2a2f63`              | `.avatar`                                                                                                          |
 | `--cor-avatar-texto`           | `#6758ca`               | `#d4d0ff`              | `.avatar`                                                                                                          |
-| `--cor-demo-fundo`             | `#e9f6f0`               | `#12372b`              | `.pilula--demo`                                                                                                            |
-| `--cor-demo-texto`             | `#12704b`               | `#7ee0b4`              | `.pilula--demo`                                                                                                            |
+| `--cor-demo-fundo`             | `#e9f6f0`               | `#12372b`              | `.pilula--demonstracao`                                                                                                            |
+| `--cor-demo-texto`             | `#12704b`               | `#7ee0b4`              | `.pilula--demonstracao`                                                                                                            |
 | `--cor-eyebrow`                | `#625bd0`               | `#b6b0ff`              | `.rotulo-sobretitulo.rotulo-sobretitulo--destaque`                                                                                                         |
 | `--cor-sucesso`                | `#147a54`               | `#7ee0b4`              | `.selo.selo--sucesso`, `.selo.selo--aprovado`                                                                   |
 | `--cor-sucesso-fundo`          | `#eaf9f1`               | `#12372b`              | `.selo.selo--sucesso`, `.selo.selo--aprovado`                                                                   |
-| `--cor-alerta`                 | `#8a5a12`               | `#f2c46b`              | `.aviso-formulario`, `.login__caps`, `.selo.selo--pendente` e mais 3                                               |
+| `--cor-alerta`                 | `#8a5a12`               | `#f2c46b`              | `.aviso-formulario`, `.login__maiusculas`, `.selo.selo--pendente` e mais 3                                               |
 | `--cor-alerta-fundo`           | `#fff6e5`               | `#352a10`              | `.aviso-formulario`, `.selo.selo--pendente`, `.decisao__aviso` e mais 2                                            |
 | `--cor-alerta-borda`           | `#e6b765`               | `#8a6a22`              | `.aviso-formulario`                                                                                                    |
 | `--cor-perigo`                 | `#be4a42`               | `#ff9d95`              | `.formulario__erro`, `.formulario input[aria-invalid='true']`, `.erro-carregamento` e mais 5                                    |
@@ -345,7 +345,7 @@ Mapa completo do cartão 18, parte 2 (170 classes antigas, contando a `.toast-su
 | `.user-chip` | `usuario` |  |
 | `.user-info` | `usuario__info` |  |
 | `.pill` | `pilula` | selo do modo demonstração; mantido separado de `selo` (outro estilo) |
-| `.demo` | `pilula--demo` |  |
+| `.demo` | `pilula--demonstracao` |  |
 | `.hero` | `destaque` |  |
 | `.hero-actions` | `destaque__acoes` |  |
 | `.eyebrow` | `rotulo-sobretitulo` + `rotulo-sobretitulo--destaque` | duas classes: base `rotulo-sobretitulo` mais o modificador `--destaque` (cor, espaçamento de letras e margem diferem de `.label-overline`) |
@@ -437,7 +437,7 @@ Mapa completo do cartão 18, parte 2 (170 classes antigas, contando a `.toast-su
 | `.login-form` | `login__formulario` |  |
 | `.login-nota` | `login__nota` |  |
 | `.login-links` | `login__links` |  |
-| `.login-caps` | `login__caps` |  |
+| `.login-caps` | `login__maiusculas` |  |
 | `.subtabs` | `subabas` |  |
 | `.subtab` | `subabas__aba` |  |
 | `.perfil-form` | `perfil__formulario` |  |

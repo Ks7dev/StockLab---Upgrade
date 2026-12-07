@@ -653,8 +653,7 @@ const escape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<
 **Código:** `notify`, `fecharAviso` e `AVISOS` (`app.js`, perto de `TITULOS_ABAS`). Na v1.4: `app.js` L32 (v1.4).
 
 ```js
-// v1.4 (a classe de estado do aviso hoje se chama notificacao--visivel)
-clearTimeout(notificationTimer); notificationTimer=setTimeout(()=>el.classList.remove('notificacao--visivel'),3500);
+clearTimeout(notificationTimer); notificationTimer=setTimeout(()=>el.classList.remove('visible'),3500);
 ```
 
 **Status:** Correto. **Defeito relacionado:** nenhum. **UC afetado:** todos que exibem mensagem.

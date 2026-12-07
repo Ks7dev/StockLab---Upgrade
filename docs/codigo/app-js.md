@@ -384,7 +384,7 @@ Com os dados de demonstração: 8 produtos, 61 unidades, valor em estoque R$ 25.
   4. Desestrutura `TITULOS_ABAS[name]` em `[crumb, title, desc]` e escreve `#crumb`, `#page-title` e `#page-description` (L533–L536).
   5. Na aba `perfil`, chama `renderPerfil` (L537).
   6. Chama `render` (L538).
-- **Chamada por:** os listeners de `.navegacao__link` e de `[data-open-tab]` (`tab(b.dataset.tab)` em L1307 e `tab(b.dataset.openTab)` em L1311). Não é chamada na carga: a aba exibida ao abrir é a do HTML (`navegacao__link navegacao__link--ativo` em `index.html` L48 e, sem a classe `hidden`, `tab-inicio` em `index.html` L63; as outras quatro seções têm a classe, de `tab-produtos` em `index.html` L73 a `tab-perfil` em `index.html` L81).
+- **Chamada por:** os listeners de `.navegacao__link` e de `[data-open-tab]` (`tab(b.dataset.tab)` em L1307 e `tab(b.dataset.openTab)` em L1311). Não é chamada na carga: a aba exibida ao abrir é a do HTML (`navegacao__link navegacao__link--ativo` em `index.html` L48 e, sem a classe `oculto`, `tab-inicio` em `index.html` L63; as outras quatro seções têm a classe, de `tab-produtos` em `index.html` L73 a `tab-perfil` em `index.html` L81).
 - `tab` não altera `#search-input` nem `#category-filter`: os filtros sobrevivem à troca de aba.
 
 Textos de `TITULOS_ABAS` (L499–L525), no formato `[crumb, título, descrição]`:

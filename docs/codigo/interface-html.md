@@ -59,7 +59,7 @@ body (L12)
 │  └─ div.pagina (L56–L123)
 │     ├─ header.barra-topo (L57)
 │     │  ├─ div.barra-topo__trilha -> strong#crumb
-│     │  └─ div.barra-topo__direita -> span.pilula.pilula--demo, div.usuario (span#user-avatar, span.usuario__info > strong#user-name + small#user-role), button#logout-btn
+│     │  └─ div.barra-topo__direita -> span.pilula.pilula--demonstracao, div.usuario (span#user-avatar, span.usuario__info > strong#user-name + small#user-role), button#logout-btn
 │     └─ main.principal (L58–L122)
 │        ├─ p#storage-alert.aviso-formulario[role=alert][hidden] (L59)
 │        ├─ div#server-alert (cartão 15: #server-alert-titulo, #server-alert-detalhe, button#server-retry-btn)

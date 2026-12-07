@@ -33,7 +33,7 @@
         <form id="login-form" class="formulario login__formulario" novalidate>
           <label class="formulario__linha-inteira">Usuário<input id="login-usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
           <div class="formulario__campo formulario__linha-inteira"><label for="login-senha">Senha</label><input id="login-senha" name="senha" type="password" autocomplete="current-password" maxlength="128" required aria-describedby="login-caps"></div>
-          <p id="login-caps" class="formulario__dica login__caps formulario__linha-inteira" role="status" hidden>O Caps Lock está ativado. Confira as letras da senha.</p>
+          <p id="login-caps" class="formulario__dica login__maiusculas formulario__linha-inteira" role="status" hidden>O Caps Lock está ativado. Confira as letras da senha.</p>
           <div class="login__links formulario__linha-inteira">
             <button type="button" id="login-senha-ver" class="botao-link" aria-controls="login-senha" aria-pressed="false">Mostrar senha</button>
             <button type="button" id="login-esqueci" class="botao-link" aria-expanded="false" aria-controls="login-esqueci-texto">Esqueci a senha</button>
@@ -72,7 +72,7 @@
       <div class="barra-lateral__rodape"><div class="barra-lateral__pulso"></div><div><strong>Servidor local</strong><small>Dados no servidor</small></div></div>
     </aside>
     <div class="pagina">
-      <header class="barra-topo"><div class="barra-topo__trilha">Workspace <span>/</span> <strong id="crumb">Visão geral</strong></div><div class="barra-topo__direita"><span class="pilula pilula--demo">● Demonstração</span><div class="usuario"><span class="avatar" id="user-avatar" role="img" aria-label="" title="">SL</span><span class="usuario__info"><strong id="user-name"></strong><small id="user-role"></small></span></div><button type="button" class="botao botao--fantasma botao--compacto" id="logout-btn">Sair</button></div></header>
+      <header class="barra-topo"><div class="barra-topo__trilha">Workspace <span>/</span> <strong id="crumb">Visão geral</strong></div><div class="barra-topo__direita"><span class="pilula pilula--demonstracao">● Demonstração</span><div class="usuario"><span class="avatar" id="user-avatar" role="img" aria-label="" title="">SL</span><span class="usuario__info"><strong id="user-name"></strong><small id="user-role"></small></span></div><button type="button" class="botao botao--fantasma botao--compacto" id="logout-btn">Sair</button></div></header>
       <main class="principal">
         <div id="server-alert" class="aviso-formulario alerta-servidor" role="alert" hidden>
           <div><strong id="server-alert-titulo">Servidor indisponível</strong> <span id="server-alert-detalhe"></span></div>

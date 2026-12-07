@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>StockLab | Painel de estoque</title>
+  <script>
+    /* Tema antes da primeira pintura (evita o flash claro). Mesma regra do app.js. */
+    (function () {
+      var t = 'sistema';
+      try { t = localStorage.getItem('stocklab.tema.v15') || 'sistema'; } catch (e) {}
+      if (t !== 'claro' && t !== 'escuro') t = 'sistema';
+      var escuro = t === 'escuro' || (t === 'sistema' && typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.tema = t;
+      document.documentElement.dataset.temaAtivo = escuro ? 'escuro' : 'claro';
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
   <script defer src="regras.js"></script>
   <script defer src="api.js"></script>

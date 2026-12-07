@@ -17,6 +17,11 @@
       return 'sistema';
     }
   }
+  // Fonte da verdade da sessão: a escolha aplicada (vale mesmo se a gravação falhou).
+  function temaEscolhido() {
+    const t = document.documentElement.dataset.tema;
+    return TEMAS.includes(t) ? t : 'sistema';
+  }
   function aplicarTema(tema) {
     const escuro =
       tema === 'escuro' ||
@@ -37,7 +42,7 @@
   aplicarTema(lerTema());
   // Com "Sistema", acompanha a mudança do aparelho sem recarregar.
   consultaEscuro?.addEventListener?.('change', () => {
-    if (lerTema() === 'sistema') aplicarTema('sistema');
+    if (temaEscolhido() === 'sistema') aplicarTema('sistema');
   });
   const NECESSARIAS = [
     'aplicarMovimentacao',
@@ -1557,7 +1562,7 @@
     $('perfil-usuario').value = usuario.usuario;
     $('perfil-perfil').value = ROTULOS_PERFIL[usuario.perfil] ?? usuario.perfil;
     renderMinhasPermissoes();
-    $(`tema-${lerTema()}`).checked = true;
+    $(`tema-${temaEscolhido()}`).checked = true;
     if (document.activeElement !== $('perfil-nome'))
       $('perfil-nome').value = usuario.nome;
     const gerencia = pode('gerenciar_usuarios');
@@ -2230,16 +2235,17 @@
   // contagem "Aguarde N s…"; volta sozinho ao fim. Retoma a contagem ao recarregar
   // (o contador fica no sessionStorage da aba).
   function atualizarEsperaLogin() {
-    clearInterval(relogioEspera);
-    relogioEspera = null;
     const botao = $('login-enviar');
     const falta = lerTentativas().liberarEm - Date.now();
     if (falta > 0 && !entradaBloqueada) {
       botao.disabled = true;
       botao.textContent = aguardeBotao(Math.ceil(falta / 1000));
-      relogioEspera = setInterval(atualizarEsperaLogin, 250);
+      if (!relogioEspera)
+        relogioEspera = setInterval(atualizarEsperaLogin, 250);
       return;
     }
+    clearInterval(relogioEspera);
+    relogioEspera = null;
     botao.textContent = 'Entrar';
     botao.disabled = ocupado || entradaBloqueada;
   }

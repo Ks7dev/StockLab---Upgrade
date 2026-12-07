@@ -137,7 +137,7 @@
     'estoqueMinimoManual',
   ];
   // Textos do grupo "Estoque mínimo (opcional)", com as constantes reais das regras.
-  const DICA_GRUPO_MINIMO = `Vazio = calculado pelo consumo dos últimos ${JANELA_CONSUMO_DIAS} dias; sem histórico vale ${ESTOQUE_MINIMO_PADRAO} un.`;
+  const DICA_GRUPO_MINIMO = `Deixe em branco para usar os padrões. O mínimo é calculado pelo consumo dos últimos ${JANELA_CONSUMO_DIAS} dias; sem histórico de saídas, vale ${ESTOQUE_MINIMO_PADRAO} un.`;
   const DICA_PRAZO = `Padrão: ${PRAZO_REPOSICAO_PADRAO} dias. De 1 a ${PRAZO_REPOSICAO_MAXIMO}.`;
   const DICA_SEGURANCA = `Padrão: consumo de ${DIAS_SEGURANCA_PADRAO} dias. Mínimo 0.`;
   const DICA_MANUAL = `Vale quando não há histórico; sem ele, ${ESTOQUE_MINIMO_PADRAO} un. Mínimo 0.`;

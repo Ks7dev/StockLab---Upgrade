@@ -357,7 +357,7 @@ Grupo "Estoque mínimo (opcional)" (cartão 11, #13), `div.min-group[role="group
 
 | Campo (id) | Rótulo | Faixa | Validação |
 |---|---|---|---|
-| `input-lead-time` | Prazo de reposição (dias) | inteiro de 1 a 365 (`PRAZO_REPOSICAO_MAXIMO`) | `validarProduto` (`prazoReposicaoDias`) |
+| `input-lead-time` | Prazo de reposição (dias) | inteiro de 1 a 365 (`PRAZO_REPOSICAO_MAXIMO`; `min="1" max="365"` no HTML) | `validarProduto` (`prazoReposicaoDias`) |
 | `input-safety` | Estoque de segurança (un.) | inteiro >= 0 | `validarProduto` (`estoqueSeguranca`) |
 | `input-min-manual` | Estoque mínimo manual (un.) | inteiro >= 0 | `validarProduto` (`estoqueMinimoManual`) |
 

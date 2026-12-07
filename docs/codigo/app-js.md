@@ -66,7 +66,7 @@ O arquivo tem 89 funções de módulo (70 declarações `function` ou `async fun
 | L362–L462 | Estado dos diálogos e a fila de avisos (`notify`) |
 | L463–L621 | Bloco `Issue #17: dados vindos da API`: `chamarApi`, `carregarDados`, `releituraAposAlteracao`, `atualizarEmSegundoPlano`, `enviar` |
 | L622–L793 | `tab`, desenho (`desenharPainel`, `render`, `renderProducts`, `renderMovements`) |
-| L794–L947 | Diálogo de produto (`openProduct`, `falhaDeProduto`, `saveProduct`) |
+| L820–L975 | Diálogo de produto (`openProduct`, `falhaDeProduto`, `saveProduct`) |
 | L948–L1078 | Exclusão (`removeProduct`, `falhaDeRemocao`, `confirmRemoveProduct`) |
 | L1079–L1198 | Movimentação (`openMovement`, `falhaDeMovimentacao`, `saveMovement`) |
 | L1199–L1213 | `exportCsv` |
@@ -91,7 +91,7 @@ Os textos longos de aviso e de erro não são copiados aqui: a coluna "Valor / p
 | `DADOS_ANTIGOS` | L1621 | `[{chave: 'stocklab.demo.v15', versao: '1.5'}, {chave: 'stocklab.demo.v14', versao: '1.4'}]`: as chaves antigas do estoque, só no bloco de migração |
 | `PRODUTO_NAO_ENCONTRADO` | L85 | `'Produto não encontrado; ele pode ter sido excluído em outra aba. Nenhuma alteração foi salva.'`; usado em `mostrarProdutoNaoEncontrado` |
 | `AVISO_FALHA_TELA` | L87 | `'Não foi possível exibir todos os dados na tela. Recarregue a página.'`; usado em `comProtecao` |
-| `CAMPOS_PRODUTO` | L91–L97 | `{nome: 'input-name', sku: 'input-sku', categoria: 'input-category', preco: 'input-price', estoque: 'input-stock', prazoReposicaoDias: 'input-lead-time', estoqueSeguranca: 'input-safety', estoqueMinimoManual: 'input-min-manual'}` (os três últimos, do cartão 11, também listados em `CAMPOS_MINIMO`; as dicas do grupo vêm de `DICA_GRUPO_MINIMO`, `DICA_PRAZO`, `DICA_SEGURANCA` e `DICA_MANUAL`, montadas com as constantes de `regras.js`): o id do campo do formulário para cada `campo` dos erros de `validarProduto` (issue #23); a mensagem de cada campo fica em `${id}-error`. Usada por `limparErroProduto`, `limparErrosProduto`, `mostrarErrosProduto` e pelos listeners de `ligarEventosPainel` |
+| `CAMPOS_PRODUTO` | L123–L132 | `{nome: 'input-name', sku: 'input-sku', categoria: 'input-category', preco: 'input-price', estoque: 'input-stock', prazoReposicaoDias: 'input-lead-time', estoqueSeguranca: 'input-safety', estoqueMinimoManual: 'input-min-manual'}` (os três últimos, do cartão 11, também listados em `CAMPOS_MINIMO`; as dicas do grupo vêm de `DICA_GRUPO_MINIMO`, `DICA_PRAZO`, `DICA_SEGURANCA` e `DICA_MANUAL`, montadas com as constantes de `regras.js`): o id do campo do formulário para cada `campo` dos erros de `validarProduto` (issue #23); a mensagem de cada campo fica em `${id}-error`. Usada por `limparErroProduto`, `limparErrosProduto`, `mostrarErrosProduto` e pelos listeners de `ligarEventosPainel` |
 | `RECENTES_NO_PAINEL` | L99 | `4`: quantas movimentações a Visão geral mostra |
 | `KEY_ACESSO` | L100 | `'stocklab.acesso.v15'`: usuários e permissões (`localStorage`) |
 | `KEY_ACESSO_CORROMPIDO` | L101 | `'stocklab.acesso.v15.corrompido'`: cópia do acesso ilegível |
@@ -224,13 +224,13 @@ As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna 
 | Função | Linha | Papel |
 |---|---|---|
 | `limparErroProduto` | L646 | Limpa o erro de um campo do produto (mensagem e `aria-invalid`); no preço, reabilita "Salvar produto". É o listener de `input` dos campos (de `change`, na categoria) |
-| `limparErrosProduto` | L651 | Aplica `limparErroProduto` aos cinco campos de `CAMPOS_PRODUTO` |
+| `limparErrosProduto` | L651 | Aplica `limparErroProduto` a todos os campos de `CAMPOS_PRODUTO` (cinco do produto e os três do estoque mínimo) |
 | `mostrarErrosProduto` | L658 | Mostra o erro de cada campo, marca `aria-invalid`, desabilita "Salvar produto" se o preço tem erro, avisa por toast se há erro fora do preço e foca o primeiro campo com erro |
 | `mostrarProdutoNaoEncontrado` | L671 | Mostra `PRODUTO_NAO_ENCONTRADO` num alerta, esconde os botões indicados e mostra e foca o "Fechar" (usada pelos diálogos de produto e de exclusão) |
 | `showProductNotFound` | L679 | Aplica `mostrarProdutoNaoEncontrado` ao diálogo de produto |
 | `resetProductDialog` | L686 | Volta o diálogo ao estado normal (alerta vazio, campos e botões visíveis, "Fechar" oculto, erros por campo limpos) |
-| `openProduct` | L698 | Abre o diálogo em modo cadastro (sem id) ou edição, depois de `exigir('produto_editar')` |
-| `saveProduct` | L719 | Valida, sincroniza, cadastra ou atualiza o produto, grava e redesenha |
+| `openProduct` | L873 | Abre o diálogo em modo cadastro (sem id) ou edição, depois de `exigir('produto_editar')` |
+| `saveProduct` | L937 | Valida, sincroniza, cadastra ou atualiza o produto, grava e redesenha |
 
 ### 4.8 Exclusão (issue #4)
 
@@ -433,8 +433,8 @@ Todas as ações abaixo começam por `exigir` ou `exigirOuFechar` e, quando grav
 
 #### `openProduct` e `saveProduct`
 
-- **`openProduct(id)`** (L846): preenche o diálogo; na edição o campo de estoque fica somente leitura (`#input-stock-hint`); os três campos do estoque mínimo são preenchidos com os valores atuais (vazio se ausentes). `saveProduct` valida tudo com `validarProduto`; `corpoDoProduto` envia, na edição, `null` para campo vazio (a API apaga o valor) e, no cadastro, omite o campo vazio. `produtoAlterado` também considera esses campos.
-- **`saveProduct`** (L899), passo a passo:
+- **`openProduct(id)`** (L873): preenche o diálogo; na edição o campo de estoque fica somente leitura (`#input-stock-hint`); os três campos do estoque mínimo são preenchidos com os valores atuais (vazio se ausentes). `saveProduct` valida tudo com `validarProduto`; `corpoDoProduto` envia, na edição, `null` para campo vazio (a API apaga o valor) e, no cadastro, omite o campo vazio. `produtoAlterado` também considera esses campos.
+- **`saveProduct`** (L937), passo a passo:
   1. `preventDefault`; sai se já há envio (`emTrabalho.produto`); `exigirOuFechar('produto_editar', 'product-dialog')`;
   2. edição de produto que não existe mais na lista: `render` e `showProductNotFound`, sem enviar;
   3. `validarProduto` com os produtos da lista atual; com erros, `mostrarErrosProduto` (sob cada campo, foco no primeiro) e nada é enviado;
@@ -612,7 +612,7 @@ Os listeners do painel são registrados uma única vez, em `ligarEventosPainel` 
 | L1313–L1316 | `[data-close]` (botões de Cancelar, ✕ e Fechar) | `click` | `$(b.dataset.close).close()` | nenhuma |
 | L1318 | `add-btn` | `click` | `openProduct()` | `produto_editar` |
 | L1319 | `product-form` | `submit` | `saveProduct` | `produto_editar` |
-| L1320–L1324 | os 5 campos de `CAMPOS_PRODUTO` (`input-name`, `input-sku`, `input-category`, `input-price`, `input-stock`) | `input` (`change` na categoria) | `limparErroProduto` | nenhuma |
+| L1320–L1324 | os campos de `CAMPOS_PRODUTO` (`input-name`, `input-sku`, `input-category`, `input-price`, `input-stock`, `input-lead-time`, `input-safety`, `input-min-manual`) | `input` (`change` na categoria) | `limparErroProduto` | nenhuma |
 | L1325 | `product-table` | `click` | delegação: `openProduct(Number(edit.dataset.edit))` ou `removeProduct(Number(remove.dataset.remove))` | `produto_editar` ou `produto_excluir` |
 | L1331 | `remove-confirm-btn` | `click` | `confirmRemoveProduct` | `produto_excluir` |
 | L1332 | `remove-dialog` | `close` | `restoreRemoveFocus` | nenhuma |
@@ -841,7 +841,7 @@ A tabela completa de ids, atributos `data-*` e elementos esperados pelo JS está
 | Categoria padrão do cadastro | `CATEGORIAS[0]` (L711), em `openProduct`; o valor `'Informática'` vem de `regras.js` L808 |
 | Lista de categorias | `CATEGORIAS` em `regras.js` L808 (uma só ocorrência; `preencherCategorias`, L1299, preenche `category-filter` e `input-category`) |
 | Limites do produto | `PRODUTO_NOME_MAXIMO` (`regras.js` L809, 70) e `SKU_MAXIMO` (`regras.js` L810, 20); o `maxlength` do HTML (`index.html` L136 e L141) repete os dois valores |
-| Campos do formulário de produto | `CAMPOS_PRODUTO` (L91) |
+| Campos do formulário de produto | `CAMPOS_PRODUTO` (L123) |
 | Tipos de movimentação | Não estão no JS do app: `move-type` (`index.html` L175, as opções) e `aplicarMovimentacao` (`regras.js` L21), que aceita só `entrada` e `saida` |
 | Dados de exemplo e contadores de id (9 e 4) | `server/src/dados-exemplo.js` (o `app.js` não tem mais `initialData`) |
 | Chaves de armazenamento | Acesso: `KEY_ACESSO` (L125), `KEY_ACESSO_CORROMPIDO` (L126), `KEY_SESSAO` (L127), `KEY_TENTATIVAS` (L128), `KEY_AVISO_LOGIN` (L129). Estoque antigo (só migração): `DADOS_ANTIGOS` (L1621) |

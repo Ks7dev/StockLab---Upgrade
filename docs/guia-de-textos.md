@@ -60,7 +60,7 @@ Grupo "Estoque mínimo (opcional)" no formulário do produto (cartão 11, #13):
 | Elemento | Texto |
 |---|---|
 | Título do grupo | `Estoque mínimo (opcional)` |
-| Dica do grupo | `Vazio = calculado pelo consumo dos últimos 30 dias; sem histórico vale 5 un.` |
+| Dica do grupo | `Deixe em branco para usar os padrões. O mínimo é calculado pelo consumo dos últimos 30 dias; sem histórico de saídas, vale 5 un.` |
 | Rótulos | `Prazo de reposição (dias)`, `Estoque de segurança (un.)`, `Estoque mínimo manual (un.)` |
 | Dica do prazo | `Padrão: 7 dias. De 1 a 365.` |
 | Dica da segurança | `Padrão: consumo de 3 dias. Mínimo 0.` |

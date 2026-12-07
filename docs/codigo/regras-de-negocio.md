@@ -1083,16 +1083,9 @@ const lines=filtered().map(p=>[p.sku,p.name,p.category,p.price,p.stock]);
 
 ### D14 — Foco da busca sem indicador e variáveis CSS sem uso
 
-- **Onde:** `.searchbox input` e `:root`. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("reestruturação do CSS e acessibilidade").
-- **Código:**
-
-```css
-.searchbox input{width:100%;border:0;outline:none;height:40px;font:inherit;color:var(--text)}
-:root{--navy:#0d1730;...;--purple:#e9e7fd;...;--white:#fff;--green:#167e59;--red:#be4a42;...}
-```
-
-- **Comportamento atual:** `outline:none` remove o contorno de foco do campo de busca. Em `styles.css` não há uso de `var(--purple)`, `var(--white)` nem `var(--green)`: as três variáveis são declaradas e não consumidas. `var(--red)` é usada 8 vezes (por exemplo em `.field-error`, `.form-alert` e `.button.danger`) e não é mais variável morta.
-- **Efeito:** usuários de teclado perdem a indicação de foco nesse campo; o CSS carrega valores mortos.
+- **Onde:** `.searchbox input` e os tokens em `:root`. **Gravidade:** Baixa. **Plano v1.5:** fora do escopo ("reestruturação do CSS e acessibilidade").
+- **Situação:** parcialmente resolvido. Variáveis sem uso foram removidas no cartão 18 (issue #20): `--purple`, `--white` e `--green` não existem mais, e todo token declarado é usado. O foco sem indicador continua: `.searchbox input` mantém `outline: none`, a ser tratado no cartão 19 (acessibilidade do CSS, issue #21).
+- **Efeito restante:** usuários de teclado perdem a indicação de foco no campo de busca.
 - **Observação:** `#page-title:focus{outline:none}` é intencional: o título recebe foco programático depois do login (`iniciarPainel(s, true)` chama `focus()` em `page-title`) e não é um controle de teclado.
 
 ## 5. Matriz de rastreabilidade

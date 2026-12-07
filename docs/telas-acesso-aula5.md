@@ -23,6 +23,25 @@ Telas de outros cartões montadas na mesma página (04/12/2026):
 
 Componentes novos ficam na seção "Aula 5 · Componentes de acesso": `Sidebar`, `Topbar` (propriedades Tela, Iniciais, Nome e Perfil), `Caixa de seleção` (Marcado, Desmarcado, Bloqueado e Indisponível) e `Aba` (Ativa, Rótulo e Contador). As telas também usam os componentes que já existiam: `Botão`, `Campo de formulário` e `Badge de situação`. As cores e os raios vêm da coleção de variáveis "StockLab tokens".
 
+## Situação da implementação (cartão 30, issue #63)
+
+O cartão 30 é implementado em 4 partes. Situação em 07/12/2026:
+
+| Parte | O que entrega | Situação |
+|---|---|---|
+| 1 | Modelo de dados do acesso na versão 2 (`permissoesIndividuais` e `solicitacoes`, com migração da versão 1); menu **Configurações** com as abas por perfil; tela 2 (Meu perfil completo, com Preferências e Minhas permissões); tela 1 (Login: Caps Lock, "Esqueci a senha" e espera visível) | **Feita** |
+| 2 | Tela 5: aba Solicitar acesso e Minhas solicitações (gestor) | Pendente. As abas mostram "Em construção" |
+| 3 | Tela 4: aba Liberação de acesso (administrador) | Pendente. A aba existe e mostra o contador de pendentes; o painel mostra "Em construção" |
+| 4 | Tela 3: permissões por integrante (administrador) | Pendente. A aba Usuários e permissões reúne a lista de usuários e a matriz por perfil que já existiam; o modelo já aceita `permissoesIndividuais` |
+
+Decisões da parte 1:
+
+- **Abas.** O item de menu continua com `data-tab="perfil"` (e `#tab-perfil`); as abas são `role="tablist"`, com setas, Home e End (a aba é ativada junto com o foco). O Operador tem uma única aba, Meu perfil. O contador de pendentes só aparece quando há pedidos pendentes. A aba escolhida é lembrada enquanto a página está aberta.
+- **Meu perfil.** O botão de Dados pessoais salva o nome e mostra "Perfil atualizado."; a troca de senha mantém "Senha alterada.". "Minhas permissões" lista as seis permissões com "Permitido" ou "Não permitido".
+- **Tema.** Claro, Escuro e Sistema; salvo em `stocklab.tema.v15` no navegador (vale por navegador, não por usuário), aplicado na hora e ao carregar, inclusive na tela de entrada. O tema escuro foi conferido com contraste AA em todas as telas e diálogos.
+- **Login.** "Mostrar senha" foi acrescentado porque o Figma o prevê (campo Senha "com mostrar/ocultar"). A contagem "Aguarde N s…" fica no botão Entrar e é retomada ao recarregar a aba.
+- **Dados.** Ver "Pendências e riscos" abaixo e [modelo-de-dados.md](codigo/modelo-de-dados.md), seção 9.1. Mudar o perfil de um usuário apaga as permissões individuais dele.
+
 ## Navegação
 
 O item de menu "Perfil e acesso" passa a se chamar **Configurações**, e a tela é dividida em abas conforme o perfil:
@@ -80,7 +99,7 @@ O gestor pede acesso para uma pessoa da equipe. O pedido vai para o administrado
 
 ## Regras já prontas (`regras.js`)
 
-As regras das telas 3, 4 e 5 já estão em `regras.js`, com testes em `test/unit/solicitacoes.test.js`. Falta só a tela (o Figma está pronto).
+As regras das telas 3, 4 e 5 já estão em `regras.js`, com testes em `test/unit/solicitacoes.test.js`. A gravação no armazenamento e a migração estão prontas (parte 1 do cartão 30); falta só a tela de cada uma (o Figma está pronto).
 
 | Regra                                                                                              | Função                                                                         |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -102,4 +121,4 @@ Decisões tomadas nas regras:
 
 - **Figma concluído em 04/12/2026.** As telas 3, 4 e 5 e os 3 ajustes da tela 2 foram montados com os componentes e variáveis existentes, uma tela por vez, sem atingir o limite do plano Starter. Antes disso, a cota tinha acabado em 01/12 e nas tentativas de 02/12 e 03/12 (histórico no cartão 30). As telas já podem ser implementadas.
 - **Sem servidor, as solicitações e as permissões individuais ficam no `localStorage`.** Continua sendo um controle de uso, não uma proteção forte.
-- **O modelo de dados vai mudar.** As regras já tratam `permissoesIndividuais` no usuário e o formato do pedido. Falta a gravação: a validação de `stocklab.acesso.v15` (`validarDadosAcesso`) ainda aceita só a versão 1, e a lista `solicitacoes` e a migração entram junto com as telas.
+- **Modelo de dados na versão 2 (parte 1 do cartão 30).** `stocklab.acesso.v15` guarda `permissoesIndividuais` (opcional, por usuário) e a lista `solicitacoes` (com `proximoIdSolicitacao`). `validarDadosAcesso` valida a versão 2 e `migrarDadosAcesso` converte a versão 1 sem perda (o texto antigo fica em `stocklab.acesso.v15.v1`). O pedido gravado é o que `validarSolicitacao` monta mais `id` e `criadaEm`; ao decidir, ganha `decididaPor`, `decididaEm` e `concedidas` (aprovado e ajustado) ou `motivoRecusa` (recusado). As telas que gravam pedidos e permissões individuais vêm nas partes 2 a 4.

@@ -1,6 +1,49 @@
 /* StockLab v1.5 - cenário fictício para continuidade de projeto. */
 (() => {
   'use strict';
+  // ---- Cartão 30: tema (Claro, Escuro ou Sistema), salvo só neste navegador ----
+  // data-tema guarda a escolha; data-tema-ativo, o tema que vale agora (o CSS usa este).
+  const KEY_TEMA = 'stocklab.tema.v15';
+  const TEMAS = ['claro', 'escuro', 'sistema'];
+  const consultaEscuro =
+    typeof matchMedia === 'function'
+      ? matchMedia('(prefers-color-scheme: dark)')
+      : null;
+  function lerTema() {
+    try {
+      const t = localStorage.getItem(KEY_TEMA);
+      return TEMAS.includes(t) ? t : 'sistema';
+    } catch {
+      return 'sistema';
+    }
+  }
+  // Fonte da verdade da sessão: a escolha aplicada (vale mesmo se a gravação falhou).
+  function temaEscolhido() {
+    const t = document.documentElement.dataset.tema;
+    return TEMAS.includes(t) ? t : 'sistema';
+  }
+  function aplicarTema(tema) {
+    const escuro =
+      tema === 'escuro' ||
+      (tema === 'sistema' && Boolean(consultaEscuro?.matches));
+    document.documentElement.dataset.tema = tema;
+    document.documentElement.dataset.temaAtivo = escuro ? 'escuro' : 'claro';
+  }
+  // false se o navegador não deixou guardar (o tema vale até recarregar).
+  function gravarTema(tema) {
+    aplicarTema(tema);
+    try {
+      localStorage.setItem(KEY_TEMA, tema);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  aplicarTema(lerTema());
+  // Com "Sistema", acompanha a mudança do aparelho sem recarregar.
+  consultaEscuro?.addEventListener?.('change', () => {
+    if (temaEscolhido() === 'sistema') aplicarTema('sistema');
+  });
   const NECESSARIAS = [
     'aplicarMovimentacao',
     'calcularValorEmEstoque',
@@ -9,11 +52,11 @@
     'migrarV14paraV15',
     'validarDadosV15',
     'produtoDaMovimentacao',
-    'validarDadosAcesso',
+    'migrarDadosAcesso',
+    'permissoesDoUsuario',
     'validarSenha',
     'validarNomeExibicao',
     'normalizarUsuario',
-    'temPermissao',
     'atrasoLogin',
     'validarNovoUsuario',
     'validarAlteracaoUsuario',
@@ -73,10 +116,11 @@
     validarDadosV15,
     produtoDaMovimentacao,
     validarDadosAcesso,
+    migrarDadosAcesso,
+    permissoesDoUsuario,
     validarSenha,
     validarNomeExibicao,
     normalizarUsuario,
-    temPermissao,
     atrasoLogin,
     validarNovoUsuario,
     validarAlteracaoUsuario,
@@ -103,6 +147,7 @@
     PERMISSOES_PADRAO,
     PERMISSOES_CONFIGURAVEIS,
     ROTULOS_PERMISSAO,
+    PERMISSOES,
     PERFIS,
     ROTULOS_PERFIL,
     CATEGORIAS,
@@ -145,6 +190,7 @@
   const RECENTES_NO_PAINEL = 4;
   const KEY_ACESSO = 'stocklab.acesso.v15';
   const KEY_ACESSO_CORROMPIDO = 'stocklab.acesso.v15.corrompido';
+  const KEY_ACESSO_V1 = 'stocklab.acesso.v15.v1'; // cópia dos dados de acesso antes da migração para a versão 2
   const KEY_SESSAO = 'stocklab.sessao.v15'; // sessionStorage: {usuarioId, geracao}
   const KEY_TENTATIVAS = 'stocklab.tentativas.v15'; // sessionStorage: {falhas, liberarEm}
   const KEY_AVISO_LOGIN = 'stocklab.aviso-login.v15'; // sessionStorage: texto de uso único
@@ -166,6 +212,8 @@
     'O navegador bloqueou o armazenamento local, e o StockLab não consegue guardar os usuários. Libere o armazenamento do site e recarregue a página.';
   const muitasTentativas = (s) =>
     `Muitas tentativas seguidas. Aguarde ${s} s e tente de novo.`;
+  // Texto do botão Entrar durante a espera entre tentativas.
+  const aguardeBotao = (s) => `Aguarde ${s} s…`;
   const ACOES = {
     movimentar: 'registrar movimentações',
     produto_editar: 'cadastrar ou editar produtos',
@@ -257,6 +305,10 @@
     );
   }
   // Acesso: 'vazio' | 'ok' (com acesso) | 'corrompido' (com bruto) | 'indisponivel'.
+  // Dados da versão 1 são migrados para a 2 na leitura (migrarDadosAcesso). A
+  // gravação da versão 2 só acontece depois de a cópia da versão 1 (KEY_ACESSO_V1)
+  // ser guardada; se uma das duas falhar, a versão 1 fica como estava e a
+  // migração é refeita (em memória) a cada leitura.
   function lerAcesso() {
     let bruto;
     try {
@@ -266,10 +318,19 @@
     }
     if (bruto === null) return { estado: 'vazio' };
     try {
-      const r = validarDadosAcesso(JSON.parse(bruto));
-      if (r.ok) return { estado: 'ok', acesso: r.dados };
+      const r = migrarDadosAcesso(JSON.parse(bruto));
+      if (r.ok) {
+        if (r.migrado) guardarMigracaoAcesso(bruto, r.dados);
+        return { estado: 'ok', acesso: r.dados };
+      }
     } catch {}
     return { estado: 'corrompido', bruto };
+  }
+  function guardarMigracaoAcesso(brutoV1, dados) {
+    try {
+      localStorage.setItem(KEY_ACESSO_V1, brutoV1);
+      localStorage.setItem(KEY_ACESSO, JSON.stringify(dados));
+    } catch {}
   }
   // Nunca grava uma estrutura inválida.
   function gravarAcesso(acesso) {
@@ -320,15 +381,17 @@
     return s;
   }
   let atual = null; // {usuario, acesso} da última leitura: só para desenhar
-  const pode = (p) =>
-    Boolean(atual) && temPermissao(atual.usuario, p, atual.acesso.permissoes);
+  // Permissões efetivas: as individuais do usuário ou, sem elas, as do perfil.
+  const permitido = (s, p) =>
+    permissoesDoUsuario(s.usuario, s.acesso.permissoes).includes(p);
+  const pode = (p) => Boolean(atual) && permitido(atual, p);
   // Entrada de toda ação: relê usuário e perfil do armazenamento.
   function exigir(p) {
     const s = sessaoOuEncerrar();
     if (!s) return false;
     atual = s;
     aplicarPermissoes();
-    if (!temPermissao(s.usuario, p, s.acesso.permissoes)) {
+    if (!permitido(s, p)) {
       notify(semPermissao(p), 'erro');
       return false;
     }
@@ -642,9 +705,9 @@
       'Informações para a equipe responsável pela evolução desta solução.',
     ],
     perfil: [
-      'Perfil e acesso',
-      'Perfil e acesso',
-      'Altere o seu nome e a sua senha. O administrador também gerencia usuários e permissões.',
+      'Configurações',
+      'Configurações',
+      'Cuide do seu perfil. Administrador e gestor também cuidam do acesso da equipe.',
     ],
   };
   function tab(name) {
@@ -1408,15 +1471,98 @@
     setTimeout(() => URL.revokeObjectURL(url), 500);
     notify('Exportação concluída.', 'sucesso');
   }
-  // ---- Issue #30: aba Perfil e acesso ----
+  // ---- Issue #30: aba Configurações (antes Perfil e acesso) ----
   let assinaturaMatriz = null; // permissões desenhadas na matriz (preserva marcas não salvas)
   let gestaoOcupada = false;
+  // Abas de Configurações por perfil (cartão 30). O Operador só tem Meu perfil.
+  const ABAS_CONFIG = {
+    administrador: ['meu-perfil', 'usuarios', 'liberacao'],
+    gestor: ['meu-perfil', 'solicitar', 'minhas'],
+    operador: ['meu-perfil'],
+  };
+  const TODAS_ABAS_CONFIG = [
+    'meu-perfil',
+    'usuarios',
+    'liberacao',
+    'solicitar',
+    'minhas',
+  ];
+  let abaConfig = 'meu-perfil';
+  const abasDoPerfil = (usuario) =>
+    ABAS_CONFIG[usuario.perfil] ?? ['meu-perfil'];
+  const pedidosPendentes = (acesso) =>
+    acesso.solicitacoes.filter((x) => x.situacao === 'pendente').length;
+  // Mostra só as abas do perfil, marca a ativa (roving tabindex) e o contador de pendentes.
+  function renderAbasConfig() {
+    const { usuario, acesso } = atual;
+    const disponiveis = abasDoPerfil(usuario);
+    if (!disponiveis.includes(abaConfig)) abaConfig = 'meu-perfil';
+    for (const nome of TODAS_ABAS_CONFIG) {
+      const aba = $(`cfg-aba-${nome}`);
+      const ativa = nome === abaConfig;
+      aba.hidden = !disponiveis.includes(nome);
+      aba.setAttribute('aria-selected', String(ativa));
+      aba.tabIndex = ativa ? 0 : -1;
+      $(`cfg-painel-${nome}`).hidden = !ativa || aba.hidden;
+    }
+    const n = disponiveis.includes('liberacao') ? pedidosPendentes(acesso) : 0;
+    $('cfg-contador-liberacao').textContent = String(n);
+    $('cfg-contador-liberacao').hidden = n === 0;
+    if (n > 0)
+      $('cfg-aba-liberacao').setAttribute(
+        'aria-label',
+        `Liberação de acesso, ${n} ${n === 1 ? 'pedido pendente' : 'pedidos pendentes'}`,
+      );
+    else $('cfg-aba-liberacao').removeAttribute('aria-label');
+  }
+  function selecionarAbaConfig(nome, focar) {
+    if (!atual || !abasDoPerfil(atual.usuario).includes(nome)) return;
+    abaConfig = nome;
+    renderAbasConfig();
+    if (focar) $(`cfg-aba-${nome}`).focus();
+  }
+  // Setas, Home e End movem entre as abas visíveis (ativação automática).
+  function teclaNasAbasConfig(e) {
+    const visiveis = TODAS_ABAS_CONFIG.filter((n) => !$(`cfg-aba-${n}`).hidden);
+    const i = visiveis.indexOf(e.target.dataset.configAba);
+    if (i < 0) return;
+    const destino = {
+      ArrowRight: visiveis[(i + 1) % visiveis.length],
+      ArrowLeft: visiveis[(i - 1 + visiveis.length) % visiveis.length],
+      Home: visiveis[0],
+      End: visiveis[visiveis.length - 1],
+    }[e.key];
+    if (!destino) return;
+    e.preventDefault();
+    selecionarAbaConfig(destino, true);
+  }
+  // Lista somente leitura com as permissões efetivas (individuais ou do perfil).
+  function renderMinhasPermissoes() {
+    const { usuario, acesso } = atual;
+    const efetivas = permissoesDoUsuario(usuario, acesso.permissoes);
+    $('minhas-permissoes').replaceChildren(
+      ...PERMISSOES.map((p) => {
+        const tem = efetivas.includes(p);
+        const item = document.createElement('li');
+        const nome = document.createElement('span');
+        nome.textContent = ROTULOS_PERMISSAO[p];
+        const situacao = document.createElement('span');
+        situacao.className = `state-badge ${tem ? 'good' : 'neutral'}`;
+        situacao.textContent = tem ? 'Permitido' : 'Não permitido';
+        item.append(nome, situacao);
+        item.dataset.minhaPermissao = p;
+        return item;
+      }),
+    );
+  }
   function renderPerfil() {
     if (!atual) return;
     const { usuario, acesso } = atual;
-    $('perfil-usuario').textContent = usuario.usuario;
-    $('perfil-perfil').textContent =
-      ROTULOS_PERFIL[usuario.perfil] ?? usuario.perfil;
+    renderAbasConfig();
+    $('perfil-usuario').value = usuario.usuario;
+    $('perfil-perfil').value = ROTULOS_PERFIL[usuario.perfil] ?? usuario.perfil;
+    renderMinhasPermissoes();
+    $(`tema-${temaEscolhido()}`).checked = true;
     if (document.activeElement !== $('perfil-nome'))
       $('perfil-nome').value = usuario.nome;
     const gerencia = pode('gerenciar_usuarios');
@@ -1514,7 +1660,7 @@
       return;
     }
     u.nome = v.nome;
-    salvarAcesso(acesso, 'Nome atualizado.');
+    salvarAcesso(acesso, 'Perfil atualizado.');
   }
   async function trocarSenha() {
     const campos = ['senha-atual', 'senha-nova', 'senha-confirmacao'];
@@ -1773,6 +1919,19 @@
       if (redef) abrirRedefinirSenha(Number(redef.dataset.redefinirSenha));
     });
     $('permissoes-salvar').addEventListener('click', salvarPermissoes);
+    $('config-abas').addEventListener('click', (e) => {
+      const aba = e.target.closest('[data-config-aba]');
+      if (aba) selecionarAbaConfig(aba.dataset.configAba, false);
+    });
+    $('config-abas').addEventListener('keydown', teclaNasAbasConfig);
+    $('painel-meu-perfil').addEventListener('change', (e) => {
+      if (e.target.name !== 'tema' || !TEMAS.includes(e.target.value)) return;
+      if (!gravarTema(e.target.value))
+        notify(
+          'O navegador não conseguiu salvar o tema. Ele vale só até recarregar a página.',
+          'aviso',
+        );
+    });
   }
   // Filtro e cadastro usam a mesma lista: CATEGORIAS de regras.js (issue #23).
   function preencherCategorias() {
@@ -2070,7 +2229,28 @@
   let ocupado = false;
   let ouvindoEntrada = false;
   const FORMS_ENTRADA = ['login-form', 'primeiro-acesso-form'];
+  let entradaBloqueada = false; // sem Web Crypto ou sem armazenamento: nada reabilita
+  let relogioEspera = null;
+  // Botão Entrar: desabilitado durante a espera do atraso progressivo, com a
+  // contagem "Aguarde N s…"; volta sozinho ao fim. Retoma a contagem ao recarregar
+  // (o contador fica no sessionStorage da aba).
+  function atualizarEsperaLogin() {
+    const botao = $('login-enviar');
+    const falta = lerTentativas().liberarEm - Date.now();
+    if (falta > 0 && !entradaBloqueada) {
+      botao.disabled = true;
+      botao.textContent = aguardeBotao(Math.ceil(falta / 1000));
+      if (!relogioEspera)
+        relogioEspera = setInterval(atualizarEsperaLogin, 250);
+      return;
+    }
+    clearInterval(relogioEspera);
+    relogioEspera = null;
+    botao.textContent = 'Entrar';
+    botao.disabled = ocupado || entradaBloqueada;
+  }
   function desabilitarEntrada() {
+    entradaBloqueada = true;
     for (const f of FORMS_ENTRADA)
       for (const el of $(f).querySelectorAll('input, button'))
         el.disabled = true;
@@ -2132,6 +2312,7 @@
     mostrarAviso(aviso);
     if (r.estado === 'ok') {
       $('login-painel').hidden = false;
+      atualizarEsperaLogin();
       $('login-usuario').focus();
     } else {
       $('primeiro-acesso').hidden = false;
@@ -2192,8 +2373,8 @@
       $('login-senha').value = '';
       mostrarErro('login-erro', LOGIN_INVALIDO);
       $('login-senha').focus();
-      $('login-enviar').disabled = false;
       ocupado = false;
+      atualizarEsperaLogin();
       return;
     }
     try {
@@ -2204,8 +2385,8 @@
     const s = sessaoValida();
     if (!s) mostrarErro('login-erro', LOGIN_INVALIDO);
     else iniciarPainel(s, true);
-    $('login-enviar').disabled = false;
     ocupado = false;
+    atualizarEsperaLogin();
   }
   async function criarAdministrador(event) {
     event.preventDefault();
@@ -2255,13 +2436,15 @@
       ...cred,
     };
     const acesso = {
-      versao: 1,
+      versao: 2,
       usuarios: [usuario],
       permissoes: {
         gestor: [...PERMISSOES_PADRAO.gestor],
         operador: [...PERMISSOES_PADRAO.operador],
       },
+      solicitacoes: [],
       proximoIdUsuario: 2,
+      proximoIdSolicitacao: 1,
     };
     if (!cred || !gravarAcesso(acesso)) {
       mostrarErro('pa-erro', FALHA_GRAVAR_ACESSO);
@@ -2276,6 +2459,30 @@
     if (s) iniciarPainel(s, true);
     else mostrarErro('pa-erro', FALHA_GRAVAR_ACESSO);
   }
+  // Aviso de Caps Lock no campo Senha (só some ao desligar ou sair do campo).
+  const avisarCapsLock = (e) => {
+    if (typeof e.getModifierState !== 'function') return;
+    $('login-caps').hidden = !e.getModifierState('CapsLock');
+  };
+  $('login-senha').addEventListener('keydown', avisarCapsLock);
+  $('login-senha').addEventListener('keyup', avisarCapsLock);
+  $('login-senha').addEventListener('blur', () => {
+    $('login-caps').hidden = true;
+  });
+  $('login-senha-ver').addEventListener('click', () => {
+    const mostrar = $('login-senha').type === 'password';
+    $('login-senha').type = mostrar ? 'text' : 'password';
+    $('login-senha-ver').setAttribute('aria-pressed', String(mostrar));
+    $('login-senha-ver').textContent = mostrar
+      ? 'Ocultar senha'
+      : 'Mostrar senha';
+  });
+  // "Esqueci a senha" só orienta: não há recuperação automática.
+  $('login-esqueci').addEventListener('click', () => {
+    const abrir = $('login-esqueci-texto').hidden;
+    $('login-esqueci-texto').hidden = !abrir;
+    $('login-esqueci').setAttribute('aria-expanded', String(abrir));
+  });
   $('login-form').addEventListener('submit', entrarComSenha);
   $('primeiro-acesso-form').addEventListener('submit', criarAdministrador);
   const inicial = sessaoValida();

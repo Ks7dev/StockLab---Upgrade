@@ -281,7 +281,7 @@ Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exe
 ### UC-02 — Navegar entre seções
 
 - **Atores:** Administrador, Gestor e Operador.
-- **Objetivo:** alternar entre Visão geral, Produtos, Movimentações, Sobre o sistema e Perfil e acesso.
+- **Objetivo:** alternar entre Visão geral, Produtos, Movimentações, Sobre o sistema e Configurações.
 - **Gatilho:** clique em um botão `.nav-link` ou em "Ver todas →" (`data-open-tab`).
 - **Pré-condição:** sessão válida (UC-13) e painel iniciado.
 - **Permissão:** nenhuma além da sessão.
@@ -294,7 +294,7 @@ Valores com os dados de demonstração (`dadosExemplo`, em `server/src/dados-exe
 4. O sistema marca como `active` só o `.nav-link` da aba (`classList.toggle`).
 5. O sistema esconde (classe `hidden`) todos os `.tab-content` exceto `tab-<nome>` (`tab-${name}`).
 6. O sistema lê `TITULOS_ABAS` e atualiza `#crumb`, `#page-title` e `#page-description`.
-7. Na aba Perfil e acesso, o sistema chama `renderPerfil`, que mostra os painéis de usuários e de permissões só a quem tem `gerenciar_usuarios` (`pode`).
+7. Na aba Configurações, o sistema chama `renderPerfil`, que mostra os painéis de usuários e de permissões só a quem tem `gerenciar_usuarios` (`pode`).
 8. O sistema chama `render`, recalculando métricas e tabelas.
 
 **Fluxos alternativos / de exceção**
@@ -815,14 +815,14 @@ Observação: o texto do `confirm` fala nos dados "do servidor", pois o que se p
 ### UC-16 — Alterar o nome de exibição
 
 - **Atores:** Administrador, Gestor e Operador.
-- **Objetivo:** mudar o nome mostrado na barra e na aba Perfil e acesso.
+- **Objetivo:** mudar o nome mostrado na barra e na aba Configurações.
 - **Gatilho:** botão "Salvar nome" (`perfil-nome-salvar`), no formulário `perfil-nome-form`.
-- **Pré-condição:** sessão válida e a aba Perfil e acesso aberta (UC-02).
+- **Pré-condição:** sessão válida e a aba Configurações aberta (UC-02).
 - **Permissão:** nenhuma além da sessão (`sessaoOuEncerrar`).
 
 **Fluxo principal**
 
-1. A pessoa abre a aba Perfil e acesso; `renderPerfil` preenche o usuário, o perfil e o nome (`perfil-nome`).
+1. A pessoa abre a aba Configurações; `renderPerfil` preenche o usuário, o perfil e o nome (`perfil-nome`).
 2. A pessoa edita o nome e envia o formulário; o listener chama `salvarNome` (`perfil-nome-form`).
 3. `salvarNome` executa `preventDefault()`, limpa o erro (`limparErros`) e confere a sessão (`sessaoOuEncerrar`).
 4. O sistema valida o nome (`validarNomeExibicao`): 1 a 60 caracteres depois do `trim`, sem caracteres de controle.
@@ -849,7 +849,7 @@ Observação: o texto do `confirm` fala nos dados "do servidor", pois o que se p
 - **Atores:** Administrador, Gestor e Operador.
 - **Objetivo:** trocar a senha do usuário da sessão.
 - **Gatilho:** botão "Trocar senha" (`perfil-senha-salvar`), no formulário `perfil-senha-form`.
-- **Pré-condição:** sessão válida e a aba Perfil e acesso aberta.
+- **Pré-condição:** sessão válida e a aba Configurações aberta.
 - **Permissão:** nenhuma além da sessão (`sessaoOuEncerrar`).
 
 **Fluxo principal**
@@ -883,7 +883,7 @@ Observação: o texto do `confirm` fala nos dados "do servidor", pois o que se p
 
 - **Atores:** Administrador.
 - **Objetivo:** criar usuários, mudar o perfil, ativar e desativar e redefinir a senha de outras pessoas.
-- **Gatilho:** a seção "Usuários" da aba Perfil e acesso (`painel-usuarios`), visível só com a permissão (`painel-usuarios`).
+- **Gatilho:** a seção "Usuários" da aba Configurações (`painel-usuarios`), visível só com a permissão (`painel-usuarios`).
 - **Pré-condição:** sessão válida de um usuário com `gerenciar_usuarios` (só o Administrador, fixa).
 - **Permissão:** `gerenciar_usuarios`, conferida por `exigir` ou `exigirOuFechar` em cada sub-fluxo.
 

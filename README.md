@@ -4,7 +4,7 @@ Painel de estoque para um pequeno comércio (sistema fictício de um projeto de 
 
 O projeto tem duas partes:
 
-- **Navegador (front):** `index.html`, `api.js`, `app.js`, `regras.js` e `styles.css`. Desde o cartão 15 a tela **precisa do servidor**: produtos e movimentações são lidos e gravados pela API (nada disso fica no `localStorage`). Abrir o `index.html` direto pelo arquivo (`file://`) mostra "Servidor indisponível". Rode `npm start` e abra <http://127.0.0.1:3000>. O login e os perfis continuam só no navegador (`localStorage`), e a API ainda não tem autenticação.
+- **Navegador (front):** `index.html`, `api.js`, `app.js`, `regras.js` e `styles.css`. Desde o cartão 15 a tela **precisa do servidor**: produtos e movimentações são lidos e gravados pela API (nada disso fica no `localStorage`). Abrir o `index.html` direto pelo arquivo (`file://`) mostra "Servidor indisponível". Rode `npm start` e abra <http://127.0.0.1:3000>. O login, os perfis e a escolha de tema (Configurações) ficam só no navegador (`localStorage`), e a API ainda não tem autenticação.
 - **Servidor Node.js (back-end):** API REST em JSON (Express), em `server/`, com os dados em arquivo, e que também entrega a tela.
 
 Este arquivo explica a parte técnica. Para usar o sistema pelo navegador (login, perfis, regras de estoque), veja o [LEIA-ME.txt](LEIA-ME.txt).
@@ -80,7 +80,7 @@ No PowerShell: `$env:PORT = 4000; npm start`.
 ```
 index.html, styles.css    Tela do navegador
 api.js                    Cliente HTTP da API (fetch), usado pelo app.js
-app.js                    Lógica da tela (dados vêm da API; só o login usa o localStorage)
+app.js                    Lógica da tela (dados vêm da API; só o login e o tema usam o localStorage)
 regras.js                 Regras de negócio puras, usadas pelo navegador E pelo servidor
 server/
   server.js               Ponto de entrada (porta, pasta de dados, encerramento)

@@ -287,26 +287,33 @@ No formato **v1.5** (`stocklab.demo.v15`) o corpo é o mesmo JSON do exemplo aci
 
 ### 6.1 Exemplo da chave de acesso (`stocklab.acesso.v15`)
 
-Exemplo **ilustrativo** do valor gravado em `localStorage['stocklab.acesso.v15']` (issue #30), com dois usuários. Os campos são os que `validarDadosAcesso` aceita; `salt` e `hash` são marcadores: no armazenamento real são hexadecimais de 32 e de 64 caracteres, e nenhum dos valores abaixo é um hash verdadeiro. O navegador grava tudo numa só linha.
+Exemplo **ilustrativo** do valor gravado em `localStorage['stocklab.acesso.v15']` (issue #30; versão 2 desde o cartão 30), com dois usuários e um pedido de acesso. Os campos são os que `validarDadosAcesso` aceita; `salt` e `hash` são marcadores: no armazenamento real são hexadecimais de 32 e de 64 caracteres, e nenhum dos valores abaixo é um hash verdadeiro. O navegador grava tudo numa só linha.
 
 ```json
 {
-  "versao": 1,
+  "versao": 2,
   "usuarios": [
     {"id": 1, "usuario": "admin", "nome": "Administrador", "perfil": "administrador", "ativo": true, "geracao": 0,
      "salt": "<32 hex>", "hash": "<64 hex>", "iteracoes": 600000},
     {"id": 2, "usuario": "maria", "nome": "Maria Souza", "perfil": "operador", "ativo": true, "geracao": 0,
-     "salt": "<32 hex>", "hash": "<64 hex>", "iteracoes": 600000}
+     "salt": "<32 hex>", "hash": "<64 hex>", "iteracoes": 600000,
+     "permissoesIndividuais": ["movimentar", "exportar"]}
   ],
   "permissoes": {
     "gestor": ["movimentar", "produto_editar", "produto_excluir", "exportar"],
     "operador": ["movimentar"]
   },
-  "proximoIdUsuario": 3
+  "solicitacoes": [
+    {"id": 1, "gestorId": 3, "nome": "Bruno Lima", "usuario": "bruno", "motivo": "Vai cuidar do recebimento.",
+     "nivel": "funcionario", "perfil": "operador", "permissoes": ["movimentar"], "situacao": "pendente",
+     "criadaEm": "2026-12-05T10:00:00.000Z"}
+  ],
+  "proximoIdUsuario": 4,
+  "proximoIdSolicitacao": 2
 }
 ```
 
-`criarAdministrador` grava o primeiro desses objetos com `id: 1`, `usuario: "admin"`, `geracao: 0`, `proximoIdUsuario: 2` e as permissões de `PERMISSOES_PADRAO`. O valor de `stocklab.sessao.v15` (`sessionStorage`, `gravarSessao`) tem o formato `{"usuarioId": 1, "geracao": 0}`.
+`criarAdministrador` grava o primeiro desses objetos com `versao: 2`, `id: 1`, `usuario: "admin"`, `geracao: 0`, `solicitacoes: []`, `proximoIdUsuario: 2`, `proximoIdSolicitacao: 1` e as permissões de `PERMISSOES_PADRAO`. O valor de `stocklab.sessao.v15` (`sessionStorage`, `gravarSessao`) tem o formato `{"usuarioId": 1, "geracao": 0}`.
 
 ## 7. Dados de demonstração
 
@@ -415,23 +422,25 @@ Lista factual do que o código não garante:
 
 ## 9.1 Acesso: usuários e permissões (v1.5, issue #30)
 
-Os usuários e as permissões ficam numa chave própria do `localStorage`, separada dos dados do estoque. A sessão e o controle de tentativas ficam no `sessionStorage`, por aba. O detalhamento (login, PBKDF2, sessão, permissões e a aba Perfil e acesso) está em [acesso-e-perfis.md](acesso-e-perfis.md).
+Os usuários e as permissões ficam numa chave própria do `localStorage`, separada dos dados do estoque. A sessão e o controle de tentativas ficam no `sessionStorage`, por aba. O detalhamento (login, PBKDF2, sessão, permissões e a tela Configurações) está em [acesso-e-perfis.md](acesso-e-perfis.md).
 
 | Item | Valor | Observação |
 |---|---|---|
-| `stocklab.acesso.v15` (`localStorage`) | `{versao, usuarios, permissoes, proximoIdUsuario}` | Usuários, perfis, hashes de senha e permissões do Gestor e do Operador. **"Restaurar dados" não apaga** esta chave: ele só grava `stocklab.demo.v15`. |
+| `stocklab.acesso.v15` (`localStorage`) | `{versao, usuarios, permissoes, solicitacoes, proximoIdUsuario, proximoIdSolicitacao}` | Usuários, perfis, hashes de senha, permissões do Gestor e do Operador, permissões individuais (por usuário) e pedidos de acesso. **"Restaurar dados" não apaga** esta chave: ele só grava `stocklab.demo.v15`. |
 | `stocklab.acesso.v15.corrompido` (`localStorage`) | cópia literal do texto ilegível ou fora do formato | Criada quando a chave de acesso não pode ser lida (ou não tem nenhum administrador ativo). O sistema volta ao primeiro acesso. |
+| `stocklab.acesso.v15.v1` (`localStorage`) | cópia literal dos dados de acesso da versão 1 | Criada **antes** de a versão 1 ser regravada como versão 2 (migração, ver abaixo). Nunca é apagada pelo app. |
+| `stocklab.tema.v15` (`localStorage`) | `claro`, `escuro` ou `sistema` | Preferência de tema (Meu perfil > Preferências). Ausente ou com outro valor: `sistema`. Vale por navegador, não por usuário. |
 | `stocklab.sessao.v15` (`sessionStorage`) | `{usuarioId, geracao}` | Vale só para a aba. A cada ação, o usuário e o perfil são relidos do `localStorage`. A `geracao` muda quando a senha é trocada ou redefinida e derruba as outras abas do usuário. |
 | `stocklab.tentativas.v15` (`sessionStorage`) | `{falhas, liberarEm}` | Atraso progressivo do login: da 5ª falha seguida em diante, espera de 1, 2, 4, 8, 16 e 30 s (teto). `liberarEm` é `Date.now()` + a espera. Zera quando o login dá certo. |
 | `stocklab.aviso-login.v15` (`sessionStorage`) | texto | Aviso de uso único mostrado na tela de login (por exemplo, "Sua sessão foi encerrada…"). |
 
-No código, cada chave é uma constante do `app.js`: `KEY_ACESSO`, `KEY_ACESSO_CORROMPIDO`, `KEY_SESSAO`, `KEY_TENTATIVAS` e `KEY_AVISO_LOGIN`. `lerAcesso` lê e valida a chave de acesso; `gravarAcesso` só grava o que passa por `validarDadosAcesso`, que usa `usuarioGravadoValido` em cada usuário. A sessão é lida por `lerSessao` e gravada por `gravarSessao`. Um exemplo do formato está na §6.1.
+No código, cada chave é uma constante do `app.js`: `KEY_ACESSO`, `KEY_ACESSO_CORROMPIDO`, `KEY_ACESSO_V1`, `KEY_TEMA`, `KEY_SESSAO`, `KEY_TENTATIVAS` e `KEY_AVISO_LOGIN`. `lerAcesso` lê a chave de acesso (e migra a versão 1, ver abaixo); `gravarAcesso` só grava o que passa por `validarDadosAcesso`, que usa `usuarioGravadoValido` em cada usuário. A sessão é lida por `lerSessao` e gravada por `gravarSessao`. Um exemplo do formato está na §6.1.
 
 Formato de cada campo da chave `stocklab.acesso.v15`:
 
 | Campo | Regra |
 |---|---|
-| `versao` | `1` |
+| `versao` | `2` (a `1` só é aceita por `migrarDadosAcesso`) |
 | `usuarios[].id` | inteiro; o próximo vem de `proximoIdUsuario`, que nunca fica abaixo do maior id + 1 |
 | `usuarios[].usuario` | `^[a-z0-9._-]{3,32}$`, gravado já normalizado (sem espaços nas pontas, em minúsculas) e único |
 | `usuarios[].nome` | de 1 a 60 pontos de código depois do `trim`, sem caracteres de controle |
@@ -441,8 +450,20 @@ Formato de cada campo da chave `stocklab.acesso.v15`:
 | `usuarios[].salt` | 32 caracteres hexadecimais (16 bytes aleatórios por usuário) |
 | `usuarios[].hash` | 64 caracteres hexadecimais (PBKDF2-HMAC-SHA-256, 32 bytes). A senha nunca é gravada |
 | `usuarios[].iteracoes` | inteiro de 100 000 a 5 000 000 (valor atual: 600 000). O teto evita que um armazenamento editado trave o login |
+| `usuarios[].permissoesIndividuais` | **opcional**, só para Gestor e Operador: subconjunto sem repetição dos ids configuráveis (pode ser `[]`). Se existir, **substitui** as permissões do perfil para aquele usuário (`permissoesDoUsuario`); se não existir, vale a matriz do perfil. Mudar o perfil do usuário apaga o campo. No Administrador é inválido |
 | `permissoes.gestor`, `permissoes.operador` | subconjunto ordenado e sem repetição de `movimentar`, `produto_editar`, `produto_excluir`, `exportar` e `restaurar`. `gerenciar_usuarios` não é configurável: é exclusiva e fixa do Administrador |
-| `proximoIdUsuario` | inteiro |
+| `solicitacoes[]` | pedidos de acesso feitos por Gestores (telas das partes 2 a 4 do cartão 30). Ids únicos; no máximo um pedido `pendente` por `usuario` |
+| `solicitacoes[].id`, `.gestorId` | inteiros positivos (`gestorId` é o id do gestor que pediu) |
+| `solicitacoes[].nome`, `.usuario` | nome de exibição (regras do nome) e usuário sugerido (`^[a-z0-9._-]{3,32}$`, já normalizado) |
+| `solicitacoes[].motivo` | de 1 a 200 pontos de código, sem espaços nas pontas nem caracteres de controle |
+| `solicitacoes[].nivel`, `.perfil`, `.permissoes` | `igual_ao_meu`, `gestor_personalizado` ou `funcionario`; `gestor` ou `operador`; ids configuráveis pedidos (o que `validarSolicitacao` monta) |
+| `solicitacoes[].situacao`, `.criadaEm` | `pendente`, `aprovado`, `ajustado` ou `recusado`; data ISO 8601 |
+| `solicitacoes[].decididaPor`, `.decididaEm` | só em pedido decidido: id do administrador e data ISO |
+| `solicitacoes[].concedidas` | só em `aprovado` e `ajustado`: ids configuráveis concedidos (o que `decidirSolicitacao` devolve) |
+| `solicitacoes[].motivoRecusa` | só em `recusado`: mesmas regras do `motivo` |
+| `proximoIdUsuario`, `proximoIdSolicitacao` | inteiros; nunca ficam abaixo do maior id da lista + 1 |
+
+**Migração da versão 1.** Até o cartão 30 a chave guardava `versao: 1`, sem `permissoesIndividuais`, `solicitacoes` nem `proximoIdSolicitacao`. `migrarDadosAcesso` (`regras.js`) converte essa versão sem perda: os mesmos usuários (senhas, `geracao`, perfis, situação), a mesma matriz e o mesmo `proximoIdUsuario`, com `solicitacoes: []` e `proximoIdSolicitacao: 1`. O `lerAcesso` do app faz isso na primeira leitura: guarda o texto original em `stocklab.acesso.v15.v1` e só então grava a versão 2. Se a cópia ou a gravação falhar, a versão 1 continua como estava e é migrada em memória a cada leitura. Dados da versão 1 que já eram inválidos continuam inválidos: caem no caminho do `.corrompido`.
 
 Regras de integridade: a chave exige pelo menos 1 usuário e pelo menos 1 administrador ativo. Toda gravação relê a chave, aplica a mudança e passa o resultado por `validarDadosAcesso`, que nunca deixa gravar uma estrutura inválida. As permissões são fail-closed: configuração ausente ou inválida vale "nenhuma permissão", e usuário inativo não tem nenhuma.
 

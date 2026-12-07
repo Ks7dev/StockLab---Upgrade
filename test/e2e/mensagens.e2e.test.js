@@ -274,7 +274,7 @@ test('MS8 a fila nunca passa de 5 itens: com só erros, sai o mais antigo', () =
 test('MS9 erro com diálogo modal aberto fica visível dentro do diálogo', () =>
   comApp(async ({ page }) => {
     const SENHA = 'Operador-teste-1';
-    await page.click('.nav-link[data-tab="perfil"]');
+    await h.abrirConfiguracoes(page, 'usuarios');
     await page.fill('#novo-usuario', 'oper1');
     await page.fill('#novo-nome', 'oper1');
     await page.fill('#novo-senha', SENHA);

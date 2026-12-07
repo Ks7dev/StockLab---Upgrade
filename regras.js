@@ -1000,10 +1000,12 @@
     return PERMISSOES_CONFIGURAVEIS.filter((p) => lista.includes(p));
   }
 
-  /** true só para usuário ativo (ativo === true) cujo perfil tem a permissão. */
+  /**
+   * true só para usuário ativo (ativo === true) que tem a permissão. Vale a
+   * mesma regra de permissoesDoUsuario: individuais, se existirem; senão, as do perfil.
+   */
   function temPermissao(usuario, permissao, permissoes) {
-    if (!ehObjeto(usuario) || usuario.ativo !== true) return false;
-    return permissoesDoPerfil(usuario.perfil, permissoes).includes(permissao);
+    return permissoesDoUsuario(usuario, permissoes).includes(permissao);
   }
 
   /**
@@ -1036,7 +1038,11 @@
     if (mudaAtivo && typeof m.ativo !== 'boolean')
       return { ok: false, campo: 'ativo', erro: 'Situação inválida.' };
     const novo = { ...alvo };
-    if (mudaPerfil) novo.perfil = m.perfil;
+    if (mudaPerfil) {
+      // As permissões individuais foram marcadas para o perfil antigo: voltam ao padrão do novo.
+      if (m.perfil !== alvo.perfil) delete novo.permissoesIndividuais;
+      novo.perfil = m.perfil;
+    }
     if (mudaAtivo) novo.ativo = m.ativo;
     const adminsAtivos = lista
       .map((u) => (u === alvo ? novo : u))
@@ -1088,19 +1094,92 @@
       HEX_64.test(u.hash) &&
       Number.isSafeInteger(u.iteracoes) &&
       u.iteracoes >= ITERACOES_MINIMO &&
-      u.iteracoes <= ITERACOES_MAXIMO
+      u.iteracoes <= ITERACOES_MAXIMO &&
+      permissoesIndividuaisValidas(u)
     );
   }
 
+  /** Lista só de ids configuráveis, sem repetição (formato gravado). */
+  const listaConfiguravel = (lista) =>
+    Array.isArray(lista) &&
+    lista.every((p) => PERMISSOES_CONFIGURAVEIS.includes(p)) &&
+    new Set(lista).size === lista.length;
+
+  /** permissoesIndividuais é opcional e só existe para Gestor e Operador. */
+  function permissoesIndividuaisValidas(u) {
+    if (!temProp(u, 'permissoesIndividuais')) return true;
+    return (
+      u.perfil !== 'administrador' && listaConfiguravel(u.permissoesIndividuais)
+    );
+  }
+
+  const dataIsoValida = (x) =>
+    ehTexto(x) && /^\d{4}-\d{2}-\d{2}T/.test(x) && !Number.isNaN(Date.parse(x));
+
+  // Texto de motivo já aparado e dentro do limite (formato gravado).
+  const motivoGravadoValido = (x) => {
+    const r = validarMotivo(x, 'motivo', 'x');
+    return r.ok && r.motivo === x;
+  };
+
+  /** Pedido de acesso como é gravado (ver modelo-de-dados.md, 9.1). */
+  function solicitacaoGravadaValida(sol) {
+    if (
+      !ehObjeto(sol) ||
+      !ehId(sol.id) ||
+      !ehId(sol.gestorId) ||
+      !ehTexto(sol.nome) ||
+      validarNomeExibicao(sol.nome).nome !== sol.nome ||
+      !ehTexto(sol.usuario) ||
+      !USUARIO_FORMATO.test(sol.usuario) ||
+      !motivoGravadoValido(sol.motivo) ||
+      !NIVEIS_SOLICITACAO.includes(sol.nivel) ||
+      (sol.perfil !== 'gestor' && sol.perfil !== 'operador') ||
+      !listaConfiguravel(sol.permissoes) ||
+      !SITUACOES_SOLICITACAO.includes(sol.situacao) ||
+      !dataIsoValida(sol.criadaEm)
+    )
+      return false;
+    if (sol.situacao === 'pendente') return true;
+    if (!ehId(sol.decididaPor) || !dataIsoValida(sol.decididaEm)) return false;
+    if (sol.situacao === 'recusado')
+      return motivoGravadoValido(sol.motivoRecusa);
+    return listaConfiguravel(sol.concedidas);
+  }
+
+  function copiarSolicitacao(sol) {
+    const c = {
+      id: sol.id,
+      gestorId: sol.gestorId,
+      nome: sol.nome,
+      usuario: sol.usuario,
+      motivo: sol.motivo,
+      nivel: sol.nivel,
+      perfil: sol.perfil,
+      permissoes: [...sol.permissoes],
+      situacao: sol.situacao,
+      criadaEm: sol.criadaEm,
+    };
+    if (sol.situacao === 'pendente') return c;
+    c.decididaPor = sol.decididaPor;
+    c.decididaEm = sol.decididaEm;
+    if (sol.situacao === 'recusado') c.motivoRecusa = sol.motivoRecusa;
+    else c.concedidas = [...sol.concedidas];
+    return c;
+  }
+
   /**
-   * Valida o conteúdo da chave stocklab.acesso.v15 (já com JSON.parse).
-   * Exige versao 1, pelo menos 1 usuário, ids e usuários únicos, campos no
-   * formato e pelo menos 1 administrador ativo. Devolve cópia só com os campos
-   * conhecidos e proximoIdUsuario = max(gravado válido ou 1, maior id + 1).
+   * Valida o conteúdo da chave stocklab.acesso.v15 na versão atual (2), já com
+   * JSON.parse. Exige pelo menos 1 usuário, ids e usuários únicos, campos no
+   * formato, pelo menos 1 administrador ativo, permissoesIndividuais só de
+   * Gestor e Operador e a lista de solicitações (ids únicos, no máximo um
+   * pedido pendente por usuário). Devolve cópia só com os campos conhecidos e
+   * os contadores proximoIdUsuario e proximoIdSolicitacao = max(gravado válido
+   * ou 1, maior id + 1). A versão 1 não é aceita aqui: use migrarDadosAcesso.
    * @returns {{ok: true, dados: object} | {ok: false, erro: string}}
    */
   function validarDadosAcesso(dados) {
-    if (!ehObjeto(dados) || dados.versao !== 1)
+    if (!ehObjeto(dados) || dados.versao !== 2)
       return {
         ok: false,
         erro: 'Dados de acesso ausentes ou fora do formato.',
@@ -1120,31 +1199,88 @@
       return { ok: false, erro: 'Nenhum administrador ativo.' };
     const p = validarPermissoes(dados.permissoes);
     if (!p.ok) return p;
-    const usuarios = lista.map((u) => ({
-      id: u.id,
-      usuario: u.usuario,
-      nome: u.nome,
-      perfil: u.perfil,
-      ativo: u.ativo,
-      geracao: u.geracao,
-      salt: u.salt,
-      hash: u.hash,
-      iteracoes: u.iteracoes,
-    }));
-    const contador =
-      Number.isSafeInteger(dados.proximoIdUsuario) &&
-      dados.proximoIdUsuario >= 1
-        ? dados.proximoIdUsuario
-        : 1;
+    const pedidos = dados.solicitacoes;
+    const erroPedidos = { ok: false, erro: 'Lista de solicitações inválida.' };
+    if (!Array.isArray(pedidos)) return erroPedidos;
+    const idsPedidos = new Set();
+    const pendentes = new Set();
+    for (const sol of pedidos) {
+      if (!solicitacaoGravadaValida(sol) || idsPedidos.has(sol.id))
+        return erroPedidos;
+      idsPedidos.add(sol.id);
+      if (sol.situacao === 'pendente') {
+        if (pendentes.has(sol.usuario)) return erroPedidos;
+        pendentes.add(sol.usuario);
+      }
+    }
+    const usuarios = lista.map((u) => {
+      const c = {
+        id: u.id,
+        usuario: u.usuario,
+        nome: u.nome,
+        perfil: u.perfil,
+        ativo: u.ativo,
+        geracao: u.geracao,
+        salt: u.salt,
+        hash: u.hash,
+        iteracoes: u.iteracoes,
+      };
+      if (temProp(u, 'permissoesIndividuais'))
+        c.permissoesIndividuais = somenteConfiguraveis(u.permissoesIndividuais);
+      return c;
+    });
+    const solicitacoes = pedidos.map(copiarSolicitacao);
+    const contador = (valor, itens) =>
+      Math.max(
+        Number.isSafeInteger(valor) && valor >= 1 ? valor : 1,
+        maiorId(itens, 'id') + 1,
+      );
     return {
       ok: true,
       dados: {
-        versao: 1,
+        versao: 2,
         usuarios,
         permissoes: p.permissoes,
-        proximoIdUsuario: Math.max(contador, maiorId(usuarios, 'id') + 1),
+        solicitacoes,
+        proximoIdUsuario: contador(dados.proximoIdUsuario, usuarios),
+        proximoIdSolicitacao: contador(
+          dados.proximoIdSolicitacao,
+          solicitacoes,
+        ),
       },
     };
+  }
+
+  /**
+   * Lê os dados de acesso gravados em qualquer versão. A versão 2 passa por
+   * validarDadosAcesso. A versão 1 (usuários, matriz de permissões e contador,
+   * sem permissões individuais nem solicitações) é convertida sem perda para a
+   * 2: mesmos usuários, senhas (salt, hash, iteracoes), geração, perfis e
+   * matriz; solicitacoes = [] e proximoIdSolicitacao = 1. Dados da versão 1
+   * inválidos continuam inválidos.
+   * @returns {{ok: true, dados: object, migrado: boolean} | {ok: false, erro: string}}
+   */
+  function migrarDadosAcesso(dados) {
+    if (!ehObjeto(dados) || dados.versao !== 1) {
+      const r = validarDadosAcesso(dados);
+      return r.ok ? { ok: true, dados: r.dados, migrado: false } : r;
+    }
+    const usuarios = Array.isArray(dados.usuarios)
+      ? dados.usuarios.map((u) => {
+          if (!ehObjeto(u)) return u;
+          const { permissoesIndividuais, ...resto } = u;
+          return resto;
+        })
+      : dados.usuarios;
+    const r = validarDadosAcesso({
+      versao: 2,
+      usuarios,
+      permissoes: dados.permissoes,
+      solicitacoes: [],
+      proximoIdUsuario: dados.proximoIdUsuario,
+      proximoIdSolicitacao: 1,
+    });
+    return r.ok ? { ok: true, dados: r.dados, migrado: true } : r;
   }
 
   /**
@@ -1721,6 +1857,7 @@
     validarAlteracaoUsuario,
     validarPermissoes,
     validarDadosAcesso,
+    migrarDadosAcesso,
     atrasoLogin,
     totaisDoPainel,
     ultimasMovimentacoes,

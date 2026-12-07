@@ -673,7 +673,7 @@ for (const [perfil, opts] of PERFIS) {
           }),
         };
       });
-      assert.equal(menu.links.length, 5); // cartão 28: + "Perfil e acesso"
+      assert.equal(menu.links.length, 5); // cartão 28: + "Configurações" (antes "Perfil e acesso")
       if (celular) {
         assert.equal(menu.direcao, 'row', `direção=${menu.direcao}`);
         assert.ok(

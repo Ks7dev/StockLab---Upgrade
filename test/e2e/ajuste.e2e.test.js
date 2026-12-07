@@ -394,7 +394,7 @@ test('EA10: servidor indisponível mostra "Nada foi salvo" e mantém o diálogo'
 test('EA11: o Operador não vê o botão nem o link, e o ajuste é recusado mesmo forçando o DOM', () =>
   comApp(async (app) => {
     const { page } = app;
-    await page.click('.nav-link[data-tab="perfil"]');
+    await h.abrirConfiguracoes(page, 'usuarios');
     await page.fill('#novo-usuario', 'oper1');
     await page.fill('#novo-nome', 'Operador Um');
     await page.selectOption('#novo-perfil', 'operador');

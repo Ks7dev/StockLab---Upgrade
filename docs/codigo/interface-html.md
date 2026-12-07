@@ -2,6 +2,8 @@
 
 Atualizado para o cartão 15 (issue #17): `index.html` carrega `api.js` antes de `app.js` (`<script defer src="api.js">`) e os dados vêm da API. Os números `Lnn` de `index.html` e de `app.js` nas partes que o cartão não mexeu são da revisão anterior; use o id ou o nome da função.
 
+**Cartão 30 (issue #63), parte 1.** O item de menu "Perfil e acesso" virou **Configurações** (mesmo `data-tab="perfil"` e `#tab-perfil`), com uma barra de abas (`#config-abas`, `role="tablist"`) e um painel por aba (`role="tabpanel"`); o painel de Meu perfil ganhou Dados pessoais, Preferências (tema) e Minhas permissões; a tela de entrada ganhou o aviso de Caps Lock, "Mostrar senha" e "Esqueci a senha"; e o `<meta name="color-scheme">` passou a `light dark`. A seção "Configurações (cartão 30)" mais abaixo descreve o HTML novo; os números `Lnnn` das linhas de `#tab-perfil` e dos formulários de perfil e de login, neste arquivo, são do HTML anterior e **não foram renumerados**: use os ids.
+
 Versão documentada: StockLab v1.5, develop após o PR #43 (cartão 21, issue #23; origem `0a670f8` e `fc64997`): `app.js` 1625 linhas, `regras.js` 938, `index.html` 227, `styles.css` 62. As referências `app.js` Lnnn, `regras.js` Lnnn e `index.html` Lnnn são desse código; referências da v1.4 vêm marcadas com "(v1.4)".
 
 [Voltar ao README](README.md) · Relacionados: [app-js.md](app-js.md), [css.md](css.md), [acesso-e-perfis.md](acesso-e-perfis.md), [casos-de-uso.md](casos-de-uso.md), [regras-de-negocio.md](regras-de-negocio.md)
@@ -72,9 +74,10 @@ body (L12)
 │        ├─ section#tab-movimentacoes.tab-content.hidden (L79)
 │        ├─ section#tab-sobre.tab-content.hidden (L80)
 │        ├─ section#tab-perfil.tab-content.hidden (L81–L120)
-│        │  ├─ div#painel-meu-perfil.panel (L82–L101): 2 formulários em div.perfil-grid
-│        │  ├─ div#painel-usuarios.panel[hidden] (L102–L115)
-│        │  └─ div#painel-permissoes.panel[hidden] (L116–L119)
+│        │  ├─ div#config-abas.subtabs[role=tablist]: 5 button[role=tab] (3 visíveis por perfil)
+│        │  ├─ div#cfg-painel-meu-perfil[role=tabpanel] > div#painel-meu-perfil.panel: Dados pessoais, Trocar senha, Preferências, Minhas permissões em div.perfil-grid
+│        │  ├─ div#cfg-painel-usuarios[role=tabpanel][hidden] > div#painel-usuarios.panel[hidden] e div#painel-permissoes.panel[hidden]
+│        │  └─ div#cfg-painel-liberacao, #cfg-painel-solicitar e #cfg-painel-minhas[role=tabpanel][hidden]: "Em construção"
 │        └─ footer (L121)
 ├─ dialog#product-dialog.dialog (L125–L166)       form#product-form
 ├─ dialog#movement-dialog.dialog (L167–L189)      form#movement-form
@@ -98,7 +101,7 @@ Linhas de cada região (conferidas no HTML):
 | `#tab-produtos` | L73–L78 | filtros (`#category-filter`) em L75, tabela (`#product-table`) em L76 |
 | `#tab-movimentacoes` | L79 | a seção inteira fica nessa linha |
 | `#tab-sobre` | L80 | a seção inteira fica nessa linha |
-| `#tab-perfil` | L81–L120 | três painéis: meu perfil, usuários e permissões |
+| `#tab-perfil` | | abas e cinco painéis (ver "Configurações (cartão 30)") |
 | `#product-dialog` | L125–L166 | cadastro e edição |
 | `#movement-dialog` | L167–L189 | registro de movimentação |
 | `#remove-dialog` | L190–L205 | confirmação de exclusão |
@@ -160,7 +163,7 @@ A navegação por abas não usa roteamento: as cinco seções ficam no DOM e `ta
 | `produtos` | L49 "Produtos" | `#tab-produtos` (L73) | `tab-content hidden` | Produtos | Catálogo de produtos | Cadastre e mantenha as informações dos itens comercializados. |
 | `movimentacoes` | L50 "Movimentações" | `#tab-movimentacoes` (L79) | `tab-content hidden` | Movimentações | Entradas e saídas | Consulte o histórico de movimentações e registre novas operações. |
 | `sobre` | L51 "Sobre o sistema" | `#tab-sobre` (L80) | `tab-content hidden` | Sobre o sistema | Conheça o StockLab | Informações para a equipe responsável pela evolução desta solução. |
-| `perfil` | L52 "Perfil e acesso" | `#tab-perfil` (L81) | `tab-content hidden` | Perfil e acesso | Perfil e acesso | Altere o seu nome e a sua senha. O administrador também gerencia usuários e permissões. |
+| `perfil` | "Configurações" (era "Perfil e acesso") | `#tab-perfil` | `tab-content hidden` | Configurações | Configurações | Cuide do seu perfil. Administrador e gestor também cuidam do acesso da equipe. |
 
 Os textos de breadcrumb, título e descrição vêm do objeto `TITULOS_ABAS` (`app.js` L499–L525). Só os da aba `inicio` também estão escritos no HTML (`#crumb` em L57; `#page-title` e `#page-description` em L61), porque a carga da página não chama `tab`. **O texto "Informações para a equipe responsável pela evolução desta solução." está em `TITULOS_ABAS`, na linha `Informações para a equipe responsável pela evolução desta solução.` (`app.js` L518), não no `index.html`**; o mesmo vale para os textos das abas `produtos`, `movimentacoes`, `sobre` e `perfil`.
 
@@ -496,9 +499,25 @@ Dentro de `#primeiro-acesso` (L28, com `aria-labelledby="pa-titulo"`), mostrado 
 
 `criarAdministrador` (`app.js` L1551), ligada ao `submit` (`app.js` L1621): valida o nome e a senha (erros por `marcarInvalido`, que marca o campo e dá foco), recusa se outra aba já criou o administrador (`ADMIN_JA_CRIADO`), gera a credencial, grava os dados de acesso e entra. Falha ao gravar: "O navegador não conseguiu salvar os dados de acesso." (`FALHA_GRAVAR_ACESSO`, `app.js` L115). A nota de segurança de L40 vale para as duas telas. Ver UC-14.
 
-### 6.7 Meu perfil: nome e senha (aba Perfil)
+### 6.6a Configurações (cartão 30)
 
-Painel `#painel-meu-perfil` (L82), com `#perfil-usuario` e `#perfil-perfil` (L83) preenchidos por `renderPerfil` (`app.js` L935), e dois formulários em `div.perfil-grid` (L84).
+`#tab-perfil` começa com `#config-abas` (`div.subtabs`, `role="tablist"`, `aria-label="Seções de Configurações"`) e tem um `div[role="tabpanel"]` por aba, com `aria-labelledby` na aba e `tabindex="0"` (o painel recebe o foco com Tab). Cada aba é um `button[type="button"][role="tab"]` com `data-config-aba`, `aria-controls`, `aria-selected` e `hidden` quando o perfil não a tem; só a aba ativa tem `tabindex="0"`. O contador `#cfg-contador-liberacao` (`span.contador`, `aria-hidden`) fica dentro da aba Liberação de acesso e só aparece com pedidos pendentes; o nome acessível vem do `aria-label` posto por `renderAbasConfig`.
+
+| Aba | `id` da aba | `id` do painel | Perfis |
+|---|---|---|---|
+| Meu perfil | `cfg-aba-meu-perfil` | `cfg-painel-meu-perfil` | todos |
+| Usuários e permissões | `cfg-aba-usuarios` | `cfg-painel-usuarios` (contém `#painel-usuarios` e `#painel-permissoes`) | Administrador |
+| Liberação de acesso | `cfg-aba-liberacao` | `cfg-painel-liberacao` ("Em construção") | Administrador |
+| Solicitar acesso | `cfg-aba-solicitar` | `cfg-painel-solicitar` ("Em construção") | Gestor |
+| Minhas solicitações | `cfg-aba-minhas` | `cfg-painel-minhas` ("Em construção") | Gestor |
+
+Preferências: `section.perfil-bloco` com `fieldset.tema-grupo` (`legend` "Tema") e três `input[type="radio"][name="tema"]` (`tema-claro`, `tema-escuro`, `tema-sistema`) em `label.tema-opcao`, mais a dica `#tema-dica`. Minhas permissões: `section.perfil-bloco` com a dica "Somente leitura. Ver o painel, os produtos e as movimentações é sempre permitido." e `ul#minhas-permissoes.permissoes-lista` (um `li` por permissão, com `data-minha-permissao`, o rótulo e o selo "Permitido" ou "Não permitido").
+
+Tela de entrada (`#login-form`): o campo Senha usa `div.field` com `label[for="login-senha"]` e `aria-describedby="login-caps"`; seguem `#login-caps` (`p.form-hint`, `role="status"`, `hidden`, "O Caps Lock está ativado. Confira as letras da senha."), `div.login-links` com os botões `#login-senha-ver` ("Mostrar senha" / "Ocultar senha", `aria-pressed`) e `#login-esqueci` ("Esqueci a senha", `aria-expanded`, `aria-controls="login-esqueci-texto"`), e `#login-esqueci-texto` (`p.form-hint`, `hidden`). O botão `#login-enviar` mostra "Aguarde N s…" desabilitado durante a espera.
+
+### 6.7 Meu perfil: dados pessoais e senha (aba Meu perfil)
+
+Painel `#painel-meu-perfil`, com `#perfil-usuario` e `#perfil-perfil` (agora `input` somente leitura, com os valores postos por `renderPerfil`; antes eram `strong`) e o campo editável `#perfil-nome`, dentro de `#perfil-nome-form` ("Dados pessoais"; botão "Salvar alterações"), mais o formulário de senha, em `div.perfil-grid`. A tabela a seguir e as referências `Lnn` são do HTML anterior.
 
 | Formulário | Campo | Atributos | Erro |
 |---|---|---|---|
@@ -509,7 +528,7 @@ Painel `#painel-meu-perfil` (L82), com `#perfil-usuario` e `#perfil-perfil` (L83
 
 `#senha-regra` (L96) é a dica "Mínimo de 8 caracteres.". Botões: "Salvar nome" (`#perfil-nome-salvar`, L89) e "Trocar senha" (`#perfil-senha-salvar`, L98), ambos `type="submit"` em `div.form-actions`.
 
-- `salvarNome` (`app.js` L1019), ligada ao `submit` do `#perfil-nome-form` (`app.js` L1273): `validarNomeExibicao`; sucesso "Nome atualizado.".
+- `salvarNome` (`app.js` L1019), ligada ao `submit` do `#perfil-nome-form` (`app.js` L1273): `validarNomeExibicao`; sucesso "Perfil atualizado.".
 - `trocarSenha` (`app.js` L1040), chamada por `comTrava('perfil-senha-salvar', ...)` no `submit` (`app.js` L1274): confere a senha atual ('A senha atual não confere.'), valida a nova com `validarSenha`, grava a nova credencial, aumenta a geração e mostra "Senha alterada.". `comTrava` (`app.js` L971) impede duas execuções ao mesmo tempo e desabilita o botão enquanto roda.
 
 Ver UC-16 e UC-17.
@@ -551,7 +570,7 @@ Os eventos ficam em `ligarEventosPainel` (`app.js` L1303), `ligarEventosPerfil` 
 
 | Texto visível | Seletor / id | Linha HTML | Evento e listener | Função | Permissão | UC |
 |---|---|---|---|---|---|---|
-| ▦ Visão geral, ▤ Produtos, ⇅ Movimentações, ⓘ Sobre o sistema, ◉ Perfil e acesso | `.nav-link[data-tab]` | L48–L52 | `click` (`app.js` L1307) | `tab` (`app.js` L526) | — | UC-02 |
+| ▦ Visão geral, ▤ Produtos, ⇅ Movimentações, ⓘ Sobre o sistema, ◉ Configurações | `.nav-link[data-tab]` | L48–L52 | `click` (`app.js` L1307) | `tab` (`app.js` L526) | — | UC-02 |
 | Ver todas → | `[data-open-tab]` | L71 | `click` (`app.js` L1311) | `tab` (`app.js` L526) | — | UC-02, UC-08 |
 | Sair | `#logout-btn` | L57 | `click` (`app.js` L1377) | `encerrarSessao` (`app.js` L453) | — | UC-15 |
 | ↻ Restaurar dados | `#reset-btn` | L61 | `click` (`app.js`, `ligarEventosPainel`) | `restaurarDados` (`confirm`, `apiRestaurarDados`, relê o servidor, limpa os filtros, `render`) | `restaurar` | UC-10 |
@@ -811,10 +830,11 @@ No HTML (L57) o avatar traz "SL", `aria-label=""` e `title=""`, e `#user-name` e
 
 Textos dos cartões de métrica (`.stat-card`, L65–L68): "Produtos cadastrados / Itens no catálogo", "Unidades em estoque / Somatório das quantidades", "Valor em estoque / Soma de preço × quantidade em estoque.", "Produtos com alerta / Itens abaixo do estoque mínimo". Painéis da visão geral (`.panel-head`, L70 e L71): "Estoque em atenção" e "Últimas movimentações".
 
-Textos da aba Perfil (`#tab-perfil`, L81–L120):
+Textos de Configurações (`#tab-perfil`):
 
-- `#perfil-usuario` (L83): "Meu perfil" e "Usuário <usuário> · Perfil <perfil>".
-- `h3` (L86 e L92): subtítulos "Nome de exibição" e "Trocar senha".
+- Abas: "Meu perfil", "Usuários e permissões", "Liberação de acesso", "Solicitar acesso" e "Minhas solicitações". Painéis ainda sem conteúdo: "Em construção. Esta seção ainda não está disponível.".
+- `h2` "Meu perfil", com "Os seus dados, a sua senha, as suas preferências e o que você pode fazer no StockLab.".
+- `h3`: "Dados pessoais" (campos Usuário, Perfil e Nome de exibição; dica "O usuário e o perfil só o administrador altera."), "Trocar senha", "Preferências" (legenda "Tema"; opções Claro, Escuro e Sistema; dica "Vale na hora e fica salvo neste navegador. Sistema segue a configuração do seu aparelho.") e "Minhas permissões".
 - `h2` (L103): "Usuários", com "Crie contas e defina o perfil de cada pessoa. Só o administrador vê esta seção.".
 - `#permissoes-salvar` (L117): "Permissões por perfil", com "As permissões do Administrador são fixas. Marque o que o Gestor e o Operador podem fazer. Ver o painel, os produtos e as movimentações é sempre permitido.".
 

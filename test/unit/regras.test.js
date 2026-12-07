@@ -249,6 +249,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
     'validarAlteracaoUsuario',
     'validarPermissoes',
     'validarDadosAcesso',
+    'migrarDadosAcesso',
     'atrasoLogin',
   ];
   const painel = [
@@ -343,7 +344,7 @@ test('U20: API exporta as funções e constantes (nesta ordem) e o objeto é con
   ]) {
     assert.ok(Array.isArray(regras[nome]), nome);
   }
-  assert.equal(nomes.length, 62);
+  assert.equal(nomes.length, 63);
   assert.deepStrictEqual(Object.keys(regras), nomes);
   assert.equal(regras.ESTOQUE_MINIMO_PADRAO, 5);
   assert.equal(regras.LIMITE_ESTOQUE_BAIXO, undefined);
@@ -1615,7 +1616,7 @@ const usr = (over = {}) => ({
   ...over,
 });
 const acessoValido = () => ({
-  versao: 1,
+  versao: 2,
   usuarios: [
     usr(),
     usr({ id: 2, usuario: 'ana', nome: 'Ana', perfil: 'operador' }),
@@ -1624,7 +1625,9 @@ const acessoValido = () => ({
     gestor: ['movimentar', 'produto_editar', 'produto_excluir', 'exportar'],
     operador: ['movimentar'],
   },
+  solicitacoes: [],
   proximoIdUsuario: 3,
+  proximoIdSolicitacao: 1,
 });
 const ERRO_USUARIO_TEXTO =
   'O usuário deve ter de 3 a 32 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.';
@@ -2084,7 +2087,8 @@ test('AU22: estruturas inválidas são recusadas', () => {
     ['null', () => null],
     ['texto', () => 'x'],
     ['versao ausente', (d) => (delete d.versao, d)],
-    ['versao 2', (d) => ((d.versao = 2), d)],
+    ['versao 1', (d) => ((d.versao = 1), d)],
+    ['versao 3', (d) => ((d.versao = 3), d)],
     ['usuarios vazio', (d) => ((d.usuarios = []), d)],
     ['usuarios texto', (d) => ((d.usuarios = 'x'), d)],
     ['id repetido', (d) => ((d.usuarios[1].id = 1), d)],

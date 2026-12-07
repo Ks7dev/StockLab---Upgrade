@@ -77,17 +77,18 @@ body (L12)
 │        │  ├─ div#config-abas.subtabs[role=tablist]: 5 button[role=tab] (3 visíveis por perfil)
 │        │  ├─ div#cfg-painel-meu-perfil[role=tabpanel] > div#painel-meu-perfil.panel: Dados pessoais, Trocar senha, Preferências, Minhas permissões em div.perfil-grid
 │        │  ├─ div#cfg-painel-usuarios[role=tabpanel][hidden] > div#painel-usuarios.panel[hidden] e div#painel-permissoes.panel[hidden]
-│        │  ├─ div#cfg-painel-liberacao[role=tabpanel][hidden]: "Em construção"
+│        │  ├─ div#cfg-painel-liberacao[role=tabpanel][hidden] > div#painel-liberacao.panel: h2#lib-titulo, ul#lib-fila (fila), p#lib-vazio, section#lib-ultimas-bloco (ul#lib-ultimas)
 │        │  ├─ div#cfg-painel-solicitar[role=tabpanel][hidden] > form#sol-form.panel: #sol-nome, #sol-usuario, #sol-motivo, fieldset#sol-niveis[role=radiogroup] (3 radios name="sol-nivel"), fieldset#sol-permissoes (6 checkboxes name="sol-permissao"), p#sol-resumo[aria-live], botão #sol-enviar
 │        │  └─ div#cfg-painel-minhas[role=tabpanel][hidden] > div.panel: ul#minhas-solicitacoes e p#minhas-solicitacoes-vazio
 │        └─ footer (L121)
 ├─ dialog#product-dialog.dialog (L125–L166)       form#product-form
 ├─ dialog#movement-dialog.dialog (L167–L189)      form#movement-form
 ├─ dialog#remove-dialog.dialog[role=alertdialog] (L190–L205)   sem form
-└─ dialog#senha-usuario-dialog.dialog (L206–L225) form#senha-usuario-form
+├─ dialog#senha-usuario-dialog.dialog (L206–L225) form#senha-usuario-form
+└─ dialog#decisao-dialog.dialog (cartão 30, parte 3; fim do `body`) form#decisao-form
 ```
 
-Os quatro diálogos são filhos diretos do `body`, fora de `#layout` e de `#login-screen`.
+(Os números `Lnnn` deste documento são anteriores ao cartão 30 e não foram renumerados; o `#decisao-dialog` fica depois do `#senha-usuario-dialog`.) Os quatro primeiros diálogos são filhos diretos do `body`, fora de `#layout` e de `#login-screen`.
 
 Linhas de cada região (conferidas no HTML):
 
@@ -509,11 +510,13 @@ Dentro de `#primeiro-acesso` (L28, com `aria-labelledby="pa-titulo"`), mostrado 
 |---|---|---|---|
 | Meu perfil | `cfg-aba-meu-perfil` | `cfg-painel-meu-perfil` | todos |
 | Usuários e permissões | `cfg-aba-usuarios` | `cfg-painel-usuarios` (contém `#painel-usuarios` e `#painel-permissoes`) | Administrador |
-| Liberação de acesso | `cfg-aba-liberacao` | `cfg-painel-liberacao` ("Em construção") | Administrador |
+| Liberação de acesso | `cfg-aba-liberacao` | `cfg-painel-liberacao` (fila `#lib-fila` e Últimas decisões) | Administrador |
 | Solicitar acesso | `cfg-aba-solicitar` | `cfg-painel-solicitar` (formulário `#sol-form`) | Gestor |
 | Minhas solicitações | `cfg-aba-minhas` | `cfg-painel-minhas` (lista `#minhas-solicitacoes`) | Gestor |
 
 Solicitar acesso (`#sol-form`, `novalidate`): `label` Nome da pessoa (`#sol-nome`), Usuário sugerido (`#sol-usuario`, dica `#sol-usuario-dica`) e Motivo (`textarea#sol-motivo`, `maxlength="200"`); cada campo tem um `p.field-error[role="alert"]` (`sol-nome-erro`, `sol-usuario-erro`, `sol-motivo-erro`) ligado por `aria-describedby`, e `aria-invalid` é posto pelo `app.js`. O nível é um `fieldset#sol-niveis[role="radiogroup"]` com `legend` "Nível de acesso" e três `label.sol-nivel` (cartões) com `input[type="radio"][name="sol-nivel"]` (`sol-nivel-igual_ao_meu`, `sol-nivel-gestor_personalizado`, `sol-nivel-funcionario`) e a descrição em `aria-describedby`; o erro fica em `#sol-nivel-erro`. As permissões ficam em `fieldset#sol-permissoes` (`tabindex="-1"`, `legend` "Permissões do pedido") com um `li.sol-permissao` por permissão: `input[type="checkbox"][name="sol-permissao"]` (`sol-perm-<id>`) e a nota `#sol-perm-<id>-nota` ("Indisponível — você não tem esta permissão" ou "Indisponível — nunca pode ser pedida"); o erro fica em `#sol-permissoes-erro`. `p#sol-resumo` (`aria-live="polite"`, `aria-atomic="true"`) traz o resumo e `#sol-enviar` ("Enviar para o administrador") envia. Minhas solicitações: `li.sol-item[data-solicitacao-id]` com `strong` (nome), `span.state-badge.sol-<situação>` (`data-situacao`) e `dl.sol-detalhes`; sem pedidos, `p#minhas-solicitacoes-vazio` aparece no lugar da lista.
+
+Liberação de acesso (`#painel-liberacao`, parte 3): `h2#lib-titulo` ("Liberação de acesso", `tabindex="-1"` para receber o foco depois de uma decisão), `ul#lib-fila.sol-lista` (`aria-label="Pedidos pendentes"`), `p#lib-vazio` ("Nenhum pedido pendente.") e `section#lib-ultimas-bloco` com `h3#lib-ultimas-titulo` ("Últimas decisões") e `ul#lib-ultimas`. Os itens são criados pelo `app.js` (`itemDaFila`, `itemDeDecisao`) com `createElement` e `textContent`: `li.sol-item[data-solicitacao-id]` com `dl.sol-detalhes` (Usuário, Pedido por, Nível, Permissões pedidas, Motivo, Enviado em) e `div.sol-acoes` com três `button[data-liberacao-acao]` (aprovar, ajustar, recusar; `aria-label` "Aprovar o pedido de <nome>" etc.). Antes de Meu perfil há o aviso `p#perfil-troca-aviso` (`role="alert"`, `hidden`), mostrado enquanto o usuário tem `trocarSenha`.
 
 Preferências: `section.perfil-bloco` com `fieldset.tema-grupo` (`legend` "Tema") e três `input[type="radio"][name="tema"]` (`tema-claro`, `tema-escuro`, `tema-sistema`) em `label.tema-opcao`, mais a dica `#tema-dica`. Minhas permissões: `section.perfil-bloco` com a dica "Somente leitura. Ver o painel, os produtos e as movimentações é sempre permitido." e `ul#minhas-permissoes.permissoes-lista` (um `li` por permissão, com `data-minha-permissao`, o rótulo e o selo "Permitido" ou "Não permitido").
 
@@ -567,6 +570,18 @@ Diálogo com `aria-labelledby="senha-usuario-titulo"`; formulário `#senha-usuar
 
 - `abrirRedefinirSenha` (`app.js` L1194): `exigir('gerenciar_usuarios')`; para o próprio usuário recusa com "Para trocar a sua senha, use Meu perfil." (`USE_MEU_PERFIL`, `app.js` L131); senão limpa o formulário, grava o id, escreve a descrição, abre o diálogo e dá foco a `#redef-senha`.
 - `redefinirSenha` (`app.js` L1213), chamada por `comTrava('redef-salvar', ...)` no `submit` (`app.js` L1282): `exigirOuFechar`; `validarSenha`; credencial nova; aumenta a geração do usuário e mostra "Senha de <usuário> redefinida." antes de fechar o diálogo.
+
+### 6.10 Decisão do pedido de acesso (`#decisao-dialog`, cartão 30, parte 3)
+
+Diálogo com `aria-labelledby="decisao-titulo"` e `aria-describedby="decisao-resumo"`; formulário `#decisao-form` (`method="dialog"`, `novalidate`). Overline "LIBERAÇÃO DE ACESSO"; o título `#decisao-titulo` e o rótulo do botão `#decisao-confirmar` mudam com a ação (Aprovar pedido, Ajustar e aprovar, Recusar pedido). `#decisao-resumo` repete a frase de `resumoSolicitacao`; `#decisao-aviso` (`p.form-hint.decisao-aviso`, `hidden`) avisa quando o gestor perdeu permissões. Três blocos, mostrados conforme a ação (atributo `hidden`):
+
+| Bloco | Ação | Conteúdo |
+|---|---|---|
+| `#decisao-bloco-permissoes` | Aprovar e Ajustar | `fieldset#decisao-permissoes` (`tabindex="-1"`, legenda "Permissões concedidas", dica `#decisao-permissoes-dica`) com seis `input[type="checkbox"][name="decisao-permissao"]` (`decisao-perm-<id>`), cada uma com a nota `decisao-perm-<id>-nota` ("Indisponível — não foi pedida", "Indisponível — o gestor não tem esta permissão" ou "Indisponível — nunca pode ser concedida por pedido"); erro em `#decisao-permissoes-erro` |
+| `#decisao-bloco-senha` | Aprovar e Ajustar | `decisao-senha` (label "Senha inicial da pessoa") e `decisao-confirmacao` ("Repetir a senha inicial"), ambos `password`, `autocomplete="new-password"`, `maxlength="128"`; dica `#decisao-senha-regra`; erro em `#decisao-senha-erro` |
+| `#decisao-bloco-motivo` | Recusar | `textarea#decisao-motivo` ("Motivo da recusa", `maxlength="200"`); dica `#decisao-motivo-dica`; erro em `#decisao-motivo-erro` |
+
+Os rótulos novos não repetem os do formulário "Criar usuário" ("Senha inicial", "Confirmar senha") para não colidir em `getByLabel`. Botões: "Cancelar" (`data-close`) e o de confirmação. Funções: `abrirDecisao`, `decidirPedido`, `mostrarErroDecisao`, `aoFecharDecisao` (ver [acesso-e-perfis.md](acesso-e-perfis.md), seção 9). O CSS usa as variáveis `--sol-pend-*` do aviso e as mesmas regras de tema escuro dos demais diálogos.
 
 ## 7. Mapa botão para função
 
@@ -836,7 +851,7 @@ Textos dos cartões de métrica (`.stat-card`, L65–L68): "Produtos cadastrados
 
 Textos de Configurações (`#tab-perfil`):
 
-- Abas: "Meu perfil", "Usuários e permissões", "Liberação de acesso", "Solicitar acesso" e "Minhas solicitações". Painel ainda sem conteúdo (Liberação de acesso): "Em construção. Esta seção ainda não está disponível.". Solicitar acesso: `h2` "Solicitar acesso" ("Peça ao administrador acesso para uma pessoa da equipe. Você não cria usuários, e um pedido nunca passa das suas permissões."), rótulos Nome da pessoa, Usuário sugerido, Motivo, Nível de acesso (Igual ao meu, Gestor personalizado, Funcionário) e Permissões do pedido, botão "Enviar para o administrador". Minhas solicitações: `h2` "Minhas solicitações" ("Os pedidos de acesso que você enviou, do mais recente ao mais antigo."), vazio "Você ainda não enviou nenhum pedido. Use a aba Solicitar acesso para pedir acesso a uma pessoa da equipe.".
+- Abas: "Meu perfil", "Usuários e permissões", "Liberação de acesso", "Solicitar acesso" e "Minhas solicitações". Liberação de acesso: `h2` "Liberação de acesso" ("Pedidos de acesso enviados pelos gestores, dos mais antigos aos mais novos. Você aprova, ajusta ou recusa cada um."), fila vazia "Nenhum pedido pendente.", `h3` "Últimas decisões" e o diálogo de decisão (seção 6.10). Aviso de primeiro login em Meu perfil: "Defina uma nova senha para continuar usando o StockLab. Em Senha atual, digite a senha inicial que o administrador definiu para você.". Solicitar acesso: `h2` "Solicitar acesso" ("Peça ao administrador acesso para uma pessoa da equipe. Você não cria usuários, e um pedido nunca passa das suas permissões."), rótulos Nome da pessoa, Usuário sugerido, Motivo, Nível de acesso (Igual ao meu, Gestor personalizado, Funcionário) e Permissões do pedido, botão "Enviar para o administrador". Minhas solicitações: `h2` "Minhas solicitações" ("Os pedidos de acesso que você enviou, do mais recente ao mais antigo."), vazio "Você ainda não enviou nenhum pedido. Use a aba Solicitar acesso para pedir acesso a uma pessoa da equipe.".
 - `h2` "Meu perfil", com "Os seus dados, a sua senha, as suas preferências e o que você pode fazer no StockLab.".
 - `h3`: "Dados pessoais" (campos Usuário, Perfil e Nome de exibição; dica "O usuário e o perfil só o administrador altera."), "Trocar senha", "Preferências" (legenda "Tema"; opções Claro, Escuro e Sistema; dica "Vale na hora e fica salvo neste navegador. Sistema segue a configuração do seu aparelho.") e "Minhas permissões".
 - `h2` (L103): "Usuários", com "Crie contas e defina o perfil de cada pessoa. Só o administrador vê esta seção.".

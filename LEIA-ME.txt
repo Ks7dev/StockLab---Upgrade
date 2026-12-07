@@ -62,8 +62,7 @@ LOGIN E PERFIS (v1.5; continua valendo so na tela)
     (com o numero de pedidos pendentes).
   Gestor - Meu perfil, Solicitar acesso e Minhas solicitacoes.
   Operador - so Meu perfil.
-  A aba Liberacao de acesso ainda mostra "Em construcao" (proxima parte
-  do cartao 30). Use as setas, Home e End do teclado para trocar de aba.
+  Use as setas, Home e End do teclado para trocar de aba.
 - Solicitar acesso (so gestor): pede ao administrador acesso para uma
   pessoa da equipe (nome, usuario sugerido, motivo e nivel: Igual ao
   meu, Gestor personalizado ou Funcionario). O gestor so pode pedir as
@@ -73,6 +72,18 @@ LOGIN E PERFIS (v1.5; continua valendo so na tela)
 - Minhas solicitacoes (so gestor): lista dos seus pedidos, do mais recente
   ao mais antigo, com a situacao (Pendente, Aprovado, Ajustado ou
   Recusado), o motivo da recusa e as permissoes concedidas.
+- Liberacao de acesso (so administrador): fila dos pedidos pendentes dos
+  gestores, do mais antigo ao mais novo, com a pessoa, o usuario, quem
+  pediu, o nivel, as permissoes, o motivo e a data. Tres acoes:
+  Aprovar (cria o usuario com uma senha inicial que o administrador
+  define, minimo de 8 caracteres), Ajustar e aprovar (o administrador so
+  pode retirar permissoes, nunca acrescentar; fica pelo menos uma) e
+  Recusar (o motivo e obrigatorio e o gestor o ve em Minhas
+  solicitacoes). Na hora de decidir o StockLab confere de novo o pedido,
+  o gestor (ativo e com as permissoes de agora) e se o usuario ja existe.
+  A pessoa criada entra com a senha inicial e so consegue usar Meu perfil
+  ate trocar a senha. Sem pedidos aparece "Nenhum pedido pendente." e as
+  ultimas decisoes (quem decidiu, quando e o que foi concedido).
 - Meu perfil (todos): Dados pessoais (so o nome de exibicao muda; usuario
   e perfil sao so leitura; aviso "Perfil atualizado."), Trocar senha (exige
   a senha atual), Preferencias (tema Claro, Escuro ou Sistema, salvo no

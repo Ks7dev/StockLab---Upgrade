@@ -272,8 +272,11 @@ As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna 
 | `permitido`, `pode`, `exigir` | bloco de acesso | `permitido(s, p)` confere `p` em `permissoesDoUsuario(s.usuario, s.acesso.permissoes)` (permissões individuais ou do perfil); `pode` e `exigir` usam `permitido` (antes usavam `temPermissao` com a matriz do perfil) |
 | `ABAS_CONFIG`, `abasDoPerfil`, `renderAbasConfig`, `selecionarAbaConfig`, `teclaNasAbasConfig` | bloco Configurações | Abas por perfil: mostram só as do perfil, marcam a ativa (`aria-selected`, `tabindex`), atualizam o contador de pendentes (`pedidosPendentes`) e tratam setas, Home e End. A aba ativa é guardada em `abaConfig` (volta a Meu perfil se deixar de existir para o perfil) |
 | `renderSolicitar`, `renderPermissoesSolicitacao`, `renderResumoSolicitacao` | bloco Solicitar acesso | Desenham o formulário do gestor: a lista de permissões (só as do gestor marcáveis, e só no nível personalizado; as marcas do personalizado ficam em `marcasPersonalizadas`) e o resumo ao vivo, com `permissoesDoNivel` e `resumoSolicitacao` |
-| `enviarSolicitacao`, `mostrarErroSolicitacao`, `limparErrosSolicitacao`, `aoMudarSolicitacao` | bloco Solicitar acesso | Envio: relê o acesso, exige perfil gestor, chama `validarSolicitacao`, grava `{id, ...solicitacao, criadaEm}` e `proximoIdSolicitacao + 1` com `salvarAcesso` ("Pedido enviado ao administrador.") e limpa o formulário. Erro da regra: no campo, com foco e `aria-invalid` (o erro de `gestor` vira aviso) |
+| `enviarSolicitacao`, `mostrarErroSolicitacao`, `limparErrosSolicitacao`, `aoMudarSolicitacao` | bloco Solicitar acesso | Envio: relê o acesso, chama `validarSolicitacao`, grava `{id, ...solicitacao, criadaEm}` e `proximoIdSolicitacao + 1` com `salvarAcesso` ("Pedido enviado ao administrador.") e limpa o formulário. Erro da regra: no campo, com foco e `aria-invalid` (o erro de `gestor` vira aviso) |
 | `renderMinhasSolicitacoes`, `itemDeSolicitacao`, `linhaDeSolicitacao` | bloco Solicitar acesso | Lista os pedidos do próprio gestor, do maior id ao menor, só com `createElement` e `textContent` |
+| `renderLiberacao`, `itemDaFila`, `itemDeDecisao`, `nomeDoUsuario`, `contextoDaDecisao` | bloco Liberação de acesso | Fila de pedidos pendentes (menor `id` primeiro) e as 5 últimas decisões, só com `createElement` e `textContent`; `renderLiberacao` compara uma assinatura (`assinaturaLiberacao`) e não refaz a lista sem mudança, para não perder o foco. `contextoDaDecisao` monta o que `decidirSolicitacao` pede (administrador, gestor que pediu, usuários, matriz) a partir do acesso recém-lido |
+| `abrirDecisao`, `desenharPermissoesDecisao`, `limparErrosDecisao` | bloco Liberação de acesso | Abre o diálogo único de decisão (Aprovar, Ajustar e aprovar, Recusar). Uma prévia com `decidirSolicitacao` (aprovar) dá o teto de permissões; sem prévia válida (gestor inativo, usuário já existe, nenhuma permissão pedida sobrou) o diálogo nem abre e o aviso da regra é mostrado. A lista marca só o que o gestor ainda tem e explica cada permissão indisponível |
+| `decidirPedido` (async), `mostrarErroDecisao`, `aoFecharDecisao` | bloco Liberação de acesso | Reavalia com `decidirSolicitacao` antes e depois do PBKDF2 da senha inicial, grava o pedido (`solicitacaoDecidida`) e o usuário (`usuarioDaSolicitacao` + credencial) e avisa ("Pedido aprovado: usuário … criado.", "Pedido ajustado e aprovado: …", "Pedido de … recusado."). Erro de campo fica no campo; erro de estado fecha o diálogo. `aoFecharDecisao` limpa os campos e devolve o foco |
 | `renderMinhasPermissoes` | bloco Configurações | Desenha a lista somente leitura das seis permissões com "Permitido" ou "Não permitido" |
 | `renderPerfil` | L935 | Desenha as abas, usuário, perfil, nome e permissões próprias; para quem gerencia usuários, também a tabela de usuários e a matriz de permissões |
 | `comTrava` (async) | L971 | Um envio por vez (`gestaoOcupada`): desabilita o botão enquanto a ação roda |
@@ -282,14 +285,14 @@ As tabelas seguem a ordem do arquivo e cobrem as funções de módulo. A coluna 
 | `acessoAtual` | L995 | Relê o acesso; se não estiver `ok`, encerra a sessão e devolve `null` |
 | `salvarAcesso` | L1004 | Grava o acesso, reaplica a sessão e a tela e avisa; falha de gravação: `FALHA_GRAVAR_ACESSO` |
 | `salvarNome` | L1019 | Valida e grava o nome de exibição do próprio usuário ("Perfil atualizado.") |
-| `trocarSenha` (async) | L1040 | Exige a senha atual, valida a nova, grava e sobe a `geracao` |
+| `trocarSenha` (async) | L1040 | Exige a senha atual, valida a nova, grava e sobe a `geracao`; com `trocarSenha: true` (senha inicial da Liberação de acesso) exige uma senha diferente da inicial e apaga a flag |
 | `criarUsuario` (async) | L1093 | Valida e cria um usuário com `proximoIdUsuario` |
 | `mudarPerfil` | L1157 | Troca o perfil de um usuário, com `validarAlteracaoUsuario` |
 | `alternarAtivo` | L1175 | Ativa ou desativa um usuário, com a mesma validação |
 | `abrirRedefinirSenha` | L1194 | Abre o diálogo de nova senha para outro usuário |
 | `redefinirSenha` (async) | L1213 | Valida a senha, grava e sobe a `geracao` do usuário alvo |
 | `salvarPermissoes` | L1254 | Lê as marcas da matriz, valida com `validarPermissoes` e grava |
-| `ligarEventosPerfil` | L1272 | Liga os formulários de Meu perfil, o de Solicitar acesso, a escolha do tema, as abas, a tabela de usuários e o botão de permissões |
+| `ligarEventosPerfil` | L1272 | Liga os formulários de Meu perfil, o de Solicitar acesso, a fila e o diálogo da Liberação de acesso, a escolha do tema, as abas, a tabela de usuários e o botão de permissões |
 
 ### 4.12 Painel: eventos e início
 
@@ -560,6 +563,9 @@ O resumo de cada função está na seção 4.11 e as mensagens de sucesso na se�
 | `validarSenha` | `regras.js` L605 | função | Senha de 8 a 128 caracteres, não só espaços, com confirmação | `trocarSenha`, `criarUsuario`, `redefinirSenha`, `criarAdministrador` |
 | `permissoesDoPerfil` | `regras.js` L639 | função | Permissões efetivas de um perfil (falha fechada) | nenhum uso direto (é usada por `temPermissao`) |
 | `temPermissao` | `regras.js` | função | Verdadeiro só para usuário ativo que tenha a permissão em `permissoesDoUsuario` (individuais ou do perfil) | `decidirSolicitacao` (o app usa `permissoesDoUsuario` direto) |
+| `decidirSolicitacao` | `regras.js` | função | Decisão do administrador sobre um pedido pendente (aprovar, ajustar só retirando, recusar com motivo): confere administrador, pedido ainda pendente, gestor ativo que pediu, usuário ainda inexistente e o teto de permissões de hoje | `decidirPedido`, `abrirDecisao` (app.js) |
+| `usuarioDaSolicitacao` | `regras.js` | função | Usuário que nasce do pedido decidido, sem id nem credencial: `trocarSenha: true` e `permissoesIndividuais` só se as concedidas diferem do padrão do perfil | `decidirPedido` |
+| `solicitacaoDecidida` | `regras.js` | função | Cópia do pedido com situação, `decididaPor`, `decididaEm` e `concedidas` ou `motivoRecusa` | `decidirPedido` |
 | `permissoesDoUsuario` | `regras.js` | função | Permissões efetivas do usuário (individuais ou do perfil; administrador todas; inativo nenhuma) | `pode`, `exigir`, `renderMinhasPermissoes` |
 | `validarAlteracaoUsuario` | `regras.js` L664 | função | Simula mudança de perfil ou de situação e recusa deixar a lista sem administrador ativo | `mudarPerfil`, `alternarAtivo`, `abrirRedefinirSenha`, `redefinirSenha` |
 | `validarPermissoes` | `regras.js` L704 | função | Valida a configuração `{gestor, operador}` e a devolve em ordem canônica | `salvarPermissoes` |

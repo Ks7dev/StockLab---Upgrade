@@ -313,7 +313,7 @@ Exemplo **ilustrativo** do valor gravado em `localStorage['stocklab.acesso.v15']
 }
 ```
 
-`criarAdministrador` grava o primeiro desses objetos com `versao: 2`, `id: 1`, `usuario: "admin"`, `geracao: 0`, `solicitacoes: []`, `proximoIdUsuario: 2`, `proximoIdSolicitacao: 1` e as permissões de `PERMISSOES_PADRAO`. O valor de `stocklab.sessao.v15` (`sessionStorage`, `gravarSessao`) tem o formato `{"usuarioId": 1, "geracao": 0}`.
+`criarAdministrador` grava o primeiro desses objetos com `versao: 2`, `id: 1`, `usuario: "admin"`, `geracao: 0`, `solicitacoes: []`, `proximoIdUsuario: 2`, `proximoIdSolicitacao: 1` e as permissões de `PERMISSOES_PADRAO`. Um pedido decidido ganha `decididaPor`, `decididaEm` e `concedidas` (ou `motivoRecusa`), e o usuário criado por ele (Liberação de acesso, parte 3) nasce com `"trocarSenha": true` e, só se as concedidas diferirem do padrão do perfil, com `permissoesIndividuais`. O valor de `stocklab.sessao.v15` (`sessionStorage`, `gravarSessao`) tem o formato `{"usuarioId": 1, "geracao": 0}`.
 
 ## 7. Dados de demonstração
 
@@ -450,15 +450,16 @@ Formato de cada campo da chave `stocklab.acesso.v15`:
 | `usuarios[].salt` | 32 caracteres hexadecimais (16 bytes aleatórios por usuário) |
 | `usuarios[].hash` | 64 caracteres hexadecimais (PBKDF2-HMAC-SHA-256, 32 bytes). A senha nunca é gravada |
 | `usuarios[].iteracoes` | inteiro de 100 000 a 5 000 000 (valor atual: 600 000). O teto evita que um armazenamento editado trave o login |
+| `usuarios[].trocarSenha` | **opcional**, booleano; só `true` é guardado. Marca o usuário criado pela Liberação de acesso (cartão 30, parte 3): a senha inicial foi definida pelo administrador e a pessoa precisa trocá-la no primeiro login. A troca de senha apaga o campo. Não muda a versão do formato (2): dados sem o campo continuam válidos |
 | `usuarios[].permissoesIndividuais` | **opcional**, só para Gestor e Operador: subconjunto sem repetição dos ids configuráveis (pode ser `[]`). Se existir, **substitui** as permissões do perfil para aquele usuário (`permissoesDoUsuario`); se não existir, vale a matriz do perfil. Mudar o perfil do usuário apaga o campo. No Administrador é inválido |
 | `permissoes.gestor`, `permissoes.operador` | subconjunto ordenado e sem repetição de `movimentar`, `produto_editar`, `produto_excluir`, `exportar` e `restaurar`. `gerenciar_usuarios` não é configurável: é exclusiva e fixa do Administrador |
-| `solicitacoes[]` | pedidos de acesso feitos por Gestores (gravados pela tela Solicitar acesso, parte 2 do cartão 30; a decisão do administrador vem nas partes 3 e 4). Ids únicos; no máximo um pedido `pendente` por `usuario` |
+| `solicitacoes[]` | pedidos de acesso feitos por Gestores (gravados pela tela Solicitar acesso, parte 2 do cartão 30, e decididos pela Liberação de acesso, parte 3). Ids únicos; no máximo um pedido `pendente` por `usuario` |
 | `solicitacoes[].id`, `.gestorId` | inteiros positivos (`gestorId` é o id do gestor que pediu) |
 | `solicitacoes[].nome`, `.usuario` | nome de exibição (regras do nome) e usuário sugerido (`^[a-z0-9._-]{3,32}$`, já normalizado) |
 | `solicitacoes[].motivo` | de 1 a 200 pontos de código, sem espaços nas pontas nem caracteres de controle |
 | `solicitacoes[].nivel`, `.perfil`, `.permissoes` | `igual_ao_meu`, `gestor_personalizado` ou `funcionario`; `gestor` ou `operador`; ids configuráveis pedidos (o que `validarSolicitacao` monta) |
 | `solicitacoes[].situacao`, `.criadaEm` | `pendente`, `aprovado`, `ajustado` ou `recusado`; data ISO 8601 |
-| `solicitacoes[].decididaPor`, `.decididaEm` | só em pedido decidido: id do administrador e data ISO |
+| `solicitacoes[].decididaPor`, `.decididaEm` | só em pedido decidido: id do administrador que decidiu e data ISO (gravados por `solicitacaoDecidida`) |
 | `solicitacoes[].concedidas` | só em `aprovado` e `ajustado`: ids configuráveis concedidos (o que `decidirSolicitacao` devolve) |
 | `solicitacoes[].motivoRecusa` | só em `recusado`: mesmas regras do `motivo` |
 | `proximoIdUsuario`, `proximoIdSolicitacao` | inteiros; nunca ficam abaixo do maior id da lista + 1 |

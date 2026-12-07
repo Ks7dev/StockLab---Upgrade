@@ -65,7 +65,9 @@ test('E1 sequência T1.1 a T1.4 com persistência no servidor', () =>
     assert.equal(await h.linhasHistorico(page), 5);
 
     // T1.3 saída acima do saldo (antes, espera o toast anterior sumir)
-    await page.waitForSelector('#toast:not(.visible)', { state: 'attached' });
+    await page.waitForSelector('#toast:not(.notificacao--visivel)', {
+      state: 'attached',
+    });
     await h.registrarMovimentacao(page, {
       produtoId: 2,
       tipo: 'saida',
@@ -85,7 +87,7 @@ test('E1 sequência T1.1 a T1.4 com persistência no servidor', () =>
     assert.equal(await h.saldoDe(page, MOUSE), '6');
     assert.equal(await h.texto(page, '#metric-units'), '64');
     assert.equal(await h.linhasHistorico(page), 5);
-    assert.equal(await page.locator('#toast.visible').count(), 0);
+    assert.equal(await page.locator('#toast.notificacao--visivel').count(), 0);
 
     // corrige para 6: erro some
     await page.fill('#move-quantity', '6');
@@ -101,7 +103,7 @@ test('E1 sequência T1.1 a T1.4 com persistência no servidor', () =>
     assert.equal(await h.dialogoAberto(page), false);
     assert.equal(await h.saldoDe(page, MOUSE), '0');
     assert.equal(await h.situacaoDe(page, MOUSE), 'Sem estoque');
-    const itemAlerta = page.locator('#low-stock-list .item-row', {
+    const itemAlerta = page.locator('#low-stock-list .item-lista', {
       hasText: MOUSE,
     });
     assert.equal(await itemAlerta.count(), 1);
@@ -142,7 +144,7 @@ test('E2 T1.5 quantidades inválidas são recusadas com mensagem', () =>
       assert.equal(await h.saldoDe(page, MOUSE), '3', rotulo);
       assert.equal(await h.texto(page, '#metric-units'), '61', rotulo);
       assert.equal(await h.linhasHistorico(page), 3, rotulo);
-      await page.click('[data-close="movement-dialog"].ghost');
+      await page.click('[data-close="movement-dialog"].botao.botao--fantasma');
       assert.equal(await h.dialogoAberto(page), false, rotulo);
     }
   }));
@@ -156,7 +158,7 @@ test('E3 T1.6 entrada em produto sem estoque', () =>
     });
     assert.equal(await h.saldoDe(page, WEBCAM), '3');
     assert.equal(await h.situacaoDe(page, WEBCAM), 'Estoque baixo');
-    const item = page.locator('#low-stock-list .item-row', {
+    const item = page.locator('#low-stock-list .item-lista', {
       hasText: WEBCAM,
     });
     assert.equal(await item.count(), 1);
@@ -197,7 +199,7 @@ test('E5 erro some ao fechar e reabrir o diálogo', () =>
       quantidade: 9,
     });
     assert.equal(await page.locator('#move-quantity-error').isVisible(), true);
-    await page.click('[data-close="movement-dialog"].ghost');
+    await page.click('[data-close="movement-dialog"].botao.botao--fantasma');
     await page.click('#move-btn');
     assert.equal(await page.locator('#move-quantity-error').isHidden(), true);
     assert.equal(await page.inputValue('#move-quantity'), '1');

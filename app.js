@@ -90,7 +90,7 @@
   const clienteApi = window.StockLabApi;
   const falhaDeCarga = (arquivo) => {
     const aviso = document.createElement('div');
-    aviso.className = 'load-error';
+    aviso.className = 'erro-carregamento';
     aviso.setAttribute('role', 'alert');
     aviso.textContent = `Não foi possível carregar o arquivo ${arquivo}. Confirme que ele está na mesma pasta do index.html e recarregue a página.`;
     document.body.prepend(aviso);
@@ -248,6 +248,12 @@
   const USE_MEU_PERFIL = 'Para trocar a sua senha, use Meu perfil.';
   const semPermissao = (p) => `Seu perfil não tem permissão para ${ACOES[p]}.`;
   const $ = (id) => document.getElementById(id);
+  // Situação do estoque (obterSituacao, regras.js) -> modificador do selo.
+  const MODIFICADOR_SITUACAO = {
+    zero: 'selo--estoque-zerado',
+    low: 'selo--estoque-baixo',
+    good: 'selo--sucesso',
+  };
   const money = (n) =>
     Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const number = (n) => Number(n).toLocaleString('pt-BR');
@@ -470,8 +476,8 @@
       ['decisao-dialog', 'gerenciar_usuarios'],
     ])
       if (!pode(permissao) && $(dialogo).open) $(dialogo).close();
-    // Aba Perfil visível (tab() alterna a classe hidden das seções).
-    if (!$('tab-perfil').classList.contains('hidden')) renderPerfil();
+    // Aba Perfil visível (tab() alterna a classe oculto das seções).
+    if (!$('tab-perfil').classList.contains('oculto')) renderPerfil();
   }
   let removeTarget = null; // { id, index } do produto no diálogo de exclusão
   // Issue #27: fila de avisos. Cada aviso é um item do contêiner #toast (o DOM
@@ -508,7 +514,7 @@
   });
   function atualizarFilaAvisos() {
     const fila = $('toast');
-    fila.classList.toggle('visible', fila.children.length > 0);
+    fila.classList.toggle('notificacao--visivel', fila.children.length > 0);
   }
   const focavel = (el) =>
     Boolean(el) &&
@@ -524,7 +530,7 @@
     item.remove();
     atualizarFilaAvisos();
     if (!tinhaFoco) return;
-    const proximo = $('toast').querySelector('.toast-fechar');
+    const proximo = $('toast').querySelector('.notificacao__fechar');
     if (proximo) proximo.focus();
     else if (focavel(anterior)) anterior.focus();
     else $('page-title').focus();
@@ -536,32 +542,34 @@
     // O mesmo erro já na tela não se repete.
     if (
       tipo === 'erro' &&
-      [...fila.querySelectorAll('.toast-erro .toast-texto')].some(
-        (t) => t.textContent === message,
-      )
+      [
+        ...fila.querySelectorAll(
+          '.notificacao__item--erro .notificacao__texto',
+        ),
+      ].some((t) => t.textContent === message)
     )
       return;
     // Fila cheia: sai o aviso mais antigo que some sozinho; se só há erros,
     // sai o erro mais antigo (a fila nunca passa de MAX_AVISOS).
     if (fila.children.length >= MAX_AVISOS) {
       const descartavel = [...fila.children].find(
-        (i) => !i.classList.contains('toast-erro'),
+        (i) => !i.classList.contains('notificacao__item--erro'),
       );
       (descartavel ?? fila.children[0]).remove();
     }
     const item = document.createElement('div');
-    item.className = `toast-item toast-${tipo}`;
+    item.className = `notificacao__item notificacao__item--${tipo}`;
     item.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
     item.focoAnterior = document.activeElement;
     fila.appendChild(item);
     const texto = document.createElement('span');
-    texto.className = 'toast-texto';
+    texto.className = 'notificacao__texto';
     texto.textContent = message;
     item.appendChild(texto);
     if (tipo === 'erro') {
       const botao = document.createElement('button');
       botao.type = 'button';
-      botao.className = 'toast-fechar';
+      botao.className = 'notificacao__fechar';
       botao.textContent = 'Fechar';
       botao.setAttribute('aria-label', 'Fechar aviso de erro');
       botao.addEventListener('click', () => fecharAviso(item));
@@ -747,10 +755,10 @@
       notify(AVISO_TROCAR_SENHA, 'erro');
       return;
     }
-    for (const b of document.querySelectorAll('.nav-link'))
-      b.classList.toggle('active', b.dataset.tab === name);
-    for (const s of document.querySelectorAll('.tab-content'))
-      s.classList.toggle('hidden', s.id !== `tab-${name}`);
+    for (const b of document.querySelectorAll('.navegacao__link'))
+      b.classList.toggle('navegacao__link--ativo', b.dataset.tab === name);
+    for (const s of document.querySelectorAll('.aba'))
+      s.classList.toggle('oculto', s.id !== `tab-${name}`);
     const [crumb, title, desc] = TITULOS_ABAS[name];
     $('crumb').textContent = crumb;
     $('page-title').textContent = title;
@@ -772,27 +780,31 @@
     const dia = new Date(m.date).toLocaleDateString('pt-BR');
     const complemento = ajuste ? ` · ${escape(m.note)}` : '';
     const textos = prod.vinculado
-      ? `<div class="item-name">${escape(prod.nome)}</div><div class="item-sub">${tipo} · ${dia}${complemento}</div>`
-      : `<div class="item-name"><span class="state-badge neutral">${escape(prod.rotulo)}</span></div><div class="item-sub"><span class="removed-detail">${escape(prod.detalhe)}</span> · ${tipo} · ${dia}${complemento}</div>`;
+      ? `<div class="item-lista__nome">${escape(prod.nome)}</div><div class="item-lista__subtitulo">${tipo} · ${dia}${complemento}</div>`
+      : `<div class="item-lista__nome"><span class="selo selo--neutro">${escape(prod.rotulo)}</span></div><div class="item-lista__subtitulo"><span class="item-lista__detalhe-removido">${escape(prod.detalhe)}</span> · ${tipo} · ${dia}${complemento}</div>`;
     const saida = ajuste ? m.diferenca < 0 : m.type === 'saida';
     const icone = ajuste ? '⇅' : saida ? '↗' : '↙';
     const valor = ajuste
       ? diferencaComSinal(m.diferenca)
       : `${saida ? '-' : '+'}${number(m.quantity)}`;
-    return `<div class="item-row"><div class="movement-meta"><span class="movement-type ${saida ? 'saida' : ''}">${icone}</span><div>${textos}</div></div><strong>${valor}</strong></div>`;
+    return `<div class="item-lista"><div class="movimentacao__meta"><span class="movimentacao__tipo ${saida ? 'movimentacao__tipo--saida' : ''}">${icone}</span><div>${textos}</div></div><strong>${valor}</strong></div>`;
   }
   function linhaMovimentoTabela(m) {
     const prod = produtoDaMovimentacao(m, data.products);
     const celula = prod.vinculado
       ? `<strong>${escape(prod.nome)}</strong>`
-      : `<span class="state-badge neutral">${escape(prod.rotulo)}</span><small class="removed-detail">${escape(prod.detalhe)}</small>`;
+      : `<span class="selo selo--neutro">${escape(prod.rotulo)}</span><small class="item-lista__detalhe-removido">${escape(prod.detalhe)}</small>`;
     const classe =
-      m.type === 'ajuste' ? 'neutral' : m.type === 'entrada' ? 'good' : 'low';
+      m.type === 'ajuste'
+        ? 'selo--neutro'
+        : m.type === 'entrada'
+          ? 'selo--sucesso'
+          : 'selo--estoque-baixo';
     const quantidade =
       m.type === 'ajuste'
         ? `${diferencaComSinal(m.diferenca)}<small>Saldo: ${number(m.saldoAnterior)} → ${number(m.quantity)}</small>`
         : number(m.quantity);
-    return `<tr><td>${new Date(m.date).toLocaleString('pt-BR')}</td><td>${celula}</td><td><span class="state-badge ${classe}">${rotuloTipoMovimentacao(m.type)}</span></td><td>${quantidade}</td><td>${escape(m.note || '—')}</td></tr>`;
+    return `<tr><td>${new Date(m.date).toLocaleString('pt-BR')}</td><td>${celula}</td><td><span class="selo ${classe}">${rotuloTipoMovimentacao(m.type)}</span></td><td>${quantidade}</td><td>${escape(m.note || '—')}</td></tr>`;
   }
   // Dados antigos podem ter SKU repetido: só avisa, sem apagar (issue #23).
   function atualizarAvisoSku() {
@@ -824,13 +836,13 @@
     $('low-stock-list').innerHTML = listaOuVazio(
       low,
       (p) =>
-        `<div class="item-row"><div><div class="item-name">${escape(p.name)}</div><div class="item-sub">${escape(p.sku)} · ${escape(p.category)}</div></div><span class="qty-tag">${number(p.stock)} unidade(s)</span></div>`,
-      '<div class="empty">Nenhum produto em atenção neste momento.</div>',
+        `<div class="item-lista"><div><div class="item-lista__nome">${escape(p.name)}</div><div class="item-lista__subtitulo">${escape(p.sku)} · ${escape(p.category)}</div></div><span class="selo selo--quantidade">${number(p.stock)} unidade(s)</span></div>`,
+      '<div class="estado-vazio">Nenhum produto em atenção neste momento.</div>',
     );
     $('recent-movements').innerHTML = listaOuVazio(
       ultimasMovimentacoes(data.movements, RECENTES_NO_PAINEL),
       linhaMovimentoPainel,
-      '<div class="empty">Ainda não há movimentações registradas.</div>',
+      '<div class="estado-vazio">Ainda não há movimentações registradas.</div>',
     );
     renderProducts();
     renderMovements();
@@ -874,7 +886,7 @@
         : m.origem === 'manual'
           ? 'Estoque mínimo informado manualmente para este produto.'
           : 'Estoque mínimo padrão: o produto ainda não tem saídas nem histórico suficientes para o cálculo.';
-    return `<small class="min-stock" title="${escape(explicacao)}">mín. ${number(m.estoqueMinimo)} (${origem})</small>`;
+    return `<small class="estoque-minimo" title="${escape(explicacao)}">mín. ${number(m.estoqueMinimo)} (${origem})</small>`;
   }
   function renderProducts() {
     if (!carregado) return;
@@ -892,12 +904,12 @@
             ? `<button type="button" data-edit="${p.id}">Editar</button><button type="button" data-ajustar="${p.id}">Ajustar estoque</button>`
             : '') +
           (pode('produto_excluir')
-            ? `<button type="button" class="danger" data-remove="${p.id}">Excluir</button>`
+            ? `<button type="button" class="acoes-tabela__perigo" data-remove="${p.id}">Excluir</button>`
             : '');
         const acoes = botoes
-          ? `<div class="table-actions">${botoes}</div>`
-          : '<span class="muted-cell" aria-label="Sem ações disponíveis">—</span>';
-        return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="state-badge ${c}">${s}</span>${textoEstoqueMinimo(minimo)}</td><td>${acoes}</td></tr>`;
+          ? `<div class="acoes-tabela">${botoes}</div>`
+          : '<span class="celula-discreta" aria-label="Sem ações disponíveis">—</span>';
+        return `<tr><td><strong>${escape(p.name)}</strong><small>${escape(p.sku)}</small></td><td>${escape(p.category)}</td><td>${money(p.price)}</td><td>${number(p.stock)}</td><td><span class="selo ${MODIFICADOR_SITUACAO[c]}">${s}</span>${textoEstoqueMinimo(minimo)}</td><td>${acoes}</td></tr>`;
       },
       `<tr><td colspan="6" style="text-align:center;padding:35px">${
         buscaAtiva()
@@ -943,8 +955,8 @@
   function mostrarProdutoNaoEncontrado(alertaId, ocultarIds, fecharId) {
     $(alertaId).textContent = PRODUTO_NAO_ENCONTRADO;
     $(alertaId).hidden = false;
-    for (const el of ocultarIds) $(el).classList.add('hidden');
-    $(fecharId).classList.remove('hidden');
+    for (const el of ocultarIds) $(el).classList.add('oculto');
+    $(fecharId).classList.remove('oculto');
     $(fecharId).focus();
   }
   // Produto sumiu (excluído em outra aba): só o aviso e o botão Fechar.
@@ -963,8 +975,8 @@
       'product-cancel-btn',
       'product-save-btn',
     ])
-      $(el).classList.remove('hidden');
-    $('product-close-btn').classList.add('hidden');
+      $(el).classList.remove('oculto');
+    $('product-close-btn').classList.add('oculto');
     limparErrosProduto();
   }
   function openProduct(id) {
@@ -1096,8 +1108,8 @@
     $('remove-alert').hidden = true;
     $('remove-confirm-btn').textContent = 'Excluir produto';
     for (const el of ['remove-cancel-btn', 'remove-confirm-btn'])
-      $(el).classList.remove('hidden');
-    $('remove-close-btn').classList.add('hidden');
+      $(el).classList.remove('oculto');
+    $('remove-close-btn').classList.add('oculto');
   }
   // Produto sumiu (excluído em outra aba): só o aviso e o botão Fechar.
   function showRemoveNotFound() {
@@ -1357,8 +1369,8 @@
     $('ajuste-alert').textContent = '';
     $('ajuste-alert').hidden = true;
     for (const el of ['ajuste-fields', 'ajuste-cancel-btn', 'ajuste-save-btn'])
-      $(el).classList.remove('hidden');
-    $('ajuste-close-btn').classList.add('hidden');
+      $(el).classList.remove('oculto');
+    $('ajuste-close-btn').classList.add('oculto');
     limparErrosAjuste();
   }
   const CONFIRMA_DESCARTAR_PRODUTO =
@@ -1587,7 +1599,7 @@
         const nome = document.createElement('span');
         nome.textContent = ROTULOS_PERMISSAO[p];
         const situacao = document.createElement('span');
-        situacao.className = `state-badge ${tem ? 'good' : 'neutral'}`;
+        situacao.className = `selo ${tem ? 'selo--sucesso' : 'selo--neutro'}`;
         situacao.textContent = tem ? 'Permitido' : 'Não permitido';
         item.append(nome, situacao);
         item.dataset.minhaPermissao = p;
@@ -2008,21 +2020,21 @@
     const b = document.createElement('button');
     const selecionado = u.id === integranteSel;
     b.type = 'button';
-    b.className = 'int-item';
+    b.className = 'integrantes__item';
     b.id = `int-user-${u.id}`;
     b.dataset.integrante = String(u.id);
     b.dataset.integranteUsuario = u.usuario;
     b.setAttribute('aria-pressed', String(selecionado));
     if (selecionado) b.setAttribute('aria-current', 'true');
     const texto = document.createElement('span');
-    texto.className = 'int-item-texto';
+    texto.className = 'integrantes__item-texto';
     const nome = document.createElement('strong');
     nome.textContent = u.nome;
     const detalhe = document.createElement('small');
     detalhe.textContent = `${u.usuario} · ${ROTULOS_PERFIL[u.perfil] ?? u.perfil}${u.id === usuarioLogado.id ? ' · você' : ''}`;
     texto.append(nome, detalhe);
     const situacao = document.createElement('span');
-    situacao.className = `state-badge ${u.ativo ? 'good' : 'neutral'}`;
+    situacao.className = `selo ${u.ativo ? 'selo--sucesso' : 'selo--neutro'}`;
     situacao.textContent = u.ativo ? 'Ativo' : 'Inativo';
     b.append(texto, situacao);
     li.append(b);
@@ -2127,7 +2139,7 @@
     $('int-usuario').textContent =
       `Usuário: ${alvo.usuario}${proprio ? ' (você)' : ''}`;
     $('int-situacao').className =
-      `state-badge ${alvo.ativo ? 'good' : 'neutral'}`;
+      `selo ${alvo.ativo ? 'selo--sucesso' : 'selo--neutro'}`;
     $('int-situacao').textContent = alvo.ativo ? 'Ativo' : 'Inativo';
     $('int-perfil').value = alvo.perfil;
     $('int-perfil').dataset.perfilDe = String(alvo.id);
@@ -2316,7 +2328,7 @@
       const nunca = p === 'gerenciar_usuarios';
       const tem = !nunca && doGestor.includes(p);
       const nota = $(`sol-perm-${p}-nota`);
-      item.classList.toggle('indisponivel', !tem);
+      item.classList.toggle('solicitacao__permissao--indisponivel', !tem);
       nota.textContent = nunca
         ? NOTA_NUNCA_PEDIDA
         : tem
@@ -2455,19 +2467,19 @@
   }
   function itemDeSolicitacao(x) {
     const item = document.createElement('li');
-    item.className = 'sol-item';
+    item.className = 'solicitacao__item';
     item.dataset.solicitacaoId = String(x.id);
     const topo = document.createElement('div');
-    topo.className = 'sol-topo';
+    topo.className = 'solicitacao__topo';
     const nome = document.createElement('strong');
     nome.textContent = x.nome;
     const selo = document.createElement('span');
-    selo.className = `state-badge sol-${x.situacao}`;
+    selo.className = `selo selo--${x.situacao}`;
     selo.dataset.situacao = x.situacao;
     selo.textContent = ROTULOS_SITUACAO[x.situacao] ?? x.situacao;
     topo.append(nome, selo);
     const lista = document.createElement('dl');
-    lista.className = 'sol-detalhes';
+    lista.className = 'solicitacao__detalhes';
     lista.append(
       linhaDeSolicitacao('Usuário', x.usuario),
       linhaDeSolicitacao('Nível', ROTULOS_NIVEL[x.nivel] ?? x.nivel),
@@ -2557,18 +2569,18 @@
   }
   function itemDaFila(x, acesso) {
     const item = document.createElement('li');
-    item.className = 'sol-item';
+    item.className = 'solicitacao__item';
     item.dataset.solicitacaoId = String(x.id);
     const topo = document.createElement('div');
-    topo.className = 'sol-topo';
+    topo.className = 'solicitacao__topo';
     const nome = document.createElement('strong');
     nome.textContent = x.nome;
     const selo = document.createElement('span');
-    selo.className = 'state-badge sol-pendente';
+    selo.className = 'selo selo--pendente';
     selo.textContent = ROTULOS_SITUACAO.pendente;
     topo.append(nome, selo);
     const lista = document.createElement('dl');
-    lista.className = 'sol-detalhes';
+    lista.className = 'solicitacao__detalhes';
     lista.append(
       linhaDeSolicitacao('Usuário', x.usuario),
       linhaDeSolicitacao('Pedido por', nomeDoUsuario(acesso, x.gestorId)),
@@ -2578,15 +2590,15 @@
       linhaDeSolicitacao('Enviado em', quando(x.criadaEm)),
     );
     const acoes = document.createElement('div');
-    acoes.className = 'sol-acoes';
+    acoes.className = 'solicitacao__acoes';
     for (const [acao, rotulo, classe] of [
-      ['aprovar', 'Aprovar', 'primary'],
-      ['ajustar', 'Ajustar e aprovar', 'ghost'],
-      ['recusar', 'Recusar', 'ghost'],
+      ['aprovar', 'Aprovar', 'botao--primario'],
+      ['ajustar', 'Ajustar e aprovar', 'botao--fantasma'],
+      ['recusar', 'Recusar', 'botao--fantasma'],
     ]) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `button ${classe} compact`;
+      b.className = `botao ${classe} botao--compacto`;
       b.dataset.liberacaoAcao = acao;
       b.textContent = rotulo;
       b.setAttribute('aria-label', `${rotulo} o pedido de ${x.nome}`);
@@ -2597,16 +2609,16 @@
   }
   function itemDeDecisao(x, acesso) {
     const item = document.createElement('li');
-    item.className = 'lib-decisao';
+    item.className = 'liberacao__decisao';
     item.dataset.solicitacaoId = String(x.id);
     const nome = document.createElement('strong');
     nome.textContent = x.nome;
     const selo = document.createElement('span');
-    selo.className = `state-badge sol-${x.situacao}`;
+    selo.className = `selo selo--${x.situacao}`;
     selo.dataset.situacao = x.situacao;
     selo.textContent = ROTULOS_SITUACAO[x.situacao] ?? x.situacao;
     const info = document.createElement('span');
-    info.className = 'lib-decisao-info';
+    info.className = 'liberacao__decisao-info';
     const detalhe =
       x.situacao === 'recusado'
         ? `Motivo: ${x.motivoRecusa}`
@@ -2679,7 +2691,7 @@
           : pedidas.includes(p)
             ? NOTA_GESTOR_SEM_PERMISSAO
             : NOTA_NAO_PEDIDA;
-      item.classList.toggle('indisponivel', !livre);
+      item.classList.toggle('solicitacao__permissao--indisponivel', !livre);
       caixa.checked = livre && (!marcadas || marcadas.includes(p));
       caixa.disabled = !livre || acao === 'aprovar';
     }
@@ -3176,7 +3188,7 @@
   function ligarEventosPainel() {
     preencherCategorias();
     document
-      .querySelectorAll('.nav-link')
+      .querySelectorAll('.navegacao__link')
       .forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab)));
     document
       .querySelectorAll('[data-open-tab]')

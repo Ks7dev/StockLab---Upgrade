@@ -150,7 +150,7 @@ async function aprovar(page, nome, usuario, senha = SENHA_INICIAL) {
   await esperarFechado(page);
 }
 const nomesNaFila = (page) =>
-  page.$$eval('#lib-fila > li .sol-topo strong', (els) =>
+  page.$$eval('#lib-fila > li .solicitacao__topo strong', (els) =>
     els.map((e) => e.textContent),
   );
 const marcadas = (page) =>
@@ -216,10 +216,7 @@ test('LB1: o gestor pede, o administrador aprova e o gestor vê o resultado', ()
       ['Aprovar', 'Ajustar e aprovar', 'Recusar'],
     );
     // O gestor vê o pedido pendente.
-    assert.equal(
-      await h.texto(g, '#minhas-solicitacoes .state-badge'),
-      'Pendente',
-    );
+    assert.equal(await h.texto(g, '#minhas-solicitacoes .selo'), 'Pendente');
 
     // Diálogo de aprovação: foco na senha, resumo, lista só para conferir.
     await abrirDecisao(app.page, ana.nome, 'aprovar');
@@ -320,10 +317,7 @@ test('LB1: o gestor pede, o administrador aprova e o gestor vê o resultado', ()
     const linha = app.page.locator('#lib-ultimas > li');
     assert.equal(await linha.count(), 1);
     assert.match(await linha.textContent(), /Ana Souza/);
-    assert.equal(
-      await h.texto(app.page, '#lib-ultimas .state-badge'),
-      'Aprovado',
-    );
+    assert.equal(await h.texto(app.page, '#lib-ultimas .selo'), 'Aprovado');
     assert.match(
       await linha.textContent(),
       /Por Administrador em \d{2}\/\d{2}\/\d{4}/,
@@ -332,8 +326,8 @@ test('LB1: o gestor pede, o administrador aprova e o gestor vê o resultado', ()
     // O gestor vê "Aprovado" com as permissões concedidas, sem recarregar.
     await g.waitForFunction(
       () =>
-        document.querySelector('#minhas-solicitacoes .state-badge')
-          ?.textContent === 'Aprovado',
+        document.querySelector('#minhas-solicitacoes .selo')?.textContent ===
+        'Aprovado',
     );
     const m = await detalhes(g, '#minhas-solicitacoes > li');
     assert.equal(
@@ -358,11 +352,11 @@ test('LB2: a pessoa criada entra com a senha inicial, é obrigada a trocá-la e 
     );
     assert.equal(await idFocado(a), 'senha-atual');
     // Nada além de Meu perfil enquanto a senha inicial não for trocada.
-    await a.click('.nav-link[data-tab="produtos"]');
+    await a.click('.navegacao__link[data-tab="produtos"]');
     await h.esperarToast(a, AVISO_TROCAR);
     assert.equal(await a.locator('#tab-produtos').isHidden(), true);
     await h.limparToasts(a);
-    await a.click('.nav-link[data-tab="movimentacoes"]');
+    await a.click('.navegacao__link[data-tab="movimentacoes"]');
     await h.esperarToast(a, AVISO_TROCAR);
     // Continua obrigatório depois de recarregar a página.
     await h.recarregar(a);
@@ -397,7 +391,7 @@ test('LB2: a pessoa criada entra com a senha inicial, é obrigada a trocá-la e 
     assert.equal(u.geracao, 1);
     assert.equal(JSON.stringify(dados).includes(SENHA_NOVA), false);
     // Liberada: navega e tem exatamente as permissões concedidas.
-    await a.click('.nav-link[data-tab="produtos"]');
+    await a.click('.navegacao__link[data-tab="produtos"]');
     assert.equal(await a.locator('#tab-produtos').isVisible(), true);
     assert.equal(await a.locator('#add-btn').isVisible(), true);
     assert.equal(await a.locator('#export-btn').isHidden(), true);
@@ -580,14 +574,11 @@ test('LB4: ajustar e aprovar só retira permissões; as indisponíveis não são
       a.usuarios.find((u) => u.usuario === 'ana').permissoesIndividuais,
       ['movimentar', 'produto_editar'],
     );
-    assert.equal(
-      await h.texto(app.page, '#lib-ultimas .state-badge'),
-      'Ajustado',
-    );
+    assert.equal(await h.texto(app.page, '#lib-ultimas .selo'), 'Ajustado');
     await g.waitForFunction(
       () =>
-        document.querySelector('#minhas-solicitacoes .state-badge')
-          ?.textContent === 'Ajustado',
+        document.querySelector('#minhas-solicitacoes .selo')?.textContent ===
+        'Ajustado',
     );
     const m = await detalhes(g, '#minhas-solicitacoes > li');
     assert.equal(m['Permissões pedidas'].includes('excluir produtos'), true);
@@ -728,18 +719,15 @@ test('LB6: recusar exige motivo e o gestor vê "Recusado" com o motivo', () =>
     assert.equal(s.decididaPor, 1);
     assert.match(s.decididaEm, ISO);
     assert.equal('concedidas' in s, false);
-    assert.equal(
-      await h.texto(app.page, '#lib-ultimas .state-badge'),
-      'Recusado',
-    );
+    assert.equal(await h.texto(app.page, '#lib-ultimas .selo'), 'Recusado');
     assert.match(
       await h.texto(app.page, '#lib-ultimas > li'),
       /Motivo: Não há vaga neste turno\./,
     );
     await g.waitForFunction(
       () =>
-        document.querySelector('#minhas-solicitacoes .state-badge')
-          ?.textContent === 'Recusado',
+        document.querySelector('#minhas-solicitacoes .selo')?.textContent ===
+        'Recusado',
     );
     const m = await detalhes(g, '#minhas-solicitacoes > li');
     assert.equal(m['Motivo da recusa'], 'Não há vaga neste turno.');
@@ -772,10 +760,7 @@ test('LB7: pedido já decidido em outra aba não é decidido de novo', () =>
     assert.equal(a.solicitacoes[0].motivoRecusa, 'Já resolvido por telefone.');
     // A fila da aba A já refletiu a decisão da aba B.
     assert.equal(await app.page.locator('#lib-fila > li').count(), 0);
-    assert.equal(
-      await h.texto(app.page, '#lib-ultimas .state-badge'),
-      'Recusado',
-    );
+    assert.equal(await h.texto(app.page, '#lib-ultimas .selo'), 'Recusado');
     // Foco devolvido a um lugar válido da aba.
     assert.equal(await idFocado(app.page), 'lib-titulo');
   }));
@@ -894,7 +879,7 @@ test('LB10: fila ordenada, contador, últimas decisões e quem não vê a aba', 
       ['Pessoa 6', 'Pessoa 5', 'Pessoa 4', 'Pessoa 3', 'Pessoa 2'],
     );
     assert.deepEqual(
-      await app.page.$$eval('#lib-ultimas .state-badge', (els) =>
+      await app.page.$$eval('#lib-ultimas .selo', (els) =>
         els.map((e) => e.textContent),
       ),
       ['Aprovado', 'Recusado', 'Aprovado', 'Recusado', 'Ajustado'],
@@ -976,7 +961,9 @@ test('LB11: diálogo acessível: foco, Esc, Cancelar e foco de volta', () =>
     await abrirDecisao(app.page, ana.nome, 'aprovar');
     assert.equal(await app.page.inputValue('#decisao-senha'), '');
     // Cancelar também.
-    await app.page.click('#decisao-dialog .dialog-actions .button.ghost');
+    await app.page.click(
+      '#decisao-dialog .dialogo__acoes .botao.botao--fantasma',
+    );
     await esperarFechado(app.page);
     assert.equal(
       await app.page.evaluate(
@@ -986,7 +973,7 @@ test('LB11: diálogo acessível: foco, Esc, Cancelar e foco de volta', () =>
     );
     // Recusar: o botão Fechar (X) também devolve o foco.
     await abrirDecisao(app.page, 'Bia Costa', 'recusar');
-    await app.page.click('#decisao-dialog .close-btn');
+    await app.page.click('#decisao-dialog .dialogo__fechar');
     await esperarFechado(app.page);
     assert.equal(
       await app.page.evaluate(
@@ -1110,8 +1097,8 @@ test('LB13: temas claro e escuro com contraste AA na fila, no histórico e no di
       await h.abrirConfiguracoes(app.page, 'liberacao');
       await cartao(app.page, ana.nome).waitFor();
       const selos = [
-        ...(await cores(app.page, '#lib-fila .state-badge')),
-        ...(await cores(app.page, '#lib-ultimas .state-badge')),
+        ...(await cores(app.page, '#lib-fila .selo')),
+        ...(await cores(app.page, '#lib-ultimas .selo')),
       ];
       assert.equal(selos.length, 4);
       for (const [rotulo, fg, bg] of selos)
@@ -1119,7 +1106,7 @@ test('LB13: temas claro e escuro com contraste AA na fila, no histórico e no di
           contraste(fg, bg) >= 4.5,
           `${tema} ${rotulo}: ${fg} em ${bg}`,
         );
-      for (const botaoAcao of await cores(app.page, '#lib-fila .button'))
+      for (const botaoAcao of await cores(app.page, '#lib-fila .botao'))
         assert.ok(
           contraste(botaoAcao[1], botaoAcao[2]) >= 4.5,
           `${tema} botão ${botaoAcao[0]}`,

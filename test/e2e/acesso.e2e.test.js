@@ -400,7 +400,7 @@ test('AC10: rótulos, foco, Enter e 390 px', async () => {
   await comApp(
     async ({ page }) => {
       assert.ok((await largura(page)) <= 390, 'primeiro acesso');
-      const caixa = await page.locator('.login-card').boundingBox();
+      const caixa = await page.locator('.login__cartao').boundingBox();
       assert.ok(caixa.x >= 0 && caixa.x + caixa.width <= 390, 'cartão');
       await h.primeiroAcesso(page);
       assert.ok((await largura(page)) <= 390, 'visão geral');
@@ -468,7 +468,7 @@ const ULTIMO_ADMIN = 'É preciso manter pelo menos um administrador ativo.';
 const SEM_GERENCIAR =
   'Seu perfil não tem permissão para gerenciar usuários e permissões.';
 
-const irPara = (page, aba) => page.click(`.nav-link[data-tab="${aba}"]`);
+const irPara = (page, aba) => page.click(`.navegacao__link[data-tab="${aba}"]`);
 const acesso = async (page) => JSON.parse(await local(page, KEY_ACESSO));
 const limparToast = (page) => h.limparToasts(page);
 const esperarTexto = (page, id, texto) =>
@@ -774,7 +774,7 @@ test('AC17: usuário desativado perde a sessão e volta ao ser reativado', () =>
     const linha = await linhaUsuario(page, 'oper1');
     await linha.locator('[data-alternar-ativo]').click();
     await esperarToast(page, 'Usuário oper1 desativado.');
-    assert.equal(await linha.locator('.state-badge').innerText(), 'Inativo');
+    assert.equal(await linha.locator('.selo').innerText(), 'Inativo');
     await esperarEntrada(b, AVISO_SESSAO_ENCERRADA);
     assert.equal(await tentar(b, 'oper1', SENHA_OPERADOR), LOGIN_INVALIDO);
     await linha.locator('[data-alternar-ativo]').click();

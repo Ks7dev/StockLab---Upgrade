@@ -302,7 +302,7 @@ const aviso = (page) =>
     visivel: !el.hidden && el.getClientRects().length > 0,
     texto: el.querySelector('#migracao-texto').textContent,
   }));
-const irPara = (page, aba) => page.click(`.nav-link[data-tab="${aba}"]`);
+const irPara = (page, aba) => page.click(`.navegacao__link[data-tab="${aba}"]`);
 const irParaProdutos = (page) => irPara(page, 'produtos');
 const irParaHistorico = (page) => irPara(page, 'movimentacoes');
 const celulasProduto = async (page) => {
@@ -321,8 +321,8 @@ const linhasProduto = async (page) => {
       const t = (s) => td.querySelector(s)?.textContent ?? null;
       return {
         nome: t('strong'),
-        chip: t('.state-badge.neutral'),
-        detalhe: t('.removed-detail'),
+        chip: t('.selo.selo--neutro'),
+        detalhe: t('.item-lista__detalhe-removido'),
       };
     }),
   );
@@ -463,48 +463,50 @@ test('EH2 (T5.2): produto excluído aparece com o chip "Produto removido" e o id
     await irParaProdutos(page);
     await h.excluirProduto(page, 2);
     assert.equal(await qtdLinhas(page), 3);
-    const chips = page.locator('#movement-table .state-badge.neutral');
+    const chips = page.locator('#movement-table .selo.selo--neutro');
     assert.equal(await chips.count(), 1);
     assert.equal(
       (await chips.first().textContent()).trim(),
       'Produto removido',
     );
     assert.equal(
-      await page.locator('#movement-table .removed-detail').count(),
+      await page
+        .locator('#movement-table .item-lista__detalhe-removido')
+        .count(),
       1,
     );
     assert.equal(
-      await h.texto(page, '#movement-table .removed-detail'),
+      await h.texto(page, '#movement-table .item-lista__detalhe-removido'),
       'id 2',
     );
     assert.equal(
-      (await cores(page, '#movement-table .state-badge.neutral')).fundo,
+      (await cores(page, '#movement-table .selo.selo--neutro')).fundo,
       'rgb(238, 240, 245)',
     );
-    await exigeContraste(page, '#movement-table .state-badge.neutral');
+    await exigeContraste(page, '#movement-table .selo.selo--neutro');
     await exigeContraste(
       page,
-      '#movement-table .removed-detail',
+      '#movement-table .item-lista__detalhe-removido',
       'rgb(255, 255, 255)',
     );
 
     await irPara(page, 'inicio');
     assert.equal(
-      await h.texto(page, '#recent-movements .state-badge.neutral'),
+      await h.texto(page, '#recent-movements .selo.selo--neutro'),
       'Produto removido',
     );
     assert.equal(
-      await h.texto(page, '#recent-movements .removed-detail'),
+      await h.texto(page, '#recent-movements .item-lista__detalhe-removido'),
       'id 2',
     );
     assert.equal(
-      (await cores(page, '#recent-movements .state-badge.neutral')).fundo,
+      (await cores(page, '#recent-movements .selo.selo--neutro')).fundo,
       'rgb(238, 240, 245)',
     );
-    await exigeContraste(page, '#recent-movements .state-badge.neutral');
+    await exigeContraste(page, '#recent-movements .selo.selo--neutro');
     await exigeContraste(
       page,
-      '#recent-movements .removed-detail',
+      '#recent-movements .item-lista__detalhe-removido',
       'rgb(255, 255, 255)',
     );
     assert.equal((await gravado()).movements[0].produtoId, 2);
@@ -897,7 +899,10 @@ test('EH11: a API falha ao importar (500): mostra o erro, o diálogo continua e 
       true,
     );
     assert.equal(await page.locator('#importar-confirm-btn').isEnabled(), true);
-    assert.equal(await page.locator('#toast .toast-sucesso').count(), 0);
+    assert.equal(
+      await page.locator('#toast .notificacao__item--sucesso').count(),
+      0,
+    );
     assert.deepStrictEqual(h.estado(), h.exemplo());
     assert.equal(await bruto(page, KEY_V14), v14);
     assert.equal(await bruto(page, `${KEY_V14}.importado`), null);
@@ -950,14 +955,14 @@ test('EH12: o nome registrado na v1.4 é exibido como texto, nunca como HTML', (
     await h.esperarEnvio(page);
     await irParaHistorico(page);
     assert.equal(
-      await h.texto(page, '#movement-table .removed-detail'),
+      await h.texto(page, '#movement-table .item-lista__detalhe-removido'),
       `nome registrado: ${xss}`,
     );
     assert.equal(await page.locator('#movement-table img').count(), 0);
     await irPara(page, 'inicio');
     assert.equal(await page.locator('#recent-movements img').count(), 0);
     assert.equal(
-      await h.texto(page, '#recent-movements .removed-detail'),
+      await h.texto(page, '#recent-movements .item-lista__detalhe-removido'),
       `nome registrado: ${xss}`,
     );
     assert.equal(await page.evaluate(() => window.__xss), undefined);
@@ -992,7 +997,7 @@ test('EH13: em 390 px a faixa de migração, a confirmação e o chip cabem na t
     await irParaHistorico(page);
     assert.equal(
       await page
-        .locator('#movement-table .state-badge.neutral')
+        .locator('#movement-table .selo.selo--neutro')
         .first()
         .isVisible(),
       true,
@@ -1066,7 +1071,7 @@ test('EH16: regras.js antigo (sem as funções novas) mostra o aviso de carga, s
     );
     await h.servidorDeTeste();
     await page.goto(h.URL_APP);
-    const alerta = page.locator('.load-error[role="alert"]');
+    const alerta = page.locator('.erro-carregamento[role="alert"]');
     await alerta.waitFor({ state: 'visible' });
     assert.match(await alerta.textContent(), /regras\.js/);
     assert.equal(erros.length, 0, `pageerror: ${erros.join('; ')}`);

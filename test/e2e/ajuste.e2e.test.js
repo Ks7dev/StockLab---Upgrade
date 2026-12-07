@@ -80,16 +80,13 @@ test('EA1: histórico e painel mostram o ajuste com rótulo, diferença com sina
     assert.match(textoPainel, /\+3/);
     assert.match(textoPainel, /−2/);
 
-    await page.click('.nav-link[data-tab="movimentacoes"]');
+    await page.click('.navegacao__link[data-tab="movimentacoes"]');
     const linhas = page.locator('#movement-table tr');
     assert.equal(await linhas.count(), 3);
     const positivo = page
       .locator('#movement-table tr', { hasText: 'Contagem do inventário' })
       .first();
-    assert.equal(
-      await positivo.locator('.state-badge').textContent(),
-      'Ajuste',
-    );
+    assert.equal(await positivo.locator('.selo').textContent(), 'Ajuste');
     const celulas = await positivo.locator('td').allTextContents();
     assert.match(celulas[3], /\+3/);
     assert.match(celulas[3], /Saldo: 2 → 5/);
@@ -100,10 +97,7 @@ test('EA1: histórico e painel mostram o ajuste com rótulo, diferença com sina
     assert.match(await negativo.locator('td').nth(3).textContent(), /−2/);
     // entrada continua com o rótulo de sempre
     const entrada = page.locator('#movement-table tr', { hasText: 'Compra' });
-    assert.equal(
-      await entrada.locator('.state-badge').textContent(),
-      'Entrada',
-    );
+    assert.equal(await entrada.locator('.selo').textContent(), 'Entrada');
 
     // os dados com ajuste foram aceitos (não caíram nos dados de exemplo)
     const { corpo } = await servidor.api('GET', '/api/movimentacoes');
@@ -126,7 +120,8 @@ async function comApp(fn, opts) {
   }
 }
 
-const irParaProdutos = (page) => page.click('.nav-link[data-tab="produtos"]');
+const irParaProdutos = (page) =>
+  page.click('.navegacao__link[data-tab="produtos"]');
 const MOUSE = 2; // Mouse sem fio Pro, saldo 3 nos dados de exemplo
 const botaoAjustar = (page, id = MOUSE) =>
   page.locator(`#product-table [data-ajustar="${id}"]`);
@@ -209,16 +204,16 @@ test('EA3: ajuste de 3 para 10 com motivo "Contagem mensal" grava +7, saldo 10 e
     assert.equal(corpo[0].diferenca, 7);
     assert.equal(corpo[0].note, 'Contagem mensal');
 
-    await page.click('.nav-link[data-tab="movimentacoes"]');
+    await page.click('.navegacao__link[data-tab="movimentacoes"]');
     const linha = page
       .locator('#movement-table tr', { hasText: 'Contagem mensal' })
       .first();
-    assert.equal(await linha.locator('.state-badge').textContent(), 'Ajuste');
+    assert.equal(await linha.locator('.selo').textContent(), 'Ajuste');
     const celulas = await linha.locator('td').allTextContents();
     assert.match(celulas[3], /\+7/);
     assert.match(celulas[3], /Saldo: 3 → 10/);
     // painel: mesmo rótulo e sinal
-    await page.click('.nav-link[data-tab="inicio"]');
+    await page.click('.navegacao__link[data-tab="inicio"]');
     const painel = await page.locator('#recent-movements').textContent();
     assert.match(painel, /Ajuste/);
     assert.match(painel, /Contagem mensal/);
@@ -232,7 +227,7 @@ test('EA4: ajuste para menos mostra o sinal negativo e ajuste para 0 é aceito',
     await h.esperarEnvio(page);
     await h.esperarToast(page, 'Ajuste registrado.');
     assert.equal(await h.saldoDe(page, 'Mouse sem fio Pro'), '0');
-    await page.click('.nav-link[data-tab="movimentacoes"]');
+    await page.click('.navegacao__link[data-tab="movimentacoes"]');
     const linha = page
       .locator('#movement-table tr', { hasText: 'Perda total' })
       .first();
@@ -303,7 +298,10 @@ test('EA6: Esc fecha e devolve o foco ao botão que abriu; Cancelar e ✕ també
     await page.keyboard.press('Escape');
     assert.equal(await aberto(page), false);
     await focoEm(page, `[data-ajustar="${MOUSE}"]`);
-    for (const alvo of ['#ajuste-cancel-btn', '#ajuste-dialog .close-btn']) {
+    for (const alvo of [
+      '#ajuste-cancel-btn',
+      '#ajuste-dialog .dialogo__fechar',
+    ]) {
       await botaoAjustar(page).click();
       await page.waitForSelector('#ajuste-dialog[open]');
       await page.click(alvo);

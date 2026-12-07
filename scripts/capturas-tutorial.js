@@ -106,13 +106,13 @@ async function main() {
     await page.click('#logout-btn');
     await page.locator('#login-screen').waitFor();
   };
-  const aba = (nome) => page.click(`.nav-link[data-tab="${nome}"]`);
+  const aba = (nome) => page.click(`.navegacao__link[data-tab="${nome}"]`);
   const config = (nome) => page.click(`#cfg-aba-${nome}`);
   // Fecha o aviso (toast) para não aparecer na foto.
   const limparAvisos = () =>
     page.evaluate(() => {
       document.getElementById('toast').replaceChildren();
-      document.getElementById('toast').classList.remove('visible');
+      document.getElementById('toast').classList.remove('notificacao--visivel');
     });
 
   await page.goto(servidor.url);
@@ -121,7 +121,7 @@ async function main() {
   await page.locator('#primeiro-acesso').waitFor();
   await page.fill('#pa-senha', SENHA);
   await page.fill('#pa-confirmacao', SENHA);
-  await foto('01-primeiro-acesso', '.login-card');
+  await foto('01-primeiro-acesso', '.login__cartao');
   await page.click('#pa-enviar');
   await esperarDados();
 
@@ -149,14 +149,14 @@ async function main() {
   await page.fill('#login-usuario', 'operador');
   await page.fill('#login-senha', SENHA);
   await page.click('#login-esqueci');
-  await foto('02-entrar', '.login-card');
+  await foto('02-entrar', '.login__cartao');
 
   // ---- Operador ----
   await entrar('operador', SENHA);
   await limparAvisos();
   await foto('03-visao-geral', page); // janela inteira: menu, nome e Sair
   await aba('produtos');
-  await foto('04-produtos-operador', '.main');
+  await foto('04-produtos-operador', '.principal');
   await aba('movimentacoes');
   await page.click('#move-btn');
   await page.selectOption('#move-product', '2');
@@ -166,13 +166,13 @@ async function main() {
   await foto('05-nova-movimentacao', '#movement-dialog');
   await page.click('#movement-dialog [data-close="movement-dialog"]');
   await aba('perfil');
-  await foto('06-meu-perfil', '.main');
+  await foto('06-meu-perfil', '.principal');
   await sair();
 
   // ---- Gestor ----
   await entrar('gestor', SENHA);
   await aba('produtos');
-  await foto('07-produtos-gestor', '.main');
+  await foto('07-produtos-gestor', '.principal');
   await page.click('#add-btn');
   await page.fill('#input-name', 'Fone de ouvido');
   await page.fill('#input-sku', 'ACE-300');
@@ -198,14 +198,14 @@ async function main() {
   await page.check('#sol-nivel-gestor_personalizado');
   await page.check('#sol-perm-movimentar');
   await page.check('#sol-perm-produto_editar');
-  await foto('10-solicitar-acesso', '.main');
+  await foto('10-solicitar-acesso', '.principal');
   await page.click('#sol-enviar');
   await page.waitForFunction(() =>
     document.body.textContent.includes('Pedido enviado ao administrador.'),
   );
   await config('minhas');
   await limparAvisos();
-  await foto('11-minhas-solicitacoes', '.main');
+  await foto('11-minhas-solicitacoes', '.principal');
   await sair();
 
   // ---- Administrador ----
@@ -220,7 +220,7 @@ async function main() {
   await foto('12-usuarios-e-permissoes', '#painel-usuarios');
   await foto('13-padroes-por-perfil', '#painel-permissoes');
   await config('liberacao');
-  await foto('14-liberacao-de-acesso', '.main');
+  await foto('14-liberacao-de-acesso', '.principal');
 
   // ---- Celular (390 px) ----
   // Mesmo navegador de antes (usuários salvos no localStorage): só a tela muda.
@@ -240,7 +240,7 @@ async function main() {
   await m.fill('#login-senha', SENHA);
   await m.click('#login-enviar');
   await m.locator('#carregando').waitFor({ state: 'hidden' });
-  await m.click('.nav-link[data-tab="produtos"]');
+  await m.click('.navegacao__link[data-tab="produtos"]');
   await m.screenshot({
     path: path.join(SAIDA, '15-celular-produtos.png'),
     animations: 'disabled',

@@ -27,9 +27,10 @@ const valor = async (page) =>
   (await h.texto(page, '#metric-value')).replace(/\s/g, ' ');
 const legenda = (page) =>
   page
-    .locator('.stat-card', { has: page.locator('#metric-value') })
-    .locator('.stat-caption');
-const irParaProdutos = (page) => page.click('.nav-link[data-tab="produtos"]');
+    .locator('.cartao-resumo', { has: page.locator('#metric-value') })
+    .locator('.cartao-resumo__legenda');
+const irParaProdutos = (page) =>
+  page.click('.navegacao__link[data-tab="produtos"]');
 
 test('EV1 carga (T2.1): valor, legenda e demais cards', () =>
   comApp(async ({ page }) => {
@@ -39,8 +40,8 @@ test('EV1 carga (T2.1): valor, legenda e demais cards', () =>
       'Soma de preço × quantidade em estoque.',
     );
     const titulo = await page
-      .locator('.stat-card', { has: page.locator('#metric-value') })
-      .locator('.stat-heading')
+      .locator('.cartao-resumo', { has: page.locator('#metric-value') })
+      .locator('.cartao-resumo__titulo')
       .textContent();
     assert.match(titulo, /Valor em estoque/);
     assert.equal(await h.texto(page, '#metric-products'), '8');
@@ -234,7 +235,7 @@ for (const largura of [1440, 1280, 1100, 800, 701, 390, 360]) {
       async ({ page }) => {
         const m = await page.evaluate(() => {
           const num = document.getElementById('metric-value');
-          const card = num.closest('.stat-card').getBoundingClientRect();
+          const card = num.closest('.cartao-resumo').getBoundingClientRect();
           const fonte = parseFloat(getComputedStyle(num).fontSize);
           const caixa = num.getBoundingClientRect();
           return {

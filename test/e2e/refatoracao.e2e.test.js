@@ -88,25 +88,28 @@ async function comSemente(fn) {
 
 test('RF1 situação, fronteira 4/5 e alertas', () =>
   comSemente(async ({ page }) => {
-    await page.click('.nav-link[data-tab="produtos"]');
+    await page.click('.navegacao__link[data-tab="produtos"]');
     assert.equal(await h.situacaoDe(page, 'Quatro'), 'Estoque baixo');
     assert.equal(await h.situacaoDe(page, 'Cinco'), 'Disponível');
     assert.equal(await h.situacaoDe(page, 'Zerado'), 'Sem estoque');
-    await page.click('.nav-link[data-tab="inicio"]');
+    await page.click('.navegacao__link[data-tab="inicio"]');
     assert.equal(await h.texto(page, '#metric-alerts'), '2');
     assert.equal(await h.texto(page, '#metric-units'), '16');
     assert.equal(await h.texto(page, '#metric-products'), '4');
     const nomes = await page
-      .locator('#low-stock-list .item-name')
+      .locator('#low-stock-list .item-lista__nome')
       .allTextContents();
     assert.deepEqual(nomes, ['Zerado', 'Quatro']);
   }));
 
 test('RF2 só as 4 últimas no painel, da mais nova para a mais antiga', () =>
   comSemente(async ({ page }) => {
-    assert.equal(await page.locator('#recent-movements .item-row').count(), 4);
+    assert.equal(
+      await page.locator('#recent-movements .item-lista').count(),
+      4,
+    );
     const qtds = await page
-      .locator('#recent-movements .item-row strong')
+      .locator('#recent-movements .item-lista strong')
       .allTextContents();
     assert.deepEqual(qtds, ['-6', '+5', '-4', '+3']);
     assert.equal(await h.linhasHistorico(page), 6);
@@ -121,7 +124,7 @@ test('RF2 só as 4 últimas no painel, da mais nova para a mais antiga', () =>
 
 test('RF3 CSV com aspas e ponto e vírgula dentro do campo', () =>
   comSemente(async ({ page }) => {
-    await page.click('.nav-link[data-tab="produtos"]');
+    await page.click('.navegacao__link[data-tab="produtos"]');
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.click('#export-btn'),
@@ -146,7 +149,7 @@ const AVISO_FALHA =
 
 test('RF4 menu forjado com nome de aba inexistente não quebra a navegação', () =>
   comApp(async ({ page }) => {
-    await page.click('.nav-link[data-tab="produtos"]');
+    await page.click('.navegacao__link[data-tab="produtos"]');
     for (const nome of [
       'inexistente',
       'constructor',
@@ -155,9 +158,9 @@ test('RF4 menu forjado com nome de aba inexistente não quebra a navegação', (
       '',
     ]) {
       await page.evaluate((n) => {
-        document.querySelectorAll('.nav-link')[3].dataset.tab = n;
+        document.querySelectorAll('.navegacao__link')[3].dataset.tab = n;
       }, nome);
-      await page.locator('.nav-link').nth(3).click();
+      await page.locator('.navegacao__link').nth(3).click();
       assert.equal(
         await h.texto(page, '#page-title'),
         'Catálogo de produtos',
@@ -167,23 +170,29 @@ test('RF4 menu forjado com nome de aba inexistente não quebra a navegação', (
       assert.equal(
         await page
           .locator('#tab-produtos')
-          .evaluate((e) => e.classList.contains('hidden')),
+          .evaluate((e) => e.classList.contains('oculto')),
         false,
         nome,
       );
-      assert.equal(await page.locator('.nav-link.active').count(), 1, nome);
       assert.equal(
-        await page.locator('.nav-link.active').getAttribute('data-tab'),
+        await page.locator('.navegacao__link.navegacao__link--ativo').count(),
+        1,
+        nome,
+      );
+      assert.equal(
+        await page
+          .locator('.navegacao__link.navegacao__link--ativo')
+          .getAttribute('data-tab'),
         'produtos',
         nome,
       );
     }
     await page.evaluate(() => {
-      document.querySelectorAll('.nav-link')[3].dataset.tab = 'sobre';
+      document.querySelectorAll('.navegacao__link')[3].dataset.tab = 'sobre';
     });
-    await page.locator('.nav-link').nth(3).click();
+    await page.locator('.navegacao__link').nth(3).click();
     assert.equal(await h.texto(page, '#page-title'), 'Conheça o StockLab');
-    await page.click('.nav-link[data-tab="inicio"]');
+    await page.click('.navegacao__link[data-tab="inicio"]');
     assert.equal(await h.texto(page, '#page-title'), 'Visão geral do estoque');
   }));
 
@@ -197,7 +206,7 @@ test('RF5 "Ver todas" forjado com nome de aba inexistente é ignorado', () =>
     assert.equal(
       await page
         .locator('#tab-inicio')
-        .evaluate((e) => e.classList.contains('hidden')),
+        .evaluate((e) => e.classList.contains('oculto')),
       false,
     );
     await page.evaluate(() => {
@@ -217,7 +226,7 @@ test('RF6 falha no desenho mostra aviso, registra no console e não derruba a na
     await page.evaluate(() =>
       document.getElementById('metric-products').remove(),
     );
-    await page.click('.nav-link[data-tab="produtos"]');
+    await page.click('.navegacao__link[data-tab="produtos"]');
     assert.equal(await h.texto(page, '#page-title'), 'Catálogo de produtos');
     assert.equal(await page.locator('#storage-alert').isVisible(), true);
     assert.equal(await h.texto(page, '#storage-alert'), AVISO_FALHA);
@@ -227,13 +236,13 @@ test('RF6 falha no desenho mostra aviso, registra no console e não derruba a na
       ),
       consoleErros.join('|'),
     );
-    await page.click('.nav-link[data-tab="sobre"]');
+    await page.click('.navegacao__link[data-tab="sobre"]');
     assert.equal(await h.texto(page, '#page-title'), 'Conheça o StockLab');
   }));
 
 test('RF7 falha ao redesenhar pela busca também é tratada', () =>
   comApp(async ({ page }) => {
-    await page.click('.nav-link[data-tab="produtos"]');
+    await page.click('.navegacao__link[data-tab="produtos"]');
     await page.evaluate(() =>
       document.getElementById('table-summary').remove(),
     );

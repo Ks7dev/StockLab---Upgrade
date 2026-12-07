@@ -22,7 +22,8 @@ async function comApp(fn, opts) {
   }
 }
 
-const irParaProdutos = (page) => page.click('.nav-link[data-tab="produtos"]');
+const irParaProdutos = (page) =>
+  page.click('.navegacao__link[data-tab="produtos"]');
 // Dados que o servidor guarda agora. "Grava" = outro navegador alterou o servidor
 // (a tela desta aba continua com a leitura anterior, até recarregar).
 const gravado = async () => h.estado();
@@ -179,7 +180,7 @@ test('EX2 Cancelar e ✕ fecham sem apagar (T4.2)', () =>
     await focoEm(page, '#product-table [data-remove="8"]');
 
     await h.abrirExclusao(page, 8);
-    await page.click('#remove-dialog .close-btn');
+    await page.click('#remove-dialog .dialogo__fechar');
     assert.equal(await aberto(page), false);
     assert.equal(
       await page.locator('#product-table [data-remove="8"]').count(),
@@ -266,16 +267,19 @@ test('EX4 produto com movimentação: aviso, "Excluir mesmo assim" (T4.4)', () =
       false,
     );
     await focoEm(page, '#product-table [data-remove="3"]');
-    await page.click('.nav-link[data-tab="movimentacoes"]');
+    await page.click('.navegacao__link[data-tab="movimentacoes"]');
     const linha = page.locator('#movement-table tr', {
-      has: page.locator('.state-badge.neutral'),
+      has: page.locator('.selo.selo--neutro'),
     });
     assert.equal(await linha.count(), 1);
     assert.equal(
-      await linha.locator('.state-badge.neutral').innerText(),
+      await linha.locator('.selo.selo--neutro').innerText(),
       'Produto removido',
     );
-    assert.equal(await linha.locator('.removed-detail').innerText(), 'id 2');
+    assert.equal(
+      await linha.locator('.item-lista__detalhe-removido').innerText(),
+      'id 2',
+    );
     assert.doesNotMatch(
       await h.texto(page, '#movement-table'),
       /Mouse sem fio Pro/,
@@ -591,7 +595,7 @@ test('EX15 acessibilidade e contraste', () =>
     assert.equal(await page.getAttribute('#remove-alert', 'role'), 'alert');
     assert.equal(
       await page.$eval('#remove-confirm-btn', (el) =>
-        el.classList.contains('danger'),
+        el.classList.contains('botao--perigo'),
       ),
       true,
     );
@@ -683,7 +687,7 @@ test('EX17 os outros diálogos e o reset continuam funcionando', () =>
 
     await h.abrirDialogoMovimentacao(page);
     assert.equal(await h.dialogoAberto(page), true);
-    await page.click('#movement-dialog .button.ghost');
+    await page.click('#movement-dialog .botao.botao--fantasma');
     assert.equal(await h.dialogoAberto(page), false);
 
     await irParaProdutos(page);

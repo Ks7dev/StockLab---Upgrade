@@ -14,7 +14,7 @@ function criarRotasProdutos({ produtosService }) {
     res.json(regras.CATEGORIAS);
   });
 
-    router.get('/produtos', (req, res) => {
+  router.get('/produtos', (req, res) => {
     const { itens, total } = produtosService.listarProdutosPaginado({
       busca: texto(req.query.busca),
       categoria: texto(req.query.categoria),

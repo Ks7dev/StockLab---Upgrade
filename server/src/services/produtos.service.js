@@ -61,10 +61,13 @@ function erroDeValidacao(erros) {
   const status = erros.every(ehSkuDuplicado) ? 409 : 400;
   return new ErroDeNegocio(status, primeiro.mensagem, primeiro.campo, erros);
 }
-
+function criarProdutosService({ repositorio, agora = () => new Date() }) {
   function listarProdutosPaginado({ busca, categoria, pagina, limite } = {}) {
     const paginar = pagina !== undefined || limite !== undefined;
-    const numeroPagina = lerInteiro(pagina, 'pagina', { padrao: 1, maximo: 100000 });
+    const numeroPagina = lerInteiro(pagina, 'pagina', {
+      padrao: 1,
+      maximo: 100000,
+    });
     const tamanho = lerInteiro(limite, 'limite', {
       padrao: LIMITE_PADRAO_PAGINA,
       maximo: LIMITE_MAXIMO_PAGINA,
@@ -211,6 +214,6 @@ function erroDeValidacao(erros) {
     atualizarProduto,
     excluirProduto,
   };
-
+}
 
 module.exports = { criarProdutosService };

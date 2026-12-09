@@ -35,7 +35,7 @@ function criarRotasDados({ estoqueService, demo }) {
   validarDemo(demo);
   const router = express.Router();
   router.get('/config', (req, res) => {
-   res.json({ demo: demoHabilitado(demo) });
+    res.json({ demo: demoHabilitado(demo) });
   });
 
   router.post('/dados/restaurar', async (req, res) => {

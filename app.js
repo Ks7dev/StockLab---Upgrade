@@ -636,9 +636,9 @@
     // (ultimasMovimentacoes) espera a ordem de gravação, da mais antiga para a mais nova.
     data = { products: produtos, movements: [...movimentos].reverse() };
     carregado = true;
-    await lerConfiguracaoDoServidor()
+    await lerConfiguracaoDoServidor();
   }
-    let demoAtivo = false;
+  let demoAtivo = false;
   async function lerConfiguracaoDoServidor() {
     try {
       const config =
@@ -781,7 +781,7 @@
       b.classList.toggle('navegacao__link--ativo', b.dataset.tab === name);
     for (const s of document.querySelectorAll('.aba'))
       s.classList.toggle('oculto', s.id !== `tab-${name}`);
-      abaAtual = name;
+    abaAtual = name;
     atualizarAcoesDoCabecalho();
     const [crumb, title, desc] = TITULOS_ABAS[name];
     $('crumb').textContent = crumb;
@@ -913,7 +913,7 @@
           : 'Estoque mínimo padrão: o produto ainda não tem saídas nem histórico suficientes para o cálculo.';
     return `<small class="estoque-minimo" title="${escape(explicacao)}">mín. ${number(m.estoqueMinimo)} (${origem})</small>`;
   }
-    const PRODUTOS_POR_PAGINA = 50;
+  const PRODUTOS_POR_PAGINA = 50;
   let produtosVisiveis = PRODUTOS_POR_PAGINA;
   let filtroDaPagina = '';
   function movimentacoesPorProduto(movimentos) {
@@ -928,7 +928,7 @@
   function renderProducts() {
     if (!carregado) return;
     const hoje = new Date();
-        const todos = filtered();
+    const todos = filtered();
     const chaveFiltro = `${termoDeBusca()}|${$('category-filter').value}`;
     if (chaveFiltro !== filtroDaPagina) {
       filtroDaPagina = chaveFiltro;
@@ -948,7 +948,9 @@
     $('product-table').innerHTML = listaOuVazio(
       products,
       (p) => {
-        const minimo = calcularEstoqueMinimo(p, grupos.get(p.id) ?? [], { hoje });
+        const minimo = calcularEstoqueMinimo(p, grupos.get(p.id) ?? [], {
+          hoje,
+        });
         const { rotulo: s, classe: c } = obterSituacao(p, minimo);
         const botoes =
           (pode('produto_editar')
@@ -970,7 +972,7 @@
       }</td></tr>`,
     );
   }
-    function preencherFiltroDeProduto() {
+  function preencherFiltroDeProduto() {
     const select = $('mov-filter-product');
     const escolhido = select.value;
     select.innerHTML =
@@ -3328,8 +3330,12 @@
       produtosVisiveis += PRODUTOS_POR_PAGINA;
       comProtecao(renderProducts);
     });
-       for (const id of ['mov-filter-product', 'mov-filter-type', 'mov-filter-limit'])
-    $(id).addEventListener('change', () => comProtecao(renderMovements));
+    for (const id of [
+      'mov-filter-product',
+      'mov-filter-type',
+      'mov-filter-limit',
+    ])
+      $(id).addEventListener('change', () => comProtecao(renderMovements));
     $('move-btn').addEventListener('click', openMovement);
     $('movement-form').addEventListener('submit', saveMovement);
     $('move-product').addEventListener('change', onMovementFieldChange);

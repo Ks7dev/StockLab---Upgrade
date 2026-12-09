@@ -10,6 +10,19 @@ const CAMPOS_ESTOQUE_MINIMO = [
   'estoqueSeguranca',
   'estoqueMinimoManual',
 ];
+const LIMITE_PADRAO_PAGINA = 50;
+const LIMITE_MAXIMO_PAGINA = 1000;
+
+function agruparPorProduto(movimentos) {
+  const grupos = new Map();
+  for (const m of movimentos) {
+    if (m === null || typeof m !== 'object') continue;
+    const lista = grupos.get(m.produtoId);
+    if (lista) lista.push(m);
+    else grupos.set(m.produtoId, [m]);
+  }
+  return grupos;
+}
 
 /** Produto como a API devolve: dados gravados + situação e nº de movimentações. */
 function apresentar(produto, movimentos, hoje) {
@@ -19,6 +32,20 @@ function apresentar(produto, movimentos, hoje) {
     situacao: regras.obterSituacao(produto, minimo),
     movimentacoes: regras.contarMovimentacoes(movimentos, produto),
   };
+}
+
+function lerInteiro(valor, campo, { padrao, maximo }) {
+  if (valor === undefined) return padrao;
+  const texto = String(valor);
+  const n = /^[1-9]\d{0,5}$/.test(texto) ? Number(texto) : NaN;
+  if (!(n >= 1 && n <= maximo)) {
+    throw new ErroDeNegocio(
+      400,
+      `${campo === 'pagina' ? 'Página' : 'Limite'} inválido: informe um inteiro de 1 a ${maximo}.`,
+      campo,
+    );
+  }
+  return n;
 }
 
 const ehSkuDuplicado = (e) =>
@@ -34,14 +61,32 @@ function erroDeValidacao(erros) {
   const status = erros.every(ehSkuDuplicado) ? 409 : 400;
   return new ErroDeNegocio(status, primeiro.mensagem, primeiro.campo, erros);
 }
-
 function criarProdutosService({ repositorio, agora = () => new Date() }) {
-  function listarProdutos({ busca, categoria } = {}) {
+  function listarProdutosPaginado({ busca, categoria, pagina, limite } = {}) {
+    const paginar = pagina !== undefined || limite !== undefined;
+    const numeroPagina = lerInteiro(pagina, 'pagina', {
+      padrao: 1,
+      maximo: 100000,
+    });
+    const tamanho = lerInteiro(limite, 'limite', {
+      padrao: LIMITE_PADRAO_PAGINA,
+      maximo: LIMITE_MAXIMO_PAGINA,
+    });
     const hoje = agora();
     const { products, movements } = repositorio.obterEstado();
-    return regras
-      .filtrarProdutos(products, { busca, categoria })
-      .map((p) => apresentar(p, movements, hoje));
+    const filtrados = regras.filtrarProdutos(products, { busca, categoria });
+    const visiveis = paginar
+      ? filtrados.slice((numeroPagina - 1) * tamanho, numeroPagina * tamanho)
+      : filtrados;
+    const grupos = agruparPorProduto(movements);
+    return {
+      itens: visiveis.map((p) => apresentar(p, grupos.get(p.id) ?? [], hoje)),
+      total: filtrados.length,
+    };
+  }
+
+  function listarProdutos(filtros = {}) {
+    return listarProdutosPaginado(filtros).itens;
   }
 
   function obterProduto(id) {
@@ -161,6 +206,7 @@ function criarProdutosService({ repositorio, agora = () => new Date() }) {
 
   return {
     listarProdutos,
+    listarProdutosPaginado,
     exportarCsv,
     obterProduto,
     obterEstoqueMinimo,

@@ -116,6 +116,7 @@
           dados,
         ),
       apiObterResumo: () => pedir('GET', '/api/resumo'),
+      apiObterConfig: () => pedir('GET', '/api/config'),
       apiRestaurarDados: () => pedir('POST', '/api/dados/restaurar'),
       // Migração: estado do navegador (v1.5 ou v1.4). Substitui os dados do servidor.
       apiImportarDados: (estado) =>

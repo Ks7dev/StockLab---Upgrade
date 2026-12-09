@@ -392,6 +392,9 @@ footer {
 .aba .painel + .painel {
   margin-top: 20px;
 }
+.aba .duas-colunas > .painel + .painel {
+  margin-top: 0;
+}
 @media (min-width: 640px) {
   .estrutura {
     display: flex;
@@ -465,14 +468,17 @@ footer {
 }
 .navegacao {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 4px;
 }
 .navegacao__link {
   display: flex;
   gap: 14px;
   align-items: center;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   border: 0;
   background: none;
   color: var(--cor-sidebar-link);
@@ -539,6 +545,8 @@ footer {
   .navegacao {
     flex-direction: column;
     flex-wrap: nowrap;
+    overflow: visible;
+    padding-bottom: 0;
   }
   .navegacao__link {
     flex: 0 1 auto;
@@ -639,6 +647,9 @@ footer {
   }
   .pilula.pilula--demonstracao {
     display: inline;
+  }
+  .pilula.pilula--demonstracao[hidden] {
+    display: none;
   }
   .usuario__info {
     display: flex;

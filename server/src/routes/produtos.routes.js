@@ -5,6 +5,7 @@ const regras = require('../../../regras.js');
 const { lerId, lerBooleano } = require('../utils/validacao.js');
 
 const texto = (v) => (typeof v === 'string' ? v : undefined);
+const lerOpcional = (v) => (v === undefined ? undefined : (texto(v) ?? ''));
 
 function criarRotasProdutos({ produtosService }) {
   const router = express.Router();
@@ -14,12 +15,13 @@ function criarRotasProdutos({ produtosService }) {
   });
 
   router.get('/produtos', (req, res) => {
-    res.json(
-      produtosService.listarProdutos({
-        busca: texto(req.query.busca),
-        categoria: texto(req.query.categoria),
-      }),
-    );
+    const { itens, total } = produtosService.listarProdutosPaginado({
+      busca: texto(req.query.busca),
+      categoria: texto(req.query.categoria),
+      pagina: lerOpcional(req.query.pagina),
+      limite: lerOpcional(req.query.limite),
+    });
+    res.set('X-Total-Count', String(total)).json(itens);
   });
 
   // Antes de "/produtos/:id", senão "exportar.csv" seria lido como id.

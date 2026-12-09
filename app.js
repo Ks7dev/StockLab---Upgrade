@@ -117,6 +117,7 @@
     apiRegistrarAjuste,
     apiRestaurarDados,
     apiImportarDados,
+    apiObterConfig,
   } = clienteApi;
   const {
     aplicarMovimentacao,
@@ -459,8 +460,7 @@
     $('user-avatar').textContent = iniciais(usuario.nome);
     $('user-avatar').setAttribute('aria-label', `${usuario.nome} (${rotulo})`);
     $('user-avatar').title = `${usuario.nome} (${rotulo})`;
-    $('add-btn').hidden = !pode('produto_editar');
-    $('reset-btn').hidden = !pode('restaurar');
+    atualizarAcoesDoCabecalho();
     $('export-btn').hidden = !pode('exportar');
     $('move-btn').hidden = !pode('movimentar');
     atualizarBotoesDeDados();
@@ -636,6 +636,28 @@
     // (ultimasMovimentacoes) espera a ordem de gravação, da mais antiga para a mais nova.
     data = { products: produtos, movements: [...movimentos].reverse() };
     carregado = true;
+    await lerConfiguracaoDoServidor();
+  }
+  let demoAtivo = false;
+  async function lerConfiguracaoDoServidor() {
+    try {
+      const config =
+        typeof apiObterConfig === 'function' ? await apiObterConfig() : null;
+      demoAtivo = config?.demo === true;
+    } catch {
+      demoAtivo = false;
+    }
+    $('demo-pill').hidden = !demoAtivo;
+    atualizarAcoesDoCabecalho();
+  }
+  let abaAtual = 'inicio';
+  function atualizarAcoesDoCabecalho() {
+    if (!atual) return;
+    const novo = abaAtual === 'produtos' && pode('produto_editar');
+    const restaurar = demoAtivo && pode('restaurar');
+    $('add-btn').hidden = !novo;
+    $('reset-btn').hidden = !restaurar;
+    $('destaque-acoes').hidden = !(novo || restaurar);
   }
   // Sem dados do servidor não há o que cadastrar, movimentar, exportar ou restaurar.
   function atualizarBotoesDeDados() {
@@ -759,6 +781,8 @@
       b.classList.toggle('navegacao__link--ativo', b.dataset.tab === name);
     for (const s of document.querySelectorAll('.aba'))
       s.classList.toggle('oculto', s.id !== `tab-${name}`);
+    abaAtual = name;
+    atualizarAcoesDoCabecalho();
     const [crumb, title, desc] = TITULOS_ABAS[name];
     $('crumb').textContent = crumb;
     $('page-title').textContent = title;
@@ -889,16 +913,44 @@
           : 'Estoque mínimo padrão: o produto ainda não tem saídas nem histórico suficientes para o cálculo.';
     return `<small class="estoque-minimo" title="${escape(explicacao)}">mín. ${number(m.estoqueMinimo)} (${origem})</small>`;
   }
+  const PRODUTOS_POR_PAGINA = 50;
+  let produtosVisiveis = PRODUTOS_POR_PAGINA;
+  let filtroDaPagina = '';
+  function movimentacoesPorProduto(movimentos) {
+    const grupos = new Map();
+    for (const m of movimentos) {
+      const lista = grupos.get(m.produtoId);
+      if (lista) lista.push(m);
+      else grupos.set(m.produtoId, [m]);
+    }
+    return grupos;
+  }
   function renderProducts() {
     if (!carregado) return;
     const hoje = new Date();
-    let products = filtered();
+    const todos = filtered();
+    const chaveFiltro = `${termoDeBusca()}|${$('category-filter').value}`;
+    if (chaveFiltro !== filtroDaPagina) {
+      filtroDaPagina = chaveFiltro;
+      produtosVisiveis = PRODUTOS_POR_PAGINA;
+    }
+    const products = todos.slice(0, produtosVisiveis);
+    const grupos = movimentacoesPorProduto(data.movements);
     $('table-summary').textContent =
-      `Exibindo ${products.length} de ${data.products.length} produto(s)`;
+      `Exibindo ${todos.length} de ${data.products.length} produto(s)` +
+      (products.length < todos.length
+        ? `, mostrando os primeiros ${products.length}`
+        : '');
+    const maisBtn = $('load-more-products');
+    maisBtn.hidden = todos.length <= products.length;
+    maisBtn.textContent = `Carregar mais (${Math.min(PRODUTOS_POR_PAGINA, todos.length - products.length)})`;
+
     $('product-table').innerHTML = listaOuVazio(
       products,
       (p) => {
-        const minimo = calcularEstoqueMinimo(p, data.movements, { hoje });
+        const minimo = calcularEstoqueMinimo(p, grupos.get(p.id) ?? [], {
+          hoje,
+        });
         const { rotulo: s, classe: c } = obterSituacao(p, minimo);
         const botoes =
           (pode('produto_editar')
@@ -920,12 +972,41 @@
       }</td></tr>`,
     );
   }
+  function preencherFiltroDeProduto() {
+    const select = $('mov-filter-product');
+    const escolhido = select.value;
+    select.innerHTML =
+      '<option value="">Todos os produtos</option>' +
+      data.products
+        .map((p) => `<option value="${p.id}">${escape(p.name)}</option>`)
+        .join('');
+    select.value = data.products.some((p) => String(p.id) === escolhido)
+      ? escolhido
+      : '';
+  }
+  function movimentacoesFiltradas() {
+    let lista = ultimasMovimentacoes(data.movements);
+    const produtoId = $('mov-filter-product').value;
+    const tipo = $('mov-filter-type').value;
+    const limite = Number($('mov-filter-limit').value);
+    if (produtoId !== '')
+      lista = lista.filter((m) => String(m.produtoId) === produtoId);
+    if (tipo !== '') lista = lista.filter((m) => m.type === tipo);
+    return limite > 0 ? lista.slice(0, limite) : lista;
+  }
+  const filtroDeMovimentacaoAtivo = () =>
+    $('mov-filter-product').value !== '' || $('mov-filter-type').value !== '';
   function renderMovements() {
     if (!carregado) return;
+    preencherFiltroDeProduto();
     $('movement-table').innerHTML = listaOuVazio(
-      ultimasMovimentacoes(data.movements),
+      movimentacoesFiltradas(),
       linhaMovimentoTabela,
-      '<tr role="row"><td role="cell" colspan="5">Nenhuma movimentação registrada.</td></tr>',
+      `<tr role="row"><td role="cell" colspan="5">${
+        filtroDeMovimentacaoAtivo()
+          ? 'Nenhuma movimentação encontrada com esses filtros.'
+          : 'Nenhuma movimentação registrada.'
+      }</td></tr>`,
     );
   }
   // Limpa o erro de um campo do produto; o do preço também reabilita "Salvar produto".
@@ -3245,6 +3326,16 @@
     $('category-filter').addEventListener('change', () =>
       comProtecao(renderProducts),
     );
+    $('load-more-products').addEventListener('click', () => {
+      produtosVisiveis += PRODUTOS_POR_PAGINA;
+      comProtecao(renderProducts);
+    });
+    for (const id of [
+      'mov-filter-product',
+      'mov-filter-type',
+      'mov-filter-limit',
+    ])
+      $(id).addEventListener('change', () => comProtecao(renderMovements));
     $('move-btn').addEventListener('click', openMovement);
     $('movement-form').addEventListener('submit', saveMovement);
     $('move-product').addEventListener('change', onMovementFieldChange);

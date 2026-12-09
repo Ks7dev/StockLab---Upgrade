@@ -34,6 +34,9 @@ const importacaoHabilitada = () => process.env.STOCKLAB_IMPORTACAO !== '0';
 function criarRotasDados({ estoqueService, demo }) {
   validarDemo(demo);
   const router = express.Router();
+  router.get('/config', (req, res) => {
+    res.json({ demo: demoHabilitado(demo) });
+  });
 
   router.post('/dados/restaurar', async (req, res) => {
     if (!demoHabilitado(demo)) {
